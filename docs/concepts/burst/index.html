@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose how enemies explode</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 19px/1.45 var(--font); }
+  main { width: min(1720px, 100% - 64px); margin: 0 auto; padding: 36px 0 72px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  h1 + p { margin-top: 12px; color: var(--dim); }
+  b { color: var(--ember); }
+  ol { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 8px 40px; grid-template-columns: repeat(3, 1fr); }
+  ol b { margin-right: 8px; }
+  .looks { display: grid; gap: 40px 24px; margin-top: 48px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)); }
+  figure { position: relative; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  .mark { position: absolute; left: 0; top: 0; padding: 8px 18px 10px; background: var(--rock); color: var(--ember); font: 800 40px/1.05 var(--font); }
+  figcaption { margin-top: 12px; color: var(--dim); }
+  h2 { font-size: 24px; line-height: 1.2; color: var(--bone); }
+  @media (max-width: 760px) { main { width: calc(100% - 32px); } ol { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>How enemies explode</h1>
+  <p>A real shot at a real creature: first at real speed, then slow. Nothing is in the game yet.</p>
+  <ol>
+    <li><b>1</b>Every enemy that dies explodes. A big one explodes bigger.</li>
+    <li><b>2</b>It is only for the eyes: it hurts nobody. Tell me if it should.</li>
+    <li><b>3</b>The clips have no sound. The bang comes after you choose.</li>
+  </ol>
+  <div class="looks"></div>
+</main>
+<script>
+  const L = [['pop', 'Pop', 'It swells like a balloon and bursts. Three legs fly off.'], ['splat', 'Slime', 'Purple drops, and each leaves a stain on the ground.'],
+    ['fire', 'Little bomb', 'Fire, sparks, black smoke, burnt ground. The strongest, but it hides what comes behind it.'], ['blocks', 'Blocks', 'It falls into little blocks that jump and roll. My pick: it suits the pixel look and hides nothing.'],
+    ['spores', 'Spores', 'A puff of glowing dust, and small mushrooms grow where it died.']];
+  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><video src="${id}.mp4" poster="${id}.jpg" autoplay loop muted playsinline aria-label="${name}"></video><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
+</script>
+</body>
+</html>
