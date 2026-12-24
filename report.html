@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Up: the game, the videos, the log</title>
+<style>
+  /* The page is the cave's rock; pictures are openings in it. Colours are taken from the game's own frames. */
+  :root { color-scheme: dark;
+    --rock: #1f1a13; --deep: #15110b; --edge: #4a3c27; --line: #362c1f; --lit: #6d5838;
+    --bone: #efe6d0; --dim: #c0b296; --faint: #9c8e74;
+    --ember: #ffb271; --fire: #e07b2c; --ice: #6cc8f2; --moss: #a5c85f;
+    --climbing: #e07b2c; --weapons: #e0524a; --gadgets: #3f9fd6; --creatures: #9a86dc; --rooms: #1fa08c; --tutorial: #b0a01c; --aside: #9c8e74; --game: #9c8e74;
+    --quote: #f3d3a0; --font: "Segoe UI", "SF Pro Text", Ubuntu, "Noto Sans", "Helvetica Neue", system-ui, sans-serif;
+    --cut: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin: 0; overflow-x: clip; background: var(--rock); color: var(--bone); font: 17px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+  .wrap { width: min(1320px, 100% - 80px); margin: 0 auto; }
+  h2, h3, h4, p, ul, ol, figure, blockquote { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  h2 { font-size: clamp(44px, 6.4vw, 88px); line-height: .98; font-weight: 800; letter-spacing: -.035em; }
+  h3 { font-size: clamp(24px, 2.3vw, 32px); line-height: 1.15; font-weight: 750; letter-spacing: -.018em; }
+  a { color: var(--ember); text-decoration: underline; text-decoration-color: #ffb27155; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-color: currentColor; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+  :focus-visible { outline: 2px solid var(--ember); outline-offset: 4px; }
+  kbd { font: 600 .82em/1 var(--font); padding: .18em .42em; border: 1px solid var(--lit); border-bottom-width: 2px; border-radius: 3px; color: var(--bone); white-space: nowrap; }
+  canvas.px { display: block; image-rendering: pixelated; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  q { quotes: "“" "”"; }
+  svg.ico { width: 18px; height: 18px; flex: none; shape-rendering: crispEdges; fill: currentColor; }
+
+  /* ---------- the bar ---------- */
+  nav.bar { position: sticky; top: 0; z-index: 20; background: var(--rock); }
+  nav.bar .wrap { display: flex; align-items: center; gap: 28px; height: 56px; }
+  nav.bar .home { display: block; margin-right: auto; }
+  nav.bar .home svg { display: block; height: 21px; width: auto; }
+  nav.bar a:not(.home):not(.btn) { color: var(--dim); text-decoration: none; font-weight: 600; font-size: 16px; padding: 14px 0; box-shadow: inset 0 0 0 transparent; white-space: nowrap; }
+  nav.bar a:not(.home):not(.btn):hover, nav.bar a.on:not(.btn) { color: var(--bone); }
+  nav.bar a.on:not(.btn) { box-shadow: inset 0 -3px 0 var(--fire); }
+  .btn { display: inline-block; text-decoration: none; font-weight: 700; color: var(--bone); padding: 12px 22px; clip-path: var(--cut); background: var(--edge); transition: background .15s; }
+  .btn:hover { background: var(--lit); }
+  .btn.main { background: var(--ember); color: #241607; }
+  .btn.main:hover { background: #ffc592; }
+  .btn:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #241607, inset 0 0 0 6px var(--bone); }
+  nav.bar .btn { padding: 7px 16px; font-size: 15px; }
+
+  /* ---------- the top: the game seen through a cave mouth ---------- */
+  header.top { position: relative; }
+  /* the whole picture of the film, never cut: as wide as its height allows */
+  .mouth { position: relative; width: min(100%, 64vh * 16 / 9); aspect-ratio: 16 / 9; margin: 0 auto; overflow: hidden; background: var(--deep); }
+  .mouth video, .mouth img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .mouth canvas { position: absolute; left: 0; top: 0; }
+  .under { padding: 10px 0 0; }
+  h1 { margin: 0; }
+  h1 svg { display: block; width: min(60%, 400px); height: auto; }
+  .under .row { display: flex; flex-wrap: wrap; align-items: center; gap: 22px 40px; margin-top: 28px; }
+  .under p { font-size: clamp(20px, 1.9vw, 26px); line-height: 1.3; max-width: 20em; text-wrap: balance; }
+  .play { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-left: auto; }
+  .play span { color: var(--dim); font-size: 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+  /* ---------- parts ---------- */
+  section.part { padding-top: clamp(96px, 13vh, 150px); }
+  .lead { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 16px 64px; margin-bottom: 36px; }
+  .say { font-size: clamp(19px, 1.7vw, 24px); line-height: 1.35; color: var(--quote); max-width: 27em; text-wrap: balance; }
+  .lead .say { justify-self: end; }
+  .cols { display: grid; grid-template-columns: 5fr 7fr; gap: 56px clamp(40px, 6vw, 96px); margin-top: clamp(72px, 10vh, 112px); align-items: start; }
+  .cols.even { grid-template-columns: 1fr 1fr; }
+  .block { margin-top: clamp(72px, 10vh, 112px); }
+  .hint { color: var(--dim); font-size: 16px; margin-top: 6px; }
+
+  /* the animated side view */
+  .scene { position: relative; margin: 0 calc(50% - 50vw); overflow: hidden; }
+  .scene canvas { margin: 0 auto; }
+  .hud { position: absolute; top: 14px; left: max(40px, calc(50% - 660px)); width: 190px; pointer-events: none; }
+  .hud .clock { font-size: 54px; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .hud .clock.red { color: #ff7a4d; }
+  .hud .energy { height: 6px; background: #00000070; margin: 12px 0 10px; }
+  .hud .energy i { display: block; height: 100%; background: var(--ember); transform-origin: 0 50%; }
+  .hud .carry { display: flex; gap: 7px; align-items: center; color: var(--edge); }
+  .hud .carry .ico { width: 20px; height: 20px; }
+  .hud .carry .got { color: var(--ice); }
+  .hud .carry .bomb.got { color: var(--ember); }
+  .hud .carry .bomb { margin-left: 10px; }
+  .steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 18px; margin-top: 14px; }
+  .steps button { width: 100%; padding: 14px 0 0; color: var(--faint); font-size: 16px; line-height: 1.3; font-weight: 600; position: relative; transition: color .2s; display: block; }
+  .steps button::before, .steps button::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--line); }
+  .steps button::after { background: var(--fire); transform: scaleX(var(--k, 0)); transform-origin: 0 50%; }
+  .steps button:hover { color: var(--dim); }
+  .steps li.on button { color: var(--bone); }
+  .pause { position: absolute; right: max(40px, calc(50% - 660px)); bottom: 8px; padding: 8px 16px; font-size: 15px; font-weight: 700; background: var(--edge); clip-path: var(--cut); }
+  .pause:hover { background: var(--lit); }
+
+  /* ---------- graphs ---------- */
+  .viz { margin-top: 26px; position: relative; }
+  .viz svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .viz text { font: 15px var(--font); fill: var(--dim); }
+  .viz text.strong { fill: var(--bone); font-weight: 700; }
+  .viz text.big { font-size: 20px; }
+  .viz .grid { stroke: var(--line); stroke-width: 1; }
+  .viz .axis { stroke: var(--edge); stroke-width: 1; }
+  #tip { position: fixed; z-index: 40; pointer-events: none; background: var(--deep); border: 1px solid var(--edge); padding: 8px 12px; font-size: 15px; line-height: 1.35; color: var(--dim); max-width: 260px; }
+  #tip b { display: block; color: var(--bone); font-size: 17px; }
+  .meters { display: grid; gap: 16px; margin-top: 24px; }
+  .meter { display: grid; grid-template-columns: 10.5em minmax(0, 1fr) 4.4em; gap: 16px; align-items: center; font-size: 17px; }
+  .meter .bar { height: 14px; background: #3a2c1a; position: relative; border-radius: 0 4px 4px 0; }
+  .meter .bar i { position: absolute; inset: 0 auto 0 0; background: var(--fire); border-radius: 0 4px 4px 0; }
+  .meter:hover .bar i, .meter:focus .bar i { background: var(--ember); }
+  .meter b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .minis { display: grid; grid-template-columns: 1fr 1fr; gap: 34px clamp(28px, 4vw, 64px); margin-top: 26px; }
+  .minis h4 { font-size: 17px; line-height: 1.25; font-weight: 700; }
+  .minis p { color: var(--dim); font-size: 15px; }
+  details.table { margin-top: 22px; }
+  summary { cursor: pointer; color: var(--ember); font-weight: 600; width: fit-content; }
+  details.table table { border-collapse: collapse; margin-top: 14px; width: 100%; font-size: 15px; }
+  details.table th, details.table td { text-align: left; padding: 8px 18px 8px 0; border-top: 1px solid var(--line); vertical-align: top; font-weight: 400; color: var(--dim); }
+  details.table th[scope=row] { color: var(--bone); font-weight: 600; }
+  details.table .scroll { overflow-x: auto; }
+
+  /* the tutorial's path */
+  .journey { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 26px; }
+  .journey canvas { width: 100%; height: auto; }
+  .journey div { padding: 14px 22px 0 0; }
+  .journey h4 { font-size: 21px; font-weight: 750; letter-spacing: -.01em; }
+  .journey p { font-size: 16px; line-height: 1.4; color: var(--dim); margin-top: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--dim); white-space: nowrap; }
+  .chip::before { content: ""; width: 8px; height: 8px; background: currentColor; }
+  .chip.game::before, .chip.done::before { background: var(--moss); } .chip.test::before { background: var(--ice); } .chip.build::before { background: var(--fire); } .chip.later::before, .chip.backup::before { background: none; box-shadow: inset 0 0 0 2px var(--faint); }
+
+  .choices li { border-top: 1px solid var(--line); padding: 18px 0 30px; margin-top: 18px; }
+  .choices h4 { font-size: 19px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+  .choices ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; margin: 14px 0 12px; }
+  .choices ol li { border: 0; padding: 0; margin: 0; color: var(--dim); font-size: 16px; }
+  .choices ol.words { display: flex; flex-wrap: wrap; gap: 8px 36px; }
+  .choices ol img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; clip-path: var(--cut); margin-bottom: 8px; }
+  .choices ol b { color: var(--ember); font-size: 20px; margin-right: 8px; }
+  .choices .made ol li:not(.pick) img { opacity: .45; }
+  .choices .pick { color: var(--bone); font-weight: 700; }
+  .ideas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(40px, 6vw, 96px); margin-top: 22px; }
+  .ideas li { border-top: 1px solid var(--line); padding: 18px 0 22px; }
+  .ideas h4 { font-size: 19px; font-weight: 700; }
+  .ideas p { color: var(--dim); font-size: 16px; margin-top: 4px; }
+  p.quote, .ideas p.quote, .journey p.quote, dialog .info p.quote { color: var(--quote); }
+  .ideas .quote { font-size: 17px; }
+  .ideas img { display: block; width: 100%; max-width: 420px; margin-top: 12px; border-radius: 4px; }
+
+  /* ---------- videos ---------- */
+  .filter { display: flex; flex-wrap: wrap; gap: 8px 8px; margin: 0 0 8px; }
+  .filter button { display: flex; align-items: center; gap: 9px; padding: 9px 15px; font-weight: 650; font-size: 16px; color: var(--dim); background: #2a2319; clip-path: var(--cut); }
+  .filter button:hover { color: var(--bone); background: var(--line); }
+  .filter button[aria-pressed=true] { background: var(--bone); color: #1f1a13; }
+  .filter button[aria-pressed=true] .ico { color: #1f1a13 !important; }
+  /* one row, one video: the film left, the words right */
+  .wide { width: min(1760px, 100% - 80px); }
+  .dayline { display: flex; align-items: center; gap: 20px; margin: 52px 0 6px; font-size: 20px; letter-spacing: 0; }
+  .dayline::after { content: ""; flex: 1; height: 1px; background: var(--edge); }
+  .row { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); gap: 0 clamp(32px, 3.4vw, 64px); padding: 28px 0 40px; align-items: start; }
+  .reel { display: block; width: 100%; position: relative; clip-path: var(--cut); background: var(--deep); overflow: hidden; }
+  .reel img, .reel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .reel video { opacity: 0; } .reel.live video { opacity: 1; }
+  .reel .go { position: absolute; right: 14px; bottom: 14px; width: 52px; height: 52px; background: #15110bc4; clip-path: var(--cut); display: grid; place-items: center; transition: background .15s, color .15s; }
+  .reel .go svg { width: 22px; height: 22px; fill: currentColor; shape-rendering: crispEdges; }
+  .reel.live .go { visibility: hidden; }
+  button.reel:hover .go { background: var(--ember); color: #241607; }
+  button.reel:focus-visible { outline: none; }
+  button.reel:focus-visible::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--ember); clip-path: var(--cut); }
+  .reel.pend { background: repeating-conic-gradient(#2a2319 0 25%, #241e15 0 50%) 0 0/18px 18px; display: grid; place-items: center; color: var(--dim); font-size: 16px; font-weight: 600; }
+  .reel.pend span { background: var(--rock); padding: 6px 12px; }
+  .row .what { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 16px; font-weight: 600; line-height: 1.2; }
+  .row .what time { margin-left: auto; font-weight: 400; color: var(--faint); }
+  .row h4 { font-size: clamp(23px, 1.9vw, 31px); line-height: 1.15; font-weight: 750; letter-spacing: -.02em; margin-top: 12px; }
+  .row p { max-width: 44em; font-size: 16px; line-height: 1.45; margin-top: 8px; color: var(--dim); }
+  .row p.line { font-size: 18px; color: var(--bone); }
+  .row p.quote { font-size: 17px; color: var(--quote); } .row q { margin-right: .5em; }
+  .row .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 14px; font-size: 16px; }
+  .shot { display: block; width: 100%; position: relative; clip-path: var(--cut); background: var(--deep); aspect-ratio: 16/9; overflow: hidden; }
+  .shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s cubic-bezier(.2,.7,.2,1), filter .2s; }
+  button.shot:hover img, button.shot:hover video { transform: scale(1.035); filter: brightness(1.12); }
+  button.shot:focus-visible { outline: none; }
+  button.shot:focus-visible::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--ember); clip-path: var(--cut); }
+  .shot .go { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; background: #15110bc4; clip-path: var(--cut); display: grid; place-items: center; transition: background .15s, color .15s; }
+  .shot .go svg { width: 18px; height: 18px; fill: currentColor; shape-rendering: crispEdges; }
+  button.shot:hover .go { background: var(--ember); color: #241607; }
+  .shot.pend { background: repeating-conic-gradient(#2a2319 0 25%, #241e15 0 50%) 0 0/18px 18px; display: grid; place-items: center; color: var(--dim); font-size: 15px; font-weight: 600; cursor: default; }
+  .shot.pend span { background: var(--rock); padding: 6px 12px; }
+  .strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .strip > div { width: 92px; font-size: 14px; line-height: 1.25; color: var(--dim); }
+  .strip .shot { margin-bottom: 5px; } .strip > div:hover { color: var(--bone); }
+  .strip img[data-draw] { background: #b9b7b4; object-fit: contain; }
+  .row .strip { margin-top: 16px; } .row .strip > div { width: 118px; }
+  .row .late { color: var(--faint); font-size: 14px; }
+  .plain { margin-top: 28px; }
+  .plain li { border-top: 1px solid var(--line); padding: 14px 0; display: grid; grid-template-columns: 17em 1fr; gap: 6px 30px; font-size: 16px; }
+  .plain b { font-weight: 700; } .plain span { color: var(--dim); } .plain a { margin-right: 14px; white-space: nowrap; }
+
+  /* ---------- the log ---------- */
+  .day { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0 40px; padding-top: 44px; }
+  .day header { position: sticky; top: 76px; align-self: start; }
+  .day header b { display: block; font-size: 92px; line-height: .86; font-weight: 800; letter-spacing: -.05em; }
+  .day header span { display: block; color: var(--dim); margin-top: 12px; }
+  .day ol { position: relative; }
+  .day ol::before { content: ""; position: absolute; left: 11px; top: 22px; bottom: 22px; width: 2px; background: var(--line); }
+  .day li { display: grid; grid-template-columns: 24px minmax(0, 1fr) 108px; gap: 0 20px; align-items: center; min-height: 72px; padding: 6px 0; position: relative; }
+  .day li > .ico { width: 24px; height: 24px; padding: 3px; background: var(--rock); position: relative; }
+  .day li p { font-size: 18px; line-height: 1.4; max-width: 44em; }
+  .day li small { display: block; font-size: 14px; color: var(--faint); }
+  .day li a { font-size: 16px; margin-left: 8px; white-space: nowrap; }
+  .day li .shot { width: 108px; }
+  .day li .shot .go, .strip .shot .go { width: 22px; height: 22px; right: 5px; bottom: 5px; clip-path: none; }
+  .day li .shot .go svg, .strip .shot .go svg { width: 10px; height: 10px; }
+  .day li .shot.pend, .strip .shot.pend { font-size: 12px; line-height: 1.15; text-align: center; }
+  .day li .shot.pend span, .strip .shot.pend span { padding: 3px 6px; }
+  .day .more { margin: 14px 0 0 44px; }
+
+  footer { margin-top: 110px; position: relative; overflow: hidden; }
+  footer .wrap { padding-bottom: 26px; color: var(--dim); font-size: 16px; display: flex; flex-wrap: wrap; gap: 6px 26px; }
+
+  /* ---------- the viewer ---------- */
+  dialog { border: 0; padding: 0; margin: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; background: #120e09f7; color: var(--bone); overflow: auto; }
+  dialog::backdrop { background: #120e09; }
+  dialog .box { width: min(1500px, 100% - 48px); min-height: 100%; margin: 0 auto; padding: 18px 0 28px; display: flex; flex-direction: column; }
+  dialog .head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  dialog .head h3 { margin-right: auto; }
+  dialog .head button { padding: 9px 15px; background: #2a2319; clip-path: var(--cut); font-weight: 650; font-size: 15px; }
+  dialog .head button:hover { background: var(--edge); }
+  dialog .film { position: relative; display: grid; place-items: center; }
+  dialog .film video, dialog .film img { display: block; max-width: 100%; max-height: min(66dvh, 844px); width: auto; height: auto; }
+  dialog .film video { width: 100%; }
+  dialog .film .pend { width: min(100%, 700px); }
+  dialog .info { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 14px 56px; margin-top: 18px; }
+  dialog .info p { font-size: 17px; color: var(--dim); } dialog .info .quote { font-size: 18px; }
+  dialog .info p + p { margin-top: 8px; }
+  dialog .strip { margin: 14px 0 0; } dialog .strip > div { width: 118px; } dialog .strip .on { color: var(--bone); }
+  dialog .strip .on .shot::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--ember); clip-path: var(--cut); }
+  dialog .foot { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 16px; }
+
+  /* ---------- smaller screens ---------- */
+  @media (max-width: 1150px) { .cols, .cols.even { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { .scene { display: flex; flex-direction: column; } .hud { order: -1; } .hud, .hud .carry { display: flex; align-items: center; } .hud { position: static; width: auto; gap: 20px; margin: 0 40px 4px; } .hud .clock { min-width: 2.1em; } .hud .energy { flex: 1; } }
+  @media (max-width: 860px) {
+    .wrap { width: calc(100% - 40px); }
+    .row { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px 0 36px; }
+    .lead { grid-template-columns: 1fr; } .lead .say { justify-self: start; }
+    .play { margin-left: 0; }
+    .steps { display: block; min-height: 76px; position: relative; } .steps li { display: none; } .steps li.on { display: block; } .steps button { font-size: 20px; }
+    .ideas { grid-template-columns: 1fr; }
+    .journey { grid-template-columns: 1fr; gap: 26px; } .journey li { display: grid; grid-template-columns: 46% 1fr; gap: 0 18px; align-items: center; } .journey div { padding: 0; }
+    .day { grid-template-columns: 1fr; } .day header { position: static; margin-bottom: 14px; } .day header b { font-size: 72px; }
+    .plain li { grid-template-columns: 1fr; }
+    dialog .info { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 16px; } .wrap { width: calc(100% - 32px); }
+    nav.bar .wrap { gap: 18px; } nav.bar .home, nav.bar .btn { display: none; } nav.bar .wrap { justify-content: space-between; }
+    .meter { grid-template-columns: 1fr 4em; gap: 4px 12px; } .meter .bar { grid-column: 1/-1; grid-row: 2; }
+    .hud { margin: 0 16px 4px; } .hud .clock { font-size: 38px; } .minis { grid-template-columns: 1fr; } .pause { right: 16px; }
+    .day li { grid-template-columns: 24px minmax(0, 1fr) 76px; gap: 0 12px; } .day li .shot { width: 76px; } .day li p { font-size: 16px; }
+    dialog .box { width: calc(100% - 24px); padding-top: 10px; } dialog .head { flex-wrap: wrap; } dialog .head h3 { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Parts"><div class="wrap">
+  <a class="home" href="#top" aria-label="Up, to the top"></a>
+  <a href="#game">The game</a><a href="#choices">Choices</a><a href="#videos">Videos</a><a href="#log">Update log</a>
+  <a class="btn main" href="index.html?level=tutorial">Play</a>
+</div></nav>
+
+<header class="top" id="top">
+  <div class="mouth"><img src="docs/report/hero.jpg" alt="A rope bridge in the cave, two pickaxes in your hands"><video src="docs/report/hero.mp4" poster="docs/report/hero.jpg" muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video><canvas class="px" aria-hidden="true"></canvas></div>
+  <div class="under wrap">
+    <h1><span class="sr">Up</span></h1>
+    <div class="row"><p>Climb from safe room to safe room, before the ocean of creatures reaches you.</p><div class="play"></div></div>
+  </div>
+</header>
+
+<main>
+<!-- ============================ 1 ============================ -->
+<section class="part" id="game">
+  <div class="wrap lead"><h2>The game</h2><p class="say"><q>the goal of the game is to move from one safe spot to the next by climbing</q></p></div>
+  <div class="scene"><canvas class="px" role="img" aria-label="Side view of one stage: a climber leaves a safe room, climbs, mines a crystal, blows a wall open, flees from the rising ocean and reaches the next safe room."></canvas>
+    <div class="hud" aria-hidden="true"><div class="clock">3:00</div><div class="energy"><i></i></div><div class="carry"></div></div>
+    <button class="pause" type="button">Pause</button></div>
+  <div class="wrap"><ol class="steps"></ol></div>
+
+  <div class="wrap">
+    <div class="cols">
+      <div><h3>The loop</h3><p class="hint">Dead: you start over, no upgrade kept. Gadgets are few; only test rooms have them endless.</p><div class="viz" id="loop"></div></div>
+      <div><h3>What an upgrade gives</h3><p class="hint">Three crystals, one upgrade a visit, three levels each.</p><div class="viz minis" id="ups"></div>
+        <details class="table" id="upTable"><summary>All ten items</summary></details></div>
+    </div>
+    <div class="block"><h3>Three minutes, then the ocean</h3><div class="viz" id="time"></div><details class="table" id="timeTable"><summary>As a table</summary></details></div>
+    <div class="cols even">
+      <div><h3>How long 100 energy holds you</h3><div class="meters" id="hold"></div><p class="hint" style="margin-top:18px">On a ledge it is full again in 2 s.</p></div>
+      <div><h3>What a jump off the wall costs</h3><div class="meters" id="jump"></div><p class="hint" style="margin-top:18px">Of 100 energy.</p></div>
+    </div>
+    <div class="block"><h3>First comes the tutorial</h3><p class="hint">One journey in five parts, being built.</p><ol class="journey"></ol></div>
+    <div class="block" id="choices"><h3>Choices</h3><ul class="choices"></ul></div>
+    <div class="block"><h3>Ideas, not built yet</h3><ul class="ideas"></ul></div>
+  </div>
+</section>
+
+<!-- ============================ 2 ============================ -->
+<section class="part" id="videos"><div class="wrap wide">
+  <div class="lead"><h2>Videos</h2></div>
+  <div class="filter" role="group" aria-label="Show"></div>
+  <div id="shelf"></div>
+</div></section>
+
+<!-- ============================ 3 ============================ -->
+<section class="part" id="log"><div class="wrap">
+  <div class="lead"><h2>Update log</h2></div>
+  <div id="days"></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><a href="recordings/">All video files</a><a href="README.md">README</a><a href="CHANGELOG.md">Changelog</a><a href="backups/report-2026-12-23/index.html">The old report</a></div><canvas class="px" aria-hidden="true"></canvas></footer>
+
+<dialog aria-label="Viewer"><div class="box">
+  <div class="head"><h3></h3><button class="prev" type="button">Previous</button><button class="next" type="button">Next</button><button class="shut" type="button">Close</button></div>
+  <div class="film"></div><div class="strip"></div><div class="info"></div>
+</div></dialog>
+<div id="tip" role="status" hidden></div>
+<script src="docs/report/dates.js"></script>
+<script>
+'use strict';
+// ======================================================================================================
+//  CONTENT. Everything the page shows is in these lists; the code further down only draws it.
+//  1. A CHANGE: copy one line to the top of LOG: ['2026-12-24','weapons','What changed.','before-after/file.mp4'].
+//  2. A VIDEO: put its file name into the `media` of its card in CARDS (or copy a card). Paths start in recordings/.
+//  3. After every new or changed video run  sh docs/report/posters.sh . It makes the pictures and docs/report/dates.js, the date and
+//     time of each file: the newest video is on top. A video that no card names gets a row of its own, with its words from LOG.
+//  4. A video that is not there yet shows "video pending" and appears by itself later. An idea: PLANNED (img: its drawing). A choice for the owner: CHOICES.
+//  5. Kinds: climbing weapons gadgets creatures rooms tutorial aside (LOG also: game). Quotes (q): the owner's own words.
+// ======================================================================================================
+
+// The buttons at the top: [name, link].
+const PLAY = [['Tutorial', 'index.html?level=tutorial']];
+const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope']];
+
+const KINDS = {climbing: 'Climbing', weapons: 'Weapons', gadgets: 'Gadgets', creatures: 'Creatures', rooms: 'Rooms and stages', tutorial: 'Tutorial', aside: 'Set aside', game: 'Game'};
+const CHIPS = {game: 'In the game', test: 'Test room', build: 'Being built', later: 'Set aside for now', backup: 'Backup'};
+
+// The backups that play.
+const ROOMS = 'backups/test-rooms-2026-12-23/index.html', OLD = 'backups/levels-2026-12-23/index.html';
+
+// The tutorial's five parts. state: done, build or later.
+const JOURNEY = [
+  {name: 'Climb', state: 'done', line: 'The winding cave, up to its top.'},
+  {name: 'Swing', state: 'done', q: 'a room that can only be passed with swinging'},
+  {name: 'Blast', state: 'done', q: 'indestructable bars that needs bombs to break through and will have resources inside'},
+  {name: 'Rest', state: 'done', q: 'gives the player a assault rifle in the safe room'},
+  {name: 'Fight', state: 'build', q: 'one drill is drilling the tunnel, so you needs to wait for it while fighting the swarm'},
+];
+
+// Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
+const CHOICES = [
+  {name: 'The worm that digs in the wall', pick: 'A, D and E, at random', page: 'docs/concepts/worm/index.html', dir: 'docs/concepts/worm/',
+    options: [['A', 'Pale one', 'family.jpg'], ['B', 'Stone back', 'stone.jpg'], ['C', 'Horn drill', 'drill.jpg'], ['D', 'Hundred legs', 'legs.jpg'], ['E', 'Round mouth', 'mouth.jpg'], ['F', 'Crystal back', 'crystal.jpg']]},
+  {name: 'Quiet creature sounds: one, a swarm, one that holds you', pick: 'Q2 for one, the swarm as it was, Q3 when it holds you', page: 'docs/concepts/creature-sounds/quiet.html', dir: 'docs/concepts/creature-sounds/',
+    options: [['Q1', 'Soft pads'], ['Q2', 'Dry skin'], ['Q3', 'Small stones'], ['Q4', 'Air and breath'], ['Q5', 'Small clicks']]},
+  {name: 'The screen: health, energy and what you carry', pick: 'B + C', page: 'docs/concepts/hud/index.html', dir: 'docs/concepts/hud/',
+    options: [['A', 'One corner', 'corner.jpg'], ['B', 'Belt', 'belt.jpg'], ['C', 'Ten blocks', 'blocks.jpg'], ['D', 'Climber\'s gear', 'gear.jpg'], ['E', 'Two tubes', 'tubes.jpg'], ['F', 'Quiet', 'quiet.jpg']]},
+  {name: 'The tutorial\'s lettering', pick: 'A', page: 'docs/concepts/word-style/index.html', dir: 'docs/concepts/word-style/pictures/',
+    options: [['A', 'Thin and calm', 'choice-a.jpg'], ['B', 'Tall and narrow', 'choice-b.jpg'], ['C', 'Cut in stone', 'choice-c.jpg'], ['D', 'Fine and clear', 'choice-d.jpg'], ['E', 'Hacked', 'choice-e.jpg'], ['F', 'Round and chunky', 'choice-f.jpg']]},
+  {name: 'How a creature sounds when it walks', pick: 'W2 for one, W6 for the swarm', page: 'docs/concepts/creature-sounds/index.html', dir: 'docs/concepts/creature-sounds/',
+    options: [['W1', 'Wet slap'], ['W2', 'Claw ticks'], ['W3', 'Sticky peel'], ['W4', 'Bone clicks'], ['W5', 'Skin drag'], ['W6', 'Wet feet, new'], ['W7', 'Claws, new'], ['W8', 'Thump and flap, new']]},
+  {name: 'How it sounds when it eats you', pick: 'E5', page: 'docs/concepts/creature-sounds/index.html', dir: 'docs/concepts/creature-sounds/',
+    options: [['E1', 'Wet chewing'], ['E2', 'Long slurp'], ['E3', 'Crunchy gnaw'], ['E4', 'Throat gurgle'], ['E5', 'Purr and bites'], ['E6', 'Suck and gulp, new'], ['E7', 'Gnaw and growl, new'], ['E8', 'Deep and muffled, new']]},
+  {name: 'The mark for a ledge', pick: 'C', page: 'docs/concepts/ledge-mark/index.html', dir: 'docs/concepts/ledge-mark/',
+    options: [['A', 'Ember arrow', 'arrow.jpg'], ['B', 'Only the key', 'key.jpg'], ['C', 'Glowing edge', 'edge.jpg'], ['D', 'Chalk arrow', 'chalk.jpg'], ['E', 'Embers', 'sparks.jpg'], ['F', 'Climber sign', 'hand.jpg']]},
+];
+
+// Ideas that are not built. note: what is open.
+const PLANNED = [
+  {name: 'The worm in the wall', q: 'you can see the trail, and hear the digging', q2: 'you can only kill it if you time the attack at the right moment', img: 'docs/concepts/worm/story2.jpg', note: 'With a test room of its own, once you have picked its look.'},
+  {name: 'Health, and one item at a time', q: 'start with 100, and also shows it', q2: 'I can only hold one item at most from the start, the handgun count as an item, the pickaxe isn\'t', note: 'The new screen is there. Open: what E does when your one place is full, and what costs health.'},
+  {name: 'Drill tunnel: the tutorial\'s last part', q: 'it\'s a one way tunnel', q2: 'you needs to reactivate the drill by playing the dynamotor game', img: 'docs/concepts/ideas-2026-12-23/drill-tunnel.png', note: 'The drill stops now and then: three well-timed pulls start it again. You said yes: it is being built.'},
+  {name: 'The last 30 seconds', q: 'alien bugs will start coming from below, and climbs after you', q2: 'not a lot, only some of them, to give you some pressure', note: 'For stages with the 3-minute clock, before the ocean rises.'},
+  {name: 'Tower from chunks', q: 'my plan is to make spelunky like stages', note: 'Hand-made pieces on a dice-rolled route, going up.', open: ['How it works, and does it fit', 'docs/spelunky-chunks.html']},
+  {name: 'Resources behind a wall', q: 'now that bombs are available, maybe I\'ll hide resources behind a wall', note: 'Open: how do you notice the wall? Cracks, a glow, a hollow sound?'},
+  {name: 'The pickaxe wears out', q: 'I want the player to feel like the resource is limited, so the pickaxe shouldn\'t last that long.', note: 'Open: does it break after a number of bites, or does each bite hold for less than 10 s, or both?'},
+  {name: 'How you die', q: 'if one touches you, it will climb onto you, and you will see it on your screen', q2: 'if three climbs onto you, you are dead', note: 'Not switched on: no damage yet.'},
+  {name: 'A real lasso', q: 'shrink inward', note: 'The loop lands round the peg and pulls tight; the whole rope moves like rope.'},
+  {name: 'Scarcity', note: 'Fewer ropes at the start.'},
+  {name: 'Settings screen', note: 'Keys and mouse speed. Designed, waits for a yes.'},
+];
+
+// The rows. media: videos (in recordings/) or pictures; the newest video is the row's own, the others are small under its words;
+// {src, from, to}: only these seconds of a video. more: what it can do. The order of this list does not matter.
+const DRAW = 'docs/concepts/ideas-2026-12-21/', BA = 'recordings/before-after/';
+const drawing = (f, label = 'Drawing') => ({img: DRAW + f, label}), still = (f, label = 'Stills') => ({img: BA + f, label});
+const part = (from, to, pic) => ({src: 'before-after/tutorial.mp4', from, to, pic, label: 'In use'});
+const CARDS = [
+  // ---------- climbing ----------
+  {kind: 'climbing', name: 'Climbing Room', chip: 'test', line: 'A winding cave, 30 m up, two pickaxes, one per mouse button.',
+    q: ['more curvy', 'more natural', 'maybe even bridges', 'if you do a quick click, it\'s an attack'],
+    media: ['before-after/winding-cave.mp4', 'winding-cave.mp4'],
+    open: [['Open', 'index.html?level=climb'], ['The first, flat room', ROOMS + '?level=climb-flat']],
+    more: ['The way up: north wall, broken arch, south wall, round to the east, rope bridge, brow, last wall, top at 30 m. Harder: straight up from the first ledge to the bridge.',
+      'Hold ½ s: firm grip. Quick click: attack; in the air it catches the wall and slides. Click a stuck pick: let go.',
+      'Bronze bounces. Cracked stone breaks in 2 s. Leaning rock tires twice as fast. No energy: only a scrape.',
+      '<kbd>-</kbd> starts over.']},
+  {kind: 'climbing', name: 'Ledges', chip: 'game', line: 'The edge of a ledge in reach glows. <kbd>Space</kbd> climbs onto it.',
+    media: ['before-after/ledge-climb.mp4'], open: [['Open', 'index.html?level=climb']]},
+  {kind: 'climbing', name: 'Jump off the wall', chip: 'game', line: '35 of 100 energy by two picks, 60 by one. Too tired: a small jump takes all.',
+    q: ['if I am too tired and I press space, I perform a small jump and drain all the energy', 'you can jump with just one, but it drains even more', 'when you are fixed and not sliding', 'more like let go'],
+    media: ['before-after/tired-jump.mp4'], open: [['Open', 'index.html?level=climb']],
+    more: ['From a sliding grip: a small free hop.']},
+  {kind: 'climbing', name: 'Move on the wall', chip: 'game', line: '<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move you as far as your arms reach.',
+    q: ['I press wasd to move around when one pickaxe is stuck on the wall; and press the click again to let go'],
+    media: ['before-after/climb-wasd.mp4', 'climbing-room.mp4'], open: [['Open backup', ROOMS + '?level=climb-flat']]},
+  {kind: 'climbing', name: 'The pick stays in the wall', chip: 'game', line: 'Look away and it stays put. It used to follow the view.',
+    media: ['before-after/pickaxe-stays-in-wall.mp4'], open: [['Open backup', ROOMS + '?level=climb-flat']]},
+  {kind: 'climbing', name: 'The first two-pick room', chip: 'backup', line: 'Flat walls: pull and launch, energy, bronze and cracked stone.',
+    media: ['before-after/climbing-room.mp4', {src: 'climbing-room-old-controls.mp4', label: 'Old controls'}, still('climbing-room-stills.png')], open: [['Open backup', ROOMS + '?level=climb-flat']]},
+  {kind: 'climbing', name: 'One pickaxe', chip: 'backup', line: 'The first: bite the wall, hang 10 s, hop up.',
+    media: ['pickaxe.mp4'], open: [['Open backup', ROOMS + '?level=shaft']]},
+
+  // ---------- weapons ----------
+  {kind: 'weapons', name: 'Bomb', chip: 'game', line: 'Light it, throw it, 3 s. It bounces, blows the rock away and kills all within 6 m.',
+    q: ['take out, light it, and it will start flashing; after 3 secs of ticking … it explodes'],
+    media: ['bomb-room.mp4', 'before-after/bomb-bounce.mp4'], open: [['Open', 'index.html?level=bomb']],
+    more: ['<kbd>B</kbd> bomb out or away. Click its hand\'s button: light; again: throw. It ticks ever quicker and knocks other bombs away.',
+      'Metal bounces picks; the bare stone behind it holds, and you can stand in the hole.', '<kbd>G</kbd> next wave. <kbd>-</kbd> puts the room back.']},
+  {kind: 'weapons', name: 'Handgun', chip: 'game', line: '<kbd>F</kbd> shoots, anywhere. <kbd>2</kbd> takes it in hand, <kbd>1</kbd> brings the pickaxe back.',
+    q: ['if you press f, you just shoot the gun, it doesn\'t needs to be while grabbing', 'press 2 to switch to a gun', 'when I am hanging and press f … switch to hand gun for the pickaxe that is lower … shoot with f', 'press R to reload for the handgun, press - to reset'],
+    media: ['before-after/gun-anywhere.mp4', 'before-after/hang-handgun.mp4', 'hang-handgun.mp4'], open: [['Open', 'index.html?level=climb']],
+    more: ['12 rounds. <kbd>R</kbd> reloads; empty, it reloads by itself.']},
+  {kind: 'weapons', name: 'Assault rifle', chip: 'test', line: 'Hold to fire on: 10 a second, 30 rounds. For the battle.',
+    q: ['gives the player a assault rifle in the safe room, so he can use it in the battle'], media: ['rifle.mp4', 'tutorial/rifle.mp4'], open: [['Open', 'index.html?level=safe']],
+    more: ['<kbd>E</kbd> takes it off the rack, <kbd>R</kbd> reloads, <kbd>1</kbd> pickaxes back, <kbd>2</kbd> rifle again. <kbd>F</kbd> fires it too.']},
+  {kind: 'weapons', name: 'Flamethrower', chip: 'test', line: 'Burns whole groups of the swarm.', media: [part(62.6, 66.8, 'flamethrower')], open: [['Open', 'index.html?level=safe']]},
+  {kind: 'weapons', name: 'Rocket launcher', chip: 'test', line: 'One rocket, one group gone.', media: [part(67, 71.9, 'rocket')], open: [['Open', 'index.html?level=safe']]},
+  {kind: 'weapons', name: 'Freeze grenade', chip: 'test', line: 'Holds them for 4 s.', media: [part(72.4, 76, 'freeze-grenade')], open: [['Open', 'index.html?level=safe']]},
+  {kind: 'weapons', name: 'Turret', chip: 'test', line: 'Stands alone, kills one a hit.', media: [part(76.6, 78.9, 'turret')], open: [['Open', 'index.html?level=safe']]},
+
+  // ---------- gadgets ----------
+  {kind: 'gadgets', name: 'Crystal and bubble', chip: 'game', line: 'Three hits mine one. Three buy an upgrade; one makes a bubble (<kbd>Q</kbd>) for 5 s.',
+    q: ['the main usage of crystal is for upgrade, defense is only the side usage', 'the crystal that forms a bubble can be mined from the wall', 'so you feel like you are swarmed'],
+    media: ['before-after/bubble-stays.mp4', 'before-after/crystal-bubble.mp4', 'crystal.mp4', drawing('crystal.jpg'), drawing('crystal-bubble.jpg', 'Full page')],
+    open: [['Open', 'index.html?level=climb'], ['Open backup', ROOMS + '?level=bubble']],
+    more: ['Light blue, turning, symmetric. The bubble stays where you put it; the small ones climb onto it; when time is up it bursts and throws them off.']},
+  {kind: 'gadgets', name: 'Rope Stick', chip: 'test', line: 'Throw it, it sticks; climb the rope or swing. Key <kbd>3</kbd>, 3 carried.',
+    q: ['a stick with rope on that I can throw … it sticks on the wall, and I can climb onto the rope, or swing on it to gain momentum and go to the next platform', 'The stick holds forever, and it can be of any degree … if you throw it from the bottom, it will look tilt', 'It can also deal damage if it\'s thrown onto a creature'],
+    media: ['rope-stick.mp4', 'before-after/rope-control.mp4', 'before-after/swinging-room.mp4', {img: 'docs/concepts/ideas-2026-12-24/swinging-place.png', label: 'Drawing of the room'}], open: [['Open', 'index.html?level=rope']],
+    more: ['<kbd>W</kbd> <kbd>S</kbd> swing higher, <kbd>Shift</kbd> up, <kbd>C</kbd> down, <kbd>Space</kbd> lets go, <kbd>E</kbd> takes the next rope.', 'Gold throws it back.']},
+  {kind: 'gadgets', name: 'Shock wave', chip: 'game', line: 'The bubble\'s burst stuns all within 8 m, legs up, for 4 s.',
+    q: ['after the crystal explodes, it will also send a shock wave that paralyze nearby enemies, paralyzed enemies will have their legs faced up like a dead insect'],
+    media: ['before-after/shock-wave.mp4', still('shock-wave-paralysed.png', 'Close-up'), still('shock-wave-paralysed-big.png', 'The big one')], open: [['Open backup', ROOMS + '?level=bubble']]},
+  {kind: 'gadgets', name: 'Rope and pegs', chip: 'backup', line: 'Whirl the lasso, catch a peg, climb, swing.', media: ['rope.mp4'], open: [['Open backup', ROOMS + '?level=pegs']]},
+  {kind: 'gadgets', name: 'Swing', chip: 'backup', line: 'A real rope swing, platform to platform.', media: ['swing.mp4'], open: [['Open backup', ROOMS + '?level=swing']]},
+  {kind: 'gadgets', name: 'Glider cloth', chip: 'backup', line: 'Open it in the air: a slow sink.', media: ['glider.mp4'], open: [['Open backup', ROOMS + '?level=pegs']]},
+  {kind: 'gadgets', name: 'Counterweight sack', chip: 'backup', line: 'Drop it off a peg and ride up.', media: ['sack.mp4'], open: [['Open backup', ROOMS + '?level=pegs']]},
+  {kind: 'gadgets', name: 'Chalk bag', chip: 'backup', line: 'The next 5 bites hold 20 s.', media: ['chalk.mp4'], open: [['Open backup', ROOMS + '?level=shaft']]},
+  {kind: 'gadgets', name: 'Bottles and skeletons', chip: 'backup', line: 'The loot is inside: smash them.', media: ['bottles-skeletons.mp4'], open: [['Open backup', ROOMS + '?level=pegs']]},
+  {kind: 'gadgets', name: 'Grapple', chip: 'backup', line: 'Hooks rock and pulls you to it. More uses: not decided.',
+    q: ['The environment needs to be highly interactive with the grapple. There are two uses for the grapple: the normal grapple we already have (hook rock and get pulled to it); pull objects toward you.', 'the grapple can also be used as a trap.'],
+    media: [part(79, 81.9, 'grapple')], open: [['Open backup', OLD + '?level=caldera']],
+    more: ['Things to pull (suggestions, 2026-12-20): hanging lanterns and braziers, down onto creatures; loose blocks and column drums off the gallery edges; levers, gates and bridge sections; loose statue parts, as cover or a falling trap.']},
+
+  // ---------- creatures ----------
+  {kind: 'creatures', name: 'Sleeping creatures', chip: 'game', line: 'Within 6 m one wakes, warns 1 s, jumps on you and drains your energy.',
+    q: ['after you enter within its range', 'some should guard the crystals, but not all of them should be guarded'],
+    media: ['climb-creatures.mp4', 'before-after/climb-creatures.mp4'], open: [['Open', 'index.html?level=climb']],
+    more: ['Climbing Room: 6 crystals, 3 guarded; 6 creatures. Each on you drains 12 energy a second.', 'Shake the mouse or tap <kbd>Space</kbd>: off, back after 3 s. One pick hit or shot kills. 12 m away it gives up.']},
+  {kind: 'creatures', name: 'The look', chip: 'game', line: 'Pale skin, webs between the legs, low like a spider.',
+    q: ['currently, the creature looks like rubber, I want it to look more creature like', 'I want webbing between two legs, no ball, remove it', 'it needs to stand lower like a spider'],
+    media: ['before-after/webbed-creature.mp4', still('webbed-creature-frames.png', '6 key frames')],
+    open: [['Open backup', ROOMS + '?level=walk'], ['Leg range', ROOMS + '?level=legs'], ['All looks', 'docs/concepts/creature/index.html'], ['Earlier rounds', 'docs/concepts/creature/index.html#round1']],
+    more: ['Built: 10A, three webs, no ball. The kill spot is where it was, unseen.']},
+  {kind: 'creatures', name: 'The walk', chip: 'game', line: 'The rear leg vaults over the top and lands in front.',
+    media: ['before-after/creature-walk.mp4', drawing('creature-walk.jpg'), still('creature-walk-frames.png', '6 key frames'), drawing('wall-alien-creature-walk.jpg', 'Full page')], open: [['Open backup', ROOMS + '?level=walk']],
+    more: ['Exactly the six-frame drawing: legs 1 2 3, red is the leg in the air.']},
+  {kind: 'creatures', name: 'The swarm', chip: 'game', line: '600 small, quick, pale ones heap up on the bubble.',
+    media: ['before-after/small-black-swarm.mp4'], open: [['Open backup', ROOMS + '?level=bubble']], more: ['<kbd>[</kbd> <kbd>]</kbd>: 150 to 1500 of them.']},
+  {kind: 'creatures', name: 'They climb onto you', chip: 'game', line: 'They cover your view, one on top of another. Shake them off.',
+    q: ['add one room that enemies will climb onto you and cover up the camera, and kind of like tickles you', 'wiggle the mouse to shake it off', 'tapping space also works', 'one must be on top of another', 'it is also applied to the weird walk enemies'],
+    media: ['before-after/crawled-on.mp4', still('crawled-on-stills.png')], open: [['Open backup', ROOMS + '?level=latch']],
+    more: ['8 cover about 87 % of the view, 10 at most. No damage. <kbd>B</kbd>: small, big, mixed.']},
+  {kind: 'creatures', name: 'Shoot it apart', chip: 'backup', line: 'Legs come off one by one; a hit in the core kills.',
+    q: ['if you shoot off one leg, it will craw like a earthworm', 'if you shoot off two, it will still try and crawl with one leg', 'if you shoot the core, it\'s dead', 'only creatures with full legs can climb onto the bubble'],
+    media: ['before-after/leg-shooting.mp4', still('leg-shooting-crawls.png', 'The two crawls')], open: [['Open backup', ROOMS + '?level=legs']]},
+  {kind: 'creatures', name: 'The Pillar', chip: 'backup', line: 'You stand on top, they climb at you. A bar sets their speed.',
+    q: ['the creatures needs to be able to climb wall, and I am on top … I want to see swarm of enemies climbing toward me, add a bar for me to adjust their speed', 'give me infinite crystals in that room'],
+    media: ['before-after/pillar-swarm.mp4', drawing('climb-swarm-pillar.png'), still('pillar-from-pit.png', 'From the pit'), still('pillar-top-crowd.png', 'On top')], open: [['Open backup', ROOMS + '?level=pillar']],
+    more: ['600 creatures (<kbd>[</kbd> <kbd>]</kbd> 150 to 1500) climb the pillar, upside down round its cap; a third climb the pit\'s walls. Speed × 0.25 to × 3 (<kbd>,</kbd> <kbd>.</kbd>).']},
+  {kind: 'creatures', name: 'The rising mass', chip: 'backup', line: 'The first ocean: touch it and you are swarmed.',
+    q: ['there needs to be a rising platform, it\'s not real enemy, but an illusion of enemies … if we touch it an animation of swarmed by the creatures triggers immediatly'],
+    media: ['before-after/rising-mass.mp4', still('rising-mass-from-top.png', 'From the top'), still('rising-mass-swarmed.png', 'Swarmed')], open: [['Open backup', ROOMS + '?level=pillar']],
+    more: ['It rises 0.5 m/s. A bubble holds it off, its burst drops it 2 m.']},
+  {kind: 'creatures', name: 'Gliding alien', chip: 'backup', line: 'Dives at you from the sky. Lasso it and it carries you for 5 s.',
+    q: ['gliding alien that will attack you from the sky', 'you are able to lasso the flying alien, it will take you on a random glide, than fly away after 5 secs'],
+    media: ['before-after/alien-lasso.mp4', 'before-after/gliding-alien.mp4', drawing('gliding-alien.jpg'), still('alien-lasso-ride.png', 'The ride')], open: [['Open backup', ROOMS + '?level=sky']],
+    more: ['Rope: key <kbd>2</kbd>. <kbd>Space</kbd> lets go. A new one comes 10 s later.']},
+
+  // ---------- rooms and stages ----------
+  {kind: 'rooms', name: 'Safe Room', chip: 'test', line: 'A shield for 60 s, weapons on the rack, three offers on the screens.',
+    q: ['you can only buy one'],
+    media: ['safe-room.mp4', 'before-after/safe-room-new.mp4', 'before-after/safe-room-picks.mp4', 'before-after/safe-crystals.mp4'], open: [['Open', 'index.html?level=safe']],
+    more: ['12 × 12 × 5 m, one or two random weapons. A 6 m wall of screens with live views of the shaft. One upgrade a visit, 3 crystals, put in by hand (<kbd>E</kbd>). You start with 9.',
+      'Shield 60 s, then it breaks and all are stunned for 20 s. Still inside: eaten.', '<kbd>K</kbd> skips the shield, <kbd>-</kbd> starts over.']},
+  {kind: 'rooms', name: 'Stage 1', chip: 'later', line: 'Safe room, 40 m of cave, safe room. 3 minutes, then the ocean.',
+    media: [{img: 'docs/report/stage-1.jpg', label: 'The way out'}], open: [['Open backup', 'backups/stage-1-2026-12-23/index.html?level=stage']], more: ['7 crystals, 8 sleepers, one bomb and one to find. Out of the game until the tutorial is finished.']},
+  {kind: 'rooms', name: 'Sliding wall', chip: 'backup', line: 'Bite it and it carries you down.', q: ['a part of wall that will keep sliding downward'],
+    media: ['before-after/sliding-wall.mp4', drawing('sliding-wall.jpg')], open: [['Open backup', ROOMS + '?level=sinkwall']]},
+  {kind: 'rooms', name: 'The first safe room', chip: 'backup', line: 'Small, of stone, with an upgrade table.',
+    media: ['before-after/safe-room.mp4', {src: 'before-after/safe-room-old.mp4', label: 'Alone'}, still('safe-room-upgrade.png', 'Three crystals'), still('safe-room-shield.png', 'The shield')], open: [['Open backup', ROOMS + '?level=safe']]},
+
+  // ---------- tutorial: the clips that Tab shows ----------
+  {kind: 'tutorial', name: 'Climbing', line: 'Hold half a second: grip the wall.', media: ['tutorial/grip.mp4']},
+  {kind: 'tutorial', name: 'Ledges', line: 'Glowing edge: <kbd>Space</kbd> climbs up.', media: ['tutorial/ledge.mp4']},
+  {kind: 'tutorial', name: 'The gap', line: 'Run and jump.', media: ['tutorial/jump.mp4']},
+  {kind: 'tutorial', name: 'Energy', line: 'Stand on a ledge to fill it.', media: ['tutorial/energy.mp4']},
+  {kind: 'tutorial', name: 'Gold rock', line: 'Pickaxes bounce off.', media: ['tutorial/gold.mp4']},
+  {kind: 'tutorial', name: 'Cracked rock', line: 'Breaks after 2 seconds.', media: ['tutorial/crack.mp4']},
+  {kind: 'tutorial', name: 'Jars', line: '<kbd>F</kbd> or a pickaxe breaks them.', media: ['tutorial/jar.mp4']},
+  {kind: 'tutorial', name: 'Blue crystal', line: 'Three quick clicks mine it.', media: ['tutorial/crystal.mp4']},
+  {kind: 'tutorial', name: 'The bubble', line: '<kbd>Q</kbd> keeps creatures out and you in; rest in it, also on a wall.', media: ['tutorial/bubble.mp4']},
+  {kind: 'tutorial', name: 'Creatures', line: 'Strike it, or shoot it with <kbd>F</kbd>.', media: ['tutorial/creature.mp4']},
+  // soon: the card comes when its video is there.
+  {kind: 'tutorial', soon: true, name: 'Running', line: 'Tap <kbd>Shift</kbd>: run.', media: ['tutorial/run.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Old bones', line: 'Some climbers carried crystals. Hit them.', media: ['tutorial/bones.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Rope Stick', line: 'Throw it at a wall, it holds.', media: ['tutorial/stick.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Swinging', line: 'Swing to the next platform.', media: ['tutorial/swing.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Run, jump, climb', line: 'Run, jump the gap, catch the wall with a click.', media: ['tutorial/runjump.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Bombs', line: 'Light it, throw it, get away.', media: ['tutorial/bomb.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Metal bars', line: 'Only a bomb breaks them.', media: ['tutorial/bars.mp4']},
+  {kind: 'tutorial', soon: true, name: 'The shield', line: 'It keeps the safe room safe.', media: ['tutorial/shield.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Upgrades', line: 'Three crystals, one upgrade.', media: ['tutorial/upgrade.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Assault rifle', line: 'Take it in the safe room.', media: ['tutorial/rifle.mp4']},
+  {kind: 'tutorial', soon: true, name: 'The battle', line: 'The swarm comes to you.', media: ['tutorial/battle.mp4']},
+
+  // ---------- set aside ----------
+  {kind: 'aside', name: 'The Temple', chip: 'backup', line: 'A jungle temple to walk around in. Five styles; the first was chosen.',
+    media: temple(), open: [['Open backup', OLD + '?level=temple']],
+    more: ['The same hall in every style: 56 m wide, 32 m high; galleries at 8, 16 and 24 m; four giant pillars in the hazard; a bridge at 8 m, a broken one at 16 m with a 6 m gap to swing across; the egg on an island; creature doors on three levels; grass, moss and vines on old stone.']},
+  {kind: 'aside', name: 'Level 1 · The Throat', chip: 'backup', line: 'About 5 minutes, safe room to safe room, real death.',
+    media: ['before-after/level-1-throat.mp4', {src: 'level-1-throat-full-run.mp4', label: 'Full run'}, still('level-1-throat-map.png', 'Map')], open: [['Open backup', OLD + '?level=throat']],
+    more: ['The Well (pick, rope) · Broken Hall (swings, glide, the alien) · the Gate (hold out 60 s) · the Chute (slide, hook) · the Chimney (sinking walls, the sack).']},
+  {kind: 'aside', name: 'The first tutorial', chip: 'backup', line: '20 stations up a tower, one thing each.',
+    media: ['before-after/tutorial.mp4', still('tutorial-stations.png', 'The stations')], open: [['Open backup', 'backups/tutorial-2026-12-23/index.html?level=tutorial']],
+    more: ['Move and slide · pickaxe · chalk · bottles and bones · rope · swing · counterweight · glider · safe room · sinking wall · dodge the alien · ride it · handgun, legs · flamethrower · rocket · freeze grenade · turret · grapple · safe room · crystal · crawled on · rising swarm.', '<kbd>R</kbd> restarts, <kbd>N</kbd> <kbd>P</kbd> skip.']},
+  {kind: 'aside', name: 'The Caldera', chip: 'backup', line: 'The first game: a lava cave, an egg to destroy, every weapon.',
+    media: [{img: 'docs/report/posters/big/caldera.jpg', label: 'The Caldera'}], open: [['Open backup', OLD + '?level=caldera'], ['With all weapons (12-21)', 'backups/all-weapons-2026-12-21/index.html'], ['As it was (12-20)', 'backups/caldera-2026-12-20/index.html']],
+    more: ['Handgun, flamethrower, rocket launcher, freeze grenade, turret, grapple, slide.']},
+];
+// The five temple pictures: look, danger, play.
+function temple() {
+  const D = 'docs/concepts/temple/';
+  return [
+    ['1-jungle-pyramid', '1 Jungle pyramid (chosen)', 'Mossy grey-green stone, one sunbeam through a broken roof. Dark, still water. Swing between pillar tiers and lantern chains.'],
+    ['2-desert-hall', '2 Desert hall', 'Warm sandstone, painted columns, two seated giants. A deep pit of spikes. Swing between columns and the giants\' shoulders.'],
+    ['3-marble-ruin', '3 Marble ruin', 'Pale columns, half the roof gone, moonlight. A black chasm. Hook the broken roof to cross the middle.'],
+    ['4-root-temple', '4 Root temple', 'Dark red stone, giant pale roots, dusk light. Black mirror water. The roots are ramps and swing points.'],
+    ['5-crystal-sanctum', '5 Crystal sanctum', 'Underground, lit only by teal and violet crystals. Deep glowing water. Hook the crystals; shots light the way.'],
+  ].flatMap(([f, label, text]) => [{img: D + f + '-fp.png', label, text}, {img: D + f + '-overview.png', label: label.slice(0, 1) + ' From above', text}]);
+}
+// Set aside without a picture: [name, words, links].
+const ASIDE = [
+  ['The eleven test rooms', 'Each still plays.', [['List', 'backups/test-rooms-2026-12-23/BACKUP.txt'], ['All', ROOMS], ['Test Shaft', ROOMS + '?level=shaft'], ['Rope Room', ROOMS + '?level=pegs'], ['Swing Room', ROOMS + '?level=swing'], ['Sinking Wall', ROOMS + '?level=sinkwall'], ['Walk', ROOMS + '?level=walk'], ['Leg Range', ROOMS + '?level=legs'], ['Bubble Room', ROOMS + '?level=bubble'], ['The Pillar', ROOMS + '?level=pillar'], ['Crawled On', ROOMS + '?level=latch'], ['Open Sky', ROOMS + '?level=sky'], ['Flat Climbing Room', ROOMS + '?level=climb-flat']]],
+  ['Swing and slide', 'Both with a rest between, then hold out against the swarm. An earlier idea.', []],
+  ['A temple of eight chambers', 'Started, then cancelled.', []],
+];
+
+// The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
+const LOG = [
+  ['2026-12-24', 'tutorial', 'On a rope its keys are on the screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing, <kbd>Shift</kbd> up, <kbd>Ctrl</kbd> down, <kbd>Space</kbd> off.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'creatures', 'Quieter creatures: dry skin over rock, grit on your clothes when one holds you. The swarm is as it was.', 'before-after/quiet-creatures.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'game', 'The game is called Up.'],
+  ['2026-12-24', 'game', 'Play it online, with just a link.', '', ['Play', 'https://kevinbookone.github.io/up/']],
+  ['2026-12-24', 'game', 'The new screen: health and energy on a leather strap, your item in a buckle, two places still locked.', 'before-after/new-screen.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'Parts 1, 2 and 3 are one walk now. Each room opens its own video the first time.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'gadgets', 'The rope obeys <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>: over three times the push, it stops twice as fast, and it swings where you point.', 'before-after/rope-control.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-24', 'climbing', 'Fixed: in the Safe Room the glowing edge sits on the ledge, not in the air before it.', 'before-after/safe-room-picks.mp4', ['Open', 'index.html?level=safe']],
+  ['2026-12-24', 'gadgets', 'The rope stick in use: throw, swing, climb the rope, hit a creature. The empty hint box is gone.', 'rope-stick.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-24', 'gadgets', 'Fixed: swinging back, <kbd>Space</kbd> no longer grabs the edge behind you.', 'before-after/swing-behind.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-24', 'tutorial', 'Part 2 has its clips: throw the stick, swing, run and jump.', 'tutorial/runjump.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'creatures', 'Hear it, with sound: pickaxe and creature, before and after.', 'before-after/sounds.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'tutorial', 'Part 4 is finished: the safe room, with the shield, the upgrade and the rifle.', 'tutorial/shield.mp4', ['Open part 4', 'index.html?level=part4']],
+  ['2026-12-24', 'rooms', 'At the desk your hands go down, so you can read the screens.', 'before-after/safe-desk-hands.mp4', ['Open', 'index.html?level=safe']],
+  ['2026-12-24', 'tutorial', 'Parts 1 and 2 are one walk now: the climb, then the new swinging room.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'rooms', 'The swinging room is new, after your drawing: empty, only platforms and hanging rock. A fall puts you back at its start.', 'before-after/swinging-room.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-24', 'tutorial', 'Part 3 is finished: only a bomb breaks the iron bars.', 'tutorial/bars.mp4', ['Open part 3', 'index.html?level=part3']],
+  ['2026-12-24', 'tutorial', 'New video: light a bomb, throw it, it bounces.', 'tutorial/bomb.mp4', ['Open part 3', 'index.html?level=part3']],
+  ['2026-12-24', 'game', 'Two short freezes near the swinging room are gone.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'gadgets', 'Q now throws off the creatures that are on you.', 'before-after/bubble-throw.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'climbing', 'Fixed: the pickaxe had almost no sound on floors, ceilings, crystals and when pulled out.', '', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'tutorial', 'Parts 3 and 4 can be played alone while they are being finished.', '', ['Open part 3', 'index.html?level=part3']],
+  ['2026-12-24', 'tutorial', 'New video: Shift to run.', 'tutorial/run.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'New video: run and jump over the gap.', 'tutorial/jump.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'New pixel letters, thin and calm: your choice A.', 'before-after/pixel-words.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'creatures', 'Creatures have sounds now: claw ticks, wet feet for the swarm, purr and bites when one is on you.', '', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'gadgets', 'The bubble holds you until it bursts, also on a wall: let go and rest in it.', 'tutorial/bubble.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'weapons', 'No more red or grey flash over the view at the first hits.'],
+  ['2026-12-24', 'creatures', 'The creature videos show how to shake one off.', 'climb-creatures.mp4'],
+  ['2026-12-23', 'game', 'This report shows one video per row, newest on top, its words on the right.'],
+  ['2026-12-23', 'gadgets', 'Rope Stick: throw it, it sticks, swing on it. With its own test room.', 'rope-stick.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-23', 'weapons', 'Assault rifle on the Safe Room\'s rack.', 'rifle.mp4', ['Open', 'index.html?level=safe']],
+  ['2026-12-23', 'tutorial', 'Jars and three skeletons lie on the ground; some hold a crystal.', 'tutorial/bones.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-23', 'weapons', 'On the ground the handgun comes from the right hand.'],
+  ['2026-12-23', 'climbing', 'The green arrow is gone: the edge of a ledge in reach glows.', 'before-after/ledge-climb.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-23', 'game', 'The game is called "Name Still Pending" for now.'],
+  ['2026-12-23', 'game', 'The film at the top of this report shows the whole picture.'],
+  ['2026-12-23', 'tutorial', 'A card shows Shift to run; the one at the gap says it too.', 'tutorial/run.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-23', 'game', 'This report is new: the game, the videos by kind, the log.', '', ['The old one', 'backups/report-2026-12-23/index.html']],
+  ['2026-12-23', 'game', 'Opened in a browser tab, the first click now catches the mouse; the browser could refuse it before.'],
+  ['2026-12-23', 'weapons', 'Jars break by a held pickaxe strike too; a quick click already did it.', 'before-after/jar-pickaxe.mp4'],
+  ['2026-12-23', 'tutorial', 'Cards and explanations in pixel letters, short, the important line lit.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-23', 'rooms', 'Stage 1 is out for now, to finish the tutorial first.'],
+  ['2026-12-23', 'tutorial', 'New tutorial: you wake up in the cave, a card comes with each new thing, <kbd>Tab</kbd> shows its video.', 'tutorial/grip.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-23', 'gadgets', 'Gadgets never run out in the test rooms.'],
+  ['2026-12-23', 'weapons', 'Handgun: <kbd>F</kbd> shoots at once, anywhere; <kbd>2</kbd> takes it in hand.', 'before-after/gun-anywhere.mp4'],
+  ['2026-12-23', 'weapons', 'Safe Room: every weapon now works on the swarm.', 'safe-room.mp4'],
+  ['2026-12-23', 'climbing', 'Too tired to jump: a small jump that takes all your energy.', 'before-after/tired-jump.mp4'],
+  ['2026-12-23', 'aside', 'Level 1, the Caldera and the Temple moved to the backups.', '', ['Open backup', OLD]],
+  ['2026-12-23', 'rooms', 'Stage 1: safe room, cave, safe room. 3 minutes, then the ocean of creatures rises.', '', ['Open backup', 'backups/stage-1-2026-12-23/index.html?level=stage']],
+  ['2026-12-23', 'rooms', 'Safe Room with two pickaxes, three-click crystals and the bubble that stays put.', 'before-after/safe-room-picks.mp4'],
+  ['2026-12-23', 'gadgets', 'The bubble stays where you put it; it used to move along with you.', 'before-after/bubble-stays.mp4'],
+  ['2026-12-23', 'rooms', 'Safe Room: you put the crystals in yourself, one by one.', 'before-after/safe-crystals.mp4'],
+  ['2026-12-23', 'climbing', 'A green arrow marks a ledge in reach; <kbd>Space</kbd> climbs onto it.'],
+  ['2026-12-23', 'weapons', 'Bombs bounce, knock each other away, and never run out in the Bomb Room.', 'before-after/bomb-bounce.mp4'],
+  ['2026-12-23', 'game', 'Start menu: stages in the middle, test rooms faint at the left edge.'],
+  ['2026-12-23', 'creatures', 'Blue crystals to mine, and sleeping creatures that wake, jump on you and drain your energy.', 'before-after/climb-creatures.mp4'],
+  ['2026-12-23', 'weapons', 'Bomb Room: light it, throw it, 3 s; everything breaks.', 'bomb-room.mp4'],
+  ['2026-12-23', 'rooms', 'All ten item upgrades work, 3 levels each.'],
+  ['2026-12-23', 'rooms', 'Safe Room rebuilt: big, bright, a wall of screens, one upgrade a visit.', 'before-after/safe-room-new.mp4'],
+  ['2026-12-23', 'aside', 'Eleven test rooms moved to the backups.', '', ['Open backup', ROOMS]],
+  ['2026-12-23', 'climbing', 'You can jump by one pick, for 60 energy; from a sliding grip only a small free hop.', 'climb-creatures.mp4'],
+  ['2026-12-23', 'climbing', 'The Climbing Room is a winding cave now: 414 small bronze and breaking stones, an arch, a rope bridge.', 'before-after/winding-cave.mp4'],
+  ['2026-12-23', 'climbing', 'New rules: hold ½ s to grip, a quick click attacks, <kbd>Space</kbd> jumps off the wall.', 'winding-cave.mp4'],
+  ['2026-12-23', 'game', 'Keys: <kbd>R</kbd> reloads, <kbd>-</kbd> starts over. The Pillar\'s speed: <kbd>,</kbd> and <kbd>.</kbd>'],
+  ['2026-12-23', 'tutorial', 'The first tutorial is out.', 'before-after/tutorial.mp4', ['Open backup', 'backups/tutorial-2026-12-23/index.html?level=tutorial']],
+  ['2026-12-23', 'rooms', 'How Spelunky builds its levels from chunks, and that it fits here.', '', ['Read', 'docs/spelunky-chunks.html']],
+  ['2026-12-23', 'weapons', 'Shoot while hanging: the lower hand draws the handgun. Six clay jars to hit.', 'before-after/hang-handgun.mp4'],
+  ['2026-12-23', 'climbing', '<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move you on the wall; a click lets go.', 'before-after/climb-wasd.mp4'],
+  ['2026-12-23', 'climbing', 'A stuck pickaxe stays in the wall when you look away.', 'before-after/pickaxe-stays-in-wall.mp4'],
+  ['2026-12-23', 'climbing', 'Two pickaxes, one per mouse button, with energy and kinds of wall.', 'before-after/climbing-room.mp4'],
+
+  ['2026-12-22', 'rooms', 'Level 1 · The Throat: five sections between three safe rooms, real death.', 'before-after/level-1-throat.mp4'],
+
+  ['2026-12-21', 'tutorial', 'The first tutorial: 20 stations up a tower.', 'before-after/tutorial.mp4'],
+  ['2026-12-21', 'rooms', 'Safe Room: shield 60 s, swarm stunned 20 s, stay and they eat you.', 'before-after/safe-room.mp4'],
+  ['2026-12-21', 'creatures', 'Lasso the gliding alien and it carries you for 5 s.', 'before-after/alien-lasso.mp4'],
+  ['2026-12-21', 'creatures', 'Creatures climb onto you and cover the view.', 'before-after/crawled-on.mp4'],
+  ['2026-12-21', 'creatures', 'The rising mass: a swarm that fills the pit from below.', 'before-after/rising-mass.mp4'],
+  ['2026-12-21', 'gadgets', 'The crystal\'s burst stuns all within 8 m.', 'before-after/shock-wave.mp4'],
+  ['2026-12-21', 'creatures', 'The Pillar: the swarm climbs at you, a bar sets its speed.', 'before-after/pillar-swarm.mp4'],
+  ['2026-12-21', 'creatures', 'The creature is pale, webbed and low; no ball.', 'before-after/webbed-creature.mp4'],
+  ['2026-12-21', 'creatures', 'A flood of 600 small ones that heap up on the bubble.', 'before-after/small-black-swarm.mp4'],
+  ['2026-12-21', 'game', 'All usage videos made again, smoother: 60 frames a second.', '', ['All files', 'recordings/']],
+  ['2026-12-21', 'gadgets', 'Swinging made new, with a room for it.', 'swing.mp4'],
+  ['2026-12-21', 'gadgets', 'Bottles and skeletons hold the loot.', 'bottles-skeletons.mp4'],
+  ['2026-12-21', 'gadgets', 'Chalk bag: 5 bites hold 20 s.', 'chalk.mp4'],
+  ['2026-12-21', 'gadgets', 'Counterweight sack: drop it, ride up.', 'sack.mp4'],
+  ['2026-12-21', 'gadgets', 'Glider cloth.', 'glider.mp4'],
+  ['2026-12-21', 'gadgets', 'Rope, lasso and pegs.', 'rope.mp4'],
+  ['2026-12-21', 'climbing', 'The pickaxe.', 'pickaxe.mp4'],
+  ['2026-12-21', 'creatures', 'Its legs shoot off one at a time; a core shot kills.', 'before-after/leg-shooting.mp4'],
+  ['2026-12-21', 'rooms', 'A part of the wall that keeps sliding down.', 'before-after/sliding-wall.mp4'],
+  ['2026-12-21', 'gadgets', 'The crystal: mine it, make a bubble.', 'before-after/crystal-bubble.mp4'],
+  ['2026-12-21', 'creatures', 'A gliding alien attacks from the sky.', 'before-after/gliding-alien.mp4'],
+  ['2026-12-21', 'creatures', 'The creature walks as drawn.', 'before-after/creature-walk.mp4'],
+];
+
+// Numbers of the game, for the graphs. Each with the file it is from.
+const NUM = {
+  TIME: 180, WARN: 30,                              // stage.js, stageRules: TIME, WARN (s)
+  SLOW: .35, FAST: 1.1, RAMP: 60, LOW: 1,           // stage.js, stageRules: the ocean's speed (m/s) over RAMP s; it starts LOW m under the floor
+  PIECES: [10.4, 9.6, 9.4, 10.6],                   // stage-room.js, STAGE_PIECES: `high` of the foot, the bend, the bridge, the brow (m)
+  FULL: 100, TWO: 5, ONE: 9, LEAN: 2, REFILL: 50,   // climb.js, climbRules: energy; a second by two picks, by one; times this on leaning rock; back per second standing
+  JUMP_COST: 35, JUMP_ONE: 60,                      // climb.js, climbRules: a jump by two firm picks, by one
+  COST: 3,                                          // safe.js, upgradeRules: crystals for one upgrade
+  drain: L => 1 - .1 * L, life: L => 5 + 1.5 * L, shock: L => 8 + 2 * L, ammo: L => 1 + .25 * L,  // safe.js, upgradeRules.apply (levels: upgrades.js); crystal.js: LIFE 5, SHOCK_RADIUS 8
+  MAG: 12,                                          // climb.js, climbRules.GUN: the handgun's rounds
+};
+// What a level gives, per item: safe.js, upgradeRules.apply. (pick's grip: pickaxe.js GRIP 10, the old single pick.)
+const UPGRADES = [
+  ['Pickaxe, hanging', L => '−' + 10 * L + ' % energy'], ['Old pickaxe, grip', L => 10 + 3 * L + ' s'], ['Crystal bubble', L => 5 + 1.5 * L + ' s'], ['Shock wave', L => 8 + 2 * L + ' m'],
+  ['Handgun, flamethrower, rockets, turret', L => '+' + 25 * L + ' % ammo, +' + 20 * L + ' % damage'], ['Freeze grenade', L => '+' + 25 * L + ' % sooner, +' + 20 * L + ' % reach'],
+  ['Rope', L => '+' + 20 * L + ' % throw, +' + L + ' rope' + (L > 1 ? 's' : '')], ['Glider', L => '+' + 15 * L + ' % glide'], ['Chalk', L => '+' + 30 * L + ' % hold'],
+];
+// ------------------------------------------------------------------------------------------------------
+// PIXEL PICTURES: a small painter on a pixel buffer, used for the cave mouth, the side view, the path, the ocean.
+// ------------------------------------------------------------------------------------------------------
+const {min, max, abs, sin, cos, floor, ceil, round, hypot, PI, sqrt} = Math;
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const col = h => { const n = parseInt(h.slice(1), 16); return (0xff000000 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
+const hash = (x, y) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+const ease = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k, span = (t, a, b) => max(0, min(1, (t - a) / (b - a)));
+function noise(x, y) { const i = floor(x), j = floor(y), u = ease(x - i), v = ease(y - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v); }
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16), bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+const ROCK = col('#1f1a13'), WALL = ['#120e09', '#1f180e', '#352a19', '#4f3e25', '#6d5533', '#947548', '#c49e64'].map(col), RIM = ['#30271a', '#4a3c27', '#6d5838', '#94794c', '#c9a468'].map(col);
+const MOSS = ['#2f3d17', '#4a6122', '#6d8a30', '#93b544'].map(col);
+
+// A picture w x h: buf, what is drawn; air: 1 cave, 2 room, 0 rock; dist: metres (pixels) to the rock's face.
+function picture(w, h) {
+  const img = new ImageData(w, h), buf = new Uint32Array(img.data.buffer), air = new Uint8Array(w * h), dist = new Float32Array(w * h);
+  const P = {w, h, img, buf, air, dist, lamps: [],
+    dot(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < w && y < h) buf[y * w + x] = c; },
+    rect(x, y, a, b, c) { x = round(x); y = round(y); for (let j = max(0, y); j < min(h, y + b); j++) for (let i = max(0, x); i < min(w, x + a); i++) buf[j * w + i] = c; },
+    line(x0, y0, x1, y1, c, fat) { const n = max(1, ceil(max(abs(x1 - x0), abs(y1 - y0)))); for (let i = 0; i <= n; i++) { const x = round(mix(x0, x1, i / n)), y = round(mix(y0, y1, i / n)); P.dot(x, y, c); if (fat) P.dot(x + 1, y, c); } },
+    sprite(x, y, rows, map, flip) { x = round(x); y = round(y); for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const c = map[rows[j][flip ? rows[j].length - 1 - i : i]]; if (c) P.dot(x + i, y + j, c); } },
+    // Light of colour (r,g,b) round a point, in steps.
+    glow(x, y, r, R, G, B, k, on) { for (let j = max(0, floor(y - r)); j < min(h, y + r); j++) for (let i = max(0, floor(x - r)); i < min(w, x + r); i++) { const d = hypot(i - x, j - y) / r; if (d >= 1 || on && !air[j * w + i]) continue; const a = floor((1 - d) * (1 - d) * k * 6 + bay(i, j) * .9) / 6; if (a <= 0) continue; const c = buf[j * w + i]; buf[j * w + i] = (0xff000000 | min(255, (c >> 16 & 255) + B * a) << 16 | min(255, (c >> 8 & 255) + G * a) << 8 | min(255, (c & 255) + R * a)) >>> 0; } },
+  };
+  return P;
+}
+// Shapes: how far inside the rock (below 0: open).
+const box = (x, y, a, b, c, d, r = 0) => { const u = max(a + r - x, x - c + r), v = max(b + r - y, y - d + r); return (u > 0 && v > 0 ? hypot(u, v) : max(u, v)) - r; };
+const tube = (x, y, a, b, c, d, r) => { const dx = c - a, dy = d - b, t = max(0, min(1, ((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy))); return hypot(x - a - dx * t, y - b - dy * t) - r; };
+
+// Digs and lights the cave. open(x,y): the rough shapes; solid(x,y): exact ledges put back in (below 0: rock); lamps: [x, y, reach].
+function dig(P, open, solid, lamps, x0 = 0, x1 = P.w) {
+  const {w, h, buf, air, dist} = P;
+  for (let y = 0; y < h; y++) for (let x = x0; x < x1; x++) {
+    const rough = (noise(x / 9, y / 9) - .5) * 9 + (noise(x / 3.5 + 40, y / 3.5) - .5) * 4;
+    const d = max(open(x, y) + rough, -solid(x, y)), i = y * w + x;
+    dist[i] = d; air[i] = d < 0 ? 1 : 0;
+  }
+  for (let y = 0; y < h; y++) for (let x = x0; x < x1; x++) {
+    const i = y * w + x, d = dist[i];
+    let l = 0;
+    if (d < 2.6) for (const [a, b, r] of lamps) {
+      const q = hypot(a - x, b - y); if (q >= r) continue;
+      // Rock between the lamp and here keeps the light out.
+      let shut = 0; const n = ceil(q / 4); for (let k = 1; k < n - 1; k++) if (!air[round(mix(b, y, k / n)) * w + round(mix(a, x, k / n))]) shut++;
+      l += (1 - q / r) ** 1.5 * (shut > 1 ? .12 : shut ? .5 : 1);
+    }
+    if (d < 0) {
+      // The far wall: courses of old bricks here and there, else rough stone.
+      const by = floor(y / 5), bx = floor((x + (by & 1) * 5) / 10), brick = noise(x / 26 + 9, y / 20) > .5, joint = brick && (y % 5 === 0 || (x + (by & 1) * 5) % 10 === 0);
+      let v = .55 + l * 4.6 + (brick ? (hash(bx, by) - .5) * .9 : (noise(x / 5, y / 3) - .5) * 1.5) - (joint ? 1 : 0) - max(0, 1.6 + d * .5) * .6;
+      buf[i] = WALL[max(0, min(6, floor(v + bay(x, y) * .9)))];
+    } else if (d < 2.6) {
+      const v = l * 3.6 + (d < 1.3 ? .7 : -.4) + bay(x, y) * .7;
+      buf[i] = v < 0 ? ROCK : RIM[min(4, floor(v))];
+      // Moss where it is flat and open above.
+      if (y > 2 && air[i - w] || y > 3 && air[i - 2 * w] && hash(x, 3) > .4) if (air[max(0, i - 3 * w)] && air[max(0, i - 6 * w)]) buf[i] = MOSS[max(0, min(3, floor(l * 2.6 + hash(x, y) * 1.4)))];
+    } else {
+      const v = noise(x / 7, y / 4) * noise(x / 23, y / 19 + 5);
+      buf[i] = d < 26 && v > .42 + d * .012 && bay(x, y) > .3 ? RIM[0] : ROCK;
+    }
+  }
+}
+const LAMP = {'#': col('#1a120a'), 'o': col('#ffe9b0'), '-': col('#5a3a1c')}, lamp = (P, x, y) => P.sprite(x - 2, y - 4, ['..-..', '.###.', '#ooo#', '#ooo#', '.###.'], LAMP);
+const CRYSTAL = {a: col('#d6f4ff'), b: col('#6cc8f2'), c: col('#2f86b8'), d: col('#1a4f74')};
+const crystal = (P, x, y, hit = 0) => P.sprite(x - 4, y - 5 + (hit ? 1 : 0), hit > 1 ? ['.........', '....b....', '..b.bd...', '..bcbd.c.', '.dbcbcbd.', '..bccbd..'] : ['....a....', '...abc...', '.b.abc.b.', '.babbcbc.', '.bcabcbd.', '..bbccd..'], CRYSTAL);
+// A creature: three legs, webs, pale; in four attitudes. shade 0 light .. 3 dark.
+const FOE = [['d...w...d', '.p..w..p.', '..pwwwp..', '...pwp...', '....p....', '....d....'], ['....d....', '....p....', '...wwp...', '.pwwwwpp.', 'dp.....pd'], ['.d.......', '..ww...pd', '..pwwwp..', '...pw....', '...p.....', '...d.....'], ['.......d.', 'dp...ww..', '..pwwwp..', '....wp...', '.....p...', '.....d...']];
+const FOES = [['#efe8e2', '#c3bab6', '#5b524e'], ['#c9c1bc', '#9b928e', '#443c39'], ['#968d88', '#6f6763', '#332d2a'], ['#625a55', '#4a433f', '#29231f']].map(([w, p, d]) => ({w: col(w), p: col(p), d: col(d)}));
+const foe = (P, x, y, k, shade = 0, flip) => P.sprite(x - 4, y - 3, FOE[k & 3], FOES[shade], flip);
+
+// The ocean of creatures: fills the cave from below up to level.
+function ocean(P, level, t, x0 = 0, x1 = P.w, rough = 1) {
+  const {w, h, buf, air, dist} = P, top = x => level + rough * (2.4 * sin(x * .09 + t * 2.1) + 1.7 * sin(x * .21 - t * 3.3));
+  if (level > h + 6) return;
+  const base = col('#17120d');
+  for (let x = x0; x < x1; x++) { const a = max(0, floor(top(x) + 2)); for (let y = a; y < h; y++) if (air[y * w + x] === 1) buf[y * w + x] = base; }
+  const put = (x, y, rows, map, flip) => { for (let j = 0; j < rows.length; j++) for (let i = 0; i < 9; i++) { const c = map[rows[j][flip ? 8 - i : i]]; if (!c) continue; const a = x + i, b = y + j; if (a >= x0 && b >= 0 && a < x1 && b < h && air[b * w + a] === 1) buf[b * w + a] = c; } };
+  for (let r = ceil((h - level) / 4.4); r >= 0; r--) {
+    const deep = r < 2 ? 0 : r < 4 ? 1 : r < 7 ? 2 : 3;
+    for (let n = floor(x0 / 7) - 1; n * 7 < x1; n++) {
+      const s = hash(n, r + 71), x = n * 7 + (r & 1) * 3 + (s * 4 | 0), y = round(top(x) + r * 4.4 + 1.6 * sin(t * (3 + 3 * s) + s * 40));
+      if (y > h + 4) continue;
+      put(x - 4, y - 3, FOE[(floor(t * (2 + 3 * s) + s * 9)) & 3], FOES[deep], s > .5);
+    }
+  }
+}
+// The climber. m: {x, y: the feet, d: 1 looks right, pose, k: 0..1 or a count, wall: the rock's face}.
+const MAN = {helm: col('#ffb271'), helm2: col('#e07b2c'), face: col('#f0d2a8'), coat: col('#7580a3'), coat2: col('#4c5474'), leg: col('#343950'), boot: col('#15151d'), steel: col('#dcdae8'), wood: col('#a5673a'), lamp: col('#fffbe0')};
+function climber(P, m) {
+  const {x, y, d = 1, pose} = m, C = MAN, L = P.line;
+  const pick = (hx, hy, tx, ty) => { L(hx, hy, tx, ty, C.wood); const a = Math.atan2(ty - hy, tx - hx) + PI / 2; L(tx - cos(a) * 2, ty - sin(a) * 2, tx + cos(a) * 2.2, ty + sin(a) * 2.2, C.steel); };
+  const body = (bx, by) => { P.rect(bx - 2, by - 11, 4, 6, C.coat); P.rect(d > 0 ? bx - 2 : bx + 1, by - 11, 1, 6, C.coat2); P.rect(bx - 2, by - 6, 4, 1, C.helm2); P.rect(bx - 2, by - 14, 4, 3, C.face); P.rect(bx - 2, by - 16, 4, 2, C.helm); P.rect(bx - 2 + (d > 0 ? -1 : 1), by - 14, 4, 1, C.helm2); P.dot(bx + (d > 0 ? 2 : -3), by - 15, C.lamp); };
+  if (pose === 'climb') {
+    const w = m.wall, up = m.k / 11, bx = w - 6 * d;
+    for (const i of [0, 1]) { const f = up + i * .5, n = floor(f), hy = m.y0 - 19 - (n + ease((f - n - .55) / .45)) * 11 + i * 5.5; const out = f - n > .55 ? sin((f - n - .55) / .45 * PI) * 4 : 0; L(bx + d, y - 10, w - (3 + out) * d, hy + 4, i ? C.coat : C.coat2, 1); pick(w - (3 + out) * d, hy + 4, w - (out - .5) * d, hy); }
+    const f = up % 1, a = y - 1 - (f < .5 ? 3 : 0), b = y - 1 - (f < .5 ? 0 : 3);
+    L(bx, y - 5, bx + 3 * d, a - 3, C.leg, 1); L(bx + 3 * d, a - 3, w - d, a, C.leg); P.rect(w - 2 * (d > 0 ? 1 : 0), a, 2, 1, C.boot); L(bx, y - 5, bx + d, b - 1, C.leg, 1); L(bx + d, b - 1, w - d, b, C.leg);
+    return body(bx, y);
+  }
+  let run = 0, lift = 0;
+  if (pose === 'walk' || pose === 'run') { run = sin(m.k * PI * 2) * (pose === 'run' ? 5 : 3.6); lift = abs(cos(m.k * PI * 2)) * 1; }
+  if (pose === 'jump') { L(x, y - 5, x - 3 * d, y - 2, C.leg, 1); L(x, y - 5, x + 3 * d, y - 4, C.leg, 1); L(x + d, y - 10, x + 6 * d, y - 15, C.coat, 1); pick(x + 6 * d, y - 15, x + 9 * d, y - 18); L(x - d, y - 10, x + 3 * d, y - 16, C.coat2, 1); return body(x, y); }
+  const by = y - lift;
+  L(x, by - 5, x + run, y - max(0, -cos(m.k * PI * 2) * 2), C.leg, 1); L(x, by - 5, x - run, y - max(0, cos(m.k * PI * 2) * 2), C.leg, 1); P.dot(x + run + d, y, C.boot); P.dot(x - run + d, y, C.boot);
+  if (pose === 'hit') { // k: 0..1 per blow
+    const a = m.k < .5 ? mix(-2.3, -2.6, m.k * 2) : mix(-2.6, -.35, ease((m.k - .5) * 3)), hx = x + cos(a) * 5 * d, hy = by - 9 + sin(a) * 5; body(x, by); L(x + d, by - 10, hx, hy, C.coat, 1); return pick(hx, hy, hx + cos(a + .25) * 6 * d, hy + sin(a + .25) * 6);
+  }
+  if (pose === 'hold' || pose === 'throw') { body(x, by); const a = pose === 'throw' ? mix(-2.6, .2, ease(m.k)) : -.5; return L(x + d, by - 10, x + cos(a) * 5 * d, by - 10 + sin(a) * 5, C.coat, 1); }
+  L(x - d, by - 10, x - run * .7 - d, by - 6, C.coat2, 1); body(x, by); L(x + d, by - 10, x + run * .7 + 2 * d, by - 6, C.coat, 1); if (pose !== 'stand') pick(x + run * .7 + 2 * d, by - 6, x + run * .7 + 6 * d, by - 9);
+}
+const spark = (P, x, y, k, n, c, seed = 1, r = 14) => { if (k <= 0 || k >= 1) return; for (let i = 0; i < n; i++) { const a = hash(i, seed) * PI * 2, v = .35 + hash(i, seed + 9); P.dot(x + cos(a) * v * r * k, y + sin(a) * v * r * k + 16 * k * k - 5 * k, c[i % c.length]); } };
+// A shield over a mouth: from (x, a) to (x, b), bulging out to side d.
+function shield(P, x, a, b, d, t, k = 1) { if (k <= 0) return; const lit = col('#d8f5ff'), mid = col('#6cc8f2'), low = col('#2f6f93'); for (let y = a; y <= b; y++) { const u = (y - (a + b) / 2) / ((b - a) / 2 + .5), q = x + d * 7 * sqrt(max(0, 1 - u * u)); for (let i = 0; i < 7; i++) { const px = round(q - d * i), h = hash(px + floor(t * 6), y); if (bay(px, y) > k) continue; const c = i === 0 ? (h > .75 ? lit : mid) : i === 1 ? low : (px + y * 2 + floor(t * 9)) % 9 === 0 ? mid : 0; if (c) P.dot(px, y, c); } } }
+// ------------------------------------------------------------------------------------------------------
+// PART 1, the side view: one stage in LOOP seconds.
+// ------------------------------------------------------------------------------------------------------
+const LOOP = 21, STEPS = [[0, 'Leave the safe room'], [2.7, 'Climb on limited energy'], [6.3, 'Mine crystals, three hits each'], [8.6, 'Blast open a hidden short way'], [12.9, 'Outrun the ocean. Touched, you start over'], [17, 'Reach the next safe room'], [18.3, 'Three crystals buy one upgrade']];
+const scene = (() => {
+  const W = 540, H = 196, P = picture(W, H), LAMPS = [[156, 138, 62], [214, 92, 74], [160, 54, 58], [250, 52, 52], [352, 62, 66], [377, 36, 40]];
+  const cave = (x, y) => min(
+    box(x, y, 128, 124, 194, 172, 9), box(x, y, 182, 168, 197, 230, 2), box(x, y, 142, 40, 258, 128, 16), tube(x, y, 256, 58, 340, 58, 9), box(x, y, 334, 28, 388, 106, 12), box(x, y, 126, 154, 150, 178), box(x, y, 376, 32, 396, 56));
+  const tunnel = (x, y) => min(tube(x, y, 262, 117, 300, 116, 8), tube(x, y, 300, 116, 326, 101, 8), tube(x, y, 326, 101, 346, 95, 8));
+  const slope = x => x < 300 ? 126 : x < 338 ? mix(126, 104, (x - 300) / 38) : 104;
+  const solid = shut => (x, y) => min(box(x, y, 60, 176, 180, 240), box(x, y, 196, 126, 262, 240), box(x, y, 100, 80, 164, 88), box(x, y, 338, 104, 420, 240), box(x, y, 388, 54, 470, 104), x >= 262 && x < 338 ? slope(x) - y < 0 ? -(y - slope(x)) - 1 : 9 : 9, shut ? box(x, y, 261, 60 + 34, 340, 130) : 9);
+  dig(P, (x, y) => min(cave(x, y), tunnel(x, y)), solid(false), LAMPS); room(true); dress();
+  const after = P.buf.slice(), airAfter = P.air.slice();
+  dig(P, cave, solid(true), LAMPS); room(true); dress();
+  // The cracked wall.
+  const crack = col('#0e0b07'), pale = col('#b9a27c'), pale2 = col('#8f7a58'), pale3 = col('#5f4f38');
+  for (let y = 90; y < 132; y++) for (let x = 254; x < 282; x++) {
+    const i = y * W + x; if (P.air[i] || !airAfter[i]) continue;
+    const c = noise(x / 3, y / 3.4), deep = (x - 262) / 18 + (bay(x, y) - .5) * .5; if (deep > 1) continue;
+    P.buf[i] = abs(c - .5) < .045 || abs(noise(x / 4 + 9, y / 4) - .5) < .035 ? crack : deep > .55 ? pale3 : c > .52 ? pale : pale2;
+  }
+  const before = P.buf.slice(), airBefore = P.air.slice();
+
+  // Both safe rooms: bright, a desk, screens.
+  function room() {
+    for (const [x0, y0, x1, y1] of [[72, 146, 127, 176], [395, 24, 456, 54]]) {
+      const A = ['#8f989c', '#c5cdd0', '#e8eeef', '#5c666b', '#8a5a34', '#6d4526', '#2d3437'].map(col);
+      P.rect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4, A[3]);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const v = 1 - (y - y0) / 40 + bay(x, y) * .25; P.buf[y * W + x] = y > y1 - 9 ? ((x & 3) ? A[4] : A[5]) : v > .98 ? A[2] : v > .55 ? A[1] : A[0]; P.air[y * W + x] = 2; }
+      P.rect(x0 + 8, y0, x1 - x0 - 16, 2, col('#ffffff')); P.rect(x0, y1 - 1, x1 - x0, 1, A[6]);
+      const right = x0 > 200, sx = right ? x1 - 34 : x0 + 5;
+      for (let i = 0; i < 3; i++) { P.rect(sx + i * 9, y0 + 5, 8, 10, col('#0f3f42')); P.rect(sx + i * 9 + 1, y0 + 6, 6, 5, col('#1f7c78')); P.rect(sx + i * 9 + 1, y0 + 12, 6, 2, col('#7ff0e0')); }
+      P.rect(sx - 1, y1 - 8, 28, 2, col('#dfe6e8')); P.rect(sx + 1, y1 - 6, 2, 5, A[3]); P.rect(sx + 22, y1 - 6, 2, 5, A[3]);
+      // The mouth: a frame, open to the cave.
+      const mx = right ? x0 - 4 : x1; for (let y = y1 - 20; y < y1; y++) for (let x = mx; x < mx + 4; x++) { P.buf[y * W + x] = y < y1 - 18 ? A[3] : A[0]; P.air[y * W + x] = 2; } P.rect(mx, y1 - 1, 4, 1, A[6]);
+    }
+  }
+  function dress() {
+    // The rope bridge of the long way, lanterns, gold rock.
+    const plank = col('#a5673a'), dark = col('#5a3820'), rope = col('#c39a5e');
+    for (let x = 164; x < 262; x++) { const y = round(78 + sin((x - 164) / 98 * PI) * 5 - (x - 164) * .1); P.dot(x, y, (x & 3) ? plank : dark); P.dot(x, y + 1, dark); P.dot(x, y - 7, rope); if (x % 8 === 4) P.line(x, y - 7, x, y, rope); }
+    for (const [x, y] of LAMPS) { lamp(P, x, y); P.line(x, y - 9, x, y - 5, dark); }
+    const gold = ['#7a3d10', '#c96a1c', '#f0932f', '#ffd27a'].map(col);
+    for (const [x, y, r] of [[182, 146, 4], [174, 153, 3], [186, 157, 3], [166, 144, 2], [238, 80, 4], [230, 88, 3], [244, 90, 3], [222, 78, 2], [368, 74, 4], [376, 83, 3], [361, 70, 2], [372, 65, 2], [152, 66, 3], [146, 60, 2]]) for (let j = -r; j <= r; j++) for (let i = -r - 1; i <= r + 1; i++) { const q = hypot(i / (r + .9), j / (r + .2)); if (q < 1 && P.air[(y + j) * W + x + i]) P.dot(x + i, y + j, hypot(i + 1, j + 1) < 1.2 && r > 2 ? gold[3] : q > .8 ? gold[0] : j < 0 ? gold[2] : gold[1]); }
+  }
+
+  const GEMS = [[236, 116, 6.45, 7.95], [307, 113, 11.45, 11.95], [352, 93, 13, 14]];
+  // The climber at t.
+  function man(t) {
+    const go = (a, b, x0, x1, y0, y1, pose, pace) => { const k = span(t, a, b); return {x: mix(x0, x1, k), y: mix(y0, y1, k), d: x1 < x0 ? -1 : 1, pose, k: abs(x1 - x0) / pace * k}; };
+    if (t < 1.1) return {x: 98, y: 176, pose: 'stand', d: t < .5 ? -1 : 1, k: .25};
+    if (t < 2.5) return go(1.1, 2.5, 98, 173, 176, 176, 'walk', 15);
+    if (t < 3) { const k = span(t, 2.5, 3); return {x: mix(173, 190, k), y: 176 - sin(k * PI * .72) * 21, d: 1, pose: 'jump', k: 0}; }
+    if (t < 5.5) { const k = span(t, 3, 5.5) * 32; return {x: 190, y: 160 - k, y0: 160, d: 1, pose: 'climb', k, wall: 196}; }
+    if (t < 5.8) { const k = ease(span(t, 5.5, 5.8)); return {x: mix(190, 201, k), y: mix(128, 126, k), d: 1, pose: 'walk', k: .1}; }
+    if (t < 6.4) return go(5.8, 6.4, 201, 227, 126, 126, 'walk', 15);
+    if (t < 7.95) return {x: 227, y: 126, d: 1, pose: 'hit', k: (t - 6.4) / .5 % 1};
+    if (t < 8.6) return go(7.95, 8.6, 227, 240, 126, 126, 'walk', 15);
+    if (t < 9.3) return {x: 240, y: 126, d: 1, pose: 'hold', k: 0};
+    if (t < 9.6) return {x: 240, y: 126, d: 1, pose: 'throw', k: span(t, 9.3, 9.6)};
+    if (t < 10.2) return go(9.6, 10.2, 240, 212, 126, 126, 'run', 17);
+    if (t < 10.9) return {x: 212, y: 126, d: 1, pose: 'stand', k: .25};
+    if (t < 11.7) { const m = go(10.9, 11.7, 212, 298, 126, 126, 'run', 17); return m; }
+    if (t < 12) return {x: 298, y: 126, d: 1, pose: 'hit', k: (t - 11.4) / .3 % 1};
+    if (t < 12.6) { const m = go(12, 12.6, 298, 343, 126, 104, 'run', 17); m.y = slope(m.x); return m; }
+    if (t < 14.1) return {x: 343, y: 104, d: 1, pose: t < 13 ? 'stand' : 'hit', k: t < 13 ? .25 : (t - 13) / .36 % 1};
+    if (t < 14.5) return go(14.1, 14.5, 343, 382, 104, 104, 'run', 17);
+    if (t < 16.8) { const k = span(t, 14.5, 16.8) * 48; return {x: 382, y: 104 - k, y0: 104, d: 1, pose: 'climb', k, wall: 388}; }
+    if (t < 17.05) { const k = ease(span(t, 16.8, 17.05)); return {x: mix(382, 393, k), y: mix(56, 54, k), d: 1, pose: 'walk', k: .1}; }
+    if (t < 18.1) return go(17.05, 18.1, 393, 419, 54, 54, 'walk', 13);
+    return {x: 419, y: 54, d: 1, pose: t < 19.6 && t > 18.3 ? 'throw' : 'stand', k: t < 18.3 ? .25 : (t - 18.3) / .4 % 1};
+  }
+  const BOOM = 10.6, RISE = 12.9;
+  const level = t => t < RISE ? 230 : t < 17.6 ? mix(214, 62, ((t - RISE) / 4.7) ** 1.45) : 62 - 22 * ease((t - 17.6) / 1.6);
+  function draw(t) {
+    const open = t >= BOOM; P.buf.set(open ? after : before); P.air.set(open ? airAfter : airBefore);
+    const m = man(t);
+    // A sleeper on the long way, breathing.
+    foe(P, 150, 72 + (sin(t * 2) > 0 ? 0 : 1), 1, 0); foe(P, 236, 60, 2, 1);
+    for (const [x, y, a, b] of GEMS) { const n = b - a > .9 ? 3 : 2, hits = t < a ? 0 : min(n, floor((t - a) / (b - a) * n + .15)); if (t < b && (open || x !== 307)) { crystal(P, x, y, hits); P.glow(x, y, 15, 40, 110, 150, .8, true); } if (t > a) for (let i = 1; i <= n; i++) spark(P, x, y, (t - a - (b - a) / n * i + .02) / .45, i === n ? 14 : 6, [CRYSTAL.a, CRYSTAL.b], i, i === n ? 17 : 9); }
+    if (t > 2.4 && t < 17.3 || open) P.glow(m.x + 4 * (m.d || 1), m.y - 12, 26, 70, 52, 26, .8, true);
+    // The bomb: thrown at 9.55, off at BOOM.
+    if (t > 8.7 && t < BOOM) {
+      const u = t - 9.55, bx = u < 0 ? m.x + 5 : min(257, 245 + u * 34), by = u < 0 ? (t < 9.3 ? 115 : mix(113, 108, span(t, 9.3, 9.55))) : min(123, 110 - 26 * u + 90 * u * u), tick = sin(PI * 2 * 1.4 * (t - 8.7) ** 1.75) > 0;
+      P.rect(bx - 2, by - 2, 5, 5, tick ? col('#ff4a22') : col('#17171f')); P.dot(bx - 1, by - 1, col(tick ? '#ffd9c8' : '#8a8a9c')); P.dot(bx + 1, by - 3, col('#a5673a')); P.dot(bx + 2, by - 4, col(tick ? '#fff3b8' : '#ffb271')); if (tick) P.glow(bx, by, 17, 190, 60, 20, .9, true);
+    }
+    if (t >= BOOM && t < BOOM + 1.3) {
+      const k = (t - BOOM) / 1.3, r = 26 * ease(k * 3.4), C = ['#fff7d6', '#ffd27a', '#ff9a3c', '#c4511c', '#6b4a35', '#4a3c27'].map(col);
+      for (let j = -30; j <= 30; j++) for (let i = -34; i <= 34; i++) { const q = hypot(i, j) / (r + .1) + (noise(i / 4 + t * 7, j / 4) - .5) * .7, a = 266 + i, b = 113 + j - k * 6; if (q < 1 && P.air[round(b) * W + a] && bay(a, round(b)) > k * 1.15 - .2) P.dot(a, b, C[min(5, floor(q * 2.2 + k * 4.6))]); }
+      P.glow(262, 112, 74 * (1 - k), 230, 130, 50, 1.2 * (1 - k), true);
+      spark(P, 262, 114, (t - BOOM) / 1.1, 34, ['#b9a27c', '#8f7a58', '#ffd27a'].map(col), 5, 60);
+    }
+    climber(P, m);
+    // Three crystals go into the desk; the screen answers.
+    if (t > 18.3) { for (let i = 0; i < 3; i++) { const k = span(t, 18.35 + i * .4, 18.75 + i * .4); if (k > 0) { const x = mix(423, 429 + i * 5, k), y = mix(44, 45, k) - sin(k * PI) * 5; P.dot(x, y, CRYSTAL.a); P.dot(x, y - 1, CRYSTAL.b); P.dot(x, y + 1, CRYSTAL.c); } } if (t > 19.7) { P.rect(432, 30, 6, 5, floor(t * 6) % 2 && t < 20.2 ? col('#ffffff') : col('#7ff0e0')); P.sprite(433, 30, ['..#..', '.###.', '#####', '..#..', '..#..'], {'#': col('#0f3f42')}); P.glow(435, 34, 18, 30, 90, 80, .8); } }
+    const shake = t > RISE - .6 && t < 17.8 ? 1 : 0;
+    if (t > RISE) ocean(P, level(t), t, 128, 392);
+    shield(P, 127, 156, 175, 1, t, 1 - ease((t - .55) / .5)); shield(P, 392, 35, 53, -1, t, ease((t - 17.25) / .35));
+    // Dark at both ends of the loop.
+    const dim = max(1 - t / .45, (t - LOOP + .5) / .5); if (dim > 0) for (let i = 0; i < P.buf.length; i++) if (bay(i % W, i / W | 0) < dim) P.buf[i] = ROCK;
+    return {m, shake};
+  }
+  const keys = (t, list) => { let i = 0; while (i < list.length - 2 && t > list[i + 1][0]) i++; return mix(list[i][1], list[i + 1][1], span(t, list[i][0], list[i + 1][0])); };
+  return {W, H, P, draw, man,
+    // What the display shows: the stage's 3 minutes run from the first step out to the ocean.
+    left: t => max(0, NUM.TIME * (1 - span(t, 1.9, RISE))),
+    energy: t => keys(t, [[0, 100], [2.8, 100], [3, 94], [5.5, 42], [5.8, 42], [6.3, 100], [14.5, 100], [16.8, 26], [17.1, 26], [17.6, 100], [LOOP, 100]]),
+    crystals: t => t > 18.75 ? max(0, 3 - floor((t - 18.35) / .4)) : GEMS.filter(g => t >= g[3]).length, bomb: t => t < 9.55};
+})();
+// ------------------------------------------------------------------------------------------------------
+// THE PAGE
+// ------------------------------------------------------------------------------------------------------
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+// el('p.quote', {title: ''}, child, 'text'): an element; {html} for the few words with <kbd> in them.
+function el(tag, props, ...kids) {
+  const [name, ...cls] = tag.split('.'), e = document.createElement(name); if (cls.length) e.className = cls.join(' ');
+  for (const k in props || {}) { const v = props[k]; if (v === undefined || v === false) continue; if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); }
+  e.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false && k !== '')); return e;
+}
+const NS = 'http://www.w3.org/2000/svg';
+function svg(tag, props, ...kids) { const e = document.createElementNS(NS, tag); for (const k in props) e.setAttribute(k, props[k]); e.append(...kids.flat().filter(k => k || k === 0)); return e; }
+// Pictures made of squares: rows of text, # is a square.
+function squares(rows, w = rows[0].length) { let d = ''; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '#') { let n = 1; while (r[x + n] === '#') n++; d += `M${x} ${y}h${n}v1h-${n}z`; x += n; } }); return svg('svg', {viewBox: `0 0 ${w} ${rows.length}`, 'aria-hidden': 'true', class: 'ico'}, svg('path', {d})); }
+const ICONS = {
+  climbing: ['..#####..', '.##...##.', '#...#...#', '....#....', '....#....', '....#....', '....#....', '....#....', '....#....'],
+  weapons: ['.........', '.........', '########.', '########.', '..##.#...', '.###.....', '.##......', '###......', '.........'],
+  gadgets: ['....#....', '...##....', '..##.#...', '.##..##..', '##...###.', '.##..##..', '..##.#...', '...##....', '....#....'],
+  creatures: ['.#.....#.', '.##...##.', '..#####..', '...###...', '...###...', '..#.#.#..', '....#....', '....#....', '...#.....'],
+  rooms: ['.#######.', '.#.....#.', '.#.....#.', '.#.....#.', '.#...#.#.', '.#.....#.', '.#.....#.', '.#.....#.', '#########'],
+  tutorial: ['..#####..', '.##...##.', '......##.', '.....##..', '....##...', '....##...', '.........', '....##...', '....##...'],
+  aside: ['#########', '#########', '.........', '.#######.', '.##...##.', '.#######.', '.#######.', '.#######.', '.........'],
+  game: ['.........', '...###...', '..#####..', '.#######.', '.#######.', '.#######.', '..#####..', '...###...', '.........'],
+  bomb: ['......#.#', '.....#.#.', '...##....', '..####...', '.######..', '########.', '########.', '.######..', '..####...'],
+  up: ['....#....', '...###...', '..#####..', '.#######.', '...###...', '...###...', '...###...', '...###...', '.........'],
+  play: ['#....', '##...', '###..', '####.', '#####', '####.', '###..', '##...', '#....'],
+};
+const icon = (k, c) => { const s = squares(ICONS[k]); if (c !== undefined) s.style.color = c || `var(--${k})`; return s; };
+// Online (tools/publish.py) the backups and the text files are not there: no links to them.
+const gone = href => /^https?:/.test(location.protocol) && /^(backups\/|README|CHANGELOG|recordings\/$)/.test(href);
+const link = ([name, href]) => gone(href) ? null : el('a', {href}, name);
+for (const a of document.querySelectorAll('footer a')) if (gone(a.getAttribute('href'))) a.remove();
+
+// ---------- the name, in squares ----------
+const NAME = 'UP', LETTERS = {U: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '.####.'], ' ': Array(7).fill('..'), S: ['.#####', '##....', '##....', '.####.', '....##', '....##', '#####.'], T: ['######', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..'], P: ['#####.', '##..##', '##..##', '#####.', '##....', '##....', '##....'], G: ['.####.', '##..##', '##....', '##.###', '##..##', '##..##', '.#####'], M: ['##...##', '###.###', '#######', '##.#.##', '##...##', '##...##', '##...##'], C: ['.####.', '##..##', '##....', '##....', '##....', '##..##', '.####.'], I: ['##', '##', '##', '##', '##', '##', '##'], N: ['##..##', '###.##', '######', '######', '##.###', '##..##', '##..##'], D: ['#####.', '##..##', '##..##', '##..##', '##..##', '##..##', '#####.'], E: ['######', '##....', '##....', '#####.', '##....', '##....', '######'], R: ['#####.', '##..##', '##..##', '#####.', '####..', '##.##.', '##..##'], F: ['######', '##....', '##....', '#####.', '##....', '##....', '##....'], A: ['.####.', '##..##', '##..##', '######', '##..##', '##..##', '##..##'], L: ['##....', '##....', '##....', '##....', '##....', '##....', '######']};
+function wordmark(hot) {
+  const rows = Array.from({length: 7}, (_, y) => [...NAME].map(c => LETTERS[c][y]).join('.')), s = squares(rows), p = $('path', s); s.removeAttribute('class'); s.setAttribute('shape-rendering', 'crispEdges');
+  if (!hot) { p.setAttribute('fill', '#efe6d0'); return s; }
+  p.remove(); ['#fff6e2', '#f8ead0', '#f4ddb6', '#f8cd92', '#ffb871', '#f0913f', '#d86f22'].forEach((c, y) => { const q = $('path', squares([rows[y]])); q.setAttribute('transform', `translate(0 ${y})`); q.setAttribute('fill', c); s.append(q); }); return s;
+}
+$('nav.bar .home').append(wordmark()); $('h1').append(wordmark(true));
+$('.play').append(...PLAY.map(([n, h]) => el('a.btn.main', {href: h}, 'Play the ' + n.toLowerCase())), el('span', {}, 'Test rooms: ', TEST.map(link)));
+
+// ---------- running pictures only while they are seen ----------
+function run(node, frame, fps = 30) {
+  let seen = false, id = 0, last = 0;
+  const tick = now => { id = 0; if (!seen || document.hidden) return; if (now - last >= 1000 / fps - 2) { frame(min(.1, (now - last) / 1000) || 0, now / 1000); last = now; } id = requestAnimationFrame(tick); };
+  const wake = () => { if (seen && !id && !document.hidden) { last = performance.now(); id = requestAnimationFrame(tick); } };
+  new IntersectionObserver(l => { seen = l[l.length - 1].isIntersecting; wake(); }, {rootMargin: '60px'}).observe(node); document.addEventListener('visibilitychange', wake);
+  return wake;
+}
+// Fits a pixel canvas to a width: whole screen pixels per square. Returns squares across.
+function fit(canvas, css, h, size) { const r = devicePixelRatio || 1, k = max(1, round(size * r)), w = ceil(css * r / k); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } canvas.style.width = w * k / r + 'px'; canvas.style.height = h * k / r + 'px'; return w; }
+const size = () => innerWidth + 'x' + innerHeight; let lastSize = size(); const resizers = []; addEventListener('resize', () => { if (size() !== lastSize) { lastSize = size(); resizers.forEach(f => f()); } });
+const onsize = f => { resizers.push(f); f(); };
+
+// ---------- the cave mouth over the film, embers falling ----------
+{
+  const host = $('.mouth'), canvas = $('canvas', host), film = $('video', host); let P, w, h, base;
+  const draw = () => {
+    const S = innerWidth < 700 ? 3 : 4, H = ceil(host.clientHeight / S); w = fit(canvas, host.clientWidth, H, S); h = H; P = picture(w, h);
+    const dark = col('#0f0b07');
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x / w, rough = (noise(x / 13, y / 13) - .5) * 15 + (noise(x / 4 + 7, y / 4) - .5) * 5;
+      const floorY = h - 9 - 7 * sin(u * 5 + 1) - 26 * max(0, 1 - u * 5) ** 1.5 - 30 * max(0, u * 6 - 5) ** 1.5, d = min(y - 3, floorY - y, x - 2 + 5 * (y / h - .4), w - 2 - x) + rough * .55, i = y * w + x;
+      if (d < 0) { const v = noise(x / 7, y / 4) * noise(x / 23, y / 19 + 5); P.buf[i] = d > -1.6 && y > h * .5 ? RIM[min(3, floor(1.2 + bay(x, y) * 1.2 + noise(x / 20, 3) * 1.5))] : d > -20 && v > .4 - d * .01 && bay(x, y) > .3 && y > h * .4 ? RIM[0] : ROCK; }
+      else if (d < 3.4 && bay(x, y) > d / 3.4) P.buf[i] = dark;
+    }
+    base = P.buf.slice(); canvas.getContext('2d').putImageData(P.img, 0, 0);
+  };
+  onsize(draw);
+  if (STILL) film.remove(); else {
+    const E = Array.from({length: 26}, (_, i) => ({x: hash(i, 1), y: hash(i, 2), v: .05 + .07 * hash(i, 3), s: hash(i, 4) * 9, c: ['#ffd27a', '#ff9a3c', '#e07b2c', '#a8481a'][i & 3]})).map(e => ({...e, c: col(e.c)}));
+    run(host, (dt, now) => { P.buf.set(base); for (const e of E) { e.y += e.v * dt; if (e.y > 1) { e.y = -.02; e.x = Math.random(); } const x = e.x * w + 5 * sin(now * .7 + e.s), y = e.y * h; if (sin(now * 5 + e.s * 3) > -.6) { P.dot(x, y, e.c); if (e.s > 6) P.dot(x, y - 1, e.c); } } canvas.getContext('2d').putImageData(P.img, 0, 0); }, 20);
+    film.play().catch(() => {});
+  }
+}
+
+// ---------- the side view ----------
+{
+  const host = $('.scene'), canvas = $('canvas', host), btn = $('.pause'), list = $('.steps'), ctx = canvas.getContext('2d'), clock = $('.clock'), energy = $('.energy i'), gems = []; let bomb;
+  let t = STILL ? 15.4 : 0, on = !STILL, step = -1, view = 400;
+  STEPS.forEach(([at, name], i) => list.append(el('li', {}, el('button', {type: 'button', onclick: () => { t = at + .02; show(); }}, name))));
+  const items = $$('li', list);
+  function show() {
+    const {m, shake} = scene.draw(t), W = scene.W, room = W - view;
+    // Wide enough: the whole stage; else the view follows the climber.
+    const x = round(view > 410 ? 264 - view / 2 : max(56, min(472 - view, m.x - view * .45))) + (shake ? round(sin(t * 41)) : 0);
+    ctx.fillStyle = '#1f1a13'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.putImageData(scene.P.img, -x, shake ? round(sin(t * 53) * .8) : 0);
+    const left = ceil(scene.left(t) - 1e-6); clock.textContent = floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); clock.classList.toggle('red', left <= NUM.WARN);
+    energy.style.transform = `scaleX(${scene.energy(t) / 100})`; const n = scene.crystals(t); gems.forEach((g, i) => g.classList.toggle('got', i < n)); bomb.classList.toggle('got', scene.bomb(t));
+    let s = 0; while (s < STEPS.length - 1 && t >= STEPS[s + 1][0]) s++;
+    if (s !== step) { step = s; items.forEach((e, i) => { e.classList.toggle('on', i === s); e.style.setProperty('--k', i < s ? 1 : 0); }); }
+    items[s].style.setProperty('--k', span(t, STEPS[s][0], s < STEPS.length - 1 ? STEPS[s + 1][0] : LOOP).toFixed(3));
+  }
+  $('.carry').append(...[0, 1, 2].map(() => { const g = icon('gadgets'); g.classList.add('gem'); return g; }), (() => { const b = icon('bomb'); b.classList.add('bomb'); return b; })());
+  gems.push(...$$('.gem')); bomb = $('.carry .bomb');
+  onsize(() => { const w = document.documentElement.clientWidth; view = fit(canvas, w, scene.H, w > 1700 ? 3.5 : w > 1100 ? 3 : w > 700 ? 2.4 : 2.2); show(); });
+  const label = () => btn.textContent = on ? 'Pause' : 'Play';
+  btn.addEventListener('click', () => { on = !on; label(); wake(); }); label();
+  const wake = run(host, dt => { if (!on) return; t += dt; if (t >= LOOP) t = 0; show(); });
+  window.stageAt = s => { on = false; label(); t = s; show(); };
+}
+
+// ---------- graphs ----------
+const tip = $('#tip');
+function hint(node, words) { // words(): [value, label]
+  const show = e => { const [v, l] = words(e); if (v === undefined) return; tip.replaceChildren(el('b', {}, v), l); tip.hidden = false; const r = node.getBoundingClientRect(), x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top; tip.style.left = max(8, min(innerWidth - tip.offsetWidth - 12, x + 14)) + 'px'; tip.style.top = max(8, y - tip.offsetHeight - 14) + 'px'; };
+  const hide = () => { tip.hidden = true; };
+  node.addEventListener('pointermove', show); node.addEventListener('pointerleave', hide); node.addEventListener('focus', show); node.addEventListener('blur', hide);
+}
+const mmss = s => floor(s / 60) + ':' + String(floor(s % 60)).padStart(2, '0'), tidy = n => String(+n.toFixed(1));
+
+// One stage's time: the ocean's height, from stage.js's own formula.
+const ROOM_B = +NUM.PIECES.reduce((a, b) => a + b).toFixed(1);
+const risen = t => t <= 0 ? 0 : t < NUM.RAMP ? NUM.SLOW * t + (NUM.FAST - NUM.SLOW) * t * t / (2 * NUM.RAMP) : (NUM.SLOW + NUM.FAST) / 2 * NUM.RAMP + NUM.FAST * (t - NUM.RAMP);
+const seaAt = t => risen(t - NUM.TIME) - NUM.LOW;
+const REACH = (() => { let t = NUM.TIME; while (seaAt(t) < ROOM_B) t += .1; return round(t); })();
+onsize(() => {
+  const host = $('#time'), w = max(300, host.clientWidth), small = w < 640, h = small ? 300 : 340, L = 46, R = small ? 8 : 190, T = 26, B = 34, END = 250, X = t => L + (w - L - R) * t / END, Y = m => h - B - (h - B - T) * m / 45;
+  const s = svg('svg', {viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': `The ocean stays under the floor for 3 minutes, then rises and reaches safe room B, ${ROOM_B} metres up, at ${mmss(REACH)}.`}), text = (x, y, str, c = '', a = 'start') => { const e = svg('text', {x, y, class: c, 'text-anchor': a}); e.textContent = str; return e; };
+  s.append(svg('rect', {x: X(NUM.TIME - NUM.WARN), y: T, width: X(NUM.TIME) - X(NUM.TIME - NUM.WARN), height: h - B - T, fill: '#e07b2c', opacity: .16}));
+  for (const m of [0, 10, 20, 30, 40]) s.append(svg('line', {x1: L, x2: w - R, y1: Y(m), y2: Y(m), class: m ? 'grid' : 'axis'}), text(L - 10, Y(m) + 5, m + (m === 40 ? ' m' : ''), '', 'end'));
+  for (let t = 0; t <= 240; t += small ? 60 : 30) s.append(text(X(t), h - 8, mmss(t), t % 60 ? '' : 'strong', 'middle'));
+  let top = ''; for (let t = NUM.TIME; t <= END + .01; t += .5) { const m = max(0, seaAt(t)); if (m > 45) break; top += (top ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(m).toFixed(1); }
+  const lastX = +top.split('L').pop().split(' ')[0];
+  s.append(svg('path', {d: `M${X(NUM.TIME)} ${Y(0)}` + top.replace('M', 'L') + `L${lastX} ${Y(0)}Z`, fill: '#d2cec8', opacity: .16}), svg('path', {d: top, fill: 'none', stroke: '#d2cec8', 'stroke-width': 2.5, 'stroke-linejoin': 'round'}));
+  s.append(svg('line', {x1: L, x2: w - R, y1: Y(ROOM_B), y2: Y(ROOM_B), stroke: '#6cc8f2', 'stroke-width': 1.5, 'stroke-dasharray': '6 4'}), svg('circle', {cx: X(REACH), cy: Y(ROOM_B), r: 6, fill: '#d2cec8', stroke: '#1f1a13', 'stroke-width': 2}));
+  if (small) s.append(text(L + 4, Y(ROOM_B) - 9, `Safe room, ${ROOM_B} m`, 'strong'), text(X(REACH) - 12, Y(ROOM_B) + 24, mmss(REACH), 'strong', 'end'));
+  else s.append(text(w - R + 14, Y(ROOM_B) - 3, `Next safe room, ${ROOM_B} m`, 'strong'), text(w - R + 14, Y(ROOM_B) + 17, `the ocean is there at ${mmss(REACH)}`));
+  const mid = X((NUM.TIME - NUM.WARN) / 2), bar = Y(small ? 7 : 6);
+  s.append(text(mid, bar - 14, '3 minutes to explore', 'strong' + (small ? '' : ' big'), 'middle'), svg('path', {d: `M${X(0) + 1} ${bar - 5}v10M${X(0) + 1} ${bar}H${X(NUM.TIME) - 1}M${X(NUM.TIME) - 1} ${bar - 5}v10`, stroke: '#c0b296', fill: 'none', 'stroke-width': 1.5}));
+  s.append(text(X(NUM.TIME - NUM.WARN / 2), Y(33), small ? '30 s' : 'Last 30 s:', 'strong', 'middle')); if (!small) s.append(text(X(NUM.TIME - NUM.WARN / 2), Y(33) + 19, 'a warning', '', 'middle'));
+  if (!small) s.append(text(X(207), Y(seaAt(207)) + 34, 'the ocean', 'strong'), text(X(207), Y(seaAt(207)) + 53, `${NUM.SLOW} m/s, then ${NUM.FAST}`));
+  const hair = svg('line', {y1: T, y2: h - B, stroke: '#c0b296', 'stroke-width': 1, visibility: 'hidden'}), hit = svg('rect', {x: L, y: T, width: w - L - R, height: h - B - T, fill: 'transparent', tabindex: 0}); s.append(hair, hit); host.replaceChildren(s);
+  hint(hit, e => { const t = e.clientX ? round(max(0, min(END, (e.clientX - hit.getBoundingClientRect().left) / hit.getBoundingClientRect().width * END))) : round(REACH), m = seaAt(t); hair.setAttribute('x1', X(t)); hair.setAttribute('x2', X(t)); hair.setAttribute('visibility', 'visible'); return [mmss(t), t < NUM.TIME ? `${mmss(NUM.TIME - t)} left${t >= NUM.TIME - NUM.WARN ? ', the warning is on' : ''}` : m < 0 ? 'The ocean is under the floor' : `The ocean is ${tidy(min(m, ROOM_B + 3))} m up`]; });
+  hit.addEventListener('pointerleave', () => hair.setAttribute('visibility', 'hidden'));
+});
+$('#timeTable').append(table(['Time', 'Ocean'], [180, 190, 200, 210, 220, 230, 240].map(t => [mmss(t), seaAt(t) < 0 ? 'under the floor' : tidy(seaAt(t)) + ' m'])));
+function table(head, rows) { return el('div.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, head.map(h => el('th', {scope: 'col'}, h)))), el('tbody', {}, rows.map(r => el('tr', {}, el('th', {scope: 'row'}, r[0]), r.slice(1).map(c => el('td', {}, c))))))); }
+
+// Energy: how long it holds, what a jump takes.
+{
+  const {FULL, TWO, ONE, LEAN, JUMP_COST, JUMP_ONE} = NUM, hold = [['Two pickaxes', FULL / TWO, TWO], ['One pickaxe', FULL / ONE, ONE], ['Two, leaning rock', FULL / TWO / LEAN, TWO * LEAN], ['One, leaning rock', FULL / ONE / LEAN, ONE * LEAN]];
+  const row = (name, k, value, more) => { const e = el('div.meter', {tabindex: 0}, el('span', {}, name), el('span.bar', {}, el('i', {style: `width:${(k * 100).toFixed(1)}%`})), el('b', {}, value)); hint(e, () => [value, more]); return e; };
+  $('#hold').append(...hold.map(([n, s, d]) => row(n, s / hold[0][1], tidy(s) + ' s', `${d} of ${FULL} energy a second`)));
+  $('#jump').append(row('Two firm grips', JUMP_COST / FULL, String(JUMP_COST), `of ${FULL} energy`), row('One firm grip', JUMP_ONE / FULL, String(JUMP_ONE), `of ${FULL} energy`), row('Too tired', 1, 'the rest', 'A small jump that takes all you have left'), row('Sliding grip', 0, '0', 'A small free hop'));
+}
+// Upgrades: what the levels give (the three that count in a stage, in four numbers).
+{
+  const list = [['Hang longer', 'two pickaxes', L => NUM.FULL / (NUM.TWO * NUM.drain(L)), 's'], ['Longer bubble', 'crystal', NUM.life, 's'], ['Wider shock', 'crystal', NUM.shock, 'm'], ['More rounds', 'handgun', L => ceil(NUM.MAG * NUM.ammo(L) - 1e-9), '']];
+  for (const [name, what, f, unit] of list) {
+    const v = [0, 1, 2, 3].map(f), W = 300, H = 150, GAP = 76, top = 26, base = H - 24, s = svg('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${name}: ${v.map(tidy).join(', ')} ${unit}`}), u = unit && ' ' + unit;
+    v.forEach((n, L) => { const x = 14 + L * GAP, hh = (base - top) * n / v[3], y = base - hh, bar = svg('path', {d: `M${x} ${base}V${y + 4}q0 -4 4 -4h16q4 0 4 4V${base}z`, fill: L ? ['#2f7ba8', '#46a3d4', '#6cc8f2'][L - 1] : '#7d6c50'}), hit = svg('rect', {x: x - 14, y: 0, width: GAP, height: H, fill: 'transparent', tabindex: 0});
+      const t = (yy, str, c) => { const e = svg('text', {x: x + 12, y: yy, 'text-anchor': 'middle', class: c}); e.textContent = str; return e; }; s.append(bar, t(H - 5, L ? 'level ' + L : 'start', '')); s.append(t(y - 8, tidy(n) + u, 'strong'), L === 3 ? svg('line', {x1: 0, x2: W, y1: base + .5, y2: base + .5, class: 'axis'}) : ''); s.append(hit); hint(hit, () => [tidy(n) + u, L ? `${name}, level ${L}` : 'At the start']); });
+    $('#ups').append(el('div', {}, el('h4', {}, name), el('p', {}, what), s));
+  }
+  $('#upTable').append(table(['Item', 'Level 1', 'Level 2', 'Level 3'], UPGRADES.map(([n, f]) => [n, f(1), f(2), f(3)])));
+}
+// The loop: safe room, climb, crystals, upgrade, next.
+{
+  const S = 420, C = S / 2, R = 128, host = $('#loop'), s = svg('svg', {viewBox: `0 0 ${S} ${S - 26}`, role: 'img', 'aria-label': 'Safe room, climb, crystals, upgrade, and on to the next. Dead: start over.'}), at = a => [C + R * sin(a), C - 14 - R * cos(a)];
+  const text = (x, y, str, c = '', a = 'middle') => { const e = svg('text', {x, y, class: c, 'text-anchor': a}); e.textContent = str; return e; };
+  s.append(svg('circle', {cx: C, cy: C - 14, r: R, fill: 'none', stroke: '#4a3c27', 'stroke-width': 3}));
+  const dot = svg('rect', {x: -6, y: -6, width: 12, height: 12, fill: '#ffb271'}); s.append(dot);
+  [['rooms', 'Safe room', '#7ff0e0'], ['climbing', 'Climb', '#ffb271'], ['gadgets', 'Mine crystals', '#6cc8f2'], ['up', 'One upgrade', '#a5c85f']].forEach(([k, name, c], i) => { const [x, y] = at(i * PI / 2), g = icon(k, c); for (const [a, v] of [['x', x - 17], ['y', y - 17], ['width', 34], ['height', 34]]) g.setAttribute(a, v); s.append(svg('rect', {x: x - 34, y: y - 34, width: 68, height: i % 2 ? 90 : 68, fill: '#1f1a13'}), g, text(x, i === 2 ? y + 40 : i === 0 ? y - 28 : y + 40, name, 'strong big')); });
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + (i % 2 ? .92 : .8), [x, y] = at(a); s.append(svg('path', {d: 'M-6 -8L6 0L-6 8Z', fill: '#6d5838', transform: `translate(${x} ${y}) rotate(${a * 180 / PI})`})); }
+  s.append(text(C, C - 26, '3 crystals: an upgrade'), text(C, C - 4, '1 crystal: a bubble')); host.append(s);
+  const move = k => { const [x, y] = at(k * 2 * PI); dot.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); }; move(.12); if (!STILL) run(host, (dt, now) => move(now / 9 % 1));
+}
+
+// ---------- the tutorial's path ----------
+{
+  const W = 480, H = 74, N = W / 5, P = picture(W, H), L = [[24, 24, 46], [82, 14, 34], [128, 14, 48], [170, 20, 44], [214, 30, 50], [262, 26, 40]];
+  const open = (x, y) => min(box(x, y, 8, 12, 50, 64, 8), box(x, y, 44, 8, 122, 36, 8), box(x, y, 118, 30, 150, 100, 4), box(x, y, 100, 8, 176, 38, 10), box(x, y, 170, 14, 282, 56, 10), box(x, y, 280, 32, 296, 56, 2), box(x, y, 368, 36, 384, 56), box(x, y, 380, 14, 476, 58, 11));
+  const solid = (x, y) => min(box(x, y, 0, 62, 50, 90), box(x, y, 50, 36, 118, 90), box(x, y, 152, 38, 186, 90), box(x, y, 186, 46, 200, 90), box(x, y, 200, 54, 480, 90), box(x, y, 292, 0, 372, 22));
+  dig(P, open, solid, L);
+  const A = ['#8f989c', '#c5cdd0', '#e8eeef', '#5c666b', '#8a5a34', '#2d3437', '#0f3f42', '#7ff0e0'].map(col), steel = ['#4c4f5c', '#7c8090', '#a9adbd'].map(col);
+  for (let y = 24; y < 54; y++) for (let x = 298; x < 368; x++) { P.buf[y * W + x] = y > 45 ? A[4] : y < 26 ? A[2] : bay(x, y) > (y - 24) / 26 ? A[1] : A[0]; P.air[y * W + x] = 2; }
+  for (let i = 0; i < 3; i++) { P.rect(326 + i * 10, 28, 9, 11, A[6]); P.rect(327 + i * 10, 36, 7, 2, A[7]); } P.rect(324, 45, 32, 2, A[2]); P.rect(305, 33, 14, 9, col('#0f5c5f')); P.rect(307, 37, 10, 1, col('#17171f')); P.rect(309, 38, 2, 2, col('#17171f'));
+  for (const [x, y] of L) lamp(P, x, y);
+  crystal(P, 250, 49); crystal(P, 262, 50);
+  // The last part is not built: dim.
+  for (let y = 0; y < H; y++) for (let x = 372; x < W; x++) { const c = P.buf[y * W + x]; if (c !== ROCK && bay(x, y) < span(x, 366, 392) * .62) P.buf[y * W + x] = ROCK; }
+  const base = P.buf.slice(), shots = JOURNEY.map(() => el('canvas.px', {width: N, height: H, 'aria-hidden': 'true'}));
+  const states = {done: 'In the game', build: 'Being built', later: 'After the others'};
+  $('.journey').append(...JOURNEY.map((j, i) => el('li', {}, shots[i], el('div', {}, el('h4', {}, j.name), j.q ? el('p.quote', {}, el('q', {}, j.q)) : el('p', {}, j.line), el('p', {}, el('span.chip.' + j.state, {}, states[j.state]))))));
+  const draw = t => {
+    P.buf.set(base);
+    const k = t / 5 % 1 * 26; climber(P, {x: 44, y: 62 - k, y0: 62, d: 1, pose: 'climb', k, wall: 50});
+    // The stick in the ceiling, the rope, the swing.
+    const a = .78 * sin(t * 2.1), px = 134, py = 14, x = px + sin(a) * 25, y = py + cos(a) * 25; P.line(px - 5, py - 7, px + 1, py + 1, MAN.wood, 1); P.line(px, py, x, y, col('#c39a5e'));
+    { const d = cos(t * 2.1) > 0 ? 1 : -1, C = MAN; P.line(x, y + 13, x - 4 * d, y + 17, C.leg, 1); P.line(x, y + 13, x + 2 * d, y + 18, C.leg, 1); P.rect(x - 2, y + 7, 4, 6, C.coat); P.rect(x - 2, y + 4, 4, 3, C.face); P.rect(x - 2, y + 2, 4, 2, C.helm); P.line(x, y + 8, x, y, C.coat2, 1); }
+    // The bomb at the bars.
+    const u = t % 5.2, gone = u > 3 && u < 5; if (!gone) for (let i = 0; i < 6; i++) { P.rect(228 + i * 4, 12, 2, 42, steel[1]); P.rect(228 + i * 4, 12, 1, 42, steel[2]); } if (!gone) { P.rect(226, 24, 25, 2, steel[0]); P.rect(226, 42, 25, 2, steel[0]); }
+    if (u < 3) { const on = sin(PI * 2 * u ** 1.7) > 0; P.rect(219, 49, 5, 5, col(on ? '#ff4a22' : '#17171f')); P.dot(222, 47, col('#ffd27a')); if (on) P.glow(221, 50, 15, 190, 60, 20, .9, true); } else { const q = (u - 3) / .8; if (q < 1) { P.glow(230, 42, 40 * (1 - q), 240, 140, 60, 1.6, true); spark(P, 232, 42, q, 26, [steel[1], steel[2], col('#ffd27a'), col('#ff9a3c')], 3, 34); } }
+    climber(P, {x: 200, y: 54, d: 1, pose: 'stand', k: .25}); climber(P, {x: 340, y: 54, d: -1, pose: 'stand', k: .25}); shield(P, 297, 34, 53, -1, t);
+    // The swarm.
+    for (let i = 0; i < 13; i++) { const s = hash(i, 5), fx = 470 - ((t * (4 + 3 * s) + i * 7) % 58); foe(P, fx, 51 - (i % 3) * 3 * (fx > 440 ? 1 : 0), floor(t * 5 + i) & 3, 2); }
+    climber(P, {x: 392, y: 54, d: 1, pose: 'hold', k: 0}); P.rect(396, 43, 7, 2, col('#17171f')); if (t * 7 % 1 < .3) { P.rect(403, 43, 3, 2, col('#ffd27a')); P.rect(410 + floor(t * 31) % 14, 43, 5, 1, col('#ffb271')); }
+    shots.forEach((c, i) => c.getContext('2d').putImageData(P.img, -i * N, 0));
+  };
+  draw(1.2); if (!STILL) { let t = 1.2; run($('.journey'), dt => draw(t += dt), 24); }
+}
+$('.choices').append(...CHOICES.map(c => el('li' + (c.pick ? '.made' : ''), {}, el('h4', {}, c.name, el('span.chip.' + (c.pick ? 'done' : 'build'), {}, c.pick ? 'You chose ' + c.pick : 'Your turn')),
+  el('ol' + (c.options.some(o => o[2]) ? '' : '.words'), {}, c.options.map(([k, n, src]) => el('li' + ((c.pick || '').includes(k) ? '.pick' : ''), {}, src && el('img', {src: c.dir + src, alt: '', loading: 'lazy'}), el('b', {}, k), n))), link([c.pick ? 'See them again' : c.page.includes('sounds') ? 'Listen and choose' : 'Look and choose', c.page]))));
+$('.ideas').append(...PLANNED.map(p => el('li', {}, el('h4', {}, p.name), [p.q, p.q2].filter(Boolean).map(q => el('p.quote', {}, el('q', {}, q))), p.note && el('p', {}, p.note), p.img && el('img', {src: p.img, alt: 'Drawing: ' + p.name, loading: 'lazy'}), p.open && el('p', {}, link(p.open)))));
+
+// ---------- pictures and videos ----------
+const FILES = 'recordings/', POSTERS = 'docs/report/posters/', asMedia = m => typeof m === 'string' ? {src: m} : m;
+const labelOf = m => m.label || (m.src.startsWith('before-after/') ? 'Before / after' : 'In use');
+const nameOf = m => m.pic || m.src.replace(/\.mp4$/, '').replace(/\//g, '_');
+// What posters.sh wrote down of a video: [date and time, width, height]; nothing: not there, or the script has not run since.
+const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
+// Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
+const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
+const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
+const SOUND = ['before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
+// A video that plays: silent, for ever, or only its seconds from .. to.
+function clip(m, props) {
+  const v = el('video', {playsinline: true, loop: !m.from, ...props}); v.muted = true; v.src = FILES + m.src;
+  if (m.from) { v.currentTime = m.from; v.addEventListener('timeupdate', () => { if (v.currentTime >= m.to && v.currentTime < m.to + 1) v.currentTime = m.from; }); }
+  return v;
+}
+// The small picture of a video as a button; pending: a tile that says so.
+function shot(m, see, open, name) {
+  if (!see) return el('span.shot.pend', {}, el('span', {}, 'video pending'));
+  return el('button.shot', {type: 'button', 'aria-label': `${m.img ? 'Show' : 'Play'} ${name}: ${labelOf(m)}`, onclick: open}, sight(see, m), !m.img && el('span.go', {}, squares(ICONS.play)));
+}
+const strip = (list, name, open) => el('div.strip', {}, list.map(({m, see, i}) => el('div', {'data-i': i}, shot(m, see, () => open(i), name), el('span', {}, labelOf(m)))));
+
+// Only one film of the rows plays: the one nearest to the middle of the window, or the one under the mouse.
+const films = [], preview = (() => {
+  let live = null, timer = 0;
+  const inView = n => { const r = n.getBoundingClientRect(), h = min(r.bottom, innerHeight) - max(r.top, 56); return r.height && h / r.height; };
+  function stop() { if (!live) return; const v = $('video', live.node); live.node.classList.remove('live'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } live = null; }
+  function start(f) {
+    if (live === f) return; stop(); if (!f || $('dialog').open || document.hidden) return;
+    live = f; const v = clip(f.m, {tabindex: -1, 'aria-hidden': 'true'}); v.addEventListener('playing', () => f.node.classList.add('live')); v.addEventListener('error', () => { if (live === f && v.getAttribute('src')) stop(); });
+    $('img', f.node).after(v); v.play().catch(() => {});
+  }
+  const middle = () => { let best = null, near = 1e9; for (const f of films) { if (!(inView(f.node) > .6)) continue; const r = f.node.getBoundingClientRect(), d = abs((r.top + r.bottom) / 2 - innerHeight / 2); if (d < near) { near = d; best = f; } } return best; };
+  const soon = (f, ms) => { clearTimeout(timer); timer = setTimeout(() => start(f ? f : middle()), ms); };
+  const settle = () => { if (STILL) return; if (live && !(inView(live.node) > .3)) stop(); soon(null, 300); };
+  addEventListener('scroll', settle, {passive: true}); addEventListener('resize', settle); document.addEventListener('visibilitychange', () => document.hidden ? stop() : settle());
+  return {stop, settle, hover: f => { if (!STILL) soon(f, 150); }};
+})();
+
+// ---------- the rows: one video each, the newest on top ----------
+// A video that no card names: a row with the words of its line in LOG.
+{
+  const named = new Set(CARDS.flatMap(c => c.media.map(m => asMedia(m).src)));
+  for (const f of typeof DATES === 'object' ? Object.keys(DATES) : []) if (!named.has(f)) { const l = LOG.find(l => l[3] === f), n = f.replace(/^.*\/|\.mp4$/g, '').replace(/-/g, ' '); CARDS.push({kind: f.startsWith('tutorial/') ? 'tutorial' : l ? l[1] : 'game', name: n[0].toUpperCase() + n.slice(1), line: l ? l[2] : '', media: [f]}); }
+}
+const ROWS = CARDS.map(card => {
+  const when = m => (known(m) || [''])[0], rank = m => known(m) ? 0 : m.src ? 1 : 2;
+  card.media = card.media.map(asMedia).sort((a, b) => rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0));
+  const time = when(card.media[0]), line = !time && LOG.find(l => l[3] && card.media.some(m => m.src === l[3]));
+  return {card, time, day: time ? time.slice(0, 10) : line ? line[0] : '', film: !!card.media[0].src, node: el('article.row')};
+}).sort((a, b) => a.day !== b.day ? (a.day < b.day ? 1 : -1) : a.time !== b.time ? (a.time < b.time ? 1 : -1) : b.film - a.film);
+function fill(row, found) { // found: what look() saw of the videos the script does not know
+  const {card, node, time} = row, open = i => { preview.stop(); viewer.show(card, i); }, all = card.media.map((m, i) => ({m, i, see: glance(m) || found && found[i]})), have = all.filter(a => a.see), main = have[0] && (have[0].m.src || !row.film) ? have[0] : all[0], rest = have.filter(a => a !== main), late = all.filter(a => !a.see && a !== main).length, size = known(main.m);
+  row.off = !!card.soon && !main.see; node.hidden = row.off; node.dataset.kind = card.kind;
+  let film = el('span.reel.pend', {style: 'aspect-ratio:32/9'}, el('span', {}, 'video pending'));
+  if (main.see) {
+    const big = main.see.video || main.m.img ? main.see : {img: POSTERS + 'big/' + nameOf(main.m) + '.jpg'};
+    film = el('button.reel', {type: 'button', style: `aspect-ratio:${size ? size[1] + '/' + size[2] : '16/9'}`, 'aria-label': `${main.m.img ? 'Show' : 'Play'} ${card.name}, large`, onclick: () => open(main.i)}, sight(big, main.m), main.m.src && el('span.go', {}, squares(ICONS.play)));
+    if (big.img && main.m.src) $('img', film).onerror = e => { e.target.onerror = null; e.target.src = main.see.img; };
+    if (big.img && main.m.src) { const f = {node: film, m: main.m}; films.push(f); film.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') preview.hover(f); }); }
+  }
+  node.replaceChildren(el('div', {}, film), el('div', {},
+    el('div.what', {}, icon(card.kind, ''), KINDS[card.kind], time && el('time', {datetime: time.replace(' ', 'T')}, time.slice(11, 16))),
+    el('h4', {}, card.name), card.line && el('p.line', {html: card.line}), card.q && el('p.quote', {}, card.q.flatMap(q => [el('q', {}, q), ' '])), (card.more || []).map(t => el('p', {html: t})),
+    rest.length ? strip(rest, card.name, open) : null, late > 0 && main.see && el('p.late', {}, late === 1 ? 'One more video pending' : late + ' more videos pending'),
+    card.chip || card.open ? el('div.foot', {}, card.chip && el('span.chip.' + card.chip, {}, CHIPS[card.chip]), (card.open || []).map(link)) : null));
+}
+{
+  const shelf = $('#shelf'), bar = $('.filter'), lines = [], plain = el('ul.plain', {}, ASIDE.filter(([, , l]) => !l.some(a => gone(a[1]))).map(([n, w, l]) => el('li', {}, el('b', {}, n), el('span', {}, w, l.flatMap(a => [' ', link(a)])))));
+  const kinds = ['all', 'climbing', 'weapons', 'gadgets', 'creatures', 'rooms', 'tutorial', 'aside', ...CARDS.some(c => c.kind === 'game') ? ['game'] : []];
+  for (const r of ROWS) {
+    if (!lines.length || lines[lines.length - 1].day !== r.day) { const d = r.day && new Date(r.day + 'T12:00'), node = el('h3.dayline', {}, d ? d.getDate() + ' ' + d.toLocaleDateString('en', {month: 'long'}) : 'Without a video'); lines.push({day: r.day, node, rows: []}); shelf.append(node); }
+    lines[lines.length - 1].rows.push(r); fill(r); shelf.append(r.node);
+  }
+  shelf.append(plain);
+  let on = 'all';
+  const show = () => { for (const r of ROWS) r.node.hidden = r.off || on !== 'all' && r.card.kind !== on; plain.hidden = on !== 'all' && on !== 'aside'; for (const l of lines) l.node.hidden = l.rows.every(r => r.node.hidden) && !(l.day === '' && !plain.hidden); $$('button', bar).forEach(b => b.setAttribute('aria-pressed', b.dataset.k === on)); preview.settle(); };
+  bar.append(...kinds.map(k => el('button', {type: 'button', 'data-k': k, onclick: () => { on = k; show(); }}, k !== 'all' && icon(k, ''), k === 'all' ? 'All' : KINDS[k]))); show();
+  // Videos that came after the last run of posters.sh.
+  for (const r of ROWS) if (r.card.media.some(m => !glance(m))) Promise.all(r.card.media.map(m => glance(m) ? null : look(m))).then(found => { if (found.some(Boolean)) { fill(r, found); show(); } });
+}
+
+// ---------- the viewer: one video at a time, Esc closes, arrows go on ----------
+const viewer = (() => {
+  const box = $('dialog'), film = $('.film', box), info = $('.info', box), name = $('h3', box); let card = null, at = 0, back = null;
+  const stop = () => { const v = $('video', film); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } film.replaceChildren(); };
+  function play(i) {
+    stop(); at = i; const m = asMedia(card.media[i]);
+    if (m.img) film.append(el('a', {href: m.img, target: '_blank', title: 'Full size'}, el('img', {src: m.img, alt: card.name + ', ' + labelOf(m)})));
+    else {
+      const v = clip(m, {controls: true}); v.muted = !SOUND.includes(m.src);
+      v.addEventListener('error', () => { if (v.getAttribute('src')) film.replaceChildren(el('span.shot.pend', {}, el('span', {}, 'video pending'))); }); film.append(v); v.play().catch(() => {});
+    }
+    words(m); mark();
+  }
+  const mark = () => $$('.strip > div', box).forEach(d => d.classList.toggle('on', +d.dataset.i === at));
+  function words(m) {
+    info.replaceChildren(el('div', {}, el('p', {html: card.line}), (card.q || []).map(q => el('p.quote', {}, el('q', {}, q))), el('div.foot', {}, card.chip && el('span.chip.' + card.chip, {}, CHIPS[card.chip]), (card.open || []).map(link))),
+      el('div', {}, m.text && el('p', {}, el('b', {style: 'color:var(--bone)'}, m.label + '. '), m.text), (card.more || []).map(t => el('p', {html: t}))));
+  }
+  async function show(c, i = 0) {
+    if (!box.open) { back = document.activeElement; box.showModal(); document.documentElement.style.overflow = 'hidden'; }
+    card = c; name.textContent = c.name; $('.strip', box).replaceChildren(); box.scrollTop = 0; play(i);
+    const media = c.media.map(asMedia); if (media.length < 2) return;
+    const sees = await Promise.all(media.map(m => glance(m) || look(m))); if (card !== c) return;
+    const s = strip(media.map((m, j) => ({m, see: sees[j], i: j})), c.name, play); $('.strip', box).replaceWith(s); mark();
+  }
+  // On to the next card of those shown.
+  const turn = d => { const list = ROWS.filter(r => !r.node.hidden).map(r => r.card), i = list.indexOf(card); show(list[(i + d + list.length) % list.length]); };
+  $('.prev', box).onclick = () => turn(-1); $('.next', box).onclick = () => turn(1); $('.shut', box).onclick = () => box.close();
+  box.addEventListener('keydown', e => { if (e.target.tagName === 'VIDEO') return; if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); });
+  box.addEventListener('close', () => { stop(); card = null; document.documentElement.style.overflow = ''; if (back) back.focus({preventScroll: true}); preview.settle(); });
+  box.addEventListener('click', e => { if (e.target === box || e.target.classList.contains('box')) box.close(); });
+  // A video of the log: in its own card, if it has one.
+  const file = f => { for (const c of CARDS) { const i = c.media.findIndex(m => asMedia(m).src === f && !m.from); if (i >= 0) return show(c, i); } show({name: 'Video', line: '', media: [f]}); };
+  return {show, file, get card() { return card; }};
+})();
+
+// ---------- the log ----------
+{
+  const host = $('#days'), FIRST = 10, days = [...new Set(LOG.map(l => l[0]))];
+  for (const d of days) {
+    const list = LOG.filter(l => l[0] === d), date = new Date(d + 'T12:00'), ol = el('ol', {id: 'd' + d});
+    list.forEach(([, kind, text, v, a], i) => {
+      const spot = el('span'), li = el('li', {hidden: i >= FIRST}, icon(kind, ''), el('div', {}, el('p', {}, el('span', {html: text}), a && link(a)), el('small', {}, KINDS[kind])), spot); ol.append(li);
+      if (v) Promise.resolve(glance({src: v}) || look({src: v})).then(see => spot.replaceWith(shot({src: v}, see, () => viewer.file(v), text.replace(/<[^>]+>/g, ''))));
+    });
+    const more = list.length > FIRST && el('button.btn.more', {type: 'button', 'aria-expanded': 'false', onclick: e => { const open = more.getAttribute('aria-expanded') === 'true'; $$('li', ol).forEach((l, i) => l.hidden = open && i >= FIRST); more.setAttribute('aria-expanded', !open); more.textContent = open ? `Show all ${list.length}` : 'Show fewer'; if (open) ol.closest('.day').scrollIntoView(); }}, `Show all ${list.length}`);
+    host.append(el('section.day', {}, el('header', {}, el('b', {}, String(date.getDate())), el('span', {}, date.toLocaleDateString('en', {month: 'long', year: 'numeric'}), el('br'), list.length + (list.length === 1 ? ' change' : ' changes'))), el('div', {}, ol, more)));
+  }
+}
+
+// ---------- the bottom: the ocean ----------
+{
+  const host = $('footer'), canvas = $('canvas', host), H = 46; let P, w;
+  const draw = t => { P.buf.fill(ROCK); ocean(P, 15, t, 0, w, 1.6); canvas.getContext('2d').putImageData(P.img, 0, 0); };
+  onsize(() => { w = fit(canvas, document.documentElement.clientWidth, H, 3); P = picture(w, H); P.air.fill(1); P.dist.fill(-99); draw(2); });
+  if (!STILL) { let t = 2; run(host, dt => draw(t += dt), 20); }
+}
+// The bar: where you are.
+{
+  const links = $$('nav.bar a[href^="#"]:not(.home)'), parts = links.map(a => $(a.getAttribute('href')));
+  const mark = () => { let n = -1; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * .4) n = i; }); links.forEach((a, i) => { a.classList.toggle('on', i === n); if (i === n) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); };
+  addEventListener('scroll', mark, {passive: true}); mark();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the ledge mark</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --edge: #4a3c27; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif;
+    --cut: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px)); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 17px/1.45 var(--font); }
+  main { width: min(1500px, 100% - 64px); margin: 0 auto; padding: 36px 0 72px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  header { display: grid; grid-template-columns: 1fr minmax(240px, 25%); gap: 24px 48px; align-items: end; }
+  header p { margin-top: 16px; font-size: 20px; color: var(--dim); max-width: 34em; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 28px; margin-top: 36px; }
+  video { display: block; width: 100%; aspect-ratio: 16/9; background: #0c0906; clip-path: var(--cut); }
+  figcaption { display: grid; grid-template-columns: auto 1fr; gap: 0 18px; align-items: center; margin-top: 12px; }
+  figcaption b { font: 800 40px/1.05 var(--font); color: var(--ember); }
+  figcaption h2 { font-size: 22px; line-height: 1.2; }
+  figcaption p { color: var(--dim); }
+  header figcaption { display: block; margin-top: 8px; color: var(--dim); }
+  @media (max-width: 760px) { .grid, header { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Which mark for a ledge?</h1><p>All six are drawn into the real game, at the same spot. Tell me the letter. Two together is fine too, for example A + C.</p></div>
+    <figure><video src="old.mp4" autoplay loop muted playsinline aria-label="The green arrow in the game now"></video><figcaption>Now: the green arrow</figcaption></figure>
+  </header>
+  <div class="grid"></div>
+</main>
+<script>
+  const MARKS = [
+    ['arrow', 'Ember arrow', 'The same idea, in the game\'s pixels and colour.'],
+    ['key', 'Only the key', 'The key presses itself. Nothing else.'],
+    ['edge', 'Glowing edge', 'The ledge\'s own edge glows: you see exactly where you will get up.'],
+    ['chalk', 'Chalk arrow', 'Drawn on the rock by someone who climbed here before you.'],
+    ['sparks', 'Embers', 'Sparks rise from the edge. The quietest one.'],
+    ['hand', 'Climber sign', 'A small sign in the frame of the tutorial cards.'],
+  ];
+  document.querySelector('.grid').innerHTML = MARKS.map(([id, name, line], i) =>
+    `<figure><video src="${id}.mp4" autoplay loop muted playsinline aria-label="${name}"></video><figcaption><b>${'ABCDEF'[i]}</b><div><h2>${name}</h2><p>${line}</p></div></figcaption></figure>`).join('');
+  // Less motion wished for: still pictures, with the controls to play them.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('video')) { v.autoplay = false; v.pause(); v.controls = true; }
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Still Pending: creature sounds</title>
+<style>
+  /* The look of report.html: the cave's rock, pictures cut into it, its normal type. */
+  :root { color-scheme: dark;
+    --rock: #1f1a13; --deep: #15110b; --edge: #4a3c27; --line: #362c1f; --lit: #6d5838;
+    --bone: #efe6d0; --dim: #c0b296; --faint: #9c8e74; --ember: #ffb271; --fire: #e07b2c;
+    --font: "Segoe UI", "SF Pro Text", Ubuntu, "Noto Sans", "Helvetica Neue", system-ui, sans-serif;
+    --cut: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow-x: clip; background: var(--rock); color: var(--bone); font: 17px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+  .wrap { width: min(1320px, 100% - 80px); margin: 0 auto; }
+  h1, h2, h3, p, ul { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+  :focus-visible { outline: 3px solid var(--ember); outline-offset: 4px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--rock); padding: 18px 0 14px; }
+  header .wrap { display: flex; align-items: center; gap: 8px 26px; }
+  header img { display: block; width: 128px; height: 84px; object-fit: cover; object-position: 52% 60%; clip-path: var(--cut); }
+  h1 { font-size: clamp(34px, 3.8vw, 54px); line-height: 1; font-weight: 800; letter-spacing: -.035em; }
+  header p { color: #f3d3a0; font-size: 19px; margin-top: 8px; }
+  .volume { margin-left: auto; display: flex; align-items: center; gap: 14px; font-weight: 600; color: var(--dim); }
+  .volume input { width: 210px; height: 28px; margin: 0; appearance: none; background: none; cursor: pointer; }
+  .volume input::-webkit-slider-runnable-track { height: 8px; background: linear-gradient(90deg, var(--fire) var(--v, 80%), var(--edge) 0); }
+  .volume input::-webkit-slider-thumb { appearance: none; width: 18px; height: 28px; margin-top: -10px; background: var(--ember); clip-path: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)); }
+  .volume input::-moz-range-track { height: 8px; background: var(--edge); }
+  .volume input::-moz-range-progress { height: 8px; background: var(--fire); }
+  .volume input::-moz-range-thumb { width: 18px; height: 28px; border: 0; border-radius: 0; background: var(--ember); }
+
+  section { padding: 8px 0 18px; }
+  .lead { display: flex; align-items: baseline; gap: 20px; margin-bottom: 14px; }
+  h2 { font-size: clamp(26px, 2.5vw, 34px); line-height: 1.1; font-weight: 750; letter-spacing: -.02em; }
+  .lead p { color: var(--dim); font-size: 16px; }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  h3 { display: flex; align-items: baseline; gap: 10px; font-size: 18px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin-bottom: 9px; white-space: nowrap; }
+  h3 b { font-size: 32px; line-height: 1; font-weight: 800; letter-spacing: -.04em; color: var(--ember); }
+  .hear { position: relative; display: grid; grid-template: 100% / 74px minmax(0, 1fr); align-items: center; width: 100%; height: 76px; background: var(--deep); clip-path: var(--cut); transition: background .15s; }
+  .hear + .hear { margin-top: 6px; height: 60px; }
+  .hear .go { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; font-style: normal; background: var(--edge); transition: background .15s, color .15s; }
+  .hear svg { width: 34px; height: 34px; fill: currentColor; }
+  .hear + .hear svg { width: 24px; height: 24px; }
+  .hear canvas { display: block; width: calc(100% - 20px); height: calc(100% - 20px); margin: 0 10px; }
+  .hear span { font-size: 15px; line-height: 1; font-weight: 700; }
+  .hear:hover .go { background: var(--lit); }
+  .hear[aria-pressed=true] { background: #2c2114; }
+  .hear[aria-pressed=true] .go { background: var(--ember); color: #241607; }
+  .hear:focus-visible { outline: none; }
+  .hear:focus-visible::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--bone); clip-path: var(--cut); pointer-events: none; }
+  .hear .stop, .hear[aria-pressed=true] .start { display: none; } .hear[aria-pressed=true] .stop { display: block; }
+  .hear.wait .go { opacity: .55; }
+
+  h3 i { align-self: center; padding: 3px 7px; font-size: 13px; line-height: 1; font-style: normal; font-weight: 700; letter-spacing: 0; color: #241607; background: var(--ember); }
+  @media (max-width: 1050px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .wrap { width: calc(100% - 32px); } header { position: static; } header .wrap { flex-wrap: wrap; } .volume { margin-left: 0; } .cards { grid-template-columns: 1fr 1fr; } .lead { display: block; } h3 { white-space: normal; } }
+  @media (max-width: 440px) { .cards { grid-template-columns: 1fr; } }
+  @media (min-width: 1500px) and (min-height: 900px) { header { padding: 40px 0 24px; } header img { width: 180px; height: 112px; } section { padding: 26px 0 40px; } .lead { margin-bottom: 22px; } .hear { height: 100px; } .hear + .hear { height: 76px; } h3 { font-size: 20px; } h3 b { font-size: 40px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="../creature/10-pale-webbed-hero.png" alt="The pale creature, one leg up in its flip">
+  <div><h1>Creature sounds</h1><p>Pick one W and one E.</p></div>
+  <label class="volume">Volume <input type="range" min="0" max="100" value="80"></label>
+</div></header>
+<main class="wrap">
+  <section><div class="lead"><h2>Walking</h2><p>One of them, or about 40 coming closer.</p></div><ul class="cards" id="W"></ul></section>
+  <section><div class="lead"><h2>Eating you</h2><p>On your face. Goes on until you stop it.</p></div><ul class="cards" id="E"></ul></section>
+</main>
+<script src="sounds.js"></script>
+<script src="ai.js"></script>
+<script>
+'use strict';
+// W1-5, E1-5: worked out by sounds.js. W6-8, E6-8 (new): the sounds of ai/ (made by make-ai.py), read from ai.js. W6: one
+// creature, W6s: forty of them come closer, mixed here from the same sound; E6: it eats you, its end blended into its start.
+const PEAKS={},RATE=44100;
+const NEW=[['W6','','Wet feet'],['W7','','Claws'],['W8','','Thump and flap'],['E6','','Suck and gulp'],['E7','','Gnaw and growl'],['E8','','Deep and muffled']];
+const S={LIST:[...creatureSounds.LIST,...NEW],
+  async sample(key){
+    const b=AI_SOUNDS[key.slice(0,2)]?await this.recorded(key):await creatureSounds.sample(key);
+    // All equally loud (-27 dB on average), sharp peaks rounded off; its waveform.
+    let sum=0;for(let c=0;c<2;c++)for(const v of b.getChannelData(c))sum+=v*v/2;
+    const k=.0447/Math.sqrt(sum/b.length||1),n=48,p=new Float32Array(n),round=v=>{const a=Math.abs(v);return a<.6?v:Math.sign(v)*(.6+.35*Math.tanh((a-.6)/.35));};
+    for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){d[i]=round(d[i]*k);const j=Math.min(n-1,i*n/d.length|0);p[j]=Math.max(p[j],Math.abs(d[i]));}}
+    const top=Math.max(...p);PEAKS[key]=[...p].map(v=>Math.round(v/top*35).toString(36)).join('');return b;
+  },
+  async recorded(key){
+    const id=key.slice(0,2),many=key.endsWith('s'),raw=Uint8Array.from(atob(AI_SOUNDS[id]),c=>c.charCodeAt(0)).buffer;
+    const long=8,fade=.5,secs=id[0]==='E'?long-fade:long,off=new OfflineAudioContext(2,Math.round(secs*RATE),RATE),buffer=await off.decodeAudioData(raw);
+    const play=(at,from,rate,pan,loop,shape)=>{const s=off.createBufferSource(),g=off.createGain(),p=off.createStereoPanner();s.buffer=buffer;s.loop=loop;s.playbackRate.value=rate;p.pan.value=pan;shape(g.gain);s.connect(g).connect(p).connect(off.destination);s.start(at,from);};
+    if(id[0]==='E'){
+      play(0,0,1,0,false,g=>{g.setValueAtTime(0,0);g.linearRampToValueAtTime(1,fade);});
+      play(0,long-fade,1,0,false,g=>{g.setValueAtTime(1,0);g.linearRampToValueAtTime(0,fade);});
+    }else if(!many)play(0,0,1,0,false,g=>{g.setValueAtTime(0,0);g.linearRampToValueAtTime(1,.02);g.setValueAtTime(1,secs-.3);g.linearRampToValueAtTime(0,secs-.01);});
+    else{
+      let x=7;const rnd=()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296);
+      // Far ones soft, the last few near and loud.
+      for(let i=0;i<40;i++){const near=i%8===0?1:.25+.35*rnd();play(0,rnd()*7,.82+.42*rnd(),rnd()*1.8-.9,true,g=>{g.setValueAtTime(.02*near,0);g.exponentialRampToValueAtTime(.4*near,secs-.8);g.setValueAtTime(.4*near,secs-.4);g.linearRampToValueAtTime(0,secs-.01);});}
+    }
+    return off.startRendering();
+  }};
+const all={},made={},want=[];let ctx=null,out=null,on=null,busy=false,file=null;
+const slider=document.querySelector('.volume input'),level=()=>(slider.value/100)**2;// 100: as rendered
+for(const [id,,name] of S.LIST){
+  const li=document.createElement('li'),walks=id[0]==='W';li.innerHTML=`<h3><b>${id}</b>${name}${AI_SOUNDS[id]?'<i>new</i>':''}</h3>`;
+  for(const key of walks?[id,id+'s']:[id]){
+    const b=document.createElement('button'),what=key!==id?', swarm':walks?', one':'';b.type='button';b.className='hear';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',`${id} ${name}${what}`);
+    b.innerHTML=`<i class="go"><svg class="start" viewBox="0 0 12 12"><path d="M2 .5 11.5 6 2 11.5z"/></svg><svg class="stop" viewBox="0 0 12 12"><path d="M1 1h10v10h-10z"/></svg>${walks?`<span>${key===id?'One':'Swarm'}</span>`:''}</i><canvas></canvas>`;
+    b.onclick=()=>on===key?stop():play(key);li.append(b);all[key]={b,c:b.querySelector('canvas')};want.push(key);
+  }
+  document.getElementById(id[0]).append(li);
+}
+// The waveform; k: how much of it has been played.
+function draw(key,k=0){
+  const {c}=all[key],r=devicePixelRatio||1,w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r),g=c.getContext('2d'),p=PEAKS[key]||'1'.repeat(48),step=w/p.length,one=Math.max(1,Math.round(step*.62));
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}else g.clearRect(0,0,w,h);
+  for(let i=0;i<p.length;i++){const a=Math.max(r,Math.round(parseInt(p[i],36)/35*h/2));g.fillStyle=i<k*p.length?'#ffb271':'#8a7450';g.fillRect(Math.round(i*step),Math.round(h/2)-a,one,a*2);}
+}
+const drawAll=()=>{for(const key in all)draw(key);};drawAll();addEventListener('resize',drawAll);
+// Works them out one after another, the one asked for first.
+const make=key=>made[key]||(made[key]={}, made[key].ready=new Promise((ok,no)=>Object.assign(made[key],{ok,no})),made[key]);
+async function work(){
+  if(busy)return;busy=true;
+  while(want.length){const key=want.shift(),m=make(key);try{m.ok(await S.sample(key));if(on!==key)draw(key);}catch(e){m.ready.catch(()=>{});m.no(e);}}
+  busy=false;
+}
+function stop(){
+  if(!on)return;const {b}=all[on];b.setAttribute('aria-pressed','false');b.classList.remove('wait');draw(on);
+  if(all[on].src){const {src,env}=all[on],t=ctx.currentTime;env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);env.gain.linearRampToValueAtTime(0,t+.03);src.onended=null;src.stop(t+.04);all[on].src=null;}
+  if(file){file.pause();file=null;}
+  on=null;
+}
+async function play(key){
+  stop();on=key;const a=all[key],loop=key[0]==='E';a.b.setAttribute('aria-pressed','true');a.b.classList.add('wait');
+  try{
+    if(!ctx){ctx=new AudioContext();out=ctx.createGain();out.gain.value=level();out.connect(ctx.destination);}
+    ctx.resume();
+    const i=want.indexOf(key);if(i>0){want.splice(i,1);want.unshift(key);}
+    const m=make(key);work();const buffer=await m.ready;if(on!==key||a.src)return;
+    const src=ctx.createBufferSource(),env=ctx.createGain(),t=ctx.currentTime+.02;src.buffer=buffer;src.loop=loop;src.connect(env).connect(out);
+    src.onended=()=>{if(a.src===src){a.src=null;stop();}};src.start(t);a.src=src;a.env=env;a.b.classList.remove('wait');
+    const tick=()=>{if(a.src!==src)return;draw(key,Math.max(0,(ctx.currentTime-t)%buffer.duration/buffer.duration));requestAnimationFrame(tick);};tick();
+  }catch(e){
+    if(on!==key)return;console.warn(e);const f=file=new Audio(AI_SOUNDS[key.slice(0,2)]?'ai/'+key.slice(0,2)+'.mp3':'wav/'+key+'.wav');f.loop=loop;f.volume=Math.min(1,level());f.onended=()=>{if(file===f)stop();};a.b.classList.remove('wait');
+    f.play().catch(()=>{if(file===f)stop();});const tick=()=>{if(file!==f)return;draw(key,f.duration?f.currentTime/f.duration:0);requestAnimationFrame(tick);};tick();
+  }
+}
+slider.oninput=()=>{slider.style.setProperty('--v',slider.value+'%');if(out)out.gain.setTargetAtTime(level(),ctx.currentTime,.02);if(file)file.volume=Math.min(1,level());};slider.oninput();
+addEventListener('keydown',e=>{if(e.key==='Escape')stop();});
+setTimeout(work,300);
+</script>
+</body>
+</html>

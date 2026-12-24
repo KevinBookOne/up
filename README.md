@@ -1,15 +1,5 @@
 # Up
 
-A first-person climbing game in the browser: two pickaxes, a rope, bombs, and things that wake up when you come close.
+A first-person climbing game in the browser.
 
-**[Play](https://kevinbookone.github.io/up/)**: a computer with a mouse, Chrome or Edge.
-
-| Key | |
-|---|---|
-| W A S D | move, also on the wall |
-| Left / right mouse button | that hand's pickaxe: hold to grip, click to hit |
-| Shift, Space | run, jump |
-| F | shoot |
-| Tab | show me how it works |
-
-Rock texture: [Dark Rock](https://polyhaven.com/a/dark_rock) by Amal Kumar, CC0. Drawn with [three.js](https://threejs.org), MIT.
+**[Open the report](https://kevinbookone.github.io/up/report.html)**

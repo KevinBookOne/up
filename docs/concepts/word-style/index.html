@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Up: six letterings</title>
+<script src="fonts/a.js"></script><script src="fonts/b.js"></script><script src="fonts/c.js"></script><script src="fonts/d.js"></script><script src="fonts/e.js"></script><script src="fonts/f.js"></script>
+<style>
+:root { color-scheme: dark; --rock: #1f1a13; --deep: #15110b; --edge: #4a3c27; --lit: #6d5838; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --fire: #e07b2c;
+  --font: "Segoe UI", "SF Pro Text", Ubuntu, "Noto Sans", "Helvetica Neue", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body { margin: 0; background: var(--rock); color: var(--bone); font: 17px/1.5 var(--font); }
+.wrap { width: 1280px; max-width: 100%; margin: 0 auto; }
+h1 { margin: 0; font-size: 64px; line-height: 64px; font-weight: 800; letter-spacing: -.035em; }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 4px; }
+
+nav.bar { position: sticky; top: 0; z-index: 20; background: var(--deep); }
+nav.bar .wrap { display: flex; align-items: center; gap: 4px; height: 60px; }
+nav.bar a { padding: 6px 17px; font-size: 24px; font-weight: 800; line-height: 1.4; color: var(--dim); text-decoration: none; }
+nav.bar a:hover { color: var(--bone); }
+nav.bar a.on { color: var(--bone); box-shadow: inset 0 -4px 0 var(--fire); }
+.turn { display: flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 600; }
+.turn output { width: 200px; text-align: center; }
+.turn button { width: 44px; height: 44px; font: 700 22px/1 var(--font); color: var(--bone); background: var(--edge); border: 0; cursor: pointer; }
+.turn button:hover { background: var(--lit); }
+
+.top { display: flex; justify-content: space-between; align-items: flex-end; padding: 44px 0 40px; }
+.top p { margin: 14px 0 0; font-size: 21px; line-height: 32px; color: var(--dim); }
+.top figure { display: grid; grid-template-columns: 384px 384px; gap: 12px 16px; margin: 0; }
+.top figcaption { grid-area: 1 / 1 / 2 / 3; font-size: 30px; line-height: 30px; font-weight: 800; }
+.top img { display: block; width: 384px; height: 216px; }
+.letter { font-size: 112px; line-height: 90px; font-weight: 800; letter-spacing: -.05em; }
+
+.all { display: grid; grid-template-columns: 632px 632px; gap: 16px; }
+.all a { position: relative; display: block; text-decoration: none; }
+.all a > b { position: absolute; right: 20px; top: 22px; z-index: 2; font-size: 44px; line-height: 1; font-weight: 800; color: var(--bone); text-shadow: 0 0 0 #000, 0 2px 0 #0b0705, 2px 0 0 #0b0705, -2px 0 0 #0b0705, 0 -2px 0 #0b0705; }
+.all a:hover > b { color: var(--ember); }
+
+section.one { padding-top: 120px; scroll-margin-top: -84px; }
+section.one header { display: flex; align-items: flex-end; gap: 28px; margin-bottom: 26px; }
+section.one header h2 { margin: 0; font-size: 38px; line-height: 42px; font-weight: 800; letter-spacing: -.02em; }
+section.one header p { margin: 4px 0 0; font-size: 19px; line-height: 28px; color: var(--dim); }
+section.one .scr + .scr, .abc { margin-top: 16px; }
+.abc { padding: 26px 28px 22px; background: var(--deep); overflow-wrap: anywhere; }
+.abc p { margin: 0; }
+.end { height: 90px; }
+
+/* ---------- the looks. --u: one pixel of a letter, --f: one of the fine letters (D), in screen pixels ---------- */
+.scr { position: relative; isolation: isolate; width: 1280px; height: 720px; overflow: hidden; background: #0b0705 url(pictures/cave.jpg) 0 0 / 1280px 720px; --u: 2px; --f: 1px; }
+.scr * { box-sizing: border-box; }
+.scr p, .scr h2, .scr h3, .scr ul { margin: 0; padding: 0; list-style: none; font-weight: 400; letter-spacing: 0; }
+.scr em { font-style: normal; }
+.scr kbd { display: inline-block; border: 0; border-radius: 0; font: inherit; text-align: center; white-space: nowrap; }
+.scr .card { position: absolute; left: 0; right: 0; bottom: 90px; display: flex; justify-content: center; }
+.scr .card > div { position: relative; display: flex; align-items: center; white-space: nowrap; }
+.scr .show { position: absolute; inset: 0; display: grid; place-items: center; }
+.scr .box { position: relative; isolation: isolate; width: calc(var(--u)*596); }
+.scr .two { display: grid; grid-template-columns: calc(var(--u)*320) 1fr; column-gap: calc(var(--u)*13); align-items: start; }
+.scr .film { position: relative; width: calc(var(--u)*320); height: calc(var(--u)*180); background: #060303 center / 100% 100%; }
+.scr .film span { position: absolute; inset: 0; display: grid; place-items: center; text-transform: uppercase; }
+.scr .row { display: flex; align-items: center; gap: calc(var(--u)*4); }
+.scr .row > span { margin-left: auto; white-space: nowrap; }
+.scr .list { display: flex; gap: calc(var(--u)*3); }
+.scr .list b { width: calc(var(--u)*5); height: calc(var(--u)*5); }
+
+/* A: thin and calm. No box; the dark comes in pixel by pixel. */
+.a { font: 400 calc(var(--u)*14)/calc(var(--u)*16) 'Thin'; color: #f6ead6; }
+.a em { color: #ff9466; }
+.a kbd { height: calc(var(--u)*13); margin: 0 calc(var(--u)*2); padding: var(--u) calc(var(--u)*3) 0 calc(var(--u)*5); line-height: calc(var(--u)*12); color: #fff3e0; box-shadow: 0 calc(var(--u)*-1) #b98a5e, calc(var(--u)*-1) 0 #b98a5e, var(--u) 0 #b98a5e, 0 var(--u) #b98a5e; }
+.a .show { background: url(pictures/a-top.png) 0 0 / calc(var(--u)*8) calc(var(--u)*48) repeat-x, url(pictures/a-bottom.png) 0 100% / calc(var(--u)*8) calc(var(--u)*48) repeat-x, linear-gradient(#0b0705e2 0 0) 0 calc(var(--u)*48) / 100% calc(100% - calc(var(--u)*96)) no-repeat; image-rendering: pixelated; }
+.a h2 { font: 400 calc(var(--u)*24)/calc(var(--u)*26) 'Thin Title'; text-transform: uppercase; color: #ffe8c8; margin-bottom: calc(var(--u)*8); }
+.a .what { margin-bottom: calc(var(--u)*10); }
+.a h3 { font: inherit; text-transform: uppercase; letter-spacing: calc(var(--u)*2); color: #b99c7c; margin-bottom: calc(var(--u)*5); }
+.a li { position: relative; padding-left: calc(var(--u)*10); margin-bottom: calc(var(--u)*4); }
+.a li::before { content: ''; position: absolute; left: 0; top: calc(var(--u)*8); width: calc(var(--u)*4); height: var(--u); background: #b98a5e; }
+.a li.key { padding: calc(var(--u)*6) 0 calc(var(--u)*6); margin: 0 0 calc(var(--u)*9); color: #ffd08a; border: solid #a8683a; border-width: var(--u) 0; }
+.a li.key::before { display: none; }
+.a li.key kbd { color: #ffe3b8; }
+.a .row { margin-top: calc(var(--u)*12); color: #cbb294; }
+.a .list b { height: var(--u); width: calc(var(--u)*8); background: #5b4634; } .a .list b.met { background: #b98a5e; } .a .list b.on { background: #ffe8c8; }
+.a .card > div { gap: calc(var(--u)*12); padding: calc(var(--u)*8) 0; background: #0b0705d8; }
+.a .card > div::before, .a .card > div::after { content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: calc(var(--u)*64); background: url(pictures/a-left.png) 0 0 / calc(var(--u)*64) calc(var(--u)*8) repeat-y; image-rendering: pixelated; }
+.a .card > div::after { right: auto; left: 100%; background-image: url(pictures/a-right.png); }
+.a .card span { color: #ffd08a; }
+
+/* B: tall and narrow, a poster. A band from edge to edge; the title burns out at its feet. */
+.b { font: 400 calc(var(--u)*14)/calc(var(--u)*16) 'Tall'; color: #fbeedb; text-transform: uppercase; }
+.b em { color: #ff9b5e; }
+.b kbd { margin: 0 calc(var(--u)*2); padding: var(--u) calc(var(--u)*2) 0 calc(var(--u)*4); line-height: calc(var(--u)*14); font-weight: 700; background: #ffb469; color: #1d0d06; }
+.b .show { background: #0806047a; }
+.b .box { width: 100%; padding: calc(var(--u)*12) calc((100% - calc(var(--u)*596)) / 2) calc(var(--u)*10); background: #150c07; box-shadow: inset 0 calc(var(--u)*3) #e07b2c, inset 0 calc(var(--u)*-3) #e07b2c; }
+.b .two > div:not(.film) { display: contents; }
+.b .two { grid-template-rows: auto auto auto 1fr; }
+.b .film { grid-area: 2 / 1 / 5 / 2; }
+.b h2 { grid-area: 1 / 1 / 2 / 3; font: 400 calc(var(--u)*48)/calc(var(--u)*48) 'Tall Title'; margin-bottom: calc(var(--u)*10); white-space: nowrap; }
+.b .what, .b h3, .b ul { grid-column: 2; }
+.b .what { margin-bottom: calc(var(--u)*8); }
+.b h3 { font: inherit; font-weight: 700; color: #ffb469; padding-bottom: calc(var(--u)*4); }
+.b li { padding: calc(var(--u)*5) 0; border-top: var(--u) solid #5c3520; }
+.b li.key { padding: calc(var(--u)*6) calc(var(--u)*8) calc(var(--u)*6) calc(var(--u)*11); border: 0; font-weight: 700; color: #fff3e2; background: #8a3312; box-shadow: inset calc(var(--u)*3) 0 #ffb469; }
+.b li.key + li { border-color: transparent; }
+.b li.key kbd { background: #fff3e2; }
+.b .row { margin-top: calc(var(--u)*8); color: #d8b998; }
+.b .list { gap: calc(var(--u)*2); } .b .list b { width: calc(var(--u)*3); height: calc(var(--u)*12); background: #4a2c1c; } .b .list b.met { background: #c04a18; } .b .list b.on { background: #ffb469; }
+.b .card > div { padding-left: calc(var(--u)*11); background: #150c07; box-shadow: inset calc(var(--u)*3) 0 #e07b2c; }
+.b .card p { padding: calc(var(--u)*7) calc(var(--u)*10) calc(var(--u)*7) 0; }
+.b .card span { padding: calc(var(--u)*7) calc(var(--u)*8); font-weight: 700; background: #ffb469; color: #1d0d06; }
+.b .card span kbd { background: #1d0d06; color: #ffe3bd; margin-left: 0; }
+
+/* C: cut in stone. A slab of the cave; the title's strokes have a dark wall and a lit one. */
+.c { font: 400 calc(var(--u)*14)/calc(var(--u)*16) 'Carved'; color: #f8ecd2; }
+.c .box, .c .card > div { background: url(pictures/c-stone.png) 0 0 / calc(var(--u)*192) calc(var(--u)*192); image-rendering: pixelated; box-shadow: inset var(--u) var(--u) #8b7a62, inset calc(var(--u)*-1) calc(var(--u)*-1) #1a130d, inset calc(var(--u)*2) calc(var(--u)*2) #6b5c49, inset calc(var(--u)*-2) calc(var(--u)*-2) #2a2119, inset calc(var(--u)*3) calc(var(--u)*3) #5d5040;
+  clip-path: polygon(0 calc(var(--u)*5), calc(var(--u)*2) calc(var(--u)*5), calc(var(--u)*2) calc(var(--u)*2), calc(var(--u)*7) calc(var(--u)*2), calc(var(--u)*7) 0, calc(100% - calc(var(--u)*4)) 0, calc(100% - calc(var(--u)*4)) var(--u), calc(100% - var(--u)) var(--u), calc(100% - var(--u)) calc(var(--u)*6), 100% calc(var(--u)*6), 100% calc(100% - calc(var(--u)*9)), calc(100% - calc(var(--u)*2)) calc(100% - calc(var(--u)*9)), calc(100% - calc(var(--u)*2)) calc(100% - calc(var(--u)*3)), calc(100% - calc(var(--u)*6)) calc(100% - calc(var(--u)*3)), calc(100% - calc(var(--u)*6)) 100%, calc(var(--u)*5) 100%, calc(var(--u)*5) calc(100% - var(--u)), var(--u) calc(100% - var(--u)), var(--u) calc(100% - calc(var(--u)*4)), 0 calc(100% - calc(var(--u)*4))); }
+.c .box, .c .card > div { text-shadow: 0 calc(var(--u)*-1) #1f170f; }
+.c em { color: #ffb98a; }
+.c kbd { height: calc(var(--u)*14); margin: 0 calc(var(--u)*3) 0 calc(var(--u)*2); padding: var(--u) calc(var(--u)*3) 0 calc(var(--u)*4); line-height: calc(var(--u)*12); background: #d8c5a0; color: #24170c; text-shadow: 0 var(--u) #f3e6c8; box-shadow: 0 calc(var(--u)*-1) #f6e9cb, calc(var(--u)*-1) 0 #ead9b5, var(--u) 0 #87734f, 0 var(--u) #6d5b3d, 0 calc(var(--u)*2) #1a130d, var(--u) var(--u) #1a130d; }
+.c .show { background: #0805048a; }
+.c .box { padding: calc(var(--u)*12) calc(var(--u)*13) calc(var(--u)*10); }
+.c .film { box-shadow: 0 calc(var(--u)*-1) #15100a, calc(var(--u)*-1) 0 #15100a, 0 calc(var(--u)*-2) #15100a, calc(var(--u)*-2) 0 #15100a, 0 var(--u) #8b7a62, var(--u) 0 #8b7a62; }
+.c .film span { color: #cbb294; }
+.c h2 { font: 400 calc(var(--u)*26)/calc(var(--u)*26) 'Carved Title'; text-transform: uppercase; text-shadow: none; padding-bottom: calc(var(--u)*5); margin-bottom: calc(var(--u)*7); box-shadow: 0 var(--u) #1a130d, 0 calc(var(--u)*2) #7d6d57; }
+.c .what { margin-bottom: calc(var(--u)*8); }
+.c h3 { font: inherit; text-transform: uppercase; letter-spacing: var(--u); color: #ffd08c; margin-bottom: calc(var(--u)*4); }
+.c li { position: relative; padding-left: calc(var(--u)*10); margin-bottom: calc(var(--u)*3); }
+.c li::before { content: ''; position: absolute; left: var(--u); top: calc(var(--u)*6); width: calc(var(--u)*4); height: calc(var(--u)*4); background: #1a130d; box-shadow: var(--u) var(--u) #8b7a62; }
+.c li.key { padding: calc(var(--u)*5) calc(var(--u)*7) calc(var(--u)*6) calc(var(--u)*9); margin: 0 calc(var(--u)*2) calc(var(--u)*7) 0; color: #ffd27f; background: #1d150e; text-shadow: none; box-shadow: 0 calc(var(--u)*-1) #0f0a06, calc(var(--u)*-1) 0 #0f0a06, 0 var(--u) #8b7a62, var(--u) 0 #8b7a62, inset calc(var(--u)*2) 0 #e07b2c; }
+.c li.key::before { display: none; }
+.c .row { margin-top: calc(var(--u)*9); }
+.c .list b { background: #1a130d; box-shadow: var(--u) var(--u) #7d6d57; } .c .list b.met { background: #b0672f; } .c .list b.on { background: #ffd27f; }
+.c .card > div { gap: calc(var(--u)*8); padding: calc(var(--u)*8) calc(var(--u)*11) calc(var(--u)*8) calc(var(--u)*12); }
+.c .card span { color: #ffd27f; }
+
+/* D: fine. Letters on a grid twice as fine, in the window of an old adventure; the title is its name plate. */
+.d { font: 400 calc(var(--f)*24)/calc(var(--f)*30) 'Fine'; color: #fbeedb; }
+.d .box, .d .card > div, .d .show h2 { border: calc(var(--f)*14) solid; border-image: url(pictures/d-frame.png) 16 fill / calc(var(--f)*16) / 0 stretch; image-rendering: pixelated; }
+.d em { color: #ff9d63; }
+.d kbd { height: calc(var(--f)*23); margin: 0 calc(var(--f)*4); padding: var(--f) calc(var(--f)*5) 0 calc(var(--f)*7); line-height: calc(var(--f)*22); font-weight: 700; color: #fff3df; background: #8f5228; box-shadow: 0 calc(var(--f)*-1) #d79558, calc(var(--f)*-1) 0 #8f5228, var(--f) 0 #8f5228, 0 var(--f) #4f2812, calc(var(--f)*-1) var(--f) #4f2812, var(--f) var(--f) #4f2812, 0 calc(var(--f)*2) #4f2812, calc(var(--f)*-2) 0 #0e0704, calc(var(--f)*2) 0 #0e0704, 0 calc(var(--f)*-2) #0e0704, 0 calc(var(--f)*3) #0e0704; }
+.d .show { background: #0805048a; }
+.d .box { padding: calc(var(--f)*26) calc(var(--f)*10) calc(var(--f)*4); }
+.d .show h2 { position: absolute; left: calc(var(--f)*14); top: calc(var(--f)*-46); padding: 0 calc(var(--f)*12) var(--f); font: 400 calc(var(--f)*40)/calc(var(--f)*40) 'Fine Title'; white-space: nowrap; color: #ffd596; text-shadow: calc(var(--f)*2) calc(var(--f)*2) #8a3a14; }
+.d .film { box-shadow: 0 0 0 var(--f) #0e0704, 0 0 0 calc(var(--f)*2) #c98a4c, 0 0 0 calc(var(--f)*3) #5b3018; }
+.d .film span { color: #d8b48c; }
+.d .what { margin-bottom: calc(var(--f)*20); }
+.d h3 { font: inherit; font-weight: 700; color: #f2a55a; margin-bottom: calc(var(--f)*6); }
+.d li { position: relative; padding-left: calc(var(--f)*22); margin-bottom: calc(var(--f)*8); }
+.d li::before { content: ''; position: absolute; left: calc(var(--f)*6); top: calc(var(--f)*13); width: calc(var(--f)*4); height: calc(var(--f)*4); background: #e0843c; }
+.d li.key { margin: 0 0 calc(var(--f)*16); padding: calc(var(--f)*8) calc(var(--f)*10) calc(var(--f)*8) calc(var(--f)*42); font-weight: 700; color: #ffe2ad; background: #5c2f16; box-shadow: 0 calc(var(--f)*-1) #a9683a, 0 var(--f) #a9683a, calc(var(--f)*-1) 0 #a9683a, var(--f) 0 #a9683a; }
+.d li.key::before { left: calc(var(--f)*10); top: calc(var(--f)*13); width: calc(var(--f)*24); height: calc(var(--f)*20); background: url(pictures/d-pick.png) 0 0 / 100% 100%; animation: nudge 1s steps(1) infinite; }
+@keyframes nudge { 50% { transform: translateX(calc(var(--f)*2)); } }
+.d li.key kbd { background: #f6dcb0; color: #2a130a; box-shadow: 0 calc(var(--f)*-1) #fff6e4, calc(var(--f)*-1) 0 #f6dcb0, var(--f) 0 #f6dcb0, 0 var(--f) #b98a5e, calc(var(--f)*-1) var(--f) #b98a5e, var(--f) var(--f) #b98a5e, 0 calc(var(--f)*2) #b98a5e, calc(var(--f)*-2) 0 #2a130a, calc(var(--f)*2) 0 #2a130a, 0 calc(var(--f)*-2) #2a130a, 0 calc(var(--f)*3) #2a130a; }
+.d .row { margin-top: calc(var(--f)*18); gap: calc(var(--f)*8); color: #dcbf9d; }
+.d .list { gap: calc(var(--f)*7); } .d .list b { width: calc(var(--f)*8); height: calc(var(--f)*8); background: #4a2f22; } .d .list b.met { background: #c98a4c; } .d .list b.on { background: #fff3df; box-shadow: 0 0 0 calc(var(--f)*2) #0e0704, 0 0 0 calc(var(--f)*3) #e0843c; }
+.d .card > div { gap: calc(var(--f)*18); padding: calc(var(--f)*4) calc(var(--f)*10) calc(var(--f)*5); }
+.d .card span { color: #ffd596; }
+
+/* E: hacked. The title is struck into the rock, the dark behind has broken edges, cuts mark what matters. */
+.e { font: 400 calc(var(--u)*14)/calc(var(--u)*16) 'Chalk'; color: #f7ead2; }
+.e .box, .e .card > div { background: linear-gradient(#150d08 0 0) calc(var(--u)*8) calc(var(--u)*9) / calc(100% - calc(var(--u)*16)) calc(100% - calc(var(--u)*18)) no-repeat, url(pictures/e-top.png) calc(var(--u)*3) 0 / calc(var(--u)*311) calc(var(--u)*9) repeat-x, url(pictures/e-bottom.png) calc(var(--u)*-5) 100% / calc(var(--u)*293) calc(var(--u)*9) repeat-x, url(pictures/e-left.png) 0 calc(var(--u)*2) / calc(var(--u)*8) calc(var(--u)*197) repeat-y, url(pictures/e-right.png) 100% calc(var(--u)*-4) / calc(var(--u)*8) calc(var(--u)*211) repeat-y; image-rendering: pixelated; clip-path: polygon(calc(var(--u)*5) 0, calc(100% - calc(var(--u)*3)) 0, calc(100% - calc(var(--u)*3)) calc(var(--u)*3), 100% calc(var(--u)*3), 100% calc(100% - calc(var(--u)*7)), calc(100% - calc(var(--u)*4)) calc(100% - calc(var(--u)*7)), calc(100% - calc(var(--u)*4)) calc(100% - calc(var(--u)*3)), calc(100% - calc(var(--u)*8)) calc(100% - calc(var(--u)*3)), calc(100% - calc(var(--u)*8)) 100%, calc(var(--u)*3) 100%, calc(var(--u)*3) calc(100% - calc(var(--u)*5)), 0 calc(100% - calc(var(--u)*5)), 0 calc(var(--u)*6), calc(var(--u)*2) calc(var(--u)*6), calc(var(--u)*2) calc(var(--u)*3), calc(var(--u)*5) calc(var(--u)*3)); }
+.e em { color: #ff9a5c; }
+.e kbd { margin: 0 calc(var(--u)*2); padding: var(--u) calc(var(--u)*4) var(--u) calc(var(--u)*5); line-height: calc(var(--u)*14); color: #1c100a; background: #ecd3a6; clip-path: polygon(0 calc(var(--u)*2), var(--u) calc(var(--u)*2), var(--u) 0, calc(100% - calc(var(--u)*4)) 0, calc(100% - calc(var(--u)*4)) var(--u), 100% var(--u), 100% calc(100% - calc(var(--u)*3)), calc(100% - var(--u)) calc(100% - calc(var(--u)*3)), calc(100% - var(--u)) 100%, calc(var(--u)*3) 100%, calc(var(--u)*3) calc(100% - var(--u)), 0 calc(100% - var(--u))); }
+.e .show { background: #0805047a; }
+.e .box { padding: calc(var(--u)*12) calc(var(--u)*16) calc(var(--u)*13) calc(var(--u)*15); }
+.e .film { clip-path: polygon(calc(var(--u)*2) 0, calc(var(--u)*140) 0, calc(var(--u)*140) var(--u), calc(var(--u)*203) var(--u), calc(var(--u)*203) 0, 100% 0, 100% calc(var(--u)*61), calc(100% - var(--u)) calc(var(--u)*61), calc(100% - var(--u)) calc(var(--u)*118), 100% calc(var(--u)*118), 100% calc(100% - calc(var(--u)*3)), calc(100% - calc(var(--u)*2)) calc(100% - calc(var(--u)*3)), calc(100% - calc(var(--u)*2)) 100%, calc(var(--u)*231) 100%, calc(var(--u)*231) calc(100% - var(--u)), calc(var(--u)*97) calc(100% - var(--u)), calc(var(--u)*97) 100%, 0 100%, 0 calc(var(--u)*132), var(--u) calc(var(--u)*132), var(--u) calc(var(--u)*44), 0 calc(var(--u)*44), 0 calc(var(--u)*3), calc(var(--u)*2) calc(var(--u)*3)); }
+.e .film span { color: #cbb294; }
+.e h2 { font: 400 calc(var(--u)*32)/calc(var(--u)*30) 'Hacked Title'; text-transform: uppercase; margin-bottom: calc(var(--u)*8); }
+.e .what { margin-bottom: calc(var(--u)*8); }
+.e h3 { font: inherit; text-transform: uppercase; letter-spacing: var(--u); color: #e79a5e; margin-bottom: calc(var(--u)*4); }
+.e li { position: relative; padding-left: calc(var(--u)*11); margin-bottom: calc(var(--u)*4); }
+.e li::before { content: ''; position: absolute; left: calc(var(--u)*2); top: calc(var(--u)*4); width: calc(var(--u)*5); height: calc(var(--u)*8); background: url(pictures/e-mark.png) 0 0 / 100% 100%; }
+.e li.key { padding: 0 0 calc(var(--u)*13) calc(var(--u)*20); margin-bottom: calc(var(--u)*4); color: #ffd08a; background: url(pictures/e-under.png) 0 calc(100% - calc(var(--u)*3)) / calc(var(--u)*250) calc(var(--u)*9) no-repeat; }
+.e li.key::before { left: var(--u); top: 0; width: calc(var(--u)*14); height: calc(var(--u)*15); background-image: url(pictures/e-point.png); }
+.e .row { margin-top: calc(var(--u)*8); color: #d9bf9b; }
+.e .list b { width: calc(var(--u)*5); height: calc(var(--u)*8); background: #3f2a1c; clip-path: polygon(calc(var(--u)*3) 0, 100% 0, 100% calc(var(--u)*2), calc(var(--u)*4) calc(var(--u)*2), calc(var(--u)*4) calc(var(--u)*5), calc(var(--u)*3) calc(var(--u)*5), calc(var(--u)*3) 100%, 0 100%, 0 calc(var(--u)*5), calc(var(--u)*2) calc(var(--u)*5), calc(var(--u)*2) calc(var(--u)*2), calc(var(--u)*3) calc(var(--u)*2)); } .e .list b.met { background: #c4601f; } .e .list b.on { background: #f6dfba; }
+.e .card > div { gap: calc(var(--u)*9); padding: calc(var(--u)*12) calc(var(--u)*15) calc(var(--u)*12) calc(var(--u)*16); }
+.e .card span { color: #ffd08a; }
+
+/* F: round and chunky. No box: every letter carries its own dark outline. */
+.f { font: 400 calc(var(--u)*16)/calc(var(--u)*18) 'Chunky'; color: #fff1dc; --o: #1b0c06; text-shadow: 0 calc(var(--u)*-2) var(--o), var(--u) calc(var(--u)*-2) var(--o), calc(var(--u)*2) calc(var(--u)*-1) var(--o), calc(var(--u)*2) 0 var(--o), calc(var(--u)*2) var(--u) var(--o), var(--u) calc(var(--u)*2) var(--o), 0 calc(var(--u)*2) var(--o), calc(var(--u)*-1) calc(var(--u)*2) var(--o), calc(var(--u)*-2) var(--u) var(--o), calc(var(--u)*-2) 0 var(--o), calc(var(--u)*-2) calc(var(--u)*-1) var(--o), calc(var(--u)*-1) calc(var(--u)*-2) var(--o), 0 calc(var(--u)*3) var(--o), var(--u) calc(var(--u)*3) var(--o), calc(var(--u)*-1) calc(var(--u)*3) var(--o); }
+.f em { color: #ff9d5c; }
+.f kbd { height: calc(var(--u)*15); margin: var(--u) calc(var(--u)*4) calc(var(--u)*2); padding: var(--u) calc(var(--u)*3) 0 calc(var(--u)*5); line-height: calc(var(--u)*14); color: #2a130a; text-shadow: none; background: #ffe6bd; box-shadow: 0 calc(var(--u)*-1) #fff8ea, calc(var(--u)*-1) 0 #ffe6bd, var(--u) 0 #ffe6bd, 0 var(--u) #d06a2a, calc(var(--u)*-1) var(--u) #d06a2a, var(--u) var(--u) #d06a2a, 0 calc(var(--u)*2) #d06a2a, 0 calc(var(--u)*-3) #1b0c06, calc(var(--u)*-2) calc(var(--u)*-2) #1b0c06, calc(var(--u)*2) calc(var(--u)*-2) #1b0c06, calc(var(--u)*-3) 0 #1b0c06, calc(var(--u)*3) 0 #1b0c06, calc(var(--u)*-3) var(--u) #1b0c06, calc(var(--u)*3) var(--u) #1b0c06, calc(var(--u)*-2) calc(var(--u)*3) #1b0c06, calc(var(--u)*2) calc(var(--u)*3) #1b0c06, 0 calc(var(--u)*4) #1b0c06; }
+.f .show { background: #0a05038f; }
+.f .film { box-shadow: 0 calc(var(--u)*-1) #ff9d45, calc(var(--u)*-1) 0 #ff9d45, var(--u) 0 #ff9d45, 0 var(--u) #c4501c, 0 calc(var(--u)*2) #c4501c, calc(var(--u)*-1) var(--u) #c4501c, var(--u) var(--u) #c4501c, 0 calc(var(--u)*-3) #1b0c06, calc(var(--u)*-2) calc(var(--u)*-2) #1b0c06, calc(var(--u)*2) calc(var(--u)*-2) #1b0c06, calc(var(--u)*-3) 0 #1b0c06, calc(var(--u)*3) 0 #1b0c06, calc(var(--u)*-2) calc(var(--u)*3) #1b0c06, calc(var(--u)*2) calc(var(--u)*3) #1b0c06, calc(var(--u)*-3) var(--u) #1b0c06, calc(var(--u)*3) var(--u) #1b0c06, 0 calc(var(--u)*4) #1b0c06; }
+.f .film span { color: #ffd9a8; }
+.f h2 { font: 400 calc(var(--u)*32)/calc(var(--u)*28) 'Chunky Title'; text-transform: uppercase; margin-bottom: calc(var(--u)*8); }
+.f .what { margin-bottom: calc(var(--u)*8); }
+.f h3 { font: inherit; text-transform: uppercase; color: #ffb469; margin-bottom: calc(var(--u)*4); }
+.f li { position: relative; padding-left: calc(var(--u)*14); margin-bottom: calc(var(--u)*4); }
+.f li::before { content: ''; position: absolute; left: calc(var(--u)*3); top: calc(var(--u)*7); width: calc(var(--u)*4); height: calc(var(--u)*4); background: #ff9d45; box-shadow: 0 calc(var(--u)*-1) #ff9d45, calc(var(--u)*-1) 0 #ff9d45, var(--u) 0 #ff9d45, 0 var(--u) #c4501c, 0 calc(var(--u)*-3) var(--o), calc(var(--u)*-2) calc(var(--u)*-2) var(--o), calc(var(--u)*2) calc(var(--u)*-2) var(--o), calc(var(--u)*-3) 0 var(--o), calc(var(--u)*3) 0 var(--o), calc(var(--u)*-2) calc(var(--u)*2) var(--o), calc(var(--u)*2) calc(var(--u)*2) var(--o), 0 calc(var(--u)*3) var(--o); }
+.f li.key { padding-left: calc(var(--u)*14); margin-bottom: calc(var(--u)*8); color: #ffe04f; --o: #7a1d08; }
+.f li.key { text-shadow: 0 calc(var(--u)*-2) #7a1d08, var(--u) calc(var(--u)*-2) #7a1d08, calc(var(--u)*2) calc(var(--u)*-1) #7a1d08, calc(var(--u)*2) 0 #7a1d08, calc(var(--u)*2) var(--u) #7a1d08, var(--u) calc(var(--u)*2) #7a1d08, 0 calc(var(--u)*2) #7a1d08, calc(var(--u)*-1) calc(var(--u)*2) #7a1d08, calc(var(--u)*-2) var(--u) #7a1d08, calc(var(--u)*-2) 0 #7a1d08, calc(var(--u)*-2) calc(var(--u)*-1) #7a1d08, calc(var(--u)*-1) calc(var(--u)*-2) #7a1d08, 0 calc(var(--u)*3) #7a1d08, var(--u) calc(var(--u)*3) #7a1d08, calc(var(--u)*-1) calc(var(--u)*3) #7a1d08; }
+.f li.key::before { content: '▶'; left: 0; top: 0; width: auto; height: auto; background: none; box-shadow: none; }
+.f .row { margin-top: calc(var(--u)*13); }
+.f .list b { border-radius: 0; background: #6b4a36; box-shadow: 0 calc(var(--u)*-1) #1b0c06, calc(var(--u)*-1) 0 #1b0c06, var(--u) 0 #1b0c06, 0 var(--u) #1b0c06; } .f .list b.met { background: #ff9d45; } .f .list b.on { background: #ffe04f; }
+.f .card > div { gap: calc(var(--u)*12); padding: calc(var(--u)*4) 0; }
+.f .card span { color: #ffe04f; }
+
+@media (prefers-reduced-motion: reduce) { .scr *, .scr *::before { animation: none !important; } }
+
+/* parts of a screen, for this page only */
+.scr.jar { height: 440px; background-image: url(pictures/jar.jpg); background-position: 0 -280px; }
+.scr.ledge { height: 280px; background-image: url(pictures/ledge.jpg); background-position: 0 -440px; }
+.scr.mini { width: 632px; height: 252px; background-position: -240px -250px; }
+.scr.mini .show { place-items: center start; padding-left: calc(var(--u)*12); }
+.scr.mini .box { width: calc(var(--u)*262); }
+.scr.mini.a .show { background-position: 0 calc(var(--u)*-28), 0 calc(100% + calc(var(--u)*28)), 0 calc(var(--u)*20); background-size: calc(var(--u)*8) calc(var(--u)*48), calc(var(--u)*8) calc(var(--u)*48), 100% calc(100% - calc(var(--u)*40)); }
+.scr.mini li.key { margin-bottom: 0; }
+.scr.mini.b .show { padding-left: 0; }
+.scr.mini.b .box { width: 100%; padding-left: calc(var(--u)*12); padding-right: calc(var(--u)*42); }
+.scr.mini.b h2 { margin-bottom: calc(var(--u)*8); }
+.scr.mini.d .box { padding-bottom: calc(var(--f)*12); }
+.scr.mini.d .show { padding-top: calc(var(--f)*30); }
+.abc { --u: 2px; --f: 1px; }
+.a .abc-t { font: 400 calc(var(--u)*24)/calc(var(--u)*28) 'Thin Title'; } .b .abc-t { font: 400 calc(var(--u)*48)/calc(var(--u)*52) 'Tall Title'; } .c .abc-t { font: 400 calc(var(--u)*26)/calc(var(--u)*30) 'Carved Title'; } .d .abc-t { font: 400 calc(var(--f)*40)/calc(var(--f)*48) 'Fine Title'; color: #ffd596; } .e .abc-t { font: 400 calc(var(--u)*32)/calc(var(--u)*34) 'Hacked Title'; } .f .abc-t { font: 400 calc(var(--u)*32)/calc(var(--u)*28) 'Chunky Title'; }
+.abc.b .abc-x { text-transform: none; }
+.abc.c { background: url(pictures/c-stone.png) 0 0 / calc(var(--u)*192) calc(var(--u)*192); image-rendering: pixelated; }
+.abc .abc-x { margin-top: 10px; }
+.scr p, .scr li { text-wrap: pretty; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="The six"><div class="wrap"><a href="#now">Now</a><a href="#a">A</a><a href="#b">B</a><a href="#c">C</a><a href="#d">D</a><a href="#e">E</a><a href="#f">F</a>
+  <div class="turn"><button type="button" id="back" aria-label="The text before">←</button><output id="which" aria-live="polite"></output><button type="button" id="next" aria-label="The next text">→</button></div></div></nav>
+<main>
+<div class="wrap" id="now">
+  <div class="top"><div><h1>Six letterings</h1><p>Which one? The letter is enough.</p></div>
+    <figure><a href="pictures/now-card.jpg"><img src="pictures/now-card.jpg" alt="The card as it is in the game now"></a><a href="pictures/now-tab.jpg"><img src="pictures/now-tab.jpg" alt="The Tab page as it is in the game now"></a><figcaption>Now</figcaption></figure></div>
+  <div class="all" id="all"></div>
+</div>
+<div class="wrap" id="six"></div>
+<div class="end"></div>
+</main>
+<script>
+'use strict';
+(() => {
+  // The texts as tutorial.js has them (topics()), 2026-12-23.
+  const TOPICS = [
+    {"id":"grip","title":"Climbing","line":"Hold a mouse button half a second: grip the wall.","text":["Your pickaxes hold you on the wall. <em>Hanging costs energy.</em>","Hold a mouse button: grip. One hand after the other.","<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>: move on the wall.","Click a stuck pickaxe: let go."],"key":1},
+    {"id":"ledge","title":"Ledges","line":"Glowing edge: <kbd>Space</kbd> climbs up.","text":["The edge of a ledge glows when you can reach it.","<kbd>Space</kbd>: climb onto it and rest."],"key":1},
+    {"id":"run","title":"Running","line":"Tap <kbd>Shift</kbd>: run.","text":["Running is faster, and you jump farther.","Tap <kbd>Shift</kbd>: run. Tap it again: walk.","<kbd>Ctrl</kbd> while you run: slide."],"key":1},
+    {"id":"jump","title":"The gap","line":"<kbd>Shift</kbd> to run, <kbd>Space</kbd> to jump.","text":["The bridge is broken. Falling does not hurt you.","Tap <kbd>Shift</kbd>, run, then <kbd>Space</kbd>: jump over it.","<kbd>Space</kbd> on a wall: jump off it."],"key":1},
+    {"id":"energy","title":"Energy","line":"The bar is your energy. Stand on a ledge to fill it.","text":["Hanging and jumping empty the bar. <em>At zero you slide down.</em>","Stand on a ledge: it fills again."],"key":1},
+    {"id":"gold","title":"Gold rock","line":"Gold rock: pickaxes bounce off.","text":["<em>No pickaxe holds in gold.</em>","Grip the grey stone beside it."],"key":1},
+    {"id":"crack","title":"Cracked rock","line":"Cracked rock breaks after 2 seconds.","text":["Cracked rock <em>breaks soon</em> after you grip it.","Move on fast, or grip the grey stone."],"key":1},
+    {"id":"jar","title":"Jars and the handgun","line":"Clay jar: hit it, or shoot it with <kbd>F</kbd>.","text":["A jar breaks when you hit it or shoot it.","<kbd>F</kbd>: shoot, even while you hang on a wall.","Quick click: use the pickaxe.","<kbd>2</kbd>: gun in hand. <kbd>1</kbd>: pickaxe back."],"key":1},
+    {"id":"bones","title":"Old bones","line":"Old bones: hit them, some climbers carried crystals.","text":["Climbers who did not make it. Hit, they fall apart.","Hit or shoot them, and jars too: some hold a blue crystal.","Walk over the crystal: it is yours."],"key":1},
+    {"id":"crystal","title":"Blue crystal","line":"Blue crystal: three quick clicks mine it.","text":["3 crystals buy an upgrade in a safe room.","Click it quickly three times: it is yours."],"key":1},
+    {"id":"bubble","title":"The bubble","line":"<kbd>Q</kbd>: a bubble. Creatures stay out, you stay in.","text":["Creatures stay out, you stay in, until it bursts and stuns them.","<kbd>Q</kbd>, also on a wall: let go and rest on it.","It costs a crystal."],"key":1},
+    {"id":"creature","title":"Creatures","line":"Creature: hit it with a quick click, or shoot it with <kbd>F</kbd>.","text":["Come close and it wakes, <em>jumps on you and drains your energy.</em>","Quick click: hit it. <kbd>F</kbd>: shoot it, even from a wall.","On you: shake the mouse or tap <kbd>Space</kbd>."],"key":1}
+  ];
+  const LOOKS = [
+    ['a', 'Thin and calm', 'Fine lines, much air, no box.'],
+    ['b', 'Tall and narrow', 'A poster. The title burns out at its feet.'],
+    ['c', 'Cut in stone', 'Small serifs. The title is chiselled into a slab.'],
+    ['d', 'Fine and clear', 'Pixels half the size. The easiest to read.'],
+    ['e', 'Hacked', 'The title is struck with a pickaxe.'],
+    ['f', 'Round and chunky', 'Thick outlines, no box.'],
+  ];
+  const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], of = id => TOPICS.find(t => t.id === id);
+  const FILMS = ['grip', 'ledge', 'jump', 'energy', 'gold', 'crack', 'jar', 'crystal', 'bubble', 'creature'];
+  const card = t => `<div class="card"><div><p>${t.line}</p><span><kbd>Tab</kbd> show me</span></div></div>`;
+  // The same parts, in the same order, as tutorial.js puts on the screen.
+  const page = t => `<div class="show"><div class="box"><div class="two"><div class="film"${FILMS.includes(t.id) ? ` style="background-image:url(pictures/film-${t.id}.jpg)"` : ''}>${FILMS.includes(t.id) ? '' : '<span>Video soon</span>'}</div><div><h2>${t.title}</h2><p class="what">${t.text[0]}</p><h3>You can</h3><ul>${t.text.slice(1).map((s, i) => `<li${i + 1 === t.key ? ' class="key"' : ''}>${s}</li>`).join('')}</ul></div></div><div class="row"><kbd>A</kbd><div class="list">${TOPICS.map((q, i) => `<b class="${i <= TOPICS.indexOf(t) ? 'met' : ''}${q === t ? ' on' : ''}"></b>`).join('')}</div><kbd>D</kbd><span><kbd>Tab</kbd> go on</span></div></div></div>`;
+  $('#all').innerHTML = LOOKS.map(([k, name]) => { const t = of('ledge'); return `<a href="#${k}" aria-label="${k.toUpperCase()}, ${name}"><b>${k.toUpperCase()}</b><div class="scr mini ${k}"><div class="show"><div class="box"><h2>${t.title}</h2><ul><li class="key">${t.text[t.key]}</li></ul></div></div></div></a>`; }).join('');
+  $('#six').innerHTML = LOOKS.map(([k, name, say]) => `<section class="one" id="${k}"><header><div class="letter" aria-hidden="true">${k.toUpperCase()}</div><div><h2>${name}</h2><p>${say}</p></div></header>
+    <div class="scr jar ${k}">${card(of('jar'))}</div><div class="scr ledge ${k}">${card(of('ledge'))}</div><div class="scr tab ${k}"></div>
+    <div class="abc ${k}"><p class="abc-t">${k === 'd' ? 'AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'}</p><p class="abc-x">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?-–/&amp;()→←↑↓</p></div></section>`).join('');
+  // A card centred on half a pixel would blur its letters.
+  document.fonts.ready.then(() => { for (const e of $$('.scr .card > div')) if (e.getBoundingClientRect().left % 1) e.style.marginLeft = '1px'; });
+  let at = TOPICS.length - 1;
+  const show = i => { at = (i + TOPICS.length) % TOPICS.length; const t = TOPICS[at]; $('#which').textContent = t.title; for (const e of $$('.scr.tab')) e.innerHTML = page(t); };
+  show(at);
+  $('#back').onclick = () => show(at - 1); $('#next').onclick = () => show(at + 1);
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowLeft') show(at - 1); else if (e.key === 'ArrowRight') show(at + 1);
+    else if (/^[a-f]$/i.test(e.key)) location.hash = '#' + e.key.toLowerCase();
+  });
+  const links = $$('nav.bar a'), parts = links.map(a => $(a.getAttribute('href')));
+  const mark = () => { let n = 0; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * .45) n = i; }); links.forEach((a, i) => { a.classList.toggle('on', i === n); if (i === n) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); };
+  addEventListener('scroll', mark, { passive: true }); mark();
+})();
+</script>
+</body>
+</html>

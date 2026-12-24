@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the worm</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --edge: #4a3c27; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 17px/1.45 var(--font); }
+  main { width: min(1720px, 100% - 64px); margin: 0 auto; padding: 36px 0 72px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  h2 { font: 800 30px/1.1 var(--font); margin-top: 60px; }
+  h1 + p, h2 + p { margin-top: 12px; font-size: 20px; color: var(--dim); max-width: 40em; }
+  ol, .looks { list-style: none; padding: 0; display: grid; gap: 28px; margin-top: 24px; }
+  ol { grid-template-columns: repeat(4, 1fr); gap: 16px; } .looks { grid-template-columns: 1fr 1fr; gap: 36px 28px; }
+  img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+  ol p { margin-top: 10px; } ol b { color: var(--ember); margin-right: 6px; }
+  figcaption { display: grid; grid-template-columns: auto 1fr; gap: 0 18px; align-items: center; margin-top: 12px; color: var(--dim); }
+  figcaption b { font: 800 40px/1.05 var(--font); color: var(--ember); }
+  figcaption h3 { font-size: 22px; line-height: 1.2; color: var(--bone); }
+  @media (max-width: 1100px) { ol { grid-template-columns: 1fr 1fr; } } @media (max-width: 760px) { ol, .looks { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The worm in the wall</h1>
+  <p>Drawn into the real cave. Nothing is in the game yet.</p>
+  <ol>
+    <li><img src="story1.jpg" alt="A ridge of broken rock winds along the wall"><p><b>1</b>It digs around. You see its trail and hear it. Nothing can hurt it in there.</p></li>
+    <li><img src="story2.jpg" alt="The ridge comes straight down the wall and over the floor"><p><b>2</b>You come close: it digs straight at you, faster and louder.</p></li>
+    <li><img src="story3.jpg" alt="The rock swells into a cracked dome"><p><b>3</b>It stops. The rock swells and cracks: get ready.</p></li>
+    <li><img src="family.jpg" alt="The worm jumps out of the wall, its mouth open"><p><b>4</b>It jumps. Hit it now: one hit kills it. Too early or too late: it bites you and digs back in.</p></li>
+  </ol>
+  <h2>Which one?</h2>
+  <p>Tell me the letter, or mix them.</p>
+  <div class="looks"></div>
+</main>
+<script>
+  const L = [['family', 'Pale one', 'Same skin and three jaws: it belongs to the creatures you have.'], ['stone', 'Stone back', 'It wears the rock it digs. Hot inside.'], ['drill', 'Horn drill', 'Its head is a drill of horn. You see how it digs.'],
+    ['legs', 'Hundred legs', 'Hard shell, many legs, two pincers.'], ['mouth', 'Round mouth', 'A big earthworm, all teeth.'], ['crystal', 'Crystal back', 'Blue crystals grow on it. Kill it, and one could be yours.']];
+  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><img src="${id}.jpg" alt="${name}"><figcaption><b>${'ABCDEF'[i]}</b><div><h3>${name}</h3><p>${line}</p></div></figcaption></figure>`).join('');
+</script>
+</body>
+</html>

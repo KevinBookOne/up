@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Spelunky chunks</title>
+<meta name="claude:search" content="A picture-book explainer of how Spelunky builds a level: empty boxes, a dice path, hand-made rooms, coin flips, monsters. One level grows from picture to picture and a button rolls a new one. The last picture turns it upside down for the climbing game Cinderfall. Dark cave look with sandstone blocks.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#24140e;--rock:#3a2217;--ink:#fff1dc;--dim:#dcbf9f;--gold:#ffd84a;--red:#ff5a43;--green:#8fd05e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.45 "Trebuchet MS","Noto Sans",sans-serif;overflow-x:clip}
+section{padding:clamp(28px,5vw,64px) max(5vw,16px)}section>*{max-width:980px;margin-inline:auto}section:nth-of-type(even){background:var(--rock)}
+h1,h2{line-height:1.08;margin:0 auto 18px;text-align:center}h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(28px,4.6vw,42px)}
+p{text-align:center;margin:16px auto 0;font-size:clamp(19px,2.4vw,24px)}
+canvas{display:block;width:100%;image-rendering:pixelated;border-radius:8px;background:#150b07}
+button{display:block;margin:20px auto 0;font:inherit;font-weight:700;color:#1e0602;background:var(--red);border:0;border-radius:8px;min-height:52px;padding:10px 26px;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.dice{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;max-width:620px;margin-bottom:20px}
+.dice svg{display:block;width:100%}.dice div{text-align:center;font-weight:700}
+.big{font-size:clamp(44px,8vw,84px);line-height:1;color:var(--green);font-weight:700;margin-top:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}.pair h2{text-align:left}.pair ul{list-style:none;margin:0;padding:0}.pair li{margin:10px 0}
+.good h2{color:var(--green)}.care h2{color:var(--gold)}
+details{margin-top:28px;color:var(--dim);font-size:17px}summary{cursor:pointer;min-height:44px}a{color:var(--gold)}
+@media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<section><h1>How Spelunky builds a level</h1><canvas id="c0" role="img" aria-label="A finished cave"></canvas><p>Like laying cards on a table.</p><button class="new">Make a new cave</button></section>
+<section><h2>Start with 16 empty boxes</h2><canvas id="c1" role="img" aria-label="A grid of four by four empty boxes"></canvas></section>
+<section><h2>Roll a dice to draw a path</h2><div class="dice" id="dice"></div><canvas id="c2" role="img" aria-label="A red path through the boxes from start to exit"></canvas><p>Now there is always a way out.</p></section>
+<section><h2>Put a room in every box</h2><canvas id="c3" role="img" aria-label="Rooms placed in the boxes, their doors matching along the path"></canvas><p>People made the rooms. On the path, the doors always match.</p></section>
+<section><h2>Flip a coin for every <span style="color:var(--gold)">?</span></h2><canvas id="cards" role="img" aria-label="Four different rooms made from the same card"></canvas><p>Block or no block? One room can look many ways.</p><button id="flip">Flip again</button></section>
+<section><h2>Add monsters and gold</h2><canvas id="c5" role="img" aria-label="The finished cave with creatures and gold"></canvas><p>Done! A new cave every time.</p></section>
+<section><h2>Can your game do this?</h2><p class="big">Yes!</p><p style="margin-bottom:20px">Just start at the bottom and climb <b>up</b>.</p><canvas id="tower" role="img" aria-label="A climbing tower with a path from the bottom to the top"></canvas><button id="tnew">Make a new tower</button><p>I tested 10,000 towers. Every one had a way to the top.</p></section>
+<section><div class="pair"><div class="good"><h2>Easy</h2><ul><li>Climbing walls</li><li>Resting on each floor</li><li>Bronze and cracked stone</li><li>Jars, crystals, bottles</li><li>The swarm rising below you</li></ul></div>
+<div class="care"><h2>Tricky</h2><ul><li>Big swings need bigger boxes</li><li>Walking creatures must find their way</li><li>Someone must make lots of good rooms</li></ul></div></div>
+<details><summary>For the curious</summary><ul>
+<li>Spelunky's rooms are 10 × 8 tiles, with about 8 to 16 cards for each kind of room. Some spots take a random 5 × 3 piece (3 × 2 here), and rooms may be mirrored.</li>
+<li>Dice: 1 or 2 left, 3 or 4 right, 5 down. At the side, it goes down and turns round. Going down from the last row makes the exit.</li>
+<li>My test used the game's real collision and pickaxe code, outside the game. In 1,200 towers a test climber made all 3,600 climbs between floors, with at least 49 of 100 stamina left.</li>
+<li>Bronze was kept off the main way up. Not tested: looks, fun, creatures. A new tower would need a page reload, because levels are built once.</li>
+<li>Sources: Darius Kazemi's <a href="https://tinysubversions.com/spelunkyGen/">route lesson</a>, <a href="https://tinysubversions.com/spelunkyGen2/">room lesson</a> and <a href="https://tinysubversions.com/2009/09/spelunkys-procedural-space/index.html">essay</a>, about an early, modded copy of Spelunky. The rooms here are my own.</li></ul></details></section>
+<script id="gen">
+// The chunk generator, pure: chunks.make(seed, up) -> {W, H, raw, grid, rooms, path, rolls, things}. Row 0 is the top.
+// Tiles: # block, . empty, ? a coin flip, O the corner of a 3 x 2 piece, B bronze wall, C cracked wall, J jar.
+const chunks=(()=>{
+  const RW=10,RH=8,N=4;
+  // Doors, on both sides: rows 4-6 of the edge columns. T: columns 4-5 open through the top; F: open through the floor.
+  // Pieces stay two columns off the doors and out from under low rock, and 'T' keeps columns 4-5 clear all the way up.
+  const CARDS={
+    side:['##########/#...??...#/#.J......#/#........#/........../..O..O..../........../##########',
+      '##########/#CCCC.BBB#/#CCCC.BBB#/#........#/........../..O..O..../........../##########',
+      '##########/##......##/#.??..??.#/#........#/........../........../..?.##.?../##########',
+      '##########/#.BBBB...#/#.BBBB..J#/#........#/........../..O..O..../........../##########'],
+    T:['####..####/##......##/#.##..##.#/#.J......#/........../..?....?../..#....#../##########',
+      '####..####/#CC....BB#/#CC....BB#/#CC....BB#/........../........../.??....??./##########',
+      '###....###/##......##/#........#/#......J.#/........../........../..??..??../##########'],
+    F:['##########/#........#/#.??..??.#/#......J.#/........../........../.?......?./####..####',
+      '##########/###....###/#BB....CC#/#BB....CC#/........../........../........../####..####'],
+    TF:['####..####/##......##/#........#/#.?....?.#/........../........../........../####..####',
+      '####..####/#J......J#/###....###/#........#/........../........../.?......?./####..####'],
+    off:['##########/#........#/#..####..#/#..#.J#..#/#..#..#..#/...?......#/.O....O..#/##########',
+      '##########/####??####/###....###/##..J...##/##......##/###.O..###/####...###/##########',
+      '##########/#........#/#.##..##.#/#.#J..J#.#/#.##..##.#/.........?/.?..##..../##########']};
+  for(const k in CARDS)CARDS[k]=CARDS[k].map(s=>s.split('/'));
+  const PIECES=['.../###','..#/.##','.#./###','?.?/#?#','.../.#.','#.#/###'].map(s=>s.split('/'));
+  function rng(a){return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  // The route: room by room from the first row to the last; roll 1-2 left, 3-4 right, 5 on to the next row.
+  function route(r){
+    let c=Math.floor(r()*N),row=0,dir=0;const path=[[c,0]],rolls=[];
+    for(;;){
+      let d=1+Math.floor(r()*5);rolls.push(d);
+      // (Never straight back into the room it came from.)
+      let s=d<3?-1:d<5?1:0;if(s&&dir)s=dir;
+      if(s&&(c+s<0||c+s>=N)){dir=-s;s=0;}else if(s)dir=s;else dir=0;
+      if(s){c+=s;path.push([c,row]);continue;}
+      if(row===N-1)return {path,rolls};
+      row++;path.push([c,row]);
+      if(dir&&(c+dir<0||c+dir>=N))dir=0;
+    }
+  }
+  // One card: mirrored or not, the pieces dropped in, the coins flipped.
+  function fill(card,r){
+    const m=r()<.5,g=card.map(s=>m?[...s].reverse():[...s]),raw=g.map(q=>[...q]);
+    for(let y=0;y<RH;y++)for(let x=0;x<RW;x++)if(raw[y][x]==='O'){
+      const p=PIECES[Math.floor(r()*PIECES.length)],x0=m?x-2:x;
+      raw[y][x]='.';raw[y][x0]='O';// (the piece's left corner, mirrored or not)
+      g[y][x]='.';for(let j=0;j<2;j++)for(let i=0;i<3;i++){const Y=Math.min(RH-2,5+j);if(p[j][i]!=='.')g[Y][x0+i]=p[j][i];}
+    }
+    for(const q of g)for(let x=0;x<RW;x++)if(q[x]==='?')q[x]=r()<.5?'#':'.';
+    return {raw,g,m};
+  }
+  function make(seed,up=false){
+    const r=rng(seed),{path,rolls}=route(r),W=RW*N+2,H=RH*N+2;
+    // Screen rows: going down, the first row is the top one; going up, the bottom one.
+    const at=path.map(([c,k])=>[c,up?N-1-k:k]),kind=Array.from({length:N},()=>Array(N).fill('off')),open={};
+    at.forEach(([c,y],i)=>{const o={T:false,F:false};for(const q of [at[i-1],at[i+1]])if(q&&q[0]===c&&q[1]!==y)o[q[1]<y?'T':'F']=true;
+      kind[y][c]=(o.T?'T':'')+(o.F?'F':'')||'side';});
+    const grid=Array.from({length:H},()=>Array(W).fill('#')),raw=grid.map(q=>[...q]);
+    for(let y=0;y<N;y++)for(let c=0;c<N;c++){
+      const set=CARDS[kind[y][c]],f=fill(set[Math.floor(r()*set.length)],r);
+      for(let j=0;j<RH;j++)for(let i=0;i<RW;i++){grid[1+y*RH+j][1+c*RW+i]=f.g[j][i];raw[1+y*RH+j][1+c*RW+i]=f.raw[j][i];}
+    }
+    // Last: creatures on floors and treasure in tight spots, by looking at the finished cave.
+    const things=[],solid=(x,y)=>grid[y][x]==='#';
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(solid(x,y)||!solid(x,y+1))continue;
+      const walls=solid(x-1,y)+solid(x+1,y)+solid(x,y-1),k=r();if(walls&&k<.3)things.push({x,y,what:'gold'});else if(!walls&&k<.05)things.push({x,y,what:'beast'});}
+    return {W,H,RW,RH,N,raw,grid,kind,path:at,rolls,things,seed};
+  }
+  return {make,fill,rng,CARDS,RW,RH,N};
+})();
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),C={rock:'#8a5530',edge:'#d9964a',dark:'#5c351d',air:'#1b0f0a',grid:'#ffffff26',route:'#ff5a43',gold:'#ffd84a',bronze:'#b06a1c',crack:'#a8936a',jar:'#ff7a5a',beast:'#d8d0c8'};
+const tile=(g,ch,x,y,s,open)=>{
+  if(ch==='#'){g.fillStyle=C.rock;g.fillRect(x,y,s,s);g.fillStyle=C.dark;g.fillRect(x,y+s*.8,s,s*.2);g.fillRect(x+s*.85,y,s*.15,s);if(open){g.fillStyle=C.edge;g.fillRect(x,y,s,s*.22);}}
+  else if(ch==='?'){g.fillStyle='#6b4630';g.fillRect(x+s*.06,y+s*.06,s*.88,s*.88);g.fillStyle=C.gold;g.font=`bold ${s*.8}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('?',x+s/2,y+s*.55);}
+  else if(ch==='B'){g.fillStyle=C.bronze;g.fillRect(x+1,y+1,s-2,s-2);}
+  else if(ch==='C'){g.fillStyle=C.crack;g.fillRect(x+1,y+1,s-2,s-2);g.fillStyle='#2a1a10';g.fillRect(x+s*.45,y+1,s*.12,s*.55);g.fillRect(x+s*.2,y+s*.5,s*.5,s*.1);}
+  else if(ch==='J'){g.fillStyle=C.jar;g.beginPath();g.ellipse(x+s/2,y+s*.55,s*.26,s*.38,0,0,7);g.fill();g.fillStyle=C.dark;g.fillRect(x+s*.46,y-s*.1,s*.08,s*.3);}
+};
+const thing=(g,t,x,y,s)=>{
+  if(t==='gold'){g.fillStyle=C.gold;g.beginPath();g.moveTo(x+s*.5,y+s*.3);g.lineTo(x+s*.85,y+s*.65);g.lineTo(x+s*.5,y+s);g.lineTo(x+s*.15,y+s*.65);g.fill();}
+  else{g.strokeStyle=C.beast;g.lineWidth=Math.max(1.5,s*.14);g.beginPath();g.moveTo(x+s*.1,y+s);g.lineTo(x+s*.5,y+s*.35);g.lineTo(x+s*.9,y+s);g.moveTo(x+s*.5,y+s*.35);g.lineTo(x+s*.5,y+s);g.stroke();}
+};
+function size(cv,w,h){const d=Math.min(2,devicePixelRatio||1),s=Math.max(4,Math.floor(cv.clientWidth*d/w));cv.width=s*w;cv.height=s*h;return [cv.getContext('2d'),s];}
+const plain=c=>c==='B'||c==='C'?'.':c;
+// stage: 0 empty grid, 1 route, 2 doors, 3 cards, 4 coins, 5 monsters and treasure
+function draw(cv,L,stage,way,climb){
+  const [g,s]=size(cv,L.W,L.H),{RW,RH,N}=L;g.fillStyle=C.air;g.fillRect(0,0,cv.width,cv.height);
+  const src=stage===3?L.raw:L.grid;
+  if(stage>=3)for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){let c=src[y][x];if(!climb){c=plain(c);if(c==='J')c='.';}
+    tile(g,c,x*s,y*s,s,y>0&&src[y-1][x]!=='#');
+    if(c==='O'){g.strokeStyle=C.gold;g.setLineDash([s*.3,s*.2]);g.lineWidth=Math.max(1,s*.1);g.strokeRect(x*s,y*s-(0),s*3,s*2);g.setLineDash([]);}}
+  if(stage>=5)for(const t of L.things)if(!climb||t.what==='beast')thing(g,t.what,t.x*s,t.y*s,s);
+  if(stage<3||way){g.strokeStyle=C.grid;g.lineWidth=2;for(let i=0;i<=N;i++){g.beginPath();g.moveTo((1+i*RW)*s,s);g.lineTo((1+i*RW)*s,(L.H-1)*s);g.moveTo(s,(1+i*RH)*s);g.lineTo((L.W-1)*s,(1+i*RH)*s);g.stroke();}}
+  if(stage===2)for(let y=0;y<N;y++)for(let c=0;c<N;c++){const k=L.kind[y][c],x0=(1+c*RW)*s,y0=(1+y*RH)*s;box(g,k,x0,y0,s);}
+  if(stage>=1&&way){
+    const P=L.path.map(([c,y])=>[(1+c*RW+RW/2)*s,(1+y*RH+5.2)*s]);
+    g.strokeStyle=C.route;g.lineWidth=s*.7;g.lineJoin=g.lineCap='round';g.globalAlpha=stage>2?.75:1;g.beginPath();P.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();g.globalAlpha=1;
+    const tag=(p,t)=>{g.font=`bold ${s*1.9}px "Trebuchet MS",sans-serif`;g.textAlign='center';g.textBaseline='middle';const w=g.measureText(t).width+s*1.4;g.fillStyle=C.gold;g.fillRect(p[0]-w/2,p[1]-s*1.4,w,s*2.8);g.fillStyle='#2a1605';g.fillText(t,p[0],p[1]+s*.1);};
+    tag(P[0],'START');tag(P[P.length-1],climb?'TOP':'EXIT');}
+}
+// A room as its doors only.
+function box(g,k,x,y,s){
+  const w=10*s,h=8*s,off=k==='off';g.fillStyle=off?'#2a1811':C.rock;const B=(a,b,c,d)=>g.fillRect(x+a*s,y+b*s,c*s,d*s);
+  if(off){B(0,0,10,8);g.fillStyle='#8c6a50';g.font=`bold ${s*2.6}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('?',x+w/2,y+h/2);return;}
+  const T=k.includes('T'),F=k.includes('F');B(0,0,T?4:10,1);if(T)B(6,0,4,1);B(0,7,F?4:10,1);if(F)B(6,7,4,1);B(0,1,1,3);B(9,1,1,3);
+}
+const pips={1:[[1,1]],2:[[0,0],[2,2]],3:[[0,0],[1,1],[2,2]],4:[[0,0],[2,0],[0,2],[2,2]],5:[[0,0],[2,0],[1,1],[0,2],[2,2]]};
+$('dice').innerHTML=['←','←','→','→','↓'].map((a,i)=>`<div><svg viewBox="0 0 60 60" role="img" aria-label="${i+1}"><rect x="3" y="3" width="54" height="54" rx="10" fill="#f6e7cf"/>${pips[i+1].map(([x,y])=>`<circle cx="${15+x*15}" cy="${15+y*15}" r="5" fill="#2a1605"/>`).join('')}</svg><span style="font-size:36px;line-height:1.2">${a}</span></div>`).join('');
+let L=chunks.make(7),T=chunks.make(12,true),fs=3;
+const cave=()=>{draw($('c0'),L,5,false);draw($('c1'),L,0,true);draw($('c2'),L,1,true);draw($('c3'),L,3,true);draw($('c5'),L,5,false);};
+const tower=()=>draw($('tower'),T,5,true,true);
+const CARD=chunks.CARDS.side[2].map((q,y)=>y===5?'..O..O....':y===6?'..........':q);
+function cards(){
+  const [h,t]=size($('cards'),21,17);h.fillStyle=getComputedStyle(document.body).backgroundColor;h.fillRect(0,0,h.canvas.width,h.canvas.height);const r=chunks.rng(fs);
+  for(let i=0;i<4;i++){const f=chunks.fill(CARD,r).g,X=(i%2)*11,Y=(i>>1)*9;h.fillStyle=C.air;h.fillRect(X*t,Y*t,10*t,8*t);f.forEach((q,y)=>q.forEach((c,x)=>tile(h,c,(x+X)*t,(y+Y)*t,t,y>0&&f[y-1][x]!=='#')));}
+}
+const any=()=>1+Math.floor(Math.random()*99999);
+document.querySelector('.new').onclick=()=>{L=chunks.make(any());cave();};
+$('tnew').onclick=()=>{T=chunks.make(any(),true);tower();};
+$('flip').onclick=()=>{fs=any();cards();};
+const all=()=>{cave();cards();tower();};all();let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;all();}});
+}
+</script></body></html>

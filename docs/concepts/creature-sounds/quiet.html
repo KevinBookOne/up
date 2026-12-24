@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the quiet creature sounds</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --edge: #4a3c27; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 17px/1.45 var(--font); }
+  main { width: min(1720px, 100% - 64px); margin: 0 auto; padding: 36px 0 72px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px 48px; }
+  header p { margin-top: 14px; font-size: 20px; color: var(--dim); max-width: 36em; }
+  label { display: flex; align-items: center; gap: 14px; font-weight: 600; }
+  input { width: 240px; height: 28px; accent-color: var(--ember); cursor: pointer; }
+  .set { display: grid; grid-template-columns: 84px minmax(250px, 1fr) repeat(3, minmax(0, 1.35fr)); gap: 0 20px; align-items: center; padding: 11px 0; }
+  .set.now { margin: 20px 0 12px; border-bottom: 2px solid var(--edge); padding-bottom: 24px; }
+  .set b { font: 800 40px/1.05 var(--font); color: var(--ember); }
+  .set.now b { color: var(--bone); font-size: 34px; }
+  h2 { font-size: 22px; line-height: 1.2; }
+  .set p { color: var(--dim); }
+  button { display: grid; grid-template-columns: 1fr; gap: 6px; font: 600 17px/1.2 var(--font); color: var(--bone); background: none; border: 2px solid var(--edge); padding: 9px 16px 10px; cursor: pointer; text-align: left; }
+  button:hover { border-color: var(--dim); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+  button[aria-pressed=true] { background: var(--ember); border-color: var(--ember); color: #20130a; }
+  button span { display: flex; align-items: center; gap: 10px; }
+  svg { flex: none; width: 14px; height: 14px; fill: currentColor; }
+  .stop, [aria-pressed=true] .play { display: none; } [aria-pressed=true] .stop { display: block; }
+  canvas { display: block; width: 100%; height: 44px; }
+  @media (max-width: 1000px) { main { width: calc(100% - 32px); } .set { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; } .set div { grid-column: 2 / 4; } button { padding: 9px 10px 10px; } button span { gap: 7px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Which creature sound do you like?</h1><p>All five are softer than now. Tell me the number, or mix them.</p></div>
+    <label>Volume (full: as in the game) <input type="range" min="0" max="100" value="100"></label>
+  </header>
+</main>
+<script src="quiet.js"></script>
+<script>
+  // Each sound's shape, all on one scale (ff: the loudest). The sounds: quiet/*.wav.
+  const SHAPES = {
+    'now-one': '00528c202703027f58262e027d6a1f1d17046ab12730046f6b1d3a05057c61262f2b04a452273c04776f213b1d087a5635290670c12d2f1404709a2f383c057a372f4c067d682937130494642736040276543004038c5020480503547423292803020100',
+    'now-swarm': '0055845c4c505c3234304727344d434f2e3f4b534b5446504f5c5e5967655c515d545259765561565958686251536990795c4a798c636c56578c6958735d786e956f8d516c4b9c43576279654d5058525b486d4d5652745f5f4a5a3a5d3d552a1a1a0802',
+    'now-hold': '0005236456747b577a738262537f7252687556703c1a06eac1ad02052334536752436c525a775c585652696c6030301b0a97c771309ec284675f5f628d96766e80a56d69857c32260c0193780804223660574d4b58716f61595d5a48635f3b270f020000',
+    'Q1-one': '00141c080a010119160b050201301c0c0202052516130403271e0f040201270d0502021145150e0403281f0f04032124120b040325150e0a040123150a04021b271311040327190702021d180e0702020c220f0f0303341b0e0404011a10080201010000',
+    'Q1-swarm': '0013212020191a151414201a0f121a191c12171c1829270f151c1514282013191a321f18261e1f1924251f202a1f1d1b26232023222b182a232a1b221c221b262c271e2523272a1729271f1b1f25181d151e261221231824151011111c1c0a0e07050100',
+    'Q1-hold': '000000172e34201105010000000000000000001d27221e1407010000000000000000164128241e060b190e010000000000000000052c4533200c04051c1505000000000000000d1d23181104000000000000000d29211d0e050100000000000000010000',
+    'Q2-one': '0000030905010103070c03020112160b03010117251c0502142316080802042d331b0d0a1b130b0402020a10040102142f0e0e05040b0d0302011510040201092f140e030307100e080403070e0403010629100d02030f15100502010f0c040101000000',
+    'Q2-swarm': '000413201f121a26170f12200f0b1113131313120c0f1e1a130f13151a1b1712152020151b24151d231912282e1817241f1e172e27251a29182318171a262210152522181a1b151f1e2b12162b20131410182411130e16110c150915130f091512030101',
+    'Q2-hold': '00000106131d222636271c1e371b20221d150b04020100000000000000000001070b1d221d42291f2d26170a0805010000000000000000000206090e1533243b25142e2125190c0b040502000000000000000000000002020b2216111c1c130a06010000',
+    'Q3-one': '00001511031c0d1009030c04020e0d28230c031119342007270d36150f03081a341507063227230f040e272f2f0b051d1b15110a1d17070926120a07080202180b041509030e0b080604120a030e0502150c0312080226201d0e04070606070100000000',
+    'Q3-swarm': '000a101b3316181911110d150c111312140c1a181a2021141910151f1921191224262c17191c1b2124251e20251d181b2726121b222426281e1719141c140f1b222e201e1a22182424181c1d29171723181918251c112b2e19162c111216140908080401',
+    'Q3-hold': '000000022116161f1824200d292b0b0300001f0d07000000220a03052f391f25410c001811002b0e003620070004150b20324d43282d152e1703010000000000000000000000003c050001050f25271c35311e3e0e341906041200000e00000000010000',
+    'Q4-one': '0005171d0e040204071336210a0a1a262e0a0509181d220c092124130402091c2f180609061a27221105091d211206061b180b04071f27100604081b1712030923341c0b050c222326080407153d270d080f2d190e0406141e1a0d030614121002010100',
+    'Q4-swarm': '0005122c2f1615120c0d0f1516101516111a18191018201a1317161f1b1f1f15152526142f1c1935261f1f30282b3721171e2e271a1d1e1e121826161421221012212c1e1e1b1a1a251b16171c19232126221b3a1b101a281a151f151c13110908040400',
+    'Q4-hold': '00000002040a0f13161b19192517060300030a142524342c2823182718110a0704020101000000000000000000020a101a1720140f0501030914262625221c19150d0b07030201000000000000000000000000020812131c22171108020005090b040100',
+    'Q5-one': '0024190c0302012c2c121c042f1405030301302714110e022d0606030252470c06050211040301010016040302010127071404043122080603023b2e2f09034e130c0506013c070802042732062005024312090404010d020101012c2a1f150402020000',
+    'Q5-swarm': '001f25241d1a3114161f24181c2215211b1c0f2a192a161e1b1f25231a24251e38140c2627161228211e19153a1a1b2f3d172523362c1f39321f17211a1a2c202e281f3c263629211e1d272722181f102a1f2211451e172a2829242c27250f2212070500',
+    'Q5-hold': '00000054580000370900000036120000000046300000000000202c00000102030504030101000000000000002a53024e04050202010000000000000000000000402e01520503040301000000000004550100044b01000000340000000000002e02000000'
+  };
+  const el = (t, p = {}) => Object.assign(document.createElement(t), p), slider = document.querySelector('input'), all = [];
+  let on = null;
+  for (const [id, name, line] of [['now', 'In the game now', 'Claw ticks, wet feet, purr and bites.'], ...quietSounds.LIST]) {
+    const row = el('section', {className: 'set ' + id, innerHTML: `<b>${id === 'now' ? 'Now' : id}</b><div><h2>${name}</h2><p>${line}</p></div>`});
+    for (const [kind, what] of [['one', 'One'], ['swarm', 'Swarm'], ['hold', 'Holds you']]) {
+      const key = id + '-' + kind, button = el('button', {type: 'button', innerHTML: `<span><svg class="play" viewBox="0 0 12 12"><path d="M1 0 12 6 1 12z"/></svg><svg class="stop" viewBox="0 0 12 12"><path d="M1 1h10v10H1z"/></svg>${what}</span><canvas></canvas>`});
+      const s = {key, button, canvas: button.querySelector('canvas'), sound: el('audio', {src: `quiet/${key}.wav`, preload: 'auto'}), shape: SHAPES[key].match(/../g).map(v => parseInt(v, 16) / 255)};
+      button.setAttribute('aria-label', `${name}: ${what}`); button.setAttribute('aria-pressed', false);
+      button.onclick = () => on === s ? stop() : play(s); s.sound.onended = s.sound.onerror = () => { if (on === s) stop(); };
+      row.append(button); all.push(s);
+    }
+    document.querySelector('main').append(row);
+  }
+  function draw(s) {
+    const c = s.canvas, r = devicePixelRatio || 1, w = c.width = Math.round(c.clientWidth * r), h = c.height = Math.round(c.clientHeight * r), g = c.getContext('2d'), step = w / s.shape.length, done = on === s ? s.sound.currentTime / (s.sound.duration || 1) : 0;
+    s.shape.forEach((v, i) => { const a = Math.max(r, v * h); g.fillStyle = on !== s ? '#8a7450' : i < done * s.shape.length ? '#20130a' : '#b87440'; g.fillRect(Math.round(i * step), (h - a) / 2, Math.max(1, Math.round(step * .6)), a); });
+  }
+  function stop() { const s = on; if (!s) return; on = null; s.sound.pause(); s.sound.currentTime = 0; s.button.setAttribute('aria-pressed', false); draw(s); }
+  function play(s) {
+    stop(); on = s; s.button.setAttribute('aria-pressed', true); s.sound.volume = (slider.value / 100) ** 2; s.sound.play().catch(() => { if (on === s && s.sound.paused) stop(); });
+    (function tick() { if (on !== s) return; draw(s); requestAnimationFrame(tick); })();
+  }
+  slider.oninput = () => { if (on) on.sound.volume = (slider.value / 100) ** 2; };
+  // Keys: Esc stops; the arrows go from button to button.
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') return stop();
+    const i = all.findIndex(s => s.button === document.activeElement), d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3}[e.key];
+    if (i >= 0 && d && all[i + d]) { e.preventDefault(); all[i + d].button.focus(); }
+  });
+  const drawAll = () => all.forEach(draw); drawAll(); addEventListener('resize', drawAll);
+</script>
+</body>
+</html>

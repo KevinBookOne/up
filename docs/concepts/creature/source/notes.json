@@ -1,0 +1,221 @@
+{
+"titles": [
+"0 · current",
+"1 · Chitin",
+"2 · Sinew",
+"3 · Bone",
+"4 · Root",
+"5 · Abyss"
+],
+"current": {
+"title": "0 · Current",
+"lines": []
+},
+"chitin": {
+"title": "1 · Chitin",
+"lines": [
+[
+"Mood",
+"A hard, clicking hunter: lacquered plates, pale joint membranes, a hooked spur on every leg."
+],
+[
+"Shot off",
+"Cracked shell rim, shards, glowing yellow ichor dripping."
+],
+[
+"Moves",
+"Bristles twitch at the joints; the back slit opens and closes as it breathes; mandibles click."
+]
+]
+},
+"sinew": {
+"title": "2 · Sinew",
+"lines": [
+[
+"Mood",
+"Skinned and raw: twisted muscle strands, pale tendon straps, blue veins, wet broken shine."
+],
+[
+"Shot off",
+"Torn strands hang and swing; bright raw red inside."
+],
+[
+"Moves",
+"The sac pulses; strands bunch as a leg lifts; it drips."
+]
+]
+},
+"bone": {
+"title": "3 · Bone",
+"lines": [
+[
+"Mood",
+"A dead thing that walks: pale knuckled bones bound with dried sinew, an ember caged in ribs."
+],
+[
+"Shot off",
+"Snapped bone with splinters, dark marrow, a loose wrap hanging."
+],
+[
+"Moves",
+"The ember breathes and throws rib shadows; loose wraps flutter; knuckles click."
+]
+]
+},
+"root": {
+"title": "4 · Root",
+"lines": [
+[
+"Mood",
+"Grown by the temple: bark legs with moss in the cracks, fraying into rootlets that grip the stone."
+],
+[
+"Shot off",
+"Splintered pale wood, amber sap beads."
+],
+[
+"Moves",
+"Rootlets curl and grip on landing; moss threads sway; the seed-light pulses slowly in the burl's crack."
+]
+]
+},
+"abyss": {
+"title": "5 · Abyss",
+"lines": [
+[
+"Mood",
+"A soft deep-sea thing out of water: velvet whip-legs, suckers underneath, faint teal lines and a half-shut eye."
+],
+[
+"Shot off",
+"The stump puckers shut and leaks glowing teal drops."
+],
+[
+"Moves",
+"The eye blinks and tracks you; light runs down the side lines; leg tips curl and uncurl."
+]
+]
+},
+"titles2": [
+"0 · current",
+"6 · Pale",
+"7 · Raw",
+"8 · Mottled",
+"9 · Dark"
+],
+"pale": {
+"title": "6 · Pale",
+"lines": [
+[
+"Mood",
+"Bloodless grey-white skin, faint blue veins, tips darkening to black; a soft lopsided lump with a bruise-dark patch."
+],
+[
+"Shot off",
+"Pale skin torn back from dark red meat; loose shreds hang."
+],
+[
+"Air leg",
+"Its veins flush red; no full glow."
+],
+[
+"Moves",
+"Skin shivers; the lump breathes unevenly; tips curl when lifted."
+]
+]
+},
+"raw": {
+"title": "7 · Raw",
+"lines": [
+[
+"Mood",
+"Pinkish-tan skin with dark blotches and small wet glints; thick at the root, whip-thin at the tip; a puckered seam on the lump."
+],
+[
+"Shot off",
+"Wet red end with shreds and a drip."
+],
+[
+"Air leg",
+"Veins and the seam flush red."
+],
+[
+"Moves",
+"The seam opens a little with each breath; tendons tighten under the skin as a leg lifts."
+]
+]
+},
+"mottled": {
+"title": "8 · Mottled",
+"lines": [
+[
+"Mood",
+"Olive amphibian skin with dark spots, a pale belly, small nodules along the legs; three tiny dark eyespots on the lump (not a face)."
+],
+[
+"Shot off",
+"Brown-orange tissue, a yellowish drip."
+],
+[
+"Air leg",
+"Veins flush orange."
+],
+[
+"Moves",
+"Throat-like pulse in the lump; nodules twitch; tips curl."
+]
+]
+},
+"dark": {
+"title": "9 · Dark",
+"lines": [
+[
+"Mood",
+"Near-black oily skin, the shine broken up by wrinkles and blotches; a dim ember shows only through thin patches of the lump. Closest to today and to the black swarm."
+],
+[
+"Shot off",
+"Dark stump with an ember-orange wound and a glowing drip."
+],
+[
+"Air leg",
+"Veins glow ember-red under the skin."
+],
+[
+"Moves",
+"The ember brightens and dims with breathing; skin shivers."
+]
+]
+},
+"titles3": [
+"0 · current",
+"6 · Pale",
+"10A · Pale, three webs",
+"10B · Pale, one web (legs 2–3)"
+],
+"webbed": {
+"title": "10 · Pale, webbed — no ball, low stance",
+"lines": [
+[
+"Body",
+"Pale skin. No ball: legs meet in a small saddle low to the ground; the kill-spot hitbox stays there."
+],
+[
+"Stance",
+"Low like a spider: knees above the body, feet wide."
+],
+[
+"Webs",
+"Thin see-through skin in a U between legs, like between fingers; veins fan out; pulled wide when legs spread, folds when they close. 10A: three. 10B: one (legs 2–3)."
+],
+[
+"Air leg",
+"Veins in the leg and its webs flush red."
+],
+[
+"Shot off",
+"Its webs tear and hang as flaps."
+]
+]
+}
+}
