@@ -17,6 +17,8 @@ const tutorialRules=(()=>{
   // The numbers are the game's own, read when asked for.
   // OPENS: the first thing of each room: its showcase opens by itself, once, as the climbing one does after the waking.
   const OPENS=['stick','bomb','shield','drill'];
+  // KEYS: s on a rope with its keys on the screen, before you know them.
+  const KEYS=15;
   let made=null;
   function topics(){
     if(made)return made;
@@ -73,10 +75,11 @@ const tutorialRules=(()=>{
         'A spear on a rope: throw it and swing.',
         `*${k('3')}: take one. Click: throw it at the hanging rock.`,
         'All used? You get three more. <em>Fall, and this place starts over.</em>']],
-      ['swing','Swinging',1,`Step off the edge: you swing. ${k('Space')}: let go.`,[
+      ['swing','Swinging',1,`${k('WASD')} swing, ${k('Shift')} up, ${k('Ctrl')} down, ${k('Space')} off.`,[
         'The rope holds you when you step off.',
-        `*${k('W S')}: swing higher. ${k('Space')} at the far end: let go.`,
-        `${k('Shift')}: up the rope. ${k('Space')} at a glowing edge: onto it.`]],
+        `*${k('W A S D')}: swing that way. ${k('Space')} at the far end: let go.`,
+        `${k('Shift')}: up the rope. ${k('Ctrl')}: down.`,
+        `${k('Space')} at a glowing edge: onto it.`]],
       ['runjump','Run, jump, catch',1,'Run, jump, and catch the wall with a click.',[
         'The gap is wide, and no rope holds here.',
         `*${k('Shift')}, run, ${k('Space')}: jump. Click: catch the wall.`,
@@ -148,7 +151,7 @@ const tutorialRules=(()=>{
     }
     return Object.assign(C,{meet,show,step,
       // This card now; the one there comes again after it.
-      over(id){if(C.now){C.owed.push(C.now);C.pushed++;}return show(id);},
+      over(id,stay=false){if(C.now){C.owed.push(C.now);C.pushed++;}return show(id,stay);},
       // Its showcase was read: the card goes, unless it stays until something is done.
       read(){if(C.now&&!C.now.stay)end();},
       done(id){C.owed=C.owed.filter(q=>q.id!==id);if(C.now&&C.now.id===id)end();}});
@@ -203,7 +206,7 @@ const tutorialRules=(()=>{
     },again(clock=true){if(clock)C.time=0;C.end=-1;C.left=false;}});
   }
   const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-  return {MID,GLIDE,SIDE,SHOW,FADE,GAP,LOW,LOOK,NEAR,OPENS,IDS,topics,topic,sees,cards,turn,track,WAKE,wake,PICKS,SOUNDS,LEAVE,course,time};
+  return {MID,GLIDE,SIDE,SHOW,FADE,GAP,LOW,LOOK,NEAR,OPENS,KEYS,IDS,topics,topic,sees,cards,turn,track,WAKE,wake,PICKS,SOUNDS,LEAVE,course,time};
 })();
 
 // ---------- the level ----------
@@ -420,7 +423,7 @@ function tutorialRoom(scene,p,fight,level){
   // Alone, a part shows its own cards, and its rooms are there at once.
   if(only){for(const id in parts[0].near)if(!only.cards.includes(id))delete parts[0].near[id];level.build.finish(level.start);level.start.y=level.floorAt(level.start.x,level.start.z,level.start.y+.6);}
   else if(level.span&&level.span[1]<3)for(const id of LATER)delete parts[0].near[id];
-  let part=0,look=0,near=[];const course=T.course();
+  let part=0,look=0,taught=0,near=[];const course=T.course();
   function around(){
     const y=p.y+(p.eye||climbRules.EYE);eye[0]=p.x;eye[1]=y;eye[2]=p.z;
     dir[0]=-sin(p.yaw)*cos(p.pitch);dir[1]=sin(p.pitch);dir[2]=-cos(p.yaw)*cos(p.pitch);
@@ -434,6 +437,9 @@ function tutorialRoom(scene,p,fight,level){
     if((look-=dt)<=0){look=.15;around();for(const id of T.OPENS)if(near.includes(id)&&!shown.has(id)&&!due.includes(id))due.push(id);}
     if(due.length&&p.ground&&!open){show(due.shift(),true);return;}
     if(!gripped&&climb.state.hands.some(h=>h.st==='stuck'&&h.deep)){gripped=true;cards.done('grip');}
+    // On a rope: its keys, while you hang on it, until you have seen them for KEYS s.
+    const rope=parts[0].near.swing&&parts[0].near.swing(),keys=!!cards.now&&cards.now.id==='swing';
+    if(rope&&taught<T.KEYS){taught+=dt;if(!keys){cards.done('stick');cards.over('swing',true);}}else if(keys&&cards.now.stay)cards.done('swing');
     // (What a card says has happened: it goes.)
     if(inner.past)for(const id of inner.past())cards.done(id);
     cards.step(dt,level.far&&course.end>=0?[]:near.filter(id=>!cards.met.includes(id)&&!due.includes(id)));drawCard();

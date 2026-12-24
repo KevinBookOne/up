@@ -66,7 +66,7 @@ function ropeStickRoom(scene,p,fight,level,base){
   }
   // ---------- hints ----------
   const own=level.hints.length-5,part=level.part,BUTTON=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'];
-  level.hints.splice(own,0,'','','<kbd>W</kbd><kbd>S</kbd> swing · <kbd>Shift</kbd> up · <kbd>C</kbd> down · <kbd>Space</kbd> let go','<kbd>E</kbd> next rope · or catch the rock with a click','<kbd>Space</kbd> off the wall, onto the rope');
+  level.hints.splice(own,0,'','','<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing · <kbd>Shift</kbd> up · <kbd>Ctrl</kbd> down · <kbd>Space</kbd> let go','<kbd>E</kbd> next rope · or catch the rock with a click','<kbd>Space</kbd> off the wall, onto the rope');
   level.part=q=>{
     const i=part(q);if(i>=parts)return i;// (a creature's comes first)
     if(S.hand>=0&&!S.fly){level.hints[own]=BUTTON[S.hand]+' throw · green holds, red does not · <kbd>3</kbd> away';return own;}
@@ -77,7 +77,7 @@ function ropeStickRoom(scene,p,fight,level,base){
     return i;
   };
   const nav=document.querySelector('nav.climb');
-  if(nav)nav.insertAdjacentHTML('afterbegin','<span><kbd>3</kbd> Rope stick: in hand / away · its hand\'s button throws it</span><span><kbd>E</kbd> Take a hanging rope</span><span>On the rope: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing · <kbd>Shift</kbd> up · <kbd>C</kbd> down · <kbd>Space</kbd> let go</span>');
+  if(nav)nav.insertAdjacentHTML('afterbegin','<span><kbd>3</kbd> Rope stick: in hand / away · its hand\'s button throws it</span><span><kbd>E</kbd> Take a hanging rope</span><span>On the rope: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing · <kbd>Shift</kbd> up · <kbd>Ctrl</kbd> down · <kbd>Space</kbd> let go</span>');
   level.noCrystals=!(level.clusters||[]).length;
 
   // ---------- keys, mouse, steps ----------
