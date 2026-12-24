@@ -335,6 +335,14 @@ const audio = (() => {
       l.at=t;l.level=level;l.more=more;
     };
   }
+  // The turret's shot, v: how near. One buffer each kind, made for this card when it is first played.
+  const barks=[];
+  function turretBark(v){
+    if(!ctx||!playing||muted||v<.01)return;
+    const {RATE,next,shot}=turretSound,i=next(creatureMade.random()),x=shot(i),s=ctx.createBufferSource(),g=ctx.createGain();
+    if(!barks[i]){barks[i]=ctx.createBuffer(1,x.length,RATE);barks[i].getChannelData(0).set(x);}
+    s.buffer=barks[i];g.gain.value=v;s.connect(g).connect(bus);s.start();
+  }
   // The swarm's wet feet, level 0..1; muffle 0..1: far off, or heard through a shield. stageSea: STAGE 1's ocean (stage.js);
   // stageCrawl: the bugs on a safe room; crowd: those walking near you.
   const FEET=1.35,MEAL=1.8,STEP=1.35;// against the game's own sounds: the table in tests/sound-tests.js
@@ -686,7 +694,7 @@ const audio = (() => {
     rifleBolt(k){if(k){sound(2600,.5,.05);sound(700,.34,.08,0,260);sound(4600,.24,.05,.02);}else{sound(2300,.3,.09);sound(1100,.18,.06,.03,1500);}},
     rifleCase(){sound(3900+Math.random()*900,.035,.07,0,3600);},
     // The turret (turret.js), v: how near. Taken in hand or away; it does not fit; it lands: a dull heavy knock of iron on stone; its feet dig in;
-    // the body comes up; the gun swings up and its tube seats; the eye; a jerk of its head; a shot: short, dry, softer than the rifle's; empty: two
+    // the body comes up; the gun swings up and its tube seats; the eye; a jerk of its head; a shot (turret-sound.js); empty: two
     // clicks; the gun sinks; it drops and folds; into the bag; a case.
     turretTake(v=1){sound(1500,.3*v,.05);sound(380,.22*v,.09,.02,240);},
     turretNo(){sound(900,.22,.05);sound(300,.18,.07,.03,210);},
@@ -696,7 +704,7 @@ const audio = (() => {
     turretGun(v){sound(720,.42*v,.07);sound(260,.36*v,.09,0,130);sound(2500,.34*v,.04,.085);sound(540,.3*v,.07,.09,300);},
     turretEye(v){sound(1250,.1*v,.05,0,1500);},
     turretTurn(v){sound(1700+Math.random()*250,.17*v,.035);sound(420,.12*v,.04,.03,300);},
-    turretShot(v){const k=.95+Math.random()*.1;sound(2500*k,.42*v,.05);sound(820*k,.62*v,.085);sound(165*k,.6*v,.08,0,52);sound(1500,.12*v,.04,.17);},
+    turretShot(v){turretBark(v);},
     turretEmpty(v){sound(3200,.3*v,.03);sound(2700,.24*v,.03,.13);sound(900,.16*v,.05,.13,600);},
     turretSag(v){sound(520,.34*v,.08);sound(210,.3*v,.12,0,110);},
     turretFold(v){sound(135,.6*v,.12,0,55);sound(900,.42*v,.08);sound(1700,.26*v,.05,.05);},

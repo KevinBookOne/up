@@ -360,13 +360,17 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
+  {name: 'The sound of the handgun', pick: '', page: 'docs/concepts/gun-sounds/index.html', dir: 'docs/concepts/gun-sounds/',
+    options: [['A', 'Little hammer'], ['B', 'Magnum'], ['C', 'Whip'], ['D', 'Old iron'], ['E', 'Dry punch']]},
+  {name: 'The sound of the assault rifle', pick: '', page: 'docs/concepts/gun-sounds/index.html#rifle', dir: 'docs/concepts/gun-sounds/',
+    options: [['F', 'Hammer'], ['G', 'Heavy'], ['H', 'Whip'], ['I', 'Old rattler'], ['J', 'Dry punches']]},
   {name: "The turret's sound", pick: 'D', page: 'docs/concepts/turret-sounds/index.html', dir: 'docs/concepts/turret-sounds/',
     options: [['A', 'Heavy machine gun'], ['B', 'Cannon'], ['C', 'Sentry gun'], ['D', 'Iron hammer'], ['E', 'Three at once']]},
   {name: 'How enemies explode', pick: '', page: 'docs/concepts/burst/index.html', dir: 'docs/concepts/burst/',
     options: [['A', 'Pop', 'pop.jpg', 'pop.mp4'], ['B', 'Slime', 'splat.jpg', 'splat.mp4'], ['C', 'Little bomb', 'fire.jpg', 'fire.mp4'], ['D', 'Blocks', 'blocks.jpg', 'blocks.mp4'], ['E', 'Spores', 'spores.jpg', 'spores.mp4']]},
-  {name: 'The man-eating flower', pick: '', page: 'docs/concepts/flower/index.html', dir: 'docs/concepts/flower/',
+  {name: 'The man-eating flower', pick: 'A, B and C', page: 'docs/concepts/flower/index.html', dir: 'docs/concepts/flower/',
     options: [['A', 'Lidded jug', 'jug-sees.jpg', 'jug.mp4'], ['B', 'Lash trap', 'lashes-sees.jpg', 'lashes.mp4'], ['C', 'Toothed bloom', 'bloom-sees.jpg', 'bloom.mp4'], ['D', 'Fat turnip', 'turnip-sees.jpg', 'turnip.mp4'], ['E', 'Hooded neck', 'hood-sees.jpg', 'hood.mp4']]},
-  {name: 'The parachute', pick: '', page: 'docs/concepts/parachute/index.html', dir: 'docs/concepts/parachute/',
+  {name: 'The parachute', pick: 'A', page: 'docs/concepts/parachute/index.html', dir: 'docs/concepts/parachute/',
     options: [['A', 'Old cloth', 'cloth.jpg', 'cloth.mp4'], ['B', 'Big leaf', 'leaf.jpg', 'leaf.mp4'], ['C', 'Dandelion', 'seed.jpg', 'seed.mp4'], ['D', 'Wing', 'wing.jpg', 'wing.mp4'], ['E', 'Mushroom', 'cap.jpg', 'cap.mp4']]},
   {name: 'The wall that stabs you', pick: 'A, B, D and E, one a patch', page: 'docs/concepts/spike-wall/index.html', dir: 'docs/concepts/spike-wall/',
     options: [['A', 'Old trap', 'trap-out.jpg'], ['B', 'Thorn creeper', 'vines-out.jpg'], ['C', 'Fangs', 'fangs-out.jpg'], ['D', 'Burrs', 'burrs-out.jpg'], ['E', 'Bamboo', 'canes-out.jpg']]},
@@ -454,7 +458,7 @@ const CARDS = [
   {kind: 'weapons', name: 'Freeze grenade', chip: 'test', line: 'Holds them for 4 s.', media: [part(72.4, 76, 'freeze-grenade')], open: [['Open', 'index.html?level=safe']]},
   {kind: 'weapons', name: 'Turret', chip: 'game', line: '<kbd>4</kbd> takes it in hand, a click puts it down. It unfolds and shoots by itself. <kbd>E</kbd> takes it back.',
     q: ['you should get the turret in stage 4, and a tutorial too', 'the turrent looks really bad now, make it look better', 'the placement and animation of the turrents both needs to be renew', 'for turret, I like D'],
-    media: ['turret.mp4', 'before-after/turret.mp4', 'tutorial/turret.mp4', {img: 'docs/concepts/turret/drum.jpg', label: 'The look you chose'}], open: [['Open', 'index.html?level=turret'], ['The looks', 'docs/concepts/turret/index.html']],
+    media: ['turret.mp4', 'before-after/turret-sound.mp4', 'before-after/turret.mp4', 'tutorial/turret.mp4', {img: 'docs/concepts/turret/drum.jpg', label: 'The look you chose'}], open: [['Open', 'index.html?level=turret'], ['The looks', 'docs/concepts/turret/index.html']],
     more: ['36 shots, 13 m far. Pale shape: it fits there; red: it does not. Empty: its eye goes red and it folds up; it fills again in your bag in 14 s. You find it in the safe room, beside the rifle. It cannot stand on the bridge. In its test room it never runs out.']},
 
   // ---------- gadgets ----------
@@ -596,6 +600,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-24', 'weapons', 'The turret sounds like a gun now: iron hammer, your pick.', 'before-after/turret-sound.mp4', ['Open', 'index.html?level=turret']],
   ['2026-12-24', 'climbing', 'A new wall that stabs you, in four looks. It rattles, then the spikes come out and throw you off.', 'spikes.mp4', ['Open', 'index.html?level=spikes']],
   ['2026-12-24', 'creatures', 'The swarm climbs the walls and the roof of the last stage, packed closer.', '', ['Open', 'index.html?level=part5']],
   ['2026-12-24', 'tutorial', 'The last stage is harder: twice as many creatures, two hits each. More big ones, six hits in the middle.', 'before-after/harder-last-stage.mp4', ['Open', 'index.html?level=part5']],
@@ -1168,7 +1173,7 @@ const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
 // Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
 const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
 const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
-const SOUND = ['before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const SOUND = ['before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
 const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
 // A video that plays: silent, for ever, or only its seconds from .. to.
 function clip(m, props) {
