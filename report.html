@@ -359,6 +359,8 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
+  {name: 'The new turret', pick: '', page: 'docs/concepts/turret/index.html', dir: 'docs/concepts/turret/',
+    options: [['A', 'Iron stove', 'stove.jpg'], ['B', 'Two fists', 'fists.jpg'], ['C', 'Crab', 'crab.jpg'], ['D', 'Big drum', 'drum.jpg'], ['E', 'Little drill', 'borer.jpg']]},
   {name: 'The worm that digs in the wall', pick: 'A, D and E, at random', page: 'docs/concepts/worm/index.html', dir: 'docs/concepts/worm/',
     options: [['A', 'Pale one', 'family.jpg'], ['B', 'Stone back', 'stone.jpg'], ['C', 'Horn drill', 'drill.jpg'], ['D', 'Hundred legs', 'legs.jpg'], ['E', 'Round mouth', 'mouth.jpg'], ['F', 'Crystal back', 'crystal.jpg']]},
   {name: 'Quiet creature sounds: one, a swarm, one that holds you', pick: 'Q2 for one, the swarm as it was, Q3 when it holds you', page: 'docs/concepts/creature-sounds/quiet.html', dir: 'docs/concepts/creature-sounds/',
@@ -378,8 +380,7 @@ const CHOICES = [
 // Ideas that are not built. note: what is open.
 const PLANNED = [
   {name: 'The worm in the wall', q: 'you can see the trail, and hear the digging', q2: 'you can only kill it if you time the attack at the right moment', img: 'docs/concepts/worm/story2.jpg', note: 'With a test room of its own, once you have picked its look.'},
-  {name: 'Health, and one item at a time', q: 'start with 100, and also shows it', q2: 'I can only hold one item at most from the start, the handgun count as an item, the pickaxe isn\'t', note: 'The new screen is there. Open: what E does when your one place is full, and what costs health.'},
-  {name: 'A turret for the last stage', q: 'you should get the turret in stage 4, and a tutorial too', q2: 'the placement and animation of the turrents both needs to be renew', note: 'New looks are being drawn; you choose one.'},
+  {name: 'A turret for the last stage', q: 'you should get the turret in stage 4, and a tutorial too', q2: 'the placement and animation of the turrents both needs to be renew', img: 'docs/concepts/turret/step3.jpg', note: 'Five looks are drawn; you choose one. The way it is put down and moves is new too.'},
   {name: 'The last stage: who comes, from where', q: 'they only come from the start of the stage, and there will be a lot more but a lot slower', q2: 'the creatures will try and form a bridge by itself', img: 'docs/concepts/ideas-2026-12-24/bridge-shaft.png', note: 'Being built: a shaft with a bridge before the tunnel. Break the bridge, and the creatures make one of their own bodies; those cannot be killed. The big one with legs to shoot off and the worm join in.'},
   {name: 'Drill tunnel: the tutorial\'s last part', q: 'it\'s a one way tunnel', q2: 'you needs to reactivate the drill by playing the dynamotor game', img: 'docs/concepts/ideas-2026-12-23/drill-tunnel.png', note: 'The drill stops now and then: three well-timed pulls start it again. You said yes: it is being built.'},
   {name: 'The last 30 seconds', q: 'alien bugs will start coming from below, and climbs after you', q2: 'not a lot, only some of them, to give you some pressure', note: 'For stages with the 3-minute clock, before the ocean rises.'},
@@ -571,9 +572,9 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
-  ['2026-12-24', 'tutorial', 'Your bag holds one thing. E takes the sticks, the bombs or the rifle and leaves the old one on the ground.', 'recordings/before-after/one-item.mp4'],
-  ['2026-12-24', 'tutorial', 'Health is real: bites, deep falls and your own bombs cost health. At zero the part starts over; a safe room heals you.', 'recordings/before-after/health.mp4'],
-  ['2026-12-24', 'tutorial', 'All five parts are one walk: climb, swing, bombs, safe room, drill tunnel.', ''],
+  ['2026-12-24', 'tutorial', 'Your bag holds one thing. <kbd>E</kbd> takes the sticks, the bombs or the rifle and leaves the old one on the ground.', 'before-after/one-item.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'Health is real: bites, deep falls and your own bombs cost health. At zero the part starts over; a safe room heals you.', 'before-after/health.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'All five parts are one walk: climb, swing, bombs, safe room, drill tunnel.', '', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'tutorial', 'On a rope its keys are on the screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing, <kbd>Shift</kbd> up, <kbd>Ctrl</kbd> down, <kbd>Space</kbd> off.', '', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'creatures', 'Quieter creatures: dry skin over rock, grit on your clothes when one holds you. The swarm is as it was.', 'before-after/quiet-creatures.mp4', ['Open', 'index.html?level=climb']],
   ['2026-12-24', 'game', 'The game is called Up.'],

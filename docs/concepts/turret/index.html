@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the turret</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --edge: #4a3c27; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 17px/1.45 var(--font); }
+  main { width: min(1720px, 100% - 64px); margin: 0 auto; padding: 36px 0 72px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  h2 { font: 800 30px/1.1 var(--font); }
+  h1 + p, h2 ~ p { margin-top: 12px; font-size: 20px; color: var(--dim); max-width: 34em; }
+  h2 ~ p b { color: var(--ember); }
+  video, img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+  .moves { margin-top: 24px; display: grid; grid-template-columns: 1fr; gap: 16px; }
+  ol { list-style: none; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(5, 1fr); margin-top: 16px; }
+  ol p { margin-top: 10px; } ol b { color: var(--ember); margin-right: 6px; }
+  .ask { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; margin-top: 72px; }
+  figure { position: relative; }
+  .mark { position: absolute; left: 0; top: 0; padding: 8px 18px 10px; background: var(--rock); color: var(--ember); font: 800 40px/1.05 var(--font); }
+  .looks { display: grid; gap: 56px; margin-top: 56px; }
+  .pics { display: grid; grid-template-columns: 3fr 1fr; gap: 10px; }
+  .strip { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; height: 0; min-height: 100%; }
+  .strip div { position: relative; min-height: 0; } .strip img { height: 100%; aspect-ratio: auto; }
+  .strip span { position: absolute; left: 0; bottom: 0; padding: 2px 10px 4px; background: var(--rock); color: var(--dim); font-size: 15px; }
+  figcaption { margin-top: 12px; color: var(--dim); font-size: 19px; }
+  figcaption h3 { font-size: 24px; line-height: 1.2; color: var(--bone); }
+  @media (max-width: 1100px) { ol { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px) { main { width: calc(100% - 32px); } ol, .ask, .pics { grid-template-columns: 1fr; } .strip { height: auto; grid-template-rows: none; grid-template-columns: repeat(3, 1fr); } .strip span { font-size: 13px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The new turret</h1>
+  <p>Drawn into the real tunnel. Nothing is in the game yet.</p>
+  <div class="moves">
+    <video src="moves.mp4" poster="step3.jpg" autoplay muted loop playsinline></video>
+  </div>
+  <ol>
+    <li><img src="step1.jpg" alt="The folded turret in the hand, two see-through turrets on the floor, one pale and one red"><p><b>1</b>You see where it will stand. Red: no room.</p></li>
+    <li><img src="step2.jpg" alt="The folded turret lands in a cloud of dust"><p><b>2</b>Click: a short toss, a heavy landing.</p></li>
+    <li><img src="step3.jpg" alt="Three moments: claws up, claws in the ground, standing with its eye lit"><p><b>3</b>The claws dig in, the gun comes out, the eye lights up.</p></li>
+    <li><img src="step4.jpg" alt="The turret fires at a creature, an empty case in the air"><p><b>4</b>It turns in jerks and fires. The body rocks back.</p></li>
+    <li><img src="step5.jpg" alt="The gun hangs down, it smokes, the eye is red"><p><b>5</b>Empty: smoke, a red eye. It folds up, you take it back.</p></li>
+  </ol>
+  <div class="ask">
+    <figure><img src="now.jpg" alt="Today's turret: a thin tripod with a small grey box"><span class="mark">Now</span></figure>
+    <div>
+      <h2>Which one?</h2>
+      <p>I would take <b>A</b>: it is heavy, it has a face, and nothing else in the game folds up like it.</p>
+      <p>Tell me the letter, or mix them. On all of them, three lights at the back show the shots left.</p>
+    </div>
+  </div>
+  <div class="looks"></div>
+</main>
+<script>
+  const L = [['stove', 'Iron stove', 'A pot belly full of fire and one fat gun. Folded, its claws hold it.'], ['fists', 'Two fists', 'Left and right fire in turn. Folded, it is a toolbox.'],
+    ['crab', 'Crab', 'Low, with two eyes and a pincer on each side of the gun.'], ['drum', 'Big drum', 'The drum turns with each shot. The eye is in its middle.'],
+    ['borer', 'Little drill', 'Your drill\'s small brother. Its jaws open and the gun comes out.']];
+  const S = [['side', 'Firing'], ['back', 'From 8 m'], ['hand', 'In your hand']];
+  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><div class="pics"><img src="${id}.jpg" alt="${name}"><div class="strip">${S.map(([k, t]) => `<div><img src="${id}-${k}.jpg" alt="${name}: ${t}"><span>${t}</span></div>`).join('')}</div></div><span class="mark">${'ABCDE'[i]}</span><figcaption><h3>${name}</h3><p>${line}</p></figcaption></figure>`).join('');
+</script>
+</body>
+</html>
