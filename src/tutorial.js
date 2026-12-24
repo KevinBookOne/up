@@ -83,7 +83,7 @@ const tutorialRules=(()=>{
       ['stick','Rope stick',1,`${k('E')} takes the rope sticks. ${k('3')}: one in hand.`,[
         'A spear on a rope: throw it and swing.',
         `*${k('E')}: take them. ${k('3')}: one in hand. Click: throw it.`,
-        `Your bag holds one thing: ${k('E')} swaps it. <em>Fall, and you start over.</em>`]],
+        'They take no place in your bag. <em>Fall, and you start over.</em>']],
       ['swing','Swinging',1,`${k('WASD')} swing, ${k('Shift')} up, ${k('Ctrl')} down, ${k('Space')} off.`,[
         'The rope holds you when you step off.',
         `*${k('W A S D')}: swing that way. ${k('Space')} at the far end: let go.`,
@@ -120,7 +120,7 @@ const tutorialRules=(()=>{
       ['turret','The turret',2,`Turret: ${k('4')} in hand. Click: put it down.`,[
         'It shoots what comes near until it is empty.',
         `*${k('4')}: in hand. Click: put it down. ${k('E')}: take it back.`,
-        'In your bag it fills up again.']],
+        'In your bag it fills up again. <em>The bag holds two.</em>']],
       ['drill','The drill',1,`Drill: ${k('E')} at its back starts it.`,[
         'It digs the way out. Now and then it stops.',
         `*${k('E')} at its back. Then ${k('E')} each time the spark is on the lit part.`,

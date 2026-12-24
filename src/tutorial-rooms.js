@@ -504,7 +504,7 @@ function turretLamps(level){
 
 // ---------- the safe room's play (browser only) ----------
 // Stage 1's safe room at the end of the hall. You go in, its shield closes and creatures come all over it (stageCover);
-// inside are the desk for one upgrade, the rifle on the rack (safe.js) and the turret under it; from now on your bag holds two things (bag.js).
+// inside are the desk for one upgrade, the rifle on the rack (safe.js) and the turret under it (bag.js: your bag holds two).
 // With the rifle, E at the mouth opens it.
 // inner: the play under this; note(title, line): a message; opened(): what comes after.
 function journeyShelter(scene,p,fight,level,inner,note,opened){
@@ -538,7 +538,6 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
   // The shield closes behind you. What clings to you burns.
   function close(){
     clean=false;cover.close(2.5);
-    if(level.bag.S.room<2){level.bag.S.room=2;say('click');note('Your bag holds two now');}
     for(const c of pack.list)if(c.st==='on'){pack.shed(c,[p.x,p.y+1.4,p.z-.4],[0,1,-1]);pack.kill(c,[0,1.5,0]);}
     if(inner.cover)inner.cover.clear();
   }
@@ -706,7 +705,7 @@ function journeyRoom(scene,p,fight,level){
   const cost={build:0,most:0};let part=A,shown=-1,drawn=0,clock=0,been=new Set([A]),brought=[];
   const put=a=>{climb.reset();Object.assign(p,{x:a.x,z:a.z,y:level.floorAt(a.x,a.z,a.y+.6),yaw:a.yaw||0,pitch:a.pitch||0,vx:0,vy:0,vz:0,ground:true,grace:.1,jumpWait:0,fling:false,ropeFling:false,skid:false,sliding:false,crouch:false,boost:0,kick:0,landed:0});};
   const startOf=i=>J.PARTS[i].at||level.start;
-  function to(i){level.build.finish(p);if(shelter.phase!=='quiet')things[3]();bag.sync();bag.gather();if(i===4){things[4]();level.bag.S.room=2;bag.give('rifle');bag.give('turret');shelter.arm();}put(startOf(i));}
+  function to(i){level.build.finish(p);if(shelter.phase!=='quiet')things[3]();bag.sync();bag.gather();if(i===4){things[4]();for(const id of bagRules.START[4])bag.give(id);shelter.arm();}put(startOf(i));}
   // What a part gives back when it starts over: 2: rock, bars, crate, its crystals.
   const things={
     1(){if(inner.restart)inner.restart();},

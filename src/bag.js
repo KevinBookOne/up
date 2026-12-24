@@ -1,17 +1,17 @@
 'use strict';
-// THE BAG (where level.rules is true: the tutorial): it holds one thing at a time, two from the safe room on. The handgun, the rope sticks,
-// the bombs, the rifle and the turret each lie somewhere until you take them with E; a full bag then leaves the old one where you stand, with
-// what is left in it, to be taken back. (A turret that stands somewhere, turret.js, keeps its place in the bag.) Pickaxes, crystals and
-// the bubble are no things of the bag. What is in it is shown by hud.js.
+// THE BAG (where level.rules is true: the tutorial): it holds two things: handgun, rifle, turret. Rope sticks and bombs count for nothing: they
+// hang on your belt. Each lies somewhere until you take it with E; a full bag then leaves the old one where you stand, with what is left
+// in it, to be taken back. (A turret that stands somewhere, turret.js, keeps its place in the bag.) Pickaxes, crystals and the bubble are
+// no things of the bag. What is in it is shown by hud.js.
 // bagRules: what you have, what lies where, what E takes (pure, Node-tested); bagPlay: the things as you see them, the word, the keys.
 const bagRules=(()=>{
   const {hypot,abs,max,sin,cos}=Math;
-  // ROOM: things in the bag at first (a bag may get more: S.room). E takes what lies within REACH (m, along the ground), HIGH (m, up or down) and LOOK (cosine) off the
+  // ROOM: things in the bag; LOOSE: those that need no place in it. E takes what lies within REACH (m, along the ground), HIGH (m, up or down) and LOOK (cosine) off the
   // middle of the view.
-  const ROOM=1,REACH=1.8,HIGH=1.6,LOOK=.8,MID=.45;
+  const ROOM=2,LOOSE=['rope','bomb'],REACH=1.8,HIGH=1.6,LOOK=.8,MID=.45,counts=id=>!LOOSE.includes(id);
   const NAMES={gun:'handgun',rope:'rope sticks',bomb:'bombs',rifle:'rifle',turret:'turret'};
-  // What you start each part with, when it is played from there (journeyRules.PARTS): as many places as things, ROOM at least.
-  const START=[['gun'],['gun'],['gun'],['bomb'],['rifle','turret']];
+  // What you start each part with, when it is played from there (journeyRules.PARTS).
+  const START=[['gun'],['gun'],['gun','rope'],['gun','rope','bomb'],['rifle','turret','rope','bomb']];
   // Where the others lie at first, by part. kept: in the crate, on the rack: drawn by those. The turret stands on the bench under the rack.
   function homes(){
     const J=journeyRules,K=J.CRATE,Z=J.size(),Q=J.SAFE,S=sizedSafe(Z);
@@ -32,19 +32,19 @@ const bagRules=(()=>{
   // T(): turret.js's.
   const turretPocket=T=>({of:()=>T().state,full:()=>({shots:T().state.cap}),none:{},stow(){},give:q=>T().give(q),drop(){if(T().state.mode!=='none')T().drop();},away:()=>!['none','bag','hand'].includes(T().state.mode)});
 
-  // The bag of a walk through the parts first to last. S.room: places in it, S.has: [id], S.lying: [{id, x, y, z, yaw, home: never taken, left: what is in
+  // The bag of a walk through the parts first to last. S.has: [id], S.lying: [{id, x, y, z, yaw, home: never taken, left: what is in
   // it (none: as new)}]. join(pockets): before anything is taken.
   function bag(first=0,last=4){
-    const S={room:ROOM,has:[],lying:[]};let P={};const away=id=>!!P[id]&&!!P[id].away&&P[id].away();
+    const S={has:[],lying:[]};let P={};const away=id=>!!P[id]&&!!P[id].away&&P[id].away();
     const has=id=>S.has.includes(id),lies=id=>S.lying.find(t=>t.id===id)||null;
     const left=id=>{const q={},o=P[id].of();for(const k in P[id].full())q[k]=o[k];return q;};
     const fill=(id,q)=>P[id].give?P[id].give(q||P[id].full()):Object.assign(P[id].of(),q||P[id].full()),none=id=>P[id].drop?P[id].drop():Object.assign(P[id].of(),P[id].none);
     function out(id){P[id].stow();const q=left(id);none(id);return q;}
-    // Which one makes room, or null: the one you have had longest; not one that stands outside.
-    const full=()=>S.has.length>=S.room,leaves=()=>full()&&S.has.find(id=>!away(id))||null;
+    // Which one makes room for thing id, or null: the one you have had longest; not one that stands outside.
+    const full=id=>counts(id)&&S.has.filter(counts).length>=ROOM,leaves=id=>full(id)&&S.has.find(q=>counts(q)&&!away(q))||null;
     // Puts thing id in the bag; the one that has to make room lies at {x,y,z,yaw} now: its id, or null. undefined: it does not lie anywhere, or nothing can make room.
     function take(id,at){
-      const t=lies(id),old=leaves();if(!t||full()&&!old)return undefined;
+      const t=lies(id),old=leaves(id);if(!t||full(id)&&!old)return undefined;
       if(old){S.has.splice(S.has.indexOf(old),1);S.lying.push({x:at.x,y:at.y,z:at.z,yaw:at.yaw||0,id:old,left:out(old)});}
       S.lying.splice(S.lying.indexOf(t),1);S.has.push(id);fill(id,t.left);return old;
     }
@@ -59,16 +59,16 @@ const bagRules=(()=>{
     // Nothing of what is not yours, whatever has been filled up meanwhile.
     function bare(){for(const id in P)if(!has(id))none(id);}
     // All as it is now, and as it was then: every thing is there once, in the bag or lying.
-    const save=()=>({room:S.room,has:S.has.map(id=>[id,left(id)]),lying:S.lying.map(t=>({...t}))});
+    const save=()=>({has:S.has.map(id=>[id,left(id)]),lying:S.lying.map(t=>({...t}))});
     function load(q){
       for(const id of S.has)out(id);
-      S.room=q.room||ROOM;S.has=q.has.map(h=>h[0]);S.lying=q.lying.map(t=>({...t}));bare();for(const [id,l] of q.has)fill(id,l);
+      S.has=q.has.map(h=>h[0]);S.lying=q.lying.map(t=>({...t}));bare();for(const [id,l] of q.has)fill(id,l);
     }
-    const start=()=>({room:max(ROOM,START[first].length),has:START[first].map(id=>[id]),lying:homes().filter(t=>t.part>=first&&t.part<=last&&!START[first].includes(t.id)).map(t=>({...t,home:true}))});
-    {const q=start();S.room=q.room;S.has=q.has.map(h=>h[0]);S.lying=q.lying;}
+    const start=()=>({has:START[first].map(id=>[id]),lying:homes().filter(t=>t.part>=first&&t.part<=last&&!START[first].includes(t.id)).map(t=>({...t,home:true}))});
+    {const q=start();S.has=q.has.map(h=>h[0]);S.lying=q.lying;}
     return {S,has,lies,take,near,leaves,save,load,bare,home:id=>!!(lies(id)||{}).home,reset(){load(start());},join(q){P=q;},get pockets(){return P;}};
   }
-  return {ROOM,REACH,HIGH,LOOK,NAMES,START,homes,asks,serves,pockets,turretPocket,bag};
+  return {ROOM,LOOSE,counts,REACH,HIGH,LOOK,NAMES,START,homes,asks,serves,pockets,turretPocket,bag};
 })();
 
 // ---------- as you see it (browser only) ----------
@@ -164,14 +164,14 @@ body:not(.play) #bagPrompt,.reading #bagPrompt,#bagPrompt:empty{display:none}`;
   let said='';const tell=s=>{if(s!==said)el.innerHTML=said=s;};
 
   // ---------- step, view ----------
-  const have=()=>{for(const id in R.NAMES)screenHud.have(id,B.has(id));screenHud.room(B.S.room);};have();
+  const have=()=>{for(const id in R.NAMES)screenHud.have(id,B.has(id));};have();
   function step(dt){
     if(p.ground&&!climb.active&&!p.onBubble)stood={x:p.x,y:p.y,z:p.z};
     rest(dt);B.bare();if(holding()&&level.health&&level.health.dead)T().key();
     // (The turret brings back the rifle it took the place of, also one you have left meanwhile.)
     if(W.weapon==='rifle'&&!B.has('rifle')){W.weapon=W.from='none';W.swap=0;}
     sticks.state.off=!B.has('rope');have();
-    const t=now();tell(t&&!(shelter.phase!=='quiet'&&safe.state.msg)?R.asks(t.id,B.leaves(),t.back):'');
+    const t=now();tell(t&&!(shelter.phase!=='quiet'&&safe.state.msg)?R.asks(t.id,t.back?null:B.leaves(t.id),t.back):'');
   }
   function view(camera,clock){
     light.value=(.34+.1*sin(clock*2.6))*(p.z<J.SAFE.z?.3:1);const here=J.partAt(p);// (fainter in the white room)
