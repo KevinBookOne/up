@@ -606,7 +606,23 @@ const audio = (() => {
     rifleMag(k){if(k){sound(1500,.5,.06);sound(420,.4,.09,0,190);sound(3800,.3,.04,.05);}else{sound(3400,.32,.045);sound(1700,.26,.13,.04);sound(520,.16,.08,.05,300);}},
     rifleBolt(k){if(k){sound(2600,.5,.05);sound(700,.34,.08,0,260);sound(4600,.24,.05,.02);}else{sound(2300,.3,.09);sound(1100,.18,.06,.03,1500);}},
     rifleCase(){sound(3900+Math.random()*900,.035,.07,0,3600);},
-    turret(){sound(8600,.6,.065);sound(2300,.62,.15);sound(330+Math.random()*30,.45,.09,0,95);},
+    // The turret (turret.js), v: how near. Taken in hand or away; it does not fit; it lands: a dull heavy knock of iron on stone; its feet dig in;
+    // the body comes up; the gun swings up and its tube seats; the eye; a jerk of its head; a shot: short, dry, softer than the rifle's; empty: two
+    // clicks; the gun sinks; it drops and folds; into the bag; a case.
+    turretTake(v=1){sound(1500,.3*v,.05);sound(380,.22*v,.09,.02,240);},
+    turretNo(){sound(900,.22,.05);sound(300,.18,.07,.03,210);},
+    turretLand(v){sound(120,.8*v,.16,0,42);sound(620,.55*v,.09);sound(1900,.28*v,.06,.01);sound(340,.3*v,.1,.12,150);},
+    turretFeet(v){sound(1500,.5*v,.06);sound(1200,.38*v,.05,.035);sound(1350,.34*v,.05,.07);sound(190,.45*v,.1,0,80);},
+    turretBody(v){sound(420,.35*v,.1,0,260);sound(2100,.22*v,.05);},
+    turretGun(v){sound(720,.42*v,.07);sound(260,.36*v,.09,0,130);sound(2500,.34*v,.04,.085);sound(540,.3*v,.07,.09,300);},
+    turretEye(v){sound(1250,.1*v,.05,0,1500);},
+    turretTurn(v){sound(1700+Math.random()*250,.17*v,.035);sound(420,.12*v,.04,.03,300);},
+    turretShot(v){const k=.95+Math.random()*.1;sound(2500*k,.42*v,.05);sound(820*k,.62*v,.085);sound(165*k,.6*v,.08,0,52);sound(1500,.12*v,.04,.17);},
+    turretEmpty(v){sound(3200,.3*v,.03);sound(2700,.24*v,.03,.13);sound(900,.16*v,.05,.13,600);},
+    turretSag(v){sound(520,.34*v,.08);sound(210,.3*v,.12,0,110);},
+    turretFold(v){sound(135,.6*v,.12,0,55);sound(900,.42*v,.08);sound(1700,.26*v,.05,.05);},
+    turretBack(){sound(650,.3,.09);sound(230,.26,.1,.01,130);},
+    turretCase(v){sound(3300+Math.random()*700,.04*v,.07,0,3000);},
     // Rocket launcher. Launch: a rising rush of noise over a low thump.
     rocketLaunch(){
       sound(130,.9,.2,0,40);sound(2600,.35,.12);

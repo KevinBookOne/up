@@ -1,16 +1,17 @@
 'use strict';
 // THE SCREEN (docs/concepts/hud: the look of B, "Belt", in the places of C): health and energy, two bars on a leather
-// strap, bottom left; what you carry in a buckle, the places you do not have yet and your crystals, bottom right. For every level made of climbRoom (climb-room.js), which gives it the
+// strap, bottom left; what you carry in a buckle, the places that are free or not yours yet and your crystals, bottom right. For every level made of climbRoom (climb-room.js), which gives it the
 // body's numbers and draws it once a frame. Each tool tells of itself:
 //   screenHud.item(id, read): read() -> {n, max: how many are left (max: of how many; none: just n), hand: in the hand now,
-//     load: 0..1 while it reloads} or null while you do not have it;
-//   screenHud.have(id, on): off: not in the bag, whatever it says (a tutorial that has not given it to you yet).
+//     load: 0..1 while it reloads, fills: it fills up in the bag, stands: somewhere outside} or null while you do not have it;
+//   screenHud.have(id, on): off: not in the bag, whatever it says (a tutorial that has not given it to you yet);
+//   screenHud.room(n): so many places in the bag are yours (ROOM at first): the lock on a new one opens.
 // All in the letters' pixels (--u, assets/pixel-font.js). A canvas is drawn again only when something on it has changed.
 const hudRules = (() => {
   const {min,max,ceil}=Math;
-  // SLOTS: the places in the bag; ROOM: how many of them are yours. FULL: a whole bar. LOW: health that blinks, TIRED:
+  // SLOTS: the places in the bag; ROOM: how many of them are yours at first; OPENING: s for the lock of a new one. FULL: a whole bar. LOW: health that blinks, TIRED:
   // energy too low for a jump off the wall. TRAIL: s the health just lost stays white, then it goes in FALL a second.
-  const SLOTS=3,ROOM=1,FULL=100,LOW=30,TRAIL=.45,FALL=60;
+  const SLOTS=3,ROOM=1,OPENING=1.1,FULL=100,LOW=30,TRAIL=.45,FALL=60;
   // How much of a bar w pixels long is full: at least one while there is some left.
   const fill=(v,w)=>v<=0?0:max(1,min(w,Math.round(w*v/FULL)));
   // What the number says: never 0 while there is some left.
@@ -20,6 +21,10 @@ const hudRules = (() => {
     const has=items.filter(q=>q.on),main=has.find(q=>q.on.hand)||has.find(q=>q.id===last)||has[0]||null;
     return {main,rest:has.filter(q=>q!==main)};
   }
+  // What is in the small places beside the big one, room of all being yours, rest things in them: 'thing', 'open', 'lock'.
+  const places=(room,rest)=>Array.from({length:max(SLOTS-1,rest)},(_,i)=>i<rest?'thing':i<room-1?'open':'lock');
+  // A lock t s after its place became yours: shake: -1..1, up: its shackle (pixels), gone: 0..1.
+  function lock(t){return {shake:t<.35&&t>0?Math.sign(Math.sin(t*44)):0,up:max(0,min(3,Math.floor((t-.35)/.05))),gone:max(0,min(1,(t-.7)/(OPENING-.7)))};}
   // The white of a loss: s: {seen: the health shown white, wait}.
   function trail(s,hp,dt){
     if(hp>=s.seen){s.seen=hp;s.wait=TRAIL;return s;}
@@ -27,7 +32,7 @@ const hudRules = (() => {
     s.hp=hp;s.wait-=dt;if(s.wait<=0)s.seen=max(hp,s.seen-FALL*dt);
     return s;
   }
-  return {SLOTS,ROOM,FULL,LOW,TRAIL,FALL,fill,shows,bag,trail};
+  return {SLOTS,ROOM,OPENING,FULL,LOW,TRAIL,FALL,fill,shows,bag,places,lock,trail};
 })();
 
 const screenHud = (() => {
@@ -76,8 +81,10 @@ const screenHud = (() => {
   const gem=(g,x,y,hot)=>sprite(g,GEM,{k:C.dark,w:'#e6faff',i:hot?'#fff':'#9fe4ff',d:hot?'#9fe4ff':'#3f86b8'},x,y);
   const IRON={k:'#0b0806',h:'#c9cad6',l:'#8f92a6',d:'#4a4c5e',g:'#62647a',o:'#c8642c',p:'#8e4119',y:'#ffde7a',r:'#d6402f'};
   const GUN=['.kkkkkkkkkkkkkkkkkkkk..','khhhhhhhhhhhhhhhhhhhhk.','klldldldllllllllllllgk.','kgggggggggggkkggggggkk.','kggggggggggggggggggk...','.kkgggggggkkkkkkkkk....','..kooookkgk............','..kopook.kgk...........','.kooook..kgk...........','.kopookkkkk............','.kooook................','kopook.................','kooook.................','kkkkkk.................'];
+  const DRUM=['.kkkk...................','kbybybk....kkkkkk.......','kykkkkyk.kkllllllkk.....','.k....kbkooooooooook....','.......kkoohkkkkhoolk...','......kooohkbkkbkhook...','kk.kkkkhokbkyyyykbkoolk.','khkhhhhhokkyywwyykkoolk.','kkklkdkdokbywwwwybkoolk.','kkklkdkdokbywwwwybkoolk.','khkhhhhhokkyywwyykkoolk.','kk.kkkkhokbkyyyykbkoolk.','......kooohkbkkbkhook...','.......kkoohkkkkhoolk...','........kkkoooooookk....','.......kookkkkkkkkook...','......kook...kk...kook..','.....kgk.....kgk....kgk.','....kggk....kggk....kggk','....kkkk....kkkk....kkkk'];
   // What you can carry, 24 x 20 each.
   const ICONS={
+    turret:(g,x,y)=>sprite(g,DRUM,{...IRON,o:'#c8642c',b:'#c98f3e',y:'#ffb347',w:'#fff3c8'},x,y),
     gun:(g,x,y)=>sprite(g,GUN,IRON,x+1,y+3),pistol:(g,x,y)=>sprite(g,GUN,IRON,x+1,y+3),
     rifle:(g,x,y)=>sprite(g,['.......kkkkkk..........','.......khhhhk.....kk...','..kkkkkkkkkkkkkkkkkhk..','.kooookhhhhhhhhhhhhhhhk','koooookllllldldldlkkkk.','kopppkkggggggggggk.....','kooook.kkgkkkggkk......','.kkkk..kokk.kggk.......','......kook..kgggk......','......kopk...kggk......','.....kook....kkkk......','.....kkkk..............'],IRON,x,y+4),
     flame:(g,x,y)=>sprite(g,['...................ky..','..kkkkkk.........kyoy..','.krrrrrrk.......kyoooy.','krhrrrrrrkkkkkkkkkyoy..','krrrrrrrrhhhhhhhhlkyk..','krrrrrrrrllllllllgkk...','kprrrrrrpkkkggkkkk.....','.kpppppkk..kggk........','..kkkkk....kook........','...........kook........','...........kkkk........'],{...IRON,p:'#7c1f19'},x,y+4),
@@ -93,7 +100,7 @@ const screenHud = (() => {
       const ring=(ox,oy,c)=>{for(let a=0;a<40;a++)box(g,x+ox+round(cos(a*PI/20)*4.6),y+oy+round(sin(a*PI/20)*3.4),1,1,c);};
       ring(10,13,'#0b0806');ring(12,15,'#0b0806');ring(11,13,'#e2c28c');ring(11,14,'#a67c44');ring(12,14,'#e2c28c');
     }};
-  const NAMES={gun:'Handgun',pistol:'Pistol',rifle:'Rifle',flame:'Flamethrower',rocket:'Rockets',bomb:'Bombs',rope:'Rope sticks'};
+  const NAMES={gun:'Handgun',pistol:'Pistol',rifle:'Rifle',flame:'Flamethrower',rocket:'Rockets',bomb:'Bombs',rope:'Rope sticks',turret:'Turret'};
 
   // ---------- the two canvases ----------
   // Sizes in letter pixels. TOP: how high above the screen's foot all of it ends (--bars, for what stands over it).
@@ -132,29 +139,36 @@ const screenHud = (() => {
     if(s.bubble>=0){gem(g,X-12,y+35);bar(g,X,y+37,LONG,3,100*s.bubble,BLUE);num(g,s.left,X+LONG+13,y+35,C.ice);}
   }
   const count=q=>q.n===Infinity?'∞':q.per?q.n+'%':q.max?q.n+'/'+q.max:'x'+q.n;
-  // One buckle: the thing in it, how many, a line while it reloads. Bright: it is in your hand.
+  // One buckle: the thing in it, how many (in a small one only what is left), a line while it reloads. Bright: it is in your hand; pale: it stands outside.
   function place(g,q,x,y,w,h,ix,iy,big){
     plate(g,x,y,w,h,1);frame(g,x,y,w,h,!big?C.brass2:q.on.hand?C.lit:C.brass);if(big)frame(g,x+1,y+1,w-2,h-2,C.brass2);
-    ICONS[q.id](g,ix,iy);if(q.on.n===0)box(g,x+2,y+2,w-4,h-4,C.dark,.55);
+    ICONS[q.id](g,ix,iy);if(q.on.n===0||q.on.stands)box(g,x+2,y+2,w-4,h-4,C.dark,.55);
     if(q.on.load>0){box(g,x+4,y+h-7,w-8,3,C.hole);box(g,x+4,y+h-7,(w-8)*min(1,q.on.load),3,AMBER[0]);}
-    else num(g,count(q.on),x+w-(big?3:2),y+h-(big?10:9),q.on.n===0?RED[1]:C.bone,1,1);
+    else{if(q.on.fills&&q.on.n<q.on.max){const l=round((h-4)*q.on.n/q.on.max);box(g,x+2,y+2,2,h-4,C.hole);box(g,x+2,y+h-2-l,2,l,AMBER[0]);}num(g,count(big?q.on:{...q.on,max:q.on.max&&q.on.n!==Infinity?0:q.on.max}),x+w-(big?3:2),y+h-(big?10:9),q.on.n===0?RED[1]:C.bone,1,1);}
   }
-  function lock(g,x,y){plate(g,x,y,20,20,1);frame(g,x,y,20,20,C.shut);box(g,x+8,y+5,4,1,C.lock);box(g,x+7,y+6,1,3,C.lock);box(g,x+12,y+6,1,3,C.lock);box(g,x+6,y+9,8,6,C.lock);box(g,x+9,y+11,2,2,C.dark);}
+  // A place that is not yours yet; q: its lock as it opens (hudRules.lock), none: shut. free: an empty one of yours.
+  function free(g,x,y){plate(g,x,y,20,20,1);frame(g,x,y,20,20,C.brass2);box(g,x+3,y+3,14,14,C.hole);}
+  function lock(g,x,y,q=null){
+    const s=q?q.shake:0,u=q?q.up:0,a=q?1-q.gone:1,c=q?C.lit:C.lock;if(q)free(g,x,y);else{plate(g,x,y,20,20,1);frame(g,x,y,20,20,C.shut);}
+    if(q&&u)frame(g,x,y,20,20,C.lit);if(a<=0)return;
+    box(g,x+s+8,y+5-u,4,1,c,a);box(g,x+s+7,y+6-u,1,3,c,a);box(g,x+s+12,y+6-u,1,u?2:3,c,a);box(g,x+s+6,y+9,8,6,c,a);box(g,x+s+9,y+11,2,2,C.dark,a);}
   // The strap runs behind the buckle and the small places; your crystals are on its end.
   function drawRight(g,s){
-    const [W,H]=RIGHT,X=W-14-36,Y=H-48,n=max(R.SLOTS-1,s.rest.length),step=s.rest.length?31:24,end=X-n*step-(s.crystals>=0?27:5);
+    const [W,H]=RIGHT,X=W-14-36,Y=H-48,n=max(R.SLOTS-1,s.rest.length),step=s.rest.length?31:24,end=X-n*step-(s.crystals>=0?27:5),kinds=R.places(s.room,s.rest.length);
     g.clearRect(0,0,W,H);strap(g,W,Y+15,W-end,17,-1);
     if(s.main)place(g,s.main,X,Y,36,36,X+6,Y+4,true);else{plate(g,X,Y,36,36,1);frame(g,X,Y,36,36,C.brass2);}
-    for(let i=1;i<=n;i++){const q=s.rest[i-1],x=X-i*step;if(q)place(g,q,x,Y+13,28,22,x+2,Y+14,false);else lock(g,x+(s.rest.length?4:0),Y+14);}
+    for(let i=1;i<=n;i++){const q=s.rest[i-1],x=X-i*step,e=x+(s.rest.length?4:0);if(q)place(g,q,x,Y+13,28,22,x+2,Y+14,false);else if(kinds[i-1]==='lock')lock(g,e,Y+14);else if(i===s.room-1&&s.opens<R.OPENING)lock(g,e,Y+14,R.lock(s.opens));else free(g,e,Y+14);}
     if(s.main)name(g,NAMES[s.main.id],X-3,Y+9,C.gold);
     if(s.crystals>=0){gem(g,X-n*step-10,Y+20,s.got);num(g,s.crystals===Infinity?'∞':s.crystals,X-n*step-12,Y+20,C.ice,1,1);}
   }
 
-  const items=[],off=new Set(),white={seen:R.FULL,hp:R.FULL,wait:0};let last='',clock=0;
+  const items=[],off=new Set(),white={seen:R.FULL,hp:R.FULL,wait:0};let last='',clock=0,room=R.ROOM,opened=-9;
   return {rules:R,NAMES,
     item(id,read){const q=items.find(o=>o.id===id);if(q)q.read=read;else items.push({id,read,on:null});},
     have(id,on){if(on)off.delete(id);else off.add(id);},
     has(id){return !off.has(id);},
+    // (Before the first picture, or fewer than before: no lock is seen to open.)
+    room(n){if(n===room)return;opened=n>room&&page?clock:-9;room=n;},
     // What is on it now, for the tests.
     get now(){return page&&page.s;},
     // b: {hp, en, tired, warn, crystals (-1: none here), got, bubble (0..1, -1: none), left (s)}, once a frame.
@@ -163,10 +177,10 @@ const screenHud = (() => {
       for(const q of items)q.on=off.has(q.id)?null:q.read();
       const {main,rest}=R.bag(items,last);if(main&&main.on.hand)last=main.id;
       R.trail(white,b.hp,dt);
-      const s=page.s=Object.assign({white:white.seen,hot:b.hp<=R.LOW&&sin(clock*9)>0,main,rest},b);s.warn=b.warn&&sin(clock*20)>0;
+      const s=page.s=Object.assign({white:white.seen,hot:b.hp<=R.LOW&&sin(clock*9)>0,main,rest,room,opens:min(R.OPENING,clock-opened)},b);s.warn=b.warn&&sin(clock*20)>0;
       const l=[R.shows(s.hp),R.fill(s.hp,LONG),R.fill(s.white,LONG),s.hot,R.fill(s.en,LONG),R.shows(s.en),s.tired,s.warn,s.bubble<0?'':R.fill(100*s.bubble,LONG)+' '+s.left].join('|');
       if(l!==page.l){page.l=l;drawLeft(page.left,s);}
-      const r=[main?main.id:'',...[main,...rest].filter(Boolean).map(q=>q.id+q.on.n+'/'+(q.on.max||'')+(q.on.hand?'h':'')+(q.on.load>0?floor(q.on.load*28):'')),s.crystals,s.got,!document.fonts||document.fonts.check(FONT)].join('|');
+      const r=[main?main.id:'',...[main,...rest].filter(Boolean).map(q=>q.id+q.on.n+'/'+(q.on.max||'')+(q.on.hand?'h':'')+(q.on.load>0?floor(q.on.load*28):'')+(q.on.stands?'o':'')),room,floor(s.opens*60),s.crystals,s.got,!document.fonts||document.fonts.check(FONT)].join('|');
       if(r!==page.r){page.r=r;drawRight(page.right,s);}
     }};
 })();

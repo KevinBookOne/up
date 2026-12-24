@@ -300,7 +300,7 @@ const game = (() => {
   // page; elsewhere the keydown handler prevents what it can and beforeunload asks before leaving.
   // Escape is not locked: it still releases the mouse and leaves fullscreen, which pauses.
   const GAME_KEYS=['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','KeyQ','KeyR','KeyG',
-    'KeyF','KeyT','KeyM','KeyE','Minus','Digit1','Digit2','Digit3','Tab'],GAME_KEY=new Set(GAME_KEYS);
+    'KeyF','KeyT','KeyM','KeyE','Minus','Digit1','Digit2','Digit3','Digit4','Tab'],GAME_KEY=new Set(GAME_KEYS);
   let screenOwned=false;
   function enterScreen(){
     const el=document.documentElement;
@@ -336,6 +336,8 @@ const game = (() => {
     // Playing without the mouse caught (refused before): every click asks again.
     if(!document.pointerLockElement)try{const r=canvas.requestPointerLock();if(r)r.catch(()=>{});}catch{}
     // A level's demo may take the buttons (CLIMBING ROOM: one hand each).
+    // (The turret in hand goes first: put down.)
+    if(e.button===0&&!(demo&&demo.frozen)&&turret.click())return;
     if(demo&&demo.mouse&&demo.mouse(e.button,true))return;
     if(e.button===0)fight.trigger(true);
     if(e.button===2)drag=true;
@@ -364,7 +366,12 @@ const game = (() => {
     if(rope)rope.keyDown(e.code);
     // A demo answering 'eat' keeps the key for itself (THE THROAT: no restart key, its own E and number keys).
     const code=e.code==='NumpadSubtract'?'Minus':e.code;
+    // (Another thing in hand: the turret goes away first.)
+    if(!(demo&&demo.frozen)&&turret.state.mode==='hand'&&/^(Digit[1-3]|KeyB|KeyF)$/.test(code))turret.key();
     if(demo&&demo.key(code)==='eat')return;
+    // 4: the turret in hand or away; E: it comes back.
+    if(code==='Digit4'&&!WEAPONS[3]&&turret.state.mode!=='none')return turret.key();
+    if(code==='KeyE'&&turret.take())return;
     if(e.code==='Space'&&!pick.jump()&&!(rope&&rope.jump())&&!grapple.jump())p.jumpWait=.14;
     // Shift taps the sprint, except on the rope, where it climbs (ropeRules.ropeKeys).
     const onTheRope=!!rope&&rope.holding&&!rope.walking;
@@ -407,6 +414,7 @@ const game = (() => {
     camera.position.set(p.x,p.y+p.eye+sin(p.step)*p.bob*.004-p.kick+k.y+q.y,p.z);
     // A level's demo may add to the view (clingers: the tickle's twitches) and draw a near layer after the hands.
     if(demo&&demo.view)demo.view(camera);
+    turret.view(camera);
     grapple.draw(camera);rifle.draw(camera,dt);pick.draw();if(rope)rope.draw(camera);if(sack)sack.draw();if(chalk)chalk.draw(camera);if(loot)loot.draw(camera);if(sink)sink.draw();if(crystal)crystal.draw(camera,dt);
     heat.style.opacity=p.flash;
     shaders.uniforms.t.value=time;

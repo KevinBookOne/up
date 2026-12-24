@@ -1,69 +1,74 @@
 'use strict';
-// THE BAG (where level.rules is true: the tutorial): it holds one thing at a time. The handgun, the rope sticks, the bombs and the
-// rifle each lie somewhere until you take them with E; a full bag then leaves the old one where you stand, with what is left in it,
-// to be taken back. Pickaxes, crystals and the bubble are no things of the bag. What is in it is shown by hud.js.
+// THE BAG (where level.rules is true: the tutorial): it holds one thing at a time, two from the safe room on. The handgun, the rope sticks,
+// the bombs, the rifle and the turret each lie somewhere until you take them with E; a full bag then leaves the old one where you stand, with
+// what is left in it, to be taken back. (A turret that stands somewhere, turret.js, keeps its place in the bag.) Pickaxes, crystals and
+// the bubble are no things of the bag. What is in it is shown by hud.js.
 // bagRules: what you have, what lies where, what E takes (pure, Node-tested); bagPlay: the things as you see them, the word, the keys.
 const bagRules=(()=>{
-  const {hypot,abs,sin,cos}=Math;
+  const {hypot,abs,max,sin,cos}=Math;
   // ROOM: things in the bag at first (a bag may get more: S.room). E takes what lies within REACH (m, along the ground), HIGH (m, up or down) and LOOK (cosine) off the
   // middle of the view.
-  const ROOM=1,REACH=1.8,HIGH=1.6,LOOK=.8;
-  const NAMES={gun:'handgun',rope:'rope sticks',bomb:'bombs',rifle:'rifle'};
-  // What you start each part with, when it is played from there (journeyRules.PARTS).
-  const START=['gun','gun','gun','bomb','rifle'];
-  // Where the others lie at first, by part. kept: in the crate, on the rack: drawn by those.
+  const ROOM=1,REACH=1.8,HIGH=1.6,LOOK=.8,MID=.45;
+  const NAMES={gun:'handgun',rope:'rope sticks',bomb:'bombs',rifle:'rifle',turret:'turret'};
+  // What you start each part with, when it is played from there (journeyRules.PARTS): as many places as things, ROOM at least.
+  const START=[['gun'],['gun'],['gun'],['bomb'],['rifle','turret']];
+  // Where the others lie at first, by part. kept: in the crate, on the rack: drawn by those. The turret stands on the bench under the rack.
   function homes(){
     const J=journeyRules,K=J.CRATE,Z=J.size(),Q=J.SAFE,S=sizedSafe(Z);
     return [{id:'rope',part:1,x:1.2,y:30,z:-18.85,yaw:.5},{id:'bomb',part:2,x:K.x,y:K.y+K.h-.1,z:K.z,yaw:0,kept:true},
-      {id:'rifle',part:3,x:Q.x+Z.RACK.x+.5,y:Q.y-S.CH+Z.RACK.y,z:Q.z+S.W+Z.RACK.slots[0],yaw:0,kept:true}];
+      {id:'rifle',part:3,x:Q.x+Z.RACK.x+.5,y:Q.y-S.CH+Z.RACK.y,z:Q.z+S.W+Z.RACK.slots[0],yaw:0,kept:true},
+      {id:'turret',part:3,x:Q.x+Z.RACK.x+.34,y:Q.y+Z.RACK.bench,z:Q.z+S.W+Z.RACK.slots[0]+.74,yaw:-Math.PI/2}];
   }
-  const asks=(id,out)=>`<kbd>E</kbd> ${NAMES[id]}`+(out?`, leave the ${NAMES[out]}`:'');
+  // back: it is yours and stands there.
+  const asks=(id,out,back=false)=>`<kbd>E</kbd> `+(back?'take it back':NAMES[id]+(out?`, leave the ${NAMES[out]}`:''));
   // Whether key code does something with what you have (has(id)). wall: you hang on it, armed: the rifle is in your hands.
-  const serves=(code,has,{wall=false,armed=false})=>code==='Digit3'?has('rope'):code==='KeyB'?has('bomb'):code==='KeyF'?has('gun')||armed:code==='Digit2'?has('gun')||has('rifle')&&!wall:true;
+  const serves=(code,has,{wall=false,armed=false})=>code==='Digit3'?has('rope'):code==='KeyB'?has('bomb'):code==='Digit4'?has('turret'):code==='KeyF'?has('gun')||armed:code==='Digit2'?has('gun')||has('rifle')&&!wall:true;
   // Every thing's own state (of), what of it goes along with it (full: as new, none: while it is not yours), and how it leaves the hands.
+  // (give, drop: its own way in and out; away: it stands somewhere outside.)
   const pockets=({climb,sticks,bombs})=>({
     gun:{of:()=>climb.state.gun,full:()=>({ammo:climbRules.mag(),load:0}),none:{},stow(){climb.holster();}},
     rope:{of:()=>sticks.state,full:()=>({left:stickRules.STOCK}),none:{left:0},stow(){sticks.drop();}},
     bomb:{of:()=>bombs.state,full:()=>({left:journeyRules.BOMBS}),none:{left:0},stow(){if(bombs.state.hand>=0)bombs.key();}}});
+  // T(): turret.js's.
+  const turretPocket=T=>({of:()=>T().state,full:()=>({shots:T().state.cap}),none:{},stow(){},give:q=>T().give(q),drop(){if(T().state.mode!=='none')T().drop();},away:()=>!['none','bag','hand'].includes(T().state.mode)});
 
   // The bag of a walk through the parts first to last. S.room: places in it, S.has: [id], S.lying: [{id, x, y, z, yaw, home: never taken, left: what is in
   // it (none: as new)}]. join(pockets): before anything is taken.
   function bag(first=0,last=4){
-    const S={room:ROOM,has:[],lying:[]};let P={};
+    const S={room:ROOM,has:[],lying:[]};let P={};const away=id=>!!P[id]&&!!P[id].away&&P[id].away();
     const has=id=>S.has.includes(id),lies=id=>S.lying.find(t=>t.id===id)||null;
     const left=id=>{const q={},o=P[id].of();for(const k in P[id].full())q[k]=o[k];return q;};
-    const fill=(id,q)=>Object.assign(P[id].of(),q||P[id].full());
-    function out(id){P[id].stow();const q=left(id);Object.assign(P[id].of(),P[id].none);return q;}
-    // Puts thing id in the bag; the one that has to make room lies at {x,y,z,yaw} now: its id, or null. undefined: it does not lie anywhere.
+    const fill=(id,q)=>P[id].give?P[id].give(q||P[id].full()):Object.assign(P[id].of(),q||P[id].full()),none=id=>P[id].drop?P[id].drop():Object.assign(P[id].of(),P[id].none);
+    function out(id){P[id].stow();const q=left(id);none(id);return q;}
+    // Which one makes room, or null: the one you have had longest; not one that stands outside.
+    const full=()=>S.has.length>=S.room,leaves=()=>full()&&S.has.find(id=>!away(id))||null;
+    // Puts thing id in the bag; the one that has to make room lies at {x,y,z,yaw} now: its id, or null. undefined: it does not lie anywhere, or nothing can make room.
     function take(id,at){
-      const t=lies(id);if(!t)return undefined;
-      let old=null;if(S.has.length>=S.room){old=S.has.shift();S.lying.push({x:at.x,y:at.y,z:at.z,yaw:at.yaw||0,id:old,left:out(old)});}
+      const t=lies(id),old=leaves();if(!t||full()&&!old)return undefined;
+      if(old){S.has.splice(S.has.indexOf(old),1);S.lying.push({x:at.x,y:at.y,z:at.z,yaw:at.yaw||0,id:old,left:out(old)});}
       S.lying.splice(S.lying.indexOf(t),1);S.has.push(id);fill(id,t.left);return old;
     }
-    // Which one makes room, or null.
-    const leaves=()=>S.has.length>=S.room?S.has[0]:null;
-    // What E would take: of the things in reach the one nearest to the middle of the view. p: the body, with yaw, pitch and eye.
-    function near(p){
-      const c=cos(p.pitch),d=[-sin(p.yaw)*c,sin(p.pitch),-cos(p.yaw)*c];let b=null,most=LOOK;
-      for(const t of S.lying){
-        const x=t.x-p.x,y=t.y+.1-p.y-(p.eye||1.68),z=t.z-p.z;if(hypot(x,z)>REACH||abs(t.y-p.y)>HIGH)continue;
-        const k=(x*d[0]+y*d[1]+z*d[2])/(hypot(x,y,z)||1);if(k>most){most=k;b=t;}
-      }
+    // What E would take: of the things in reach the one nearest to the middle of the view. p: the body, with yaw, pitch and eye;
+    // back: {x, y, z}: what stands there and could be taken back (its middle MID m over the ground), or null.
+    function near(p,back=null){
+      const c=cos(p.pitch),d=[-sin(p.yaw)*c,sin(p.pitch),-cos(p.yaw)*c],aim=(t,up)=>{const x=t.x-p.x,y=t.y+up-p.y-(p.eye||1.68),z=t.z-p.z;return (x*d[0]+y*d[1]+z*d[2])/(hypot(x,y,z)||1);};
+      let b=back,most=back?max(LOOK,aim(back,MID)):LOOK;
+      for(const t of S.lying){if(hypot(t.x-p.x,t.z-p.z)>REACH||abs(t.y-p.y)>HIGH)continue;const k=aim(t,.1);if(k>most){most=k;b=t;}}
       return b;
     }
     // Nothing of what is not yours, whatever has been filled up meanwhile.
-    function bare(){for(const id in P)if(!has(id))Object.assign(P[id].of(),P[id].none);}
+    function bare(){for(const id in P)if(!has(id))none(id);}
     // All as it is now, and as it was then: every thing is there once, in the bag or lying.
     const save=()=>({room:S.room,has:S.has.map(id=>[id,left(id)]),lying:S.lying.map(t=>({...t}))});
     function load(q){
       for(const id of S.has)out(id);
       S.room=q.room||ROOM;S.has=q.has.map(h=>h[0]);S.lying=q.lying.map(t=>({...t}));bare();for(const [id,l] of q.has)fill(id,l);
     }
-    const start=()=>({has:[[START[first]]],lying:homes().filter(t=>t.part>=first&&t.part<=last&&t.id!==START[first]).map(t=>({...t,home:true}))});
-    {const q=start();S.has=q.has.map(h=>h[0]);S.lying=q.lying;}
+    const start=()=>({room:max(ROOM,START[first].length),has:START[first].map(id=>[id]),lying:homes().filter(t=>t.part>=first&&t.part<=last&&!START[first].includes(t.id)).map(t=>({...t,home:true}))});
+    {const q=start();S.room=q.room;S.has=q.has.map(h=>h[0]);S.lying=q.lying;}
     return {S,has,lies,take,near,leaves,save,load,bare,home:id=>!!(lies(id)||{}).home,reset(){load(start());},join(q){P=q;},get pockets(){return P;}};
   }
-  return {ROOM,REACH,HIGH,LOOK,NAMES,START,homes,asks,serves,pockets,bag};
+  return {ROOM,REACH,HIGH,LOOK,NAMES,START,homes,asks,serves,pockets,turretPocket,bag};
 })();
 
 // ---------- as you see it (browser only) ----------
@@ -71,14 +76,16 @@ const bagRules=(()=>{
 // busy(): E is asked for something else}.
 function bagPlay(scene,p,fight,level,{inner,shelter,note,busy}){
   const R=bagRules,B=level.bag,J=journeyRules,V=THREE.Vector3,W=fight.state,{climb,sticks,pouch}=inner,{hypot,abs,min,max,sin,cos,PI}=Math;
-  const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},safe=shelter.safe,gun=()=>game.rifle.state;
+  const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},safe=shelter.safe,gun=()=>game.rifle.state,T=()=>typeof game!=='undefined'&&game?game.turret:null;
   B.join({...R.pockets({climb,sticks,bombs:pouch}),
-    rifle:{of:gun,full:()=>({ammo:gun().mag,load:0}),none:{},stow(){W.weapon=W.from='none';W.swap=0;W.held=false;shelter.hands.reset();}}});
+    rifle:{of:gun,full:()=>({ammo:gun().mag,load:0}),none:{},stow(){W.weapon=W.from='none';W.swap=0;W.held=false;shelter.hands.reset();}},turret:R.turretPocket(T)});
   // (In the bag it is always on the screen, in hand or not.)
   screenHud.item('rifle',()=>({n:gun().ammo,max:gun().mag,hand:W.weapon==='rifle',load:gun().load?1-gun().load/rifleRules.RELOAD:0}));
+  screenHud.item('turret',()=>{const t=T(),q=t&&t.state;return q&&{n:Math.floor(q.shots+1e-6),max:q.cap,hand:q.mode==='hand',stands:B.pockets.turret.away(),fills:q.mode==='bag'};});
 
   // ---------- the things ----------
-  const art={gun:new THREE.Group(),rope:new THREE.Group(),bomb:new THREE.Group(),rifle:new THREE.Group()},bits={rope:[],bomb:[]};
+  const art={gun:new THREE.Group(),rope:new THREE.Group(),bomb:new THREE.Group(),rifle:new THREE.Group(),turret:new THREE.Group()},bits={rope:[],bomb:[]};
+  {const m=turretArt.folded(),b=new THREE.Box3().setFromObject(m);m.position.y=-b.min.y;art.turret.add(m);}// (folded, as it is carried)
   // The handgun and the rifle on their sides, a little larger than in the hand; bombs in a heap; sticks side by side on a coil of rope.
   for(const [id,size] of [['gun',.4],['rifle',.95]]){const m=safe.model(id,size);m.rotation.z=PI/2;m.position.y=.035;art[id].add(m);}
   for(const [x,z] of [[0,-.17],[-.18,.03],[.17,.05],[-.02,.24],[.3,-.18]]){const a=bombArt();a.set(-1);a.group.position.set(x,bombRules.SIZE,z);a.group.rotation.set(x*3,z*20,.3);art.bomb.add(a.group);bits.bomb.push(a.group);}
@@ -108,31 +115,42 @@ function bagPlay(scene,p,fight,level,{inner,shelter,note,busy}){
   }
 
   // ---------- taking ----------
-  // The rack is empty while the rifle is elsewhere; its keys are there only while it is yours, and then it comes to hand.
-  function sync(){
+  // The rack is empty while the rifle is elsewhere; its keys are there only while it is yours, and then it comes to hand (hand: false: not now).
+  function sync(hand=true){
     const t=B.lies('rifle'),mine=B.has('rifle'),keys=game.WEAPONS,off=safe.state.taken.includes('rifle');
     if(t&&t.home&&off)safe.deal(['rifle']);else if((mine||t&&!t.home)&&!off){safe.take('rifle');safe.state.msg='';safe.state.msgT=0;}
     const j=keys.indexOf('rifle');if(mine&&j<0)keys.push('rifle');else if(!mine&&j>=0)keys.splice(j,1);
-    if(mine)fight.select('rifle');
+    if(mine&&hand)fight.select('rifle');
   }
   // The first time: how many, and the key.
   const FIRST={rope:['Three rope sticks','<kbd>3</kbd> takes one in hand'],bomb:['Five bombs']};
   function give(id){
     const t=B.lies(id);if(!t)return;
-    const old=B.take(id,place());sync();if(old)say('lootLand');
+    const old=B.take(id,place());if(old===undefined)return;sync(id==='rifle');if(old)say('lootLand');
     if(id==='rope')say('stickTake');else if(id!=='rifle'||!t.home)say('bombTake');
     if(t.home&&id==='bomb')say('sackDrop');if(t.home&&FIRST[id])note(...FIRST[id]);
   }
   // q: what save gave, none: as at the very start. A bomb that is lit is gone.
-  function load(q){pouch.reset();sticks.drop();if(q)B.load(q);else B.reset();sync();}
+  function load(q){pouch.reset();sticks.drop();if(holding())T().key();if(q)B.load(q);else B.reset();sync();}
   // (level.health: health.js: the dead take nothing.)
-  const now=()=>p.ground&&!climb.active&&!pouch.state.lit&&!(level.health&&level.health.dead)&&!busy()?B.near(p):null;
+  // (stands: the turret, where it could be taken back.)
+  const stands={id:'turret',back:true,x:0,y:0,z:0},back=()=>{const t=T();if(!t||!B.has('turret')||!t.near())return null;const {x,y,z}=t.state;return Object.assign(stands,{x,y,z});};
+  const now=()=>p.ground&&!climb.active&&!pouch.state.lit&&!(level.health&&level.health.dead)&&!busy()?B.near(p,back()):null;
   // True: the key was the bag's.
   function key(code){
-    if(code==='KeyE'){const t=now();if(t)give(t.id);return !!t;}
-    if(R.serves(code,B.has,{wall:climb.active,armed:W.weapon==='rifle'}))return false;
-    say('click');return true;
+    if(code==='KeyE'){const t=now();if(t&&t.back)T().take();else if(t)give(t.id);return !!t;}
+    if(!R.serves(code,B.has,{wall:climb.active,armed:W.weapon==='rifle'})){say('click');return true;}
+    if(code==='Digit4'){hold();return true;}
+    return false;
   }
+
+  // ---------- the turret in your hands (turret.js: 4, then a click puts it down; it puts away and brings back what was there before) ----------
+  const holding=()=>{const t=T();return !!t&&t.state.mode==='hand';};
+  function hold(){const t=T();if(holding()||t.state.mode==='bag'&&t.state.shots>=1&&p.ground)t.key();else say('click');}
+  // True: the button was the turret's. (The left one, down: game.js gives it to it first.)
+  const mouse=()=>holding();
+  // The turret back in the bag from wherever it stands.
+  function gather(){const P=B.pockets.turret;if(B.has('turret')&&P.away())P.give({shots:P.of().shots});}
 
   // ---------- the word ----------
   const css=document.createElement('style');
@@ -146,20 +164,23 @@ body:not(.play) #bagPrompt,.reading #bagPrompt,#bagPrompt:empty{display:none}`;
   let said='';const tell=s=>{if(s!==said)el.innerHTML=said=s;};
 
   // ---------- step, view ----------
-  const have=()=>{for(const id in R.NAMES)screenHud.have(id,B.has(id));};have();
+  const have=()=>{for(const id in R.NAMES)screenHud.have(id,B.has(id));screenHud.room(B.S.room);};have();
   function step(dt){
     if(p.ground&&!climb.active&&!p.onBubble)stood={x:p.x,y:p.y,z:p.z};
-    rest(dt);B.bare();sticks.state.off=!B.has('rope');have();
-    const t=now();tell(t&&!(shelter.phase!=='quiet'&&safe.state.msg)?R.asks(t.id,B.leaves()):'');
+    rest(dt);B.bare();if(holding()&&level.health&&level.health.dead)T().key();
+    // (The turret brings back the rifle it took the place of, also one you have left meanwhile.)
+    if(W.weapon==='rifle'&&!B.has('rifle')){W.weapon=W.from='none';W.swap=0;}
+    sticks.state.off=!B.has('rope');have();
+    const t=now();tell(t&&!(shelter.phase!=='quiet'&&safe.state.msg)?R.asks(t.id,B.leaves(),t.back):'');
   }
   function view(camera,clock){
     light.value=(.34+.1*sin(clock*2.6))*(p.z<J.SAFE.z?.3:1);const here=J.partAt(p);// (fainter in the white room)
     for(const id in art){
       const t=B.lies(id),on=!!t&&hypot(t.x-p.x,t.z-p.z)<26&&abs(J.partAt(t)-here)<2,[a,b]=halos[id];
       art[id].visible=on&&!t.kept;a.visible=on&&!t.kept;b.visible=on;if(!on)continue;
-      art[id].position.set(t.x,t.y,t.z);art[id].rotation.y=t.yaw;a.position.set(t.x,t.y+.02,t.z);b.position.set(t.x,t.y+.12,t.z);b.quaternion.copy(camera.quaternion);
+      art[id].position.set(t.x,t.y,t.z);art[id].rotation.y=t.yaw;a.position.set(t.x,t.y+.02,t.z);b.position.set(t.x,t.y+(id==='turret'?.35:.12),t.z);b.quaternion.copy(camera.quaternion);
       const n=bits[id]&&(t.left?max(1,t.left.left):bits[id].length);if(n)bits[id].forEach((m,i)=>{m.visible=i<n;});
     }
   }
-  return {rules:R,give,load,sync,key,step,view,place,art,get near(){return now();},get said(){return said;}};
+  return {rules:R,give,load,sync,key,mouse,gather,step,view,place,art,get holding(){return holding();},get near(){return now();},get said(){return said;}};
 }

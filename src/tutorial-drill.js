@@ -123,6 +123,14 @@ function drillRock(){
   return {field,at:field.at,V,first,fill,follow,reset,state:S,ROWS,exact:(x,y,z)=>P.open(x,y,z,P.PRE),get done(){return row>=ROWS;},get busy(){return !!job;}};
 }
 
+// What a turret (turret.js) may shoot in the tunnel: [{foe, at (where it is now, null: gone), shoot(dir)}]: the small ones that are out
+// (swarm: swarmPack; not those in the living bridge, not those on your view), one round each; the big ones on their feet (legs: legsPack):
+// a leg a round, the last round their middle. hit(c, part): shoots it. Nothing of the worm.
+function drillPrey(swarm,legs,hit=legs.shoot){
+  const leg=P=>P.legs.findIndex(q=>q),big=c=>({foe:c,get at(){if(c.st!=='go')return null;const P=c.parts,q=P.legs[leg(P)];return q?q[1].map((v,k)=>(v+q[0][k])/2):P.core;},shoot(){const i=leg(c.parts);c.spare=0;return hit(c,i<0?'core':i);}});
+  return [...foePrey(swarm.foes,swarm.lives),...legs.list.filter(c=>c.st==='go').map(big)];
+}
+
 // ---------- how it looks (browser only) ----------
 // The shaft (q: its room, made as the other caves): the light goes out of it upward and downward (drillPlace.light), and between
 // its two mouths there is little of it: lanterns, and a cold faint light on the entry's wall (journeyRules.FILL).
@@ -278,6 +286,10 @@ function drillPlay(scene,p,fight,level,o){
   const legs=drillLegs(scene,p,fight,{F:level.F,front:()=>course.front,level,inner,bridge:()=>bridge.whole?'whole':'broken',links:()=>swarm.links||0,
     deck:(x,z)=>bridge.floorAt(x,z)??(swarm.deckAt?swarm.deckAt(x,z):null)});
   {const a=swarm.foes,b=legs.foes,blast=swarm.blast;swarm.foes={rayHit(o,d){const m=a.rayHit(o,d),n=b.rayHit(o,d);return n&&(!m||n.dist<m.dist)?n:m;},shoot:h=>(h.part===undefined?a:b).shoot(h)};swarm.blast=at=>{blast(at);legs.blast(at);};}
+  // The turret's targets: these here, elsewhere what the rooms under this have (climb-foes.js).
+  {const under=level.prey;level.prey=()=>game.turret.state.x>P.SEAM?drillPrey(swarm.swarm,legs.pack,(c,part)=>legs.foes.shoot({foe:c,part})):under?under():[];}
+  // It stands on the tunnel's floor or the entry's lip, no foot of it on the bridge.
+  level.turretMay=(x,y,z)=>!(z<journeyRules.SEAMS[2]&&x>P.BRIDGE.A[0]-.4&&x<P.BRIDGE.B[0]+.4);
   const css=document.createElement('style');
   css.textContent=`#drillPrompt{position:fixed;left:round(50vw,1px);bottom:round(max(24vh,var(--bars) + var(--u)*43),1px);width:max-content;transform:translateX(round(-50%,1px));pointer-events:none}body:not(.play) #drillPrompt,.reading #drillPrompt,#drillPrompt:empty{display:none}`;
   document.head.appendChild(css);

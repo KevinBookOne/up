@@ -203,7 +203,7 @@ function bombLevel(){
 function buildBombScene(scene,shared,level){
   const V=THREE.Vector3,L=level,{field,rock,before}=L,{min,max,hypot,floor,PI}=Math;
   let seed=911;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-  const lights=L.lamps.map(q=>[q.x,q.y,q.z,1.25*q.k,.88*q.k,.52*q.k,q.r]),FOG=new V(.1,.115,.135);
+  const lights=[...L.lamps.map(q=>[q.x,q.y,q.z,1.25*q.k,.88*q.k,.52*q.k,q.r]),...Array.from({length:L.spare||0},()=>[0,-500,0,0,0,0,.001])],FOG=new V(.1,.115,.135);
   const {U,common,lightsGLSL}=stoneScene(scene,shared,{boxes:[],lights,fog:FOG,fogDensity:.008,sun:new V(0,0,0),shaftDir:new V(0,1,0),
     hole:{x0:900,z0:900,x1:901,z1:901},roof:60,egg:new V(0,-1000,0),bounce:[.24,.24,.26],floorStep:1000,cull:{xz:99,y0:-9,y1:99},rand});
   level.look={U,common,lightsGLSL};

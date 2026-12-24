@@ -61,16 +61,16 @@ const journeyRules=(()=>{
   // it stands like a pane right before the mouth.
   const SAFE={x:0,y:25,z:-149,IN:1.3,KEEP:.75,ASK:3.4,COVER:.95};
   const size=()=>({...SAFE_SIZE,SHIELD_R:14,CENTER:[0,4.6,-20.2],RACK:{...SAFE_SIZE.RACK,slots:[-13.2]},SCREEN:{...SAFE_SIZE.SCREEN,noise:true}});
-  // S.phase: 'quiet' until you are in, then 'closed', then 'open'. step(p): true as it closes; ask(p, armed): E: 'open',
-  // 'rifle' (that first), or null: you are not at the mouth, looking out.
-  const shelter=()=>{const S={phase:'quiet'},at=p=>S.phase==='closed'&&p.z>SAFE.z-SAFE.ASK&&Math.abs(p.x-SAFE.x)<3.2&&Math.cos(p.yaw)<-.2;return {S,at,
+  // S.phase: 'quiet' until you are in, then 'closed', then 'open'. step(p): true as it closes; ask(p, armed, left): E: 'open',
+  // 'rifle' (that first), 'turret' (left: it still stands on the bench: said once), or null: you are not at the mouth, looking out.
+  const shelter=()=>{const S={phase:'quiet',said:false},at=p=>S.phase==='closed'&&p.z>SAFE.z-SAFE.ASK&&Math.abs(p.x-SAFE.x)<3.2&&Math.cos(p.yaw)<-.2;return {S,at,
     step(p){
       if(S.phase==='quiet'&&p.z<SAFE.z-SAFE.IN&&p.y>SAFE.y-.6){S.phase='closed';return true;}
       if(S.phase==='closed'&&p.z>SAFE.z-SAFE.KEEP){p.z=SAFE.z-SAFE.KEEP;p.vz=min(0,p.vz);}
       return false;
     },
-    ask(p,armed){if(!at(p))return null;if(!armed)return 'rifle';S.phase='open';return 'open';},
-    reset(){S.phase='quiet';}};};
+    ask(p,armed,left=false){if(!at(p))return null;if(!armed)return 'rifle';if(left&&!S.said){S.said=true;return 'turret';}S.phase='open';return 'open';},
+    reset(){S.phase='quiet';S.said=false;}};};
   // The cards here whose word has come true, so that they go: the shield is covered, the upgrade bought; open: all of them.
   const told=s=>['shield','upgrade','rifle'].filter((id,i)=>s.open||[s.full,s.bought][i]);
   // THINGS: skeletons and jars on each room's floor (remains.js's lines).
@@ -278,6 +278,7 @@ function journeyLevel(level,span=journeyRules.SPAN){
   level.kit.push('none');
   Object.assign(level,{climbs:true,upgradable:['pick','crystal','gun'],rack:['rifle'],size:Z,room:{shield:false,climb:false},holds:true,
     barred:(q,n)=>q[2]>S0?!!barred&&barred(q,n):q[2]<Q.z+1.2});
+  level.turret=span[1]>2;// (turret.js: made at load, though it is yours later)
   Object.assign(level,{words:{goal:'Find the way out',note:'Climb, swing, throw bombs, rest, fight. Tab shows how a thing works.'},far:rooms,span,swing:made,rock,F,space:kit,stats:kit.stats,gates,barHit,firstOre:first,blast,restore,changes:[],drop:()=>[],follow(){},bombs:0,WAVE:0,
     floorAt:kit.floorAt,ceilingAt:kit.ceilingAt,slideCircle:kit.slideCircle,insideBody:kit.insideBody,solidAt:kit.solidAt,rayDistance,rayHit:kit.rayHit,beside:kit.beside,
     move:M.move,floor:M.floor,rise:M.rise,cap:M.cap,slope:M.slope,settle:M.settle,groundBelow:(x,y,z)=>kit.floorAt(x,z,y,0)});
@@ -335,6 +336,7 @@ function buildJourneyScene(scene,shared,level){
   {const Q=J.SAFE,m=safeFrame(rooms[2].look,level.size);m.position.set(Q.x,Q.y,Q.z-.1);m.frustumCulled=false;rooms[2].group.add(m);}
   if(level.swing&&level.swing.build)level.swing.build(rooms[0].group,shared,rooms[0],level);
   level.look={...level.look,U:{...level.look.U,boom:rooms[0].look.U.boom}};
+  if(level.turret)turretLamps(level);
 
   // Loose stones on the floors, more at the foot of the walls; those whose ground is blown away go with it.
   const lumps=[0,1,2].map(()=>{const g=new THREE.IcosahedronGeometry(1,1),P=g.attributes.position,m=new Map();
@@ -475,9 +477,31 @@ function buildJourneyScene(scene,shared,level){
   level.show(NaN);keep.visible=true;
 }
 
+// The turret (turret.js) is lit by the lamps of the room it is in, in the safe room by white ones; the last two are its eye and its shots, which
+// light the rock too where a room has lamps to spare. level.turretLit(p): once a frame, p: where it is.
+function turretLamps(level){
+  const {hypot}=Math,J=journeyRules,Q=J.SAFE,rooms=level.far,N=level.look.U.lampPos.value.length-2,far=[0,-500,0],P=Array.from({length:N+2},()=>new THREE.Vector3(...far)),C=P.map(()=>new THREE.Vector4(0,0,0,.001));
+  const WHITE=[[-2.6,4.6,-4],[2.6,4.6,-4],[0,4.6,-8.5]];let room=null,made=false;
+  for(const q of rooms){const i=q.live+J.FILL[q.i].length;q.spare=i+2<=q.look.U.lampPos.value.length?i:-1;}
+  level.turretLight=(k,x,y,z,r,g,b,w)=>{
+    P[N+k].set(x,y,z);C[N+k].set(r,g,b,w);if(room&&room.spare>=0){const U=room.look.U;U.lampPos.value[room.spare+k].set(x,y,z);U.lampCol.value[room.spare+k].set(r,g,b,w);}
+  };
+  level.turretLit=p=>{
+    const show=game.turret.show;if(!show)return;
+    if(!made){made=true;for(const o of [show.body,show.mine])o.group.traverse(m=>{const u=m.material&&m.material.uniforms;if(u&&u.lampPos){u.lampPos={value:P};u.lampCol={value:C};}});}
+    const i=J.partAt(p),now=i===4?rooms[p.x<drillPlace.JOIN?4:3]:p.z<Q.z?null:rooms[Math.max(0,i-1)];
+    if(now!==room){for(const k of [0,1])level.turretLight(k,...far,0,0,0,.001);room=now;}
+    if(!room){WHITE.forEach(([x,y,z],k)=>{P[k].set(Q.x+x,Q.y+y,Q.z+z);C[k].set(.62,.66,.68,13);});for(let k=WHITE.length;k<N;k++)C[k].w=.001;return;}
+    // (Those that reach it most.)
+    const L=room.look.U,l=L.lampPos.value.map((v,k)=>[hypot(v.x-p.x,v.y-p.y,v.z-p.z)-L.lampCol.value[k].w,k]).filter(q=>q[1]<room.spare||room.spare<0).sort((a,b)=>a[0]-b[0]);
+    for(let k=0;k<N;k++)if(l[k]){P[k].copy(L.lampPos.value[l[k][1]]);C[k].copy(L.lampCol.value[l[k][1]]);}else C[k].w=.001;
+  };
+}
+
 // ---------- the safe room's play (browser only) ----------
 // Stage 1's safe room at the end of the hall. You go in, its shield closes and creatures come all over it (stageCover);
-// inside are the desk for one upgrade and the rifle on the rack (safe.js). With the rifle, E at the mouth opens it.
+// inside are the desk for one upgrade, the rifle on the rack (safe.js) and the turret under it; from now on your bag holds two things (bag.js).
+// With the rifle, E at the mouth opens it.
 // inner: the play under this; note(title, line): a message; opened(): what comes after.
 function journeyShelter(scene,p,fight,level,inner,note,opened){
   const J=journeyRules,Q=J.SAFE,Z=level.size,W=fight.state,{climb,pouch,pack}=inner,{min,max,hypot,random}=Math;
@@ -498,6 +522,7 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
   // The shield closes behind you. What clings to you burns.
   function close(){
     clean=false;cover.close(2.5);
+    if(level.bag.S.room<2){level.bag.S.room=2;say('click');note('Your bag holds two now');}
     for(const c of pack.list)if(c.st==='on'){pack.shed(c,[p.x,p.y+1.4,p.z-.4],[0,1,-1]);pack.kill(c,[0,1.5,0]);}
     if(inner.cover)inner.cover.clear();
   }
@@ -510,8 +535,9 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
   function key(code){
     if(code==='KeyE'&&R.phase!=='quiet'){
       if(safe.key(code))return 'eat';
-      const a=rule.ask(p,taken());
-      if(a==='open')open();else if(a){say('click');note('Take the rifle first',level.bag.home('rifle')?'It lies on the rack':'');}
+      const a=rule.ask(p,taken(),level.bag.home('turret'));
+      if(a==='open')open();else if(a==='turret'){say('click');note('The turret is still on the bench','<kbd>E</kbd> again: open the shield');}
+      else if(a){say('click');note('Take the rifle first',level.bag.home('rifle')?'It lies on the rack':'');}
       if(a||R.phase==='closed')return 'eat';
     }
     if(!taken())return;
@@ -581,7 +607,9 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
   const cards={
     shield:()=>R.phase==='quiet'&&p.z<J.PARTS[3].z&&[Q.x,Q.y+2,Q.z+.4],
     upgrade:()=>R.phase==='closed'&&safe.state.bought<0&&has()&&game.crystal.state.stock+S.seated(safe.state)>0&&DESK,
-    rifle:()=>R.phase==='closed'&&(taken()?EYE():RACK)};
+    rifle:()=>R.phase==='closed'&&(taken()?EYE():RACK),
+    // (The last part alone begins with it.)
+    turret:()=>level.bag.has('turret')&&(R.phase==='closed'||R.phase==='open'&&level.span[0]===4)&&EYE()};
   const past=()=>J.told({full:cover.full,bought:safe.state.bought>=0,open:R.phase==='open'});
   // You have the rifle in hand, full, and the shield is open: how the last part begins.
   function arm(){
@@ -601,8 +629,8 @@ function journeyRoom(scene,p,fight,level){
   const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},crystal=()=>typeof game!=='undefined'&&game?game.crystal:null;
   // bombRoom's hints for a bomb in hand go before the arms' five.
   const own=level.hints.length-5,part0=level.part,K=['LMB','RMB'].map(k=>`<kbd>${k}</kbd>`);
-  level.hints.splice(own,0,...K.flatMap(k=>[k+': light the bomb · it goes off after 3 s · <kbd>B</kbd>: put it away',k+': throw it · it bounces off walls and bars: wait until it ticks fast']),'Get clear! The blast hurts you too');
-  level.hint=0;level.part=q=>level.hint>0&&level.hint<6?own+level.hint-1:part0(q);
+  level.hints.splice(own,0,...K.flatMap(k=>[k+': light the bomb · it goes off after 3 s · <kbd>B</kbd>: put it away',k+': throw it · it bounces off walls and bars: wait until it ticks fast']),'Get clear! The blast hurts you too',K[0]+': put it down · <kbd>4</kbd>: put it away');
+  level.hint=0;level.part=q=>bag.holding?own+5:level.hint>0&&level.hint<6?own+level.hint-1:part0(q);
   level.base=S.play?(...a)=>S.play(...a,climbFoes):climbFoes;
   level.bag=bagRules.bag(A,B);
   const inner=bombRoom(scene,p,fight,level),{climb,pouch,pack}=inner,W=fight.state;
@@ -661,7 +689,7 @@ function journeyRoom(scene,p,fight,level){
   const cost={build:0,most:0};let part=A,shown=-1,drawn=0,clock=0,been=new Set([A]),brought=[];
   const put=a=>{climb.reset();Object.assign(p,{x:a.x,z:a.z,y:level.floorAt(a.x,a.z,a.y+.6),yaw:a.yaw||0,pitch:a.pitch||0,vx:0,vy:0,vz:0,ground:true,grace:.1,jumpWait:0,fling:false,ropeFling:false,skid:false,sliding:false,crouch:false,boost:0,kick:0,landed:0});};
   const startOf=i=>J.PARTS[i].at||level.start;
-  function to(i){level.build.finish(p);if(shelter.phase!=='quiet')things[3]();bag.sync();if(i===4){things[4]();bag.give('rifle');shelter.arm();}put(startOf(i));}
+  function to(i){level.build.finish(p);if(shelter.phase!=='quiet')things[3]();bag.sync();bag.gather();if(i===4){things[4]();level.bag.S.room=2;bag.give('rifle');bag.give('turret');shelter.arm();}put(startOf(i));}
   // What a part gives back when it starts over: 2: rock, bars, crate, its crystals.
   const things={
     1(){if(inner.restart)inner.restart();},
@@ -730,6 +758,7 @@ function journeyRoom(scene,p,fight,level){
     const k=shelter.covered?9:part===4&&(A===4||drill.course.shut)?5:J.partAt(p);if(k!==shown&&drawn++)level.show(shown=k);
     P.load.visible=level.bag.home('bomb');P.draw(clock);
     shelter.view(camera,()=>inner.view(camera));if(drill)drill.view(camera);bag.view(camera,clock);
+    {const q=game.turret.state;if(q.mode!=='none'&&q.mode!=='bag')level.turretLit(q.mode==='hand'?p:q);}
   }
   // (game.js, with the picture's target set.) Shaders are asked for as soon as there is something that needs them, not when it is
   // first seen: the graphics card builds them meanwhile. (Built on sight, each stopped the game for 0.1 s.)
@@ -742,12 +771,12 @@ function journeyRoom(scene,p,fight,level){
     for(const q of level.far)if(q.ready&&!asked.has(q)){asked.add(q);renderer.compile(q.group,camera,scene);}
   }
   // Near and seen, for the cards: at: where to look. bomb: at the crate; past: the cards whose word has come true, they go.
-  const past=()=>[...level.bag.has('rope')?['stick']:[],...level.bag.has('bomb')?['bomb']:[],...shelter.past(),...drill?drill.past():[]],cards={...shelter.cards,...drill&&drill.cards,
+  const past=()=>[...level.bag.has('rope')?['stick']:[],...level.bag.has('bomb')?['bomb']:[],...shelter.past(),...level.bag.has('turret')&&level.bag.pockets.turret.away()?['turret']:[],...drill?drill.past():[]],cards={...shelter.cards,...drill&&drill.cards,
     bomb:()=>part===2&&[J.CRATE.x,J.CRATE.y+J.CRATE.h+.1,J.CRATE.z],
     bars:()=>{const g=part===2&&level.gates.find(g=>g.whole&&J.plate(g,p.x,p.y+1,p.z)<6);if(!g)return false;const c=(v,a)=>max(a-g.w*.8,min(a+g.w*.8,v));return g.ax?[g.x,p.y+1.5,c(p.z,g.z)]:[c(p.x,g.x),p.y+1.5,g.z];}};
   const ended=()=>done||p.z<J.ENDS[B]||!!drill&&drill.course.phase==='out',dead=()=>!!drill&&drill.dead;
   // Dead: you lie still, nothing is in your hands.
-  const body=dt=>{if(!dead())return shelter.body(dt);drill.lie(dt);fight.trigger(false);return true;},hold=dt=>{if(!dead())inner.hold(dt);},mouse=(b,down)=>dead()?true:shelter.mouse(b,down);
+  const body=dt=>{if(!dead())return shelter.body(dt);drill.lie(dt);fight.trigger(false);return true;},hold=dt=>{if(!dead())inner.hold(dt);},mouse=(b,down)=>dead()?true:bag.mouse(b,down)||shelter.mouse(b,down);
   // fx: the climb's (remains.js breaks its jars with it); bombRoom has put its own in that place.
   return {__proto__:inner,fx:Object.getPrototypeOf(inner).fx,blasts:inner.fx,key,update,view,render,body,hold,mouse,shelter,drill,bag,to,put,over,ended,cost,supply,note,cards,past,near:S.near||{},get part(){return part;},get brought(){return brought;}};
 }

@@ -159,6 +159,7 @@ function foePack(cfg){
   function free(c,q,n,env){
     if(q[1]>(cfg.top||1e3)-1||f3(add(q,n,.3))<.14||cfg.barred&&cfg.barred(q,n,c))return false;
     const b=env.bubble;if(b&&dist(q,b.c)<b.r+.25&&dist(q,b.c)<dist(c.pos,b.c))return false;
+    if(typeof turretRules!=='undefined'&&turretRules.now&&turretRules.now.bars(q,c.pos))return false;// (round your turret, turret.js)
     if(hypot(q[0]-env.at[0],q[2]-env.at[2])<.45&&abs(q[1]-env.at[1])<1)return false;
     const apart=cfg.apart?cfg.apart(c):R.APART;if(!apart)return true;
     for(const o of list)if(o!==c&&['sleep','warn','aggro','crouch','lie'].includes(o.st)){const d=dist(q,o.pos);if(d<apart&&d<dist(c.pos,o.pos))return false;}
@@ -366,6 +367,9 @@ function foePack(cfg){
   return {list,events,update,left,down,stand,drop,reset,pose,kill,shed,cast,shock,rayHit,middle,where,survey,work,nodes,snap,normal,gait:G,on:()=>list.filter(c=>c.st==='on').length};
 }
 
+// What the turret (turret.js) may shoot of a pack: those that ok(c) allows.
+const foePrey=(pack,ok=()=>true)=>pack.list.filter(c=>!['off','dead','on','link'].includes(c.st)&&ok(c)).map(c=>({foe:c,get at(){return c.st==='dead'?null:pack.middle(c);},shoot:d=>pack.kill(c,[d[0]*4,1.8,d[2]*4])}));
+
 // ---------- the browser side of a pack: its bodies, and what is heard and seen of what they do ----------
 // draw(camera): every creature as it is now (all bodies are made here, none later). With a camera, those out of its view
 // are left out: posing a body is most of what a creature costs.
@@ -510,6 +514,7 @@ function climbFoes(scene,p,fight,level){
   const eyeY=()=>p.y+(p.eye||1.68);
   // What the picks and the handgun meet (climb-room.js): a creature dies of either, a crystal takes three picks.
   level.foes={rayHit:pack.rayHit,shoot(h){const d=[-sin(p.yaw)*2,1,-cos(p.yaw)*2];return pack.kill(h.foe,d);}};
+  level.prey=()=>foePrey(pack);
   // ray: an attack; limit: how far the nearest thing in its way is. True if it struck a crystal.
   level.struck=(ray,limit)=>{
     const c=crystal(),m=c&&c.mine&&c.mine.target(ray.origin,ray.direction);

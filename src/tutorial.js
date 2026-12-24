@@ -10,13 +10,13 @@ const tutorialRules=(()=>{
   // A card comes at the bottom centre for MID s, takes GLIDE s to the bottom right and stays there SIDE s: SHOW in all;
   // it fades for FADE s; GAP: from its going to the next (s). LOW: the energy card comes under this. LOOK: "roughly in view":
   // the cosine off the view's middle. NEAR: how close a thing's card comes (m).
-  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5,drill:7,battle:1,legs:22,worm:12};
+  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5,turret:1,drill:7,battle:1,legs:22,worm:12};
 
   // ---------- the topics ----------
   // first: 2: its card pushes another aside, 1: goes before those that wait, 0: in the order they came near.
   // The numbers are the game's own, read when asked for.
   // OPENS: the first thing of each room: its showcase opens by itself, once, as the climbing one does after the waking.
-  const OPENS=['stick','bomb','shield','drill'];
+  const OPENS=['stick','bomb','shield','turret','drill'];
   // KEYS: s on a rope with its keys on the screen, before you know them.
   const KEYS=15;
   let made=null;
@@ -108,6 +108,10 @@ const tutorialRules=(()=>{
         'It lies on the rack. Without it the shield stays shut.',
         `*${k('E')} at the rack: take it. Hold the left button: fire.`,
         `${k('R')}: reload. ${k('1')}: pickaxes. ${k('2')}: rifle.`]],
+      ['turret','The turret',2,`Turret: ${k('4')} in hand. Click: put it down.`,[
+        'It shoots what comes near until it is empty.',
+        `*${k('4')}: in hand. Click: put it down. ${k('E')}: take it back.`,
+        'In your bag it fills up again.']],
       ['drill','The drill',1,`Drill: ${k('E')} at its back starts it.`,[
         'It digs the way out. Now and then it stops.',
         `*${k('E')} at its back. Then ${k('E')} each time the spark is on the lit part.`,
@@ -126,7 +130,7 @@ const tutorialRules=(()=>{
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','jar','bones','crystal','bubble','creature','stick','swing','runjump','bomb','bars','shield','upgrade','rifle','drill','battle','legs','worm'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','jar','bones','crystal','bubble','creature','stick','swing','runjump','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it
@@ -233,8 +237,8 @@ const tutorialRules=(()=>{
 // and last), the title, what to do there, and its cards.
 const SPANS={
   part3:{span:[2,2],title:'TUTORIAL · PART 3',end:'Part 3 complete',goal:'Blow the bars open',note:'Bars that only bombs break. Crystals behind them.',cards:['bomb','bars']},
-  part4:{span:[3,3],title:'TUTORIAL · PART 4',end:'Part 4 complete',goal:'Get to the safe room',note:'Rest, buy an upgrade, take the rifle.',cards:['shield','upgrade','rifle']},
-  part5:{span:[4,4],title:'TUTORIAL · PART 5',end:'Part 5 complete',goal:'Follow the drill out',note:'One way out. The drill stops, and they come over the bridge.',cards:['drill','battle','legs','worm']}};
+  part4:{span:[3,3],title:'TUTORIAL · PART 4',end:'Part 4 complete',goal:'Get to the safe room',note:'Rest, buy an upgrade, take the rifle and the turret.',cards:['shield','upgrade','rifle','turret']},
+  part5:{span:[4,4],title:'TUTORIAL · PART 5',end:'Part 5 complete',goal:'Follow the drill out',note:'One way out. The drill stops, and they come over the bridge.',cards:['turret','drill','battle','legs','worm']}};
 function tutorialLevel(name=typeof LEVEL==='undefined'?'tutorial':LEVEL){
   const level=climbLevel(),n=level.hints.length-5,only=SPANS[name];
   if(typeof journeyLevel!=='undefined')journeyLevel(level,only?only.span:undefined);

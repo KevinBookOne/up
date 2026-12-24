@@ -303,10 +303,7 @@ function safeSystem(scene,p,fight,level){
     else if(item==='rifle'&&typeof rifler!=='undefined')src=rifler.build(buildPart).group;
     else if(item==='pick'&&typeof pickaxe!=='undefined')src=pickaxe.build(buildPart).group;
     else if(item==='grenade'){const q=new THREE.IcosahedronGeometry(.09,1);src=new THREE.Group();src.add(part('nadeBody',[q],0x5fb8f0,.6,.2,0x0e3c5a),part('nadePin',[new THREE.TorusGeometry(.025,.006,6,12).translate(0,.1,0)],0x9aa0aa,.8,.3));}
-    else if(item==='turret'){src=new THREE.Group();
-      const legs=[0,1,2].map(i=>{const a=i*PI*2/3,f=new V(cos(a)*.3,0,sin(a)*.3),t=new V(cos(a)*.05,.42,sin(a)*.05),d=t.clone().sub(f);
-        return new THREE.CylinderGeometry(.022,.03,d.length(),6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0,1,0),d.normalize())).translate(...f.add(t).multiplyScalar(.5).toArray());});
-      src.add(part('turretLegs',legs,0x15161a,.7,.4),part('turretBody',[new THREE.CylinderGeometry(.08,.11,.3,8).translate(0,.5,0),boxG(.2,.14,.26,0,.75,0),new THREE.CylinderGeometry(.026,.026,.36,8).rotateX(PI/2).translate(0,.76,-.3)],0x2b2e35,.8,.35));}
+    else if(item==='turret'&&typeof turretArt!=='undefined'){src=new THREE.Group();src.add(turretArt.folded(level.look));}
     else if(item==='crystal'&&typeof crystalArt!=='undefined'){src=crystalArt(.32).group;}
     if(!src)src=new THREE.Mesh(new THREE.BoxGeometry(.3,.1,.1),new THREE.MeshBasicMaterial({color:0x888888}));
     src.traverse(o=>{if(o.isMesh&&/glove|finger|cuff|hem|sleeve|chalk/i.test(o.name))o.visible=false;if(o.isMesh)o.frustumCulled=false;});
