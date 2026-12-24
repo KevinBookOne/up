@@ -297,10 +297,11 @@ function buildCaveScene(scene,shared,level){
   const daylight=`
     const vec3 SUNDIR=vec3(${SUN.toArray().map(v=>v.toFixed(4)).join()});
 ${flash?'    uniform vec4 boom;\n':''}    vec3 lit(vec3 p,vec3 N,vec3 s){
-      vec3 amb=mix(vec3(.23,.25,.225),vec3(.5,.53,.46),N.y*.5+.5)*(.8+.35*smoothstep(4.,30.,p.y))*mix(.3,1.,s.x);
+      vec3 amb=mix(vec3(.23,.25,.225),vec3(.5,.53,.46),N.y*.5+.5)*(.8+.35*smoothstep(4.,30.,p.y))*mix(.3,1.,s.x)${L.dim?'*'+L.dim.toFixed(2):''};
       return amb+lamps(p,N)*mix(.55,1.,s.x)+vec3(.62,.7,.66)*s.y*.8+vec3(1.25,1.12,.84)*s.z*max(0.,dot(N,SUNDIR))${flash?'+vec3(3.,1.7,.7)*boom.w*max(0.,1.-length(boom.xyz-p)/16.)*(.35+.65*max(0.,dot(N,normalize(boom.xyz-p))))':''};
     }`;
 
+  if(L.pits)Object.assign(U,L.pits.uniforms);// (holes in the ground, cut out of the drawing: diamond-art.js)
   Object.assign(level.look,{daylight,shade});// (for things put in later: remains.js)
 
   // ---------- the rock ----------
@@ -327,7 +328,7 @@ ${flash?'    uniform vec4 boom;\n':''}    vec3 lit(vec3 p,vec3 N,vec3 s){
       float hash(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
       vec3 tri(vec3 q,vec3 w){return texture2D(colorMap,q.zy).rgb*w.x+texture2D(colorMap,q.xz).rgb*w.y+texture2D(colorMap,q.xy).rgb*w.z;}
       vec4 trit(vec3 q,vec3 w){return tex(q.zy)*w.x+tex(q.xz)*w.y+tex(q.xy)*w.z;}
-      void main(){
+      ${L.pits?L.pits.glsl:''}void main(){${L.pits?L.pits.main:''}
         vec3 N=normalize(nrm),w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;
         float h=clamp(p.y,0.,32.);
         vec2 ${cut?'':'c=vec2(1.5*sin(h*.155+.2)-.3,1.25*sin(h*.14+2.2)-1.01),'}d=p.xz-c;

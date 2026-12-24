@@ -2,12 +2,12 @@
 // WORM ROOM (?level=worm): one round old cave with a pillar, three ledges and a hole to the sky, for the worm that digs in
 // the rock (worm.js: what it does; worm-art.js: how it looks; audio.worms: how it sounds).
 // wormLevel: the room, pure but for its meshes (buildCaveScene, cave-room.js); wormRoom: the play, on top of climbRoom.
-// o: another cave of this kind (spike-room.js, flower-room.js): VAULT, TOP, LIPS, PILLAR, ROCKS, RAD, START (x, z), noise (its seed), remains, lamps
+// o: another cave of this kind (spike-room.js, flower-room.js, diamond-room.js): VAULT, TOP, HOLE, LIPS, PILLAR, ROCKS, RAD, START (x, z), noise (its seed), remains, lamps
 // ([bearing, height, how far out its wall is looked for]), more(y): more rock at that height: (x, z, a: as it is there) -> as it is then.
 function wormLevel(o={}){
   const {abs,min,max,hypot,atan2,sin,cos,sqrt,PI}=Math,{smin,smax}=caveMath,noise=caveNoise(o.noise||20261227),deg=PI/180;
   // RAD: the walls from the middle; VAULT: how high; HOLE: open to the sky up to TOP (m).
-  const RAD=o.RAD||8.6,VAULT=o.VAULT||9.2,TOP=o.TOP||13,HOLE={x:-1.5,z:-.4,r:2.1},EDGE=RAD+3,BOX={x0:-EDGE,x1:EDGE,y0:-2.4,y1:TOP+1,z0:-EDGE,z1:EDGE,cell:.2};
+  const RAD=o.RAD||8.6,VAULT=o.VAULT||9.2,TOP=o.TOP||13,HOLE=o.HOLE||{x:-1.5,z:-.4,r:2.1},EDGE=RAD+3,BOX={x0:-EDGE,x1:EDGE,y0:-2.4,y1:TOP+1,z0:-EDGE,z1:EDGE,cell:.2};
   const PILLAR=o.PILLAR||{x:3.5,z:-1.9,r:.85};
   // Ledges as the lips of the Climbing Room: f: bearing (0 north, 90 east), y: top, w: half width, d: how far out, h: how
   // far below the top it starts to lean out. None in the north: that wall is before you as you start.

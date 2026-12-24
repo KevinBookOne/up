@@ -10,7 +10,7 @@ const tutorialRules=(()=>{
   // A card comes at the bottom centre for MID s, takes GLIDE s to the bottom right and stays there SIDE s: SHOW in all;
   // it fades for FADE s; GAP: from its going to the next (s). LOW: the energy card comes under this. LOOK: "roughly in view":
   // the cosine off the view's middle. NEAR: how close a thing's card comes (m).
-  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,spikes:4.5,flower:8,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5,turret:1,drill:7,battle:1,legs:22,worm:12};
+  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,spikes:4.5,flower:8,diamond:6,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5,turret:1,drill:7,battle:1,legs:22,worm:12};
 
   // ---------- the topics ----------
   // first: 2: its card pushes another aside, 1: goes before those that wait, 0: in the order they came near.
@@ -65,6 +65,10 @@ const tutorialRules=(()=>{
         '*It draws back? Run, fast!',
         'It eats creatures too. Full, it rests: walk past.',
         'A hit shuts its mouth for a moment.']],
+      ['diamond','The big diamond',1,`Big diamond: hold ${k('E')} to pull it out.`,[
+        'It plugs a hole. Out it comes: <em>so do creatures, two waves.</em>',
+        `*Hold ${k('E')}: pull. ${k('E')} again: put it down, and fight.`,
+        `In a safe room it is worth 5 crystals.`]],
       ['jar','Jars and the handgun',0,`Clay jar: hit it, or shoot it with ${k('F')}.`,[
         'A jar breaks when you hit it or shoot it.',
         `*${k('F')}: shoot, even while you hang on a wall.`,
@@ -144,7 +148,7 @@ const tutorialRules=(()=>{
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','diamond','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it

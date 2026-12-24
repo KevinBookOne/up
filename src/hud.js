@@ -17,9 +17,10 @@ const hudRules = (() => {
   const fill=(v,w)=>v<=0?0:max(1,min(w,Math.round(w*v/FULL)));
   // What the number says: never 0 while there is some left.
   const shows=v=>max(0,min(999,ceil(v-1e-6)));
-  // The belt, from the right end on: [{key, id: null: an empty place, on: what it says of itself}]. items: [{id, on}], places: [id or null, ..].
-  function belt(items,places){
-    const on=id=>(items.find(q=>q.id===id)||{}).on||null,held=items.some(q=>q.on&&q.on.hand);
+  // The belt, from the right end on: [{key, id: null: an empty place, on: what it says of itself}]. items: [{id, on}], places: [id or null, ..]. full: something that has no place
+  // here is in both hands (a big diamond).
+  function belt(items,places,full=false){
+    const on=id=>(items.find(q=>q.id===id)||{}).on||null,held=full||items.some(q=>q.on&&q.on.hand);
     return [...places.map((id,i)=>({key:String(i+2),id:id&&on(id)?id:null,on:id?on(id):null})).reverse(),{key:'1',id:'pick',on:{hand:!held}},...Object.keys(LOOSE).filter(on).map(id=>({key:LOOSE[id],id,on:on(id)}))];
   }
   // The white of a loss: s: {seen: the health shown white, wait}.
@@ -171,12 +172,12 @@ const screenHud = (() => {
     holds(key){return !!page&&!!page.s&&page.s.belt.some(q=>q.key===key&&q.id);},
     // What is on it now, for the tests.
     get now(){return page&&page.s;},
-    // b: {hp, en, tired, warn, crystals (-1: none here), got, bubble (0..1, -1: none), left (s)}, once a frame.
+    // b: {hp, en, tired, warn, full (belt), crystals (-1: none here), got, bubble (0..1, -1: none), left (s)}, once a frame.
     draw(b,dt){
       if(!page)page=make();clock+=dt;
       for(const q of items)q.on=off.has(q.id)?null:q.read();
       R.trail(white,b.hp,dt);
-      const s=page.s=Object.assign({white:white.seen,hot:b.hp<=R.LOW&&sin(clock*9)>0,belt:R.belt(items,places())},b);s.warn=b.warn&&sin(clock*20)>0;
+      const s=page.s=Object.assign({white:white.seen,hot:b.hp<=R.LOW&&sin(clock*9)>0,belt:R.belt(items,places(),b.full)},b);s.warn=b.warn&&sin(clock*20)>0;
       const l=[R.shows(s.hp),R.fill(s.hp,LONG),R.fill(s.white,LONG),s.hot,R.fill(s.en,LONG),R.shows(s.en),s.tired,s.warn,s.bubble<0?'':R.fill(100*s.bubble,LONG)+' '+s.left].join('|');
       if(l!==page.l){page.l=l;drawLeft(page.left,s);}
       const r=[...s.belt.map(q=>q.on?q.id+q.on.n+'/'+(q.on.max||'')+(q.on.hand?'h':'')+(q.on.load>0?floor(q.on.load*28):'')+(q.on.stands?'o':''):'-'),s.crystals,s.got,!document.fonts||document.fonts.check(FONT)].join('|');

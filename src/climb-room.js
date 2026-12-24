@@ -124,7 +124,7 @@ function climbRoom(scene,p,fight,level){
     const no=s.nojump&&s.nojump.why,say=no==='one'?'Too tired by one pick: only a small jump, and your energy is gone':no==='tired'?'Too tired: only a small jump, and your energy is gone':i>=m+3&&s.gun.held?GUN_HELD[s.gun.hand]:HINTS[i];
     if(say!==shown)hint.innerHTML=shown=say;
     const c=typeof game!=='undefined'&&game?game.crystal:null,b=c&&c.bubble;
-    screenHud.draw(Object.assign(body100,{hp:level.health?level.health.hp:screenHud.rules.FULL,en:s.stam,tired:s.stam<R.JUMP_COST,warn:s.stam<R.WARN&&s.mode!=='free',crystals:c&&!level.noCrystals?level.crystals??c.state.stock:-1,got:!!c&&c.state.gotFlash>.4,
+    screenHud.draw(Object.assign(body100,{full:!!p.load,hp:level.health?level.health.hp:screenHud.rules.FULL,en:s.stam,tired:s.stam<R.JUMP_COST,warn:s.stam<R.WARN&&s.mode!=='free',crystals:c&&!level.noCrystals?level.crystals??c.state.stock:-1,got:!!c&&c.state.gotFlash>.4,
       bubble:b?b.left/c.bubbleLife:-1,left:b?Math.ceil(b.left):0}),dt);
   }
 

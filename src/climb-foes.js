@@ -527,7 +527,8 @@ function foeHeard({pack,p,fight,cover,feet}){
 // ---------- the browser side: climbRoom with the crystals and the creatures ----------
 function climbFoes(scene,p,fight,level){
   const R=foeRules,V=THREE.Vector3,{sin,cos,min,random,hypot}=Math,SWIPE=climbRules.SWIPE,F=level.F;
-  const pack=foePack({F:level.crawl,barred:level.barred,box:level.BOX,top:level.TOP-2,spots:level.sleepers});
+  // (level.pack: a room's own, diamond-room.js; many, so drawn as a crowd.)
+  const pack=level.pack||foePack({F:level.crawl,barred:level.barred,box:level.BOX,top:level.TOP-2,spots:level.sleepers});
   const crystal=()=>typeof game!=='undefined'&&game?game.crystal:null;
   const eyeY=()=>p.y+(p.eye||1.68);
   // What the picks and the handgun meet (climb-room.js): a creature dies of either, a crystal takes three picks.
@@ -547,7 +548,7 @@ function climbFoes(scene,p,fight,level){
     const n=climb.active&&climb.state.n,a=p.yaw+(random()<.5?1.3:-1.3),s=n?[n.z,-n.x]:[-sin(a),-cos(a)],k=(n&&random()<.5?-1:1)*(1.6+random());
     pack.shed(c,[p.x,eyeY()-.15,p.z],[s[0]*k-(n?n.x*.6:0),.4,s[1]*k-(n?n.z*.6:0)]);
   }
-  const cover=latchCover({big:false,onShed:letGo}),{bodies,draw}=foeBodies(scene,pack);
+  const cover=latchCover({big:false,onShed:letGo}),{bodies,draw}=level.pack?foeCrowd(scene,pack,{shade:level.shade}):foeBodies(scene,pack);
 
   // ---------- the hints ----------
   document.body.classList.add('climb-foes');

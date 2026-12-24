@@ -142,10 +142,10 @@ const game = (() => {
     }
     // Sprint stays on until Shift is tapped again or the player comes to a stop on the ground.
     sprintRule({moving:!!(forward||right),ground:p.ground,sliding:p.sliding,hooked,speed:v});
-    const shift=p.run;
+    const load=p.load,shift=p.run&&!load;// (load: a thing in both hands, diamond.js: {walk, jump}: so much slower, lower; no run)
     p.crouch=held||p.sliding||(p.crouch&&!headroom());
     const crouched=p.crouch&&!p.sliding;
-    const speed=SL.walkSpeed(shift,crouched)/max(1,hypot(forward,right));
+    const speed=SL.walkSpeed(shift,crouched)*(load?load.walk:1)/max(1,hypot(forward,right));
     p.sprint=shift&&!crouched&&!p.sliding&&!!(forward||right);
     const free=hooked||p.fling;
     const wx=right*cos(p.yaw)-forward*sin(p.yaw),wz=-forward*cos(p.yaw)-right*sin(p.yaw);
@@ -181,7 +181,7 @@ const game = (() => {
     if(p.jumpWait>0&&p.grace>0){
       // Out of a slide every bit of horizontal speed carries; otherwise the usual jump.
       if(p.sliding)SL.jump(p);
-      p.vy=SL.JUMP;p.ground=false;p.jumpWait=p.grace=0;
+      p.vy=SL.JUMP*(load?load.jump:1);p.ground=false;p.jumpWait=p.grace=0;
     }
     p.jumpWait-=dt;
     const ox=p.x,oy=p.y,oz=p.z;
