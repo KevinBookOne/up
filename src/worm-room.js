@@ -2,14 +2,15 @@
 // WORM ROOM (?level=worm): one round old cave with a pillar, three ledges and a hole to the sky, for the worm that digs in
 // the rock (worm.js: what it does; worm-art.js: how it looks; audio.worms: how it sounds).
 // wormLevel: the room, pure but for its meshes (buildCaveScene, cave-room.js); wormRoom: the play, on top of climbRoom.
-function wormLevel(){
-  const {abs,min,max,hypot,atan2,sin,cos,sqrt,PI}=Math,{smin,smax}=caveMath,noise=caveNoise(20261227),deg=PI/180;
+// o: another cave of this kind (spike-room.js): VAULT, TOP, LIPS, PILLAR, noise (its seed), remains.
+function wormLevel(o={}){
+  const {abs,min,max,hypot,atan2,sin,cos,sqrt,PI}=Math,{smin,smax}=caveMath,noise=caveNoise(o.noise||20261227),deg=PI/180;
   // RAD: the walls from the middle; VAULT: how high; HOLE: open to the sky up to TOP (m).
-  const RAD=8.6,VAULT=9.2,TOP=13,HOLE={x:-1.5,z:-.4,r:2.1},BOX={x0:-11.6,x1:11.6,y0:-2.4,y1:TOP+1,z0:-11.6,z1:11.6,cell:.2};
-  const PILLAR={x:3.5,z:-1.9,r:.85};
+  const RAD=8.6,VAULT=o.VAULT||9.2,TOP=o.TOP||13,HOLE={x:-1.5,z:-.4,r:2.1},BOX={x0:-11.6,x1:11.6,y0:-2.4,y1:TOP+1,z0:-11.6,z1:11.6,cell:.2};
+  const PILLAR=o.PILLAR||{x:3.5,z:-1.9,r:.85};
   // Ledges as the lips of the Climbing Room: f: bearing (0 north, 90 east), y: top, w: half width, d: how far out, h: how
   // far below the top it starts to lean out. None in the north: that wall is before you as you start.
-  const LIPS=[{f:98,y:3.2,w:2,d:1.6,h:2.6},{f:-84,y:4.6,w:2.2,d:1.9,h:3},{f:158,y:4.9,w:1.9,d:1.9,h:3.2}];
+  const LIPS=o.LIPS||[{f:98,y:3.2,w:2,d:1.6,h:2.6},{f:-84,y:4.6,w:2.2,d:1.9,h:3},{f:158,y:4.9,w:1.9,d:1.9,h:3.2}];
   const ROCKS=[[-4.6,.1,3.4,.75],[-3.9,-.1,4.2,.5],[5.9,.1,3.2,.8],[1.3,-.1,-6.3,.6],[-5.9,.1,-3.6,.65]];
   const turn=a=>a-2*PI*Math.round(a/(2*PI));
   for(const q of LIPS){const a=q.f*deg;Object.assign(q,{a,ux:sin(a),uz:-cos(a),cx:0,cz:0});}
@@ -83,7 +84,7 @@ function wormLevel(){
     buildScene:(scene,uniforms)=>buildCaveScene(scene,uniforms,level),
   };
   // Skeletons and jars on the ground, none with a crystal: here they never run out.
-  if(typeof remainsSpots!=='undefined')remainsSpots(level,[['bones',-6.7,.5,1.6],['bones',4.6,.5,-6.4],['jar',2.6,.4,7.4],['pot',3.2,.4,7],['jug',2.1,.4,7.7],['shards',-2.9,.4,6.6],['jar',-6.6,.5,-3.1],['pot',7.4,3.4,1.2],['jug',-7.6,4.8,-1.1]].map(q=>[...q,{gem:0}]));
+  if(typeof remainsSpots!=='undefined')remainsSpots(level,(o.remains||[['bones',-6.7,.5,1.6],['bones',4.6,.5,-6.4],['jar',2.6,.4,7.4],['pot',3.2,.4,7],['jug',2.1,.4,7.7],['shards',-2.9,.4,6.6],['jar',-6.6,.5,-3.1],['pot',7.4,3.4,1.2],['jug',-7.6,4.8,-1.1]]).map(q=>[...q,{gem:0}]));
   return level;
 }
 

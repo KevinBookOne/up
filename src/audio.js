@@ -536,6 +536,85 @@ const audio = (() => {
         };
       };
     })(),
+    // ---------- the spikes hidden in the wall ----------
+    // spikes(what, look, near 0..1, pan -1..1). what: rattle (the warning, .7 s), stab (they shoot out), back (they slide home), hit (they
+    // struck a body: the same for all looks, on top of stab). Each is worked out the first time it is heard (plain arithmetic, a few ms),
+    // then played as one source. Loudness in tests/spike-sound-tests.js.
+    spikes:(()=>{
+      const RATE=24000,{sin,cos,exp,tan,PI,pow,min,max,round}=Math,TWO=2*PI,made={},last={};let live=[],seed=9;
+      // MOST: so many sound at once. SAME: s in which the same sound again, no nearer, is the same one.
+      const MOST=6,SAME=.06,LOOKS=['trap','vines','burrs','canes'];
+      const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),R=(a,b)=>a+(b-a)*rnd();
+      // Two bricks, each adds itself into o at t s, no farther than its end. rub: noise round f Hz gliding to `to`, a s up, d s down, q: how narrow.
+      function rub(o,t,f,to,v,a,d,q=.8){
+        const at=round(t*RATE),n=min(o.length-at,round((a+d)*RATE)),up=a*RATE,all=(a+d)*RATE,k=1/q;let s1=0,s2=0,c1=0,c2=0,c3=0;
+        for(let i=0;i<n;i++){
+          if(i%16===0){const g=tan(PI*f*pow(to/f,i/all)/RATE);c1=1/(1+g*(g+k));c2=g*c1;c3=g*c2;}
+          const x=rnd()*2-1-s2,b=c1*s1+c2*x,l=s2+c2*s1+c3*x,e=1-(i-up)/(all-up);s1=2*b-s1;s2=2*l-s2;
+          o[at+i]+=b*k*v*(i<up?i/up:e*e*e);
+        }
+      }
+      // ring: a struck thing, its tones over f Hz: [times f, level, times d], each gone after d s.
+      function ring(o,t,f,v,d,tones){
+        const at=round(t*RATE);
+        for(const [m,l,s] of tones){const w=TWO*f*m/RATE,n=min(o.length-at,round(d*s*RATE)),r=exp(-6/d/s/RATE),c=2*r*cos(w);let y=0,z=-l*v*sin(w)/r;for(let i=0;i<n;i++){o[at+i]+=y;const q=c*y-r*r*z;z=y;y=q;}}
+      }
+      const tap=(o,t,f,v,d,q)=>rub(o,t,f,.85*f,v,.0006,d,q);
+      // What they are made of, one knock each (v: level, p: pitch, d: how long it rings): bronze in a stone hole; a dry stem; a quill; a
+      // hollow cane.
+      const BRONZE=[[1,.45,1],[1.58,.8,1],[2.24,.6,.8],[3.13,.4,.6],[4.4,.2,.4]],CANE=[[1,1,1],[1.62,.18,.5],[2.9,.3,.35]];
+      const bronze=(o,t,v,p=1,d=.09)=>{tap(o,t,1100*p,1.2*v,.006,.8);ring(o,t,1480*p*R(.95,1.05),.55*v,d,BRONZE);};
+      const stem=(o,t,v,p=1)=>{tap(o,t,R(1500,2500)*p,1.7*v,R(.005,.01),1);ring(o,t,R(640,820)*p,.4*v,.016,[[1,1,1],[2.3,.4,.6]]);};
+      const quill=(o,t,v,p=1)=>tap(o,t,R(3600,7600)*p,2*v*R(.45,1),R(.002,.005),2.5);
+      const cane=(o,t,v,p=1,d=.045)=>{tap(o,t,2300*p,.9*v,.004,1);ring(o,t,R(920,1130)*p,.9*v,d,CANE);};
+      // The warning, one rhythm for all looks: beats that come faster and faster (.09 s apart, at the end .028), harder and a little
+      // higher, each with its bounce. loose: how uneven.
+      function beats(loose,hit){for(let t=.003;t<.675;){const k=t/.7,gap=(.09-.062*k)*R(1-loose,1+loose),v=.6+.4*k,p=1+.12*k;hit(t,v,p,k);hit(t+gap*R(.42,.52),.45*v,.96*p,k);t+=gap;}}
+      const RATTLE={
+        trap(o){rub(o,0,620,800,.3,.6,.1);beats(.1,(t,v,p)=>bronze(o,t,v,p*R(.94,1.06)));},
+        vines(o){rub(o,0,5600,6400,.22,.6,.1,1.3);beats(.25,(t,v,p)=>{stem(o,t,v,p);if(rnd()<.6)stem(o,t+R(.004,.012),.6*v,1.2*p);rub(o,t,6900,5800,.75*v,.005,.022,1.8);});},
+        burrs(o){rub(o,0,3800,5200,.16,.6,.1);beats(.15,(t,v,p,k)=>{for(let i=11+10*k;i>0;i--)quill(o,t+.03*rnd()*rnd(),v,p);});},
+        canes(o){rub(o,0,1000,1150,.14,.6,.1,3);beats(.12,(t,v,p)=>cane(o,t,v,p));}
+      };
+      // They are out at once, the first knock the loudest; then they tremble a little and stand.
+      const STAB={
+        trap(o){tap(o,0,1700,1.8,.012,.7);rub(o,.001,2400,3900,.8,.003,.045,1);for(let i=0;i<5;i++)bronze(o,.009*i*R(.6,1.2),1-.14*i,R(.8,1.12),R(.2,.25));for(const t of [.085,.14])bronze(o,t*R(.9,1.1),.7-3*t,R(.9,1.1),.1);ring(o,0,330,.5,.05,[[1,1,1]]);},
+        vines(o){tap(o,0,2300,2,.012,.6);for(let i=0;i<11;i++)stem(o,.075*pow(rnd(),1.5),R(.5,1),R(.8,1.3));rub(o,.004,4800,2900,.75,.004,.2);ring(o,0,420,.5,.04,[[1,1,1]]);},
+        burrs(o){rub(o,0,5000,3600,1.5,.0008,.045,.6);for(let i=0;i<120;i++){const u=pow(rnd(),2.2);quill(o,.008+.22*u,.9-.65*u);}ring(o,0,480,.5,.035,[[1,1,1]]);},
+        canes(o){tap(o,0,1900,1.4,.01,.7);rub(o,.001,1300,2100,.5,.003,.05,1.2);for(let i=0;i<6;i++)cane(o,.011*i*R(.6,1.2),1-.12*i,R(.72,1.1),R(.07,.1));for(const t of [.09,.135,.185])cane(o,t*R(.93,1.07),.65-2.5*t,R(.8,1.1),.05);}
+      };
+      // They slide home, slower and slower, and sit down in their holes at .33 s.
+      const slow=hit=>{for(let t=.01,gap=.035;t<.3;t+=gap,gap*=1.35)hit(t,1-2.2*t);};
+      const BACK={
+        trap(o){rub(o,0,950,560,1,.05,.3,1.1);slow((t,v)=>bronze(o,t,.35*v,.85,.04));tap(o,.33,700,1.1,.03,.8);bronze(o,.33,.3,.8,.05);},
+        vines(o){rub(o,0,4200,2600,.7,.05,.32);slow((t,v)=>stem(o,t,.6*v,.85));stem(o,.33,.7,.7);},
+        burrs(o){rub(o,0,3600,2600,.35,.05,.32);for(let i=0;i<80;i++){const u=rnd();quill(o,.36*u,.9-.5*u,.8);}},
+        canes(o){rub(o,0,1150,700,.8,.05,.3,2);slow((t,v)=>cane(o,t,.3*v,.85,.03));cane(o,.33,.6,.75,.06);}
+      };
+      const HIT=o=>{rub(o,0,430,250,1.6,.001,.075,.7);ring(o,0,175,1,.12,[[1,1,1]]);tap(o,0,1100,.35,.02,.7);};
+      // what: seconds, how many different ones, how loud (the rms of its loudest 50 ms, look by look), how it is made.
+      const SOUNDS={rattle:[.7,3,[.057,.062,.059,.069],RATTLE],stab:[.25,3,[.23,.24,.23,.295],STAB],back:[.4,2,[.026,.022,.022,.029],BACK],hit:[.15,2,[.2],[HIT]]};
+      function make(what,k){
+        const [s,,v,fn]=SOUNDS[what],o=new Float32Array(round(s*RATE)),n=o.length,m=RATE*.05,w=TWO*110/RATE,al=sin(w)/1.414,c=cos(w),a0=1+al,b0=(1+c)/2/a0,a1=-2*c/a0,a2=(1-al)/a0;
+        (fn[LOOKS[k]]||fn[0])(o);let x1=0,x2=0,y1=0,y2=0,p=0,top=0;
+        // Nothing under 110 Hz; the level; the last 6 ms fade out.
+        for(let i=0;i<n;i++){const x=o[i],y=b0*(x-2*x1+x2)-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;o[i]=y*min(1,(n-1-i)/(RATE*.006));}
+        for(let i=0;i<n;i++){p+=o[i]*o[i];if(i>=m)p-=o[i-m]*o[i-m];top=max(top,p);}
+        const g=v[k]/Math.sqrt(top/m);for(let i=0;i<n;i++)o[i]*=g;
+        const b=ctx.createBuffer(1,n,RATE);b.getChannelData(0).set(o);return b;
+      }
+      return (what,look,near=1,pan=0)=>{
+        near=min(1,+near||0);if(!ctx||!playing||muted||!(near>.01)||!Object.keys(SOUNDS).includes(what))return;
+        const now=ctx.currentTime,k=what==='hit'?0:max(0,LOOKS.indexOf(look)),key=what+k,[s,n]=SOUNDS[what];
+        live=live.filter(l=>l.end>now);if(live.some(l=>l.key===key&&now-l.at<SAME&&l.near>=near))return;
+        // Too many: the farthest one makes room, or this is it.
+        if(live.length>=MOST){const far=live.reduce((a,l)=>l.near<a.near?l:a);if(far.near>near)return;live.splice(live.indexOf(far),1);far.env.gain.setTargetAtTime(0,now,.004);far.src.stop(now+.03);}
+        // (Never the same one twice in a row.)
+        const i=last[key]=((last[key]??-1)+1+(rnd()*(n-1)|0))%n,b=(made[key]??=[])[i]??=make(what,k),src=ctx.createBufferSource(),env=ctx.createGain(),side=ctx.createStereoPanner();
+        src.buffer=b;env.gain.setValueAtTime(near,now);side.pan.value=.85*max(-1,min(1,+pan||0));src.connect(env).connect(side).connect(bus);src.start(now);
+        live.push({key,near,env,src,at:now,end:now+s});
+      };
+    })(),
     // The cave trembles (k 0..1): a long low roll and a patter of grit. The bugs thrown off a safe room's shield.
     stageRumble(k=1){sound(70,1.1*k,2.6);sound(48,.8*k,2.2,.1,30);sound(160,.4*k,1.6,.3);for(let i=0;i<5;i++)sound(1900+300*i,.05*k,.06,.5+i*.23);},
     stageBurst(){sound(90,1,.8,0,30);sound(700,.7,.45);sound(3600,.35,.5,.02,900);for(let i=0;i<9;i++)sound(2400+((i*733)%2200),.12,.05,.05+i*.05);},

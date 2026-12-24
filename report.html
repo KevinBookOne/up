@@ -340,7 +340,7 @@
 
 // The buttons at the top: [name, link].
 const PLAY = [['Tutorial', 'index.html?level=tutorial']];
-const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope'], ['Worm', 'index.html?level=worm']];
+const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope'], ['Worm', 'index.html?level=worm'], ['Turret', 'index.html?level=turret'], ['Spikes', 'index.html?level=spikes']];
 
 const KINDS = {climbing: 'Climbing', weapons: 'Weapons', gadgets: 'Gadgets', creatures: 'Creatures', rooms: 'Rooms and stages', tutorial: 'Tutorial', aside: 'Set aside', game: 'Game'};
 const CHIPS = {game: 'In the game', test: 'Test room', build: 'Being built', later: 'Set aside for now', backup: 'Backup'};
@@ -359,7 +359,7 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
-  {name: 'The wall that stabs you', pick: '', page: 'docs/concepts/spike-wall/index.html', dir: 'docs/concepts/spike-wall/',
+  {name: 'The wall that stabs you', pick: 'A, B, D and E, one a patch', page: 'docs/concepts/spike-wall/index.html', dir: 'docs/concepts/spike-wall/',
     options: [['A', 'Old trap', 'trap-out.jpg'], ['B', 'Thorn creeper', 'vines-out.jpg'], ['C', 'Fangs', 'fangs-out.jpg'], ['D', 'Burrs', 'burrs-out.jpg'], ['E', 'Bamboo', 'canes-out.jpg']]},
   {name: 'The new turret', pick: 'D', page: 'docs/concepts/turret/index.html', dir: 'docs/concepts/turret/',
     options: [['A', 'Iron stove', 'stove.jpg'], ['B', 'Two fists', 'fists.jpg'], ['C', 'Crab', 'crab.jpg'], ['D', 'Big drum', 'drum.jpg'], ['E', 'Little drill', 'borer.jpg']]},
@@ -407,6 +407,10 @@ const CARDS = [
       'Hold ½ s: firm grip. Quick click: attack; in the air it catches the wall and slides. Click a stuck pick: let go.',
       'Bronze bounces. Cracked stone breaks in 2 s. Leaning rock tires twice as fast. No energy: only a scrape.',
       '<kbd>-</kbd> starts over.']},
+  {kind: 'climbing', name: 'The wall that stabs you', chip: 'test', line: 'Grip it: it rattles, then the spikes come out. Get off in time, or it throws you off.',
+    q: ['Add a new type of wall that when you climb on it, spikes will come out and stab you', 'A B D E are good'],
+    media: ['spikes.mp4', 'tutorial/spikes.mp4'], open: [['Open', 'index.html?level=spikes'], ['The looks', 'docs/concepts/spike-wall/index.html']],
+    more: ['A stab takes a quarter of your health; in the test room it costs nothing.', 'Creatures die on it too. A shot sets it off from afar.']},
   {kind: 'climbing', name: 'Ledges', chip: 'game', line: 'The edge of a ledge in reach glows. <kbd>Space</kbd> climbs onto it.',
     media: ['before-after/ledge-climb.mp4'], open: [['Open', 'index.html?level=climb']]},
   {kind: 'climbing', name: 'Jump off the wall', chip: 'game', line: '35 of 100 energy by two picks, 60 by one. Too tired: a small jump takes all.',
@@ -583,6 +587,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-24', 'climbing', 'A new wall that stabs you, in four looks. It rattles, then the spikes come out and throw you off.', 'spikes.mp4', ['Open', 'index.html?level=spikes']],
   ['2026-12-24', 'creatures', 'The swarm climbs the walls and the roof of the last stage, packed closer.', '', ['Open', 'index.html?level=part5']],
   ['2026-12-24', 'tutorial', 'The last stage is harder: twice as many creatures, two hits each. More big ones, six hits in the middle.', 'before-after/harder-last-stage.mp4', ['Open', 'index.html?level=part5']],
   ['2026-12-24', 'weapons', 'The new turret, the big drum. You throw it down, it unfolds and shoots by itself.', 'before-after/turret.mp4', ['Open', 'index.html?level=turret']],

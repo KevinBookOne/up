@@ -42,6 +42,8 @@ function climbRoom(scene,p,fight,level){
     else if(e==='creak'){play('pickCreak');if(fx&&d.at)fx.chips(d.at,d.n,4,{speed:.7});}
     else if(e==='crack'){play('climbCrumble',0);fx&&fx.dust(mid,out,5);}
     else if(e==='break'){play('climbCrumble',1);if(fx)for(let i=0;i<34;i++){const c=spot(q,1);fx.chips(c,out,1,{size:.075,life:1.2,speed:1.1,tint:[.66,.58,.42]});if(i%3===0)fx.dust(c,out,1,{size:.16});}}
+    // (Spikes: spikes.js. Set by the room that has them.)
+    else if(e==='rattle'||e==='stab'||e==='back'||e==='stabbed'){if(level.stabs)level.stabs.on(e,d);}
     else if(e==='mantle')play('ropeMantle');
     else if(e==='draw'||e==='holster'||e==='load'||e==='loaded'||e==='dry')play('click');
     else if(e==='shot'){shake.k=max(shake.k,.35);play('shot');hits(d.ray);}
@@ -71,7 +73,7 @@ function climbRoom(scene,p,fight,level){
   function hits(ray){
     const h=fight.hitScan(ray);
     if(h.what==='target'){fight.state.hit=.18;const dead=targets.shoot(h.part,'gun');if(marker)marker.style.color=dead?'#ff7144':'#e6ffcc';}
-    else if(h.what==='rock')fight.spark(ray.at(max(0,h.dist-.045),at),'rock',8);
+    else if(h.what==='rock'){fight.spark(ray.at(max(0,h.dist-.045),at),'rock',8);if(level.stabs)level.stabs.prod(at.x,at.y,at.z);}
   }
   const climb=climbSystem(p,{space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
     bubble:()=>{const c=typeof game!=='undefined'&&game?game.crystal:null,h=c&&c.hold;return h&&h.active?h:null;},

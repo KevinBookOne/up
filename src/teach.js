@@ -7,7 +7,7 @@
 // ---------- rules (pure, Node-testable) ----------
 const teachRules=(()=>{
   // The first topic of each: its page opens by itself, the first time you are ever in the room.
-  const ROOMS={climb:['grip','ledge','run','energy','crystal','bubble','creature'],bomb:['bomb','creature'],safe:['shield','upgrade','rifle'],rope:['stick','swing'],worm:['worm'],turret:['turret','creature']};
+  const ROOMS={climb:['grip','ledge','run','energy','crystal','bubble','creature'],bomb:['bomb','creature'],safe:['shield','upgrade','rifle'],rope:['stick','swing'],worm:['worm'],turret:['turret','creature'],spikes:['spikes','creature']};
   const k=s=>s.split(' ').map(q=>`<kbd>${q}</kbd>`).join('');
   // Where the tutorial's words are not true in the room: line: the card's; 0, 1, 2: that line of the help. (clip: another video.)
   const WORDS={
@@ -24,6 +24,8 @@ const teachRules=(()=>{
       stick:{line:`${k('3')}: a rope stick in hand. Click: throw it.`,1:`${k('3')}: one in hand. Click: throw it.`,2:'Here you never run out. <em>Fall, and you start over.</em>'}},
     worm:{
       worm:{2:`${k('B')}: <em>a bomb kills it in the rock too.</em>`}},
+    spikes:{
+      creature:{0:'Come close and it wakes, <em>jumps on you and drains your energy.</em>',2:`${k('G')}: all three, awake. Lure them over the spikes.`}},
     turret:{
       turret:{0:'It shoots by itself what comes near.',2:'Here it never runs out.'},
       creature:{0:'They come out of holes in the walls, <em>many at once.</em>',2:`All dead? ${k('G')}: more.`}}};
@@ -33,7 +35,7 @@ const teachRules=(()=>{
   }
   // The room's own lines (by their id on the page), and those that say what a card says: silent as long as it is there.
   const LINES=['climbHint','safeHud','safePrompt'],SAME={grip:/hold ½ s: grip the wall/,energy:/your energy is gone/,crystal:/^Blue crystal/,creature:/^It wakes/,bomb:/take out a bomb/,
-    shield:/^SAFE SPOT ABOVE/,upgrade:/under a screen|PLACE A CRYSTAL/,rifle:/TAKE ASSAULT RIFLE/,stick:/rope stick · throw/,swing:/swing · Shift up/,worm:/^It digs around/,turret:/take the turret in hand/};
+    shield:/^SAFE SPOT ABOVE/,upgrade:/under a screen|PLACE A CRYSTAL/,rifle:/TAKE ASSAULT RIFLE/,stick:/rope stick · throw/,swing:/swing · Shift up/,worm:/^It digs around/,turret:/take the turret in hand/,spikes:/^Grip one of the four/};
   const same=(id,text)=>!!SAME[id]&&SAME[id].test(text);
   // Of those near, the page Tab opens: the danger first; else what is less often near, the later one.
   const match=near=>near.reduce((a,id)=>a&&tutorialRules.topic(a).first>tutorialRules.topic(id).first?a:id,null);

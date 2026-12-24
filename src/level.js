@@ -8,6 +8,7 @@ LEVELS.push('climb');// CLIMBING ROOM, two pickaxes up a winding cave (cave-room
 LEVELS.push('rope');// ROPE STICK, a stick with a rope to swing on (rope-stick-room.js, rope-stick.js)
 LEVELS.push('worm');// WORM ROOM, a worm that digs in the rock (worm-room.js, worm.js, worm-art.js)
 LEVELS.push('turret');// TURRET, it stands and shoots (turret-room.js, turret.js, turret-art.js)
+LEVELS.push('spikes');// SPIKE ROOM, walls that stab whoever climbs on them (spike-room.js, spikes.js, spikes-art.js)
 LEVELS.push('part3','part4','part5');// The tutorial's bombs, its safe room and its drill, each alone while it is being built (tutorial.js, SPANS)
 LEVELS.push('tutorial');// TUTORIAL, the Climbing Room with a waking up, cards and a showcase on Tab (tutorial.js)
 // The other test rooms are in backups/test-rooms-2026-12-23; Level 1, the Caldera and the Temple in backups/levels-2026-12-23;
@@ -20,7 +21,7 @@ const LEVEL = (() => {
 })();
 // In the test rooms nothing you carry runs out: bombs, sticks, the bubble, the rack's weapons. (Crystals for upgrades are
 // still mined and spent.) Not in the normal stages.
-const ENDLESS=['climb','bomb','safe','rope','worm','turret'].includes(LEVEL);
+const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes'].includes(LEVEL);
 // Remembers the choice and reloads into it.
 function chooseLevel(name){
   if(!LEVELS.includes(name))return;

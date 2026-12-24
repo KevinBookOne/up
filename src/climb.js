@@ -144,16 +144,17 @@ const climbRules = (() => {
 
   // Crumbling stone. A tile: state 'whole', 'crack' or 'gone', t: seconds in it.
   const tile=(o={})=>Object.assign({state:'whole',t:0},o);
-  const crack=q=>{if(q.state==='whole'){q.state='crack';q.t=0;return true;}return false;};
+  // (A tile with spikes keeps its own times: spikes.js.)
+  const crack=q=>{if(q.spikes)return spikeRules.touch(q);if(q.state==='whole'){q.state='crack';q.t=0;return true;}return false;};
   function tileTick(q,dt){
-    if(q.state==='whole')return null;
+    if(q.spikes)return spikeRules.tick(q,dt);if(q.state==='whole')return null;
     q.t+=dt;
     if(q.state==='crack'&&q.t>=BREAK-1e-9){q.state='gone';q.t=0;return 'break';}
     if(q.state==='gone'&&q.t>=REGROW-1e-9){q.state='whole';q.t=0;return 'regrow';}
     return null;
   }
-  // What a strike on a surface does: 'stick', 'bounce' or 'none' (a hole where crumbling stone was).
-  const strikes=kind=>kind==='bronze'?'bounce':kind==='gone'||!kind?'none':'stick';
+  // What a strike on a surface does: 'stick', 'bounce' (bronze, spikes that are out) or 'none' (a hole where crumbling stone was).
+  const strikes=kind=>kind==='bronze'||kind==='spikes'?'bounce':kind==='gone'||!kind?'none':'stick';
   const target=h=>!!h&&h.dist<=REACH+1e-9&&Math.abs(h.ny)<FLAT;
   return {REACH,FLAT,WINDUP,CHARGE,SNAP,RECOVER,BOUNCE_REST,STOP,SWIPE,SWIPE_REST,OFF,ARM,PARK,EYE,UP,DOWN,ACROSS,ACC,BRAKE,JUMP,JUMP_UP,JUMP_SIDE,JUMP_COST,JUMP_ONE,HOP_UP,HOP_SIDE,TIRED_UP,TIRED_SIDE,FULL,TWO,ONE,SHALLOW,LEAN,REFILL,WARN,
     SLIP,FREE,COST,SAVE_V,SAVE_SLIDE,SCRAPE1,SCRAPE2,SETTLE,STEER,BREAK,CRACK_WARN,REGROW,KNOCK,MANTLE,GRAVITY,
@@ -163,7 +164,7 @@ const climbRules = (() => {
 // ---------- the climbing (no drawing; runs in Node with a level's collision) ----------
 // p: the player's body as game.js keeps it. o: {space: the level's collision (stoneKit: slideCircle, pushOut,
 // pos, insideBody, floorAt, STEP), rayHit(ray,out): rock along a ray and its normal, surface(point,normal):
-// {kind: 'stone', 'bronze', 'crumble' or 'gone', tile: its index or -1, lean: on an overhang}, tiles: the
+// {kind: 'stone', 'bronze', 'crumble', 'gone', 'spike' or 'spikes' (out), tile: its index or -1, lean: on an overhang}, tiles: the
 // crumbling tiles, keys(): the held keys (a Set), on(event,data): sounds and effects, beside(p,n): on curved
 // rock, the wall next to the body (caveKit), which it then follows; without it the wall is the pick's plane; bubble(): the
 // crystal's bubble that holds the body (bubbleHold, crystal.js), or null}.
@@ -180,7 +181,7 @@ function climbSystem(p,o){
   // n: on curved rock, the normal of the wall at the body.
   // gun: hand: the one that holds it (-1: put away), held: switched to (key 2), t: seconds in it, load: reload left (s), want: fire once ready.
   const S={mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,
-    v:{x:0,y:0,z:0},save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0};
+    v:{x:0,y:0,z:0},save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0};
   const eye=new V(),dir=new V(),ray=new THREE.Ray(),euler=new THREE.Euler(0,0,0,'YXZ'),hit={},moved={x:0,z:0},pt=new V();
   const stuck=()=>S.hands.filter(h=>h.st==='stuck');
   const bubble=()=>o.bubble&&o.bubble()||null;
@@ -253,13 +254,15 @@ function climbSystem(p,o){
     allOut();S.mode='free';S.footed=false;
     p.vx=p.vy=p.vz=0;p.ground=true;p.fling=p.ropeFling=false;p.grace=.1;emit('land');
   }
+  // Crumbling stone starts to break, spikes start to rattle.
+  function touch(i){if(i>=0&&R.crack(tiles[i]))emit(tiles[i].spikes?'rattle':'crack',{tile:i});}
   // The strike's impact: what the view points at now. A quick one is an attack, unless the body is falling.
   function strike(h,i){
     const a=aim(),falling=S.mode==='free'?!p.ground:S.mode!=='hang';
     if(!h.deep&&!falling){
       R.rest(h,R.SWIPE_REST);S.attacks++;
       emit('attack',{i,ray,ok:a.ok,at:a.point,n:a.normal,kind:a.kind,dist:a.dist,near:a.near});
-      if(a.ok&&a.tile>=0&&R.crack(tiles[a.tile]))emit('crack',{tile:a.tile});
+      if(a.ok)touch(a.tile);
       return;
     }
     if(a.act==='none'){R.rest(h,R.RECOVER);emit('whiff',{i,at:a.point,near:a.near&&abs(a.near.n.y)>=R.FLAT?a.near:null});return;}
@@ -274,7 +277,7 @@ function climbSystem(p,o){
     S.bites++;S.stop=R.STOP;
     const v=-p.vy;
     emit('bite',{i,deep,at:a.point,n:a.normal,kind:a.kind,v:S.mode==='free'?v:0});
-    if(a.tile>=0&&R.crack(tiles[a.tile]))emit('crack',{tile:a.tile});
+    touch(a.tile);
     if(S.mode!=='free')return;
     S.v.x=p.vx;S.v.y=p.vy;S.v.z=p.vz;
     p.fling=p.ropeFling=p.skid=p.sliding=false;p.boost=0;
@@ -493,6 +496,15 @@ function climbSystem(p,o){
       const e=R.tileTick(q,dt);
       if(e)emit(e,{tile:i});
       if(e==='break'){S.breaks++;loosen(h=>h.tile===i);}
+      if(!q.spikes)return;
+      // Spikes: a pick that has slid onto them wakes them too. Once they are all the way out (S.stop holds that picture) they stab you,
+      // once each time, and throw you off, whatever you were doing; a pick in them is torn out.
+      const held=stuck().some(h=>h.tile===i);if(held)touch(i);
+      if(q.state!=='out'||q.t<spikeRules.SHOOT)return;
+      const met=!q.hit&&spikeRules.meets(q,p,held);if(held)loosen(h=>h.tile===i);
+      if(met){
+        q.hit=true;S.stabs++;S.mantle=null;free({x:q.n.x*spikeRules.PUSH,y:spikeRules.LIFT,z:q.n.z*spikeRules.PUSH});S.stop=.07;emit('stabbed',{tile:i});
+      }
     });
     S.hands.forEach((h,i)=>{const e=R.tick(h,dt);if(e==='charged')emit('charged',{i});if(e==='strike'){if(S.mode==='mantle')R.rest(h,0);else strike(h,i);}});
     if(S.stop>0)S.frozen=true;
@@ -546,7 +558,7 @@ function climbSystem(p,o){
   function halt(){for(const h of S.hands){h.down=h.want=false;if(h.st==='wind')R.rest(h,0);}}
   function reset(){
     Object.assign(S,{mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,v:{x:0,y:0,z:0},
-      save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0});
+      save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0});
     for(const q of tiles){q.state='whole';q.t=0;}
     p.ropeFling=false;
   }
@@ -648,7 +660,7 @@ function climbMark(scene){
       }`}));
   // (Over the rock: where that is curved, half of it would lie inside.)
   m.visible=false;m.frustumCulled=false;m.renderOrder=9;scene.add(m);
-  const KIND={stone:0,bronze:1,crumble:2};
+  const KIND={stone:0,bronze:1,spikes:1,crumble:2};
   return {mesh:m,show(a){
     m.visible=!!(a&&a.ok);
     if(!m.visible)return;

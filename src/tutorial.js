@@ -10,7 +10,7 @@ const tutorialRules=(()=>{
   // A card comes at the bottom centre for MID s, takes GLIDE s to the bottom right and stays there SIDE s: SHOW in all;
   // it fades for FADE s; GAP: from its going to the next (s). LOW: the energy card comes under this. LOOK: "roughly in view":
   // the cosine off the view's middle. NEAR: how close a thing's card comes (m).
-  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5,turret:1,drill:7,battle:1,legs:22,worm:12};
+  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,spikes:4.5,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5,turret:1,drill:7,battle:1,legs:22,worm:12};
 
   // ---------- the topics ----------
   // first: 2: its card pushes another aside, 1: goes before those that wait, 0: in the order they came near.
@@ -55,6 +55,11 @@ const tutorialRules=(()=>{
       ['crack','Cracked rock',0,`Cracked rock breaks after ${R.BREAK} seconds.`,[
         'Cracked rock <em>breaks soon</em> after you grip it.',
         '*Move on fast, or grip the grey stone.']],
+      ['spikes','The wall that stabs',1,'It rattles? Get off it!',[
+        'Red buds, holes, burrs, cut canes: <em>spikes behind them.</em>',
+        '*It rattles: move on, or let go.',
+        'Stabbed, you fall: click to catch the wall.',
+        'Creatures die on it too.']],
       ['jar','Jars and the handgun',0,`Clay jar: hit it, or shoot it with ${k('F')}.`,[
         'A jar breaks when you hit it or shoot it.',
         `*${k('F')}: shoot, even while you hang on a wall.`,
@@ -130,7 +135,7 @@ const tutorialRules=(()=>{
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','jar','bones','crystal','bubble','creature','stick','swing','runjump','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','jar','bones','crystal','bubble','creature','stick','swing','runjump','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it
