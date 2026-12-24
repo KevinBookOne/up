@@ -16,20 +16,23 @@
   ol b { margin-right: 8px; }
   .looks { display: grid; gap: 48px; margin-top: 48px; }
   figure { position: relative; }
-  .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .pics div { position: relative; }
+  .pics { display: grid; grid-template-columns: 3fr 1fr; gap: 10px; align-items: start; }
+  .pics > div:last-child { display: grid; gap: 10px; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  .pics div div { position: relative; }
   img { display: block; width: 100%; image-rendering: pixelated; }
   .pics span { position: absolute; left: 0; bottom: 0; padding: 2px 12px 4px; background: var(--rock); color: var(--dim); font-size: 16px; }
   .mark { position: absolute; left: 0; top: 0; padding: 8px 18px 10px; background: var(--rock); color: var(--ember); font: 800 40px/1.05 var(--font); }
   figcaption { margin-top: 12px; color: var(--dim); }
   h2 { font-size: 24px; line-height: 1.2; color: var(--bone); }
+  @media (max-width: 1000px) { .pics { grid-template-columns: 1fr; } .pics > div:last-child { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 760px) { main { width: calc(100% - 32px); } ol { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
   <h1>The parachute</h1>
-  <p>Drawn into the real cave. Nothing is in the game yet.</p>
+  <p>One fall in the real cave: from outside, then as you see it. Nothing is in the game yet.</p>
   <ol>
     <li><b>1</b>Fall more than 3 m: it opens by itself. No key. A deep fall no longer hurts.</li>
     <li><b>2</b>You sink slowly. W A S D: steer, to a ledge or a wall.</li>
@@ -40,7 +43,7 @@
 <script>
   const L = [['cloth', 'Old cloth', 'Round, striped and patched. Everyone knows at once what it is.'], ['leaf', 'Big leaf', 'One huge leaf on creepers. My pick: it belongs in the jungle.'],
     ['seed', 'Dandelion', 'A seed on the wind. You see through it, so it hides nothing.'], ['wing', 'Wing', 'A modern one, made of cells. It looks quick and easy to steer.'], ['cap', 'Mushroom', 'A mushroom\'s cap, its gills over your head. The funniest.']];
-  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><div class="pics"><div><img src="${id}.jpg" alt="${name}, from outside"><span>From outside</span></div><div><img src="${id}-you.jpg" alt="${name}, as you see it"><span>As you see it, looking up</span></div></div><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
+  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><div class="pics"><video src="${id}.mp4" poster="${id}.jpg" autoplay loop muted playsinline aria-label="${name}"></video><div><div><img src="${id}.jpg" alt="${name}, from outside"><span>From outside</span></div><div><img src="${id}-you.jpg" alt="${name}, as you see it"><span>Looking up</span></div></div></div><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
 </script>
 </body>
 </html>

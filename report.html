@@ -135,9 +135,10 @@
   .choices ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; margin: 14px 0 12px; }
   .choices ol li { border: 0; padding: 0; margin: 0; color: var(--dim); font-size: 16px; }
   .choices ol.words { display: flex; flex-wrap: wrap; gap: 8px 36px; }
-  .choices ol img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; clip-path: var(--cut); margin-bottom: 8px; }
+  .choices ol.clips { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+  .choices ol :is(img, video) { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; clip-path: var(--cut); margin-bottom: 8px; }
   .choices ol b { color: var(--ember); font-size: 20px; margin-right: 8px; }
-  .choices .made ol li:not(.pick) img { opacity: .45; }
+  .choices .made ol li:not(.pick) :is(img, video) { opacity: .45; }
   .choices .pick { color: var(--bone); font-weight: 700; }
   .ideas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(40px, 6vw, 96px); margin-top: 22px; }
   .ideas li { border-top: 1px solid var(--line); padding: 18px 0 22px; }
@@ -359,12 +360,14 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
+  {name: "The turret's sound", pick: 'D', page: 'docs/concepts/turret-sounds/index.html', dir: 'docs/concepts/turret-sounds/',
+    options: [['A', 'Heavy machine gun'], ['B', 'Cannon'], ['C', 'Sentry gun'], ['D', 'Iron hammer'], ['E', 'Three at once']]},
   {name: 'How enemies explode', pick: '', page: 'docs/concepts/burst/index.html', dir: 'docs/concepts/burst/',
-    options: [['A', 'Pop', 'pop.jpg'], ['B', 'Slime', 'splat.jpg'], ['C', 'Little bomb', 'fire.jpg'], ['D', 'Blocks', 'blocks.jpg'], ['E', 'Spores', 'spores.jpg']]},
+    options: [['A', 'Pop', 'pop.jpg', 'pop.mp4'], ['B', 'Slime', 'splat.jpg', 'splat.mp4'], ['C', 'Little bomb', 'fire.jpg', 'fire.mp4'], ['D', 'Blocks', 'blocks.jpg', 'blocks.mp4'], ['E', 'Spores', 'spores.jpg', 'spores.mp4']]},
   {name: 'The man-eating flower', pick: '', page: 'docs/concepts/flower/index.html', dir: 'docs/concepts/flower/',
-    options: [['A', 'Lidded jug', 'jug-sees.jpg'], ['B', 'Lash trap', 'lashes-sees.jpg'], ['C', 'Toothed bloom', 'bloom-sees.jpg'], ['D', 'Fat turnip', 'turnip-sees.jpg'], ['E', 'Hooded neck', 'hood-sees.jpg']]},
+    options: [['A', 'Lidded jug', 'jug-sees.jpg', 'jug.mp4'], ['B', 'Lash trap', 'lashes-sees.jpg', 'lashes.mp4'], ['C', 'Toothed bloom', 'bloom-sees.jpg', 'bloom.mp4'], ['D', 'Fat turnip', 'turnip-sees.jpg', 'turnip.mp4'], ['E', 'Hooded neck', 'hood-sees.jpg', 'hood.mp4']]},
   {name: 'The parachute', pick: '', page: 'docs/concepts/parachute/index.html', dir: 'docs/concepts/parachute/',
-    options: [['A', 'Old cloth', 'cloth.jpg'], ['B', 'Big leaf', 'leaf.jpg'], ['C', 'Dandelion', 'seed.jpg'], ['D', 'Wing', 'wing.jpg'], ['E', 'Mushroom', 'cap.jpg']]},
+    options: [['A', 'Old cloth', 'cloth.jpg', 'cloth.mp4'], ['B', 'Big leaf', 'leaf.jpg', 'leaf.mp4'], ['C', 'Dandelion', 'seed.jpg', 'seed.mp4'], ['D', 'Wing', 'wing.jpg', 'wing.mp4'], ['E', 'Mushroom', 'cap.jpg', 'cap.mp4']]},
   {name: 'The wall that stabs you', pick: 'A, B, D and E, one a patch', page: 'docs/concepts/spike-wall/index.html', dir: 'docs/concepts/spike-wall/',
     options: [['A', 'Old trap', 'trap-out.jpg'], ['B', 'Thorn creeper', 'vines-out.jpg'], ['C', 'Fangs', 'fangs-out.jpg'], ['D', 'Burrs', 'burrs-out.jpg'], ['E', 'Bamboo', 'canes-out.jpg']]},
   {name: 'The new turret', pick: 'D', page: 'docs/concepts/turret/index.html', dir: 'docs/concepts/turret/',
@@ -1150,7 +1153,10 @@ function table(head, rows) { return el('div.scroll', {}, el('table', {}, el('the
   draw(1.2); if (!STILL) { let t = 1.2; run($('.journey'), dt => draw(t += dt), 24); }
 }
 $('.choices').append(...CHOICES.map(c => el('li' + (c.pick ? '.made' : ''), {}, el('h4', {}, c.name, el('span.chip.' + (c.pick ? 'done' : 'build'), {}, c.pick ? 'You chose ' + c.pick : 'Your turn')),
-  el('ol' + (c.options.some(o => o[2]) ? '' : '.words'), {}, c.options.map(([k, n, src]) => el('li' + ((c.pick || '').includes(k) ? '.pick' : ''), {}, src && el('img', {src: c.dir + src, alt: '', loading: 'lazy'}), el('b', {}, k), n))), link([c.pick ? 'See them again' : c.page.includes('sounds') ? 'Listen and choose' : 'Look and choose', c.page]))));
+  el('ol' + (c.options.some(o => o[3]) ? '.clips' : c.options.some(o => o[2]) ? '' : '.words'), {}, c.options.map(([k, n, src, clip]) => el('li' + ((c.pick || '').includes(k) ? '.pick' : ''), {}, clip ? el('video', {'data-src': c.dir + clip, poster: c.dir + src, muted: true, loop: true, playsInline: true, preload: 'none', 'aria-label': n}) : src && el('img', {src: c.dir + src, alt: '', loading: 'lazy'}), el('b', {}, k), n))), link([c.pick ? 'See them again' : c.page.includes('sounds') ? 'Listen and choose' : 'Look and choose', c.page]))));
+// The clips of a choice play only while you see them.
+const plays = new IntersectionObserver(l => l.forEach(({target: v, isIntersecting: on}) => { if (!on) return v.pause(); v.muted = true; if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); }), {rootMargin: '80px'});
+if (!STILL) $$('.choices video').forEach(v => plays.observe(v));
 $('.ideas').append(...PLANNED.map(p => el('li', {}, el('h4', {}, p.name), [p.q, p.q2].filter(Boolean).map(q => el('p.quote', {}, el('q', {}, q))), p.note && el('p', {}, p.note), p.img && el('img', {src: p.img, alt: 'Drawing: ' + p.name, loading: 'lazy'}), p.open && el('p', {}, link(p.open)))));
 
 // ---------- pictures and videos ----------

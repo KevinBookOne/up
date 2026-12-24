@@ -12,18 +12,21 @@
   h1 { font: 800 40px/1.05 var(--font); }
   h1 + p { margin-top: 12px; color: var(--dim); }
   b { color: var(--ember); }
-  ol { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 8px 40px; grid-template-columns: repeat(3, 1fr); }
+  ol { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 8px 40px; grid-template-columns: repeat(2, 1fr); }
   ol b { margin-right: 8px; }
-  .looks { display: grid; gap: 48px; margin-top: 48px; }
+  .looks { display: grid; gap: 56px; margin-top: 48px; }
+  .looks figure { max-width: 1280px; }
+  .looks .pics { margin-top: 10px; }
   figure { position: relative; }
   .pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .pics div { position: relative; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; }
   img { display: block; width: 100%; image-rendering: pixelated; }
   .pics span { position: absolute; left: 0; bottom: 0; padding: 2px 12px 4px; background: var(--rock); color: var(--dim); font-size: 16px; }
   .mark { position: absolute; left: 0; top: 0; padding: 8px 18px 10px; background: var(--rock); color: var(--ember); font: 800 40px/1.05 var(--font); }
   figcaption { margin-top: 12px; color: var(--dim); }
   h2 { font-size: 24px; line-height: 1.2; color: var(--bone); }
-  .end { margin-top: 48px; max-width: 1000px; }
+  .end { margin-top: 56px; max-width: 1280px; }
   .end .pics { grid-template-columns: 1fr; }
   @media (max-width: 1000px) { ol { grid-template-columns: 1fr; } .looks .pics span { padding: 0 8px 2px; font-size: 13px; } .looks .mark { padding: 5px 12px 7px; font-size: 26px; } }
   @media (max-width: 760px) { main { width: calc(100% - 32px); } .pics { grid-template-columns: 1fr; } }
@@ -34,17 +37,16 @@
   <h1>The man-eating flower</h1>
   <p>Drawn into the real cave. Nothing is in the game yet.</p>
   <ol>
-    <li><b>1</b>Come within 7 m: it wakes, turns to you, and opens its mouth. The eye in there follows you.</li>
+    <li><b>1</b>Come within 7 m: it wakes, turns to you, and opens its mouth.</li>
     <li><b>2</b>Come within 3 m: its stem stretches and it eats you whole. One bite, and you are dead.</li>
-    <li><b>3</b>Its eye is its weak spot: hit it while the mouth is open.</li>
   </ol>
   <div class="looks"></div>
   <figure class="end"><div class="pics"><div><img src="eaten.jpg" alt="Inside the flower as its mouth shuts over you"><span>Eaten</span></div></div></figure>
 </main>
 <script>
-  const L = [['jug', 'Lidded jug', 'The lid flips up, and the eye sits in the jug like an egg in its cup.'], ['lashes', 'Lash trap', 'Two halves open like a book; the long lashes shut over you like a cage.'],
-    ['bloom', 'Toothed bloom', 'My pick, the one that reads best: a red bud unfolds in rings round the eye.'], ['turnip', 'Fat turnip', 'Looks like dinner, splits in four, and has blunt teeth all round.'], ['hood', 'Hooded neck', 'A coiled neck rises like a snake; two fangs hang in the striped hood.']];
-  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><div class="pics">${[['', 'Asleep'], ['-sees', 'It sees you'], ['-eats', 'Too close']].map(([n, t]) => `<div><img src="${id}${n}.jpg" alt="${name}: ${t}"><span>${t}</span></div>`).join('')}</div><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
+  const L = [['jug', 'Lidded jug', 'The lid flips up: teeth all the way down, and it drools.'], ['lashes', 'Lash trap', 'Two sticky red halves; the long lashes shut over you like a cage.'],
+    ['bloom', 'Toothed bloom', 'A red bud opens in rings; feelers reach out of its throat.'], ['turnip', 'Fat turnip', 'Looks like dinner, then splits in four: blunt teeth and a fat tongue.'], ['hood', 'Hooded neck', 'My pick, the one that reads best: it rises like a snake, with fangs and a forked tongue.']];
+  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><video src="${id}.mp4" poster="${id}-sees.jpg" autoplay loop muted playsinline aria-label="${name}"></video><div class="pics">${[['', 'Asleep'], ['-sees', 'It sees you'], ['-eats', 'Too close']].map(([n, t]) => `<div><img src="${id}${n}.jpg" alt="${name}: ${t}"><span>${t}</span></div>`).join('')}</div><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
 </script>
 </body>
 </html>
