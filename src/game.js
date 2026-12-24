@@ -126,8 +126,8 @@ const game = (() => {
     const forward=+keys.has('KeyW')-keys.has('KeyS');
     const right=+keys.has('KeyD')-keys.has('KeyA');
     const hooked=grapple.state.mode==='hooked',held=slideHeld()&&!roped;
-    // The glider cloth open: it sets the velocity (glider.js) in place of the walking control and gravity.
-    const glid=!!glider&&glider.open;
+    // The glider cloth open (glider.js), or a parachute (chute.js): it sets the velocity in place of the walking control and gravity.
+    const glid=glider&&glider.open?glider:demo&&demo.chute&&demo.chute.open?demo.chute:null;
     SL.tick(p,dt);
     // Slide: start with the key held on the ground fast enough (also straight out of a landing, a
     // skid or a grapple release); end on letting go, below 3.5 m/s, leaving the ground or hooking.
@@ -151,7 +151,7 @@ const game = (() => {
     // Slowing into a crouch eases down like a skid instead of braking at the walking rate.
     if(crouched&&p.ground&&!free&&v>SL.CROUCH+.3)p.skid=true;
     let turn=0;
-    if(glid)glider.fly(dt);
+    if(glid)glid.fly(dt);
     else if(free){
       // Hooked or flung by a release: no drag, so momentum carries. The keys steer by adding
       // up to AIR m/s² along their direction, until the speed that way reaches the run speed.
@@ -191,7 +191,7 @@ const game = (() => {
     world.move(p,x,z,probing,moved);
     // Gliding into a wall: the level's move took speed off the travel; the cloth does not build it back
     // up while pressed there.
-    if(glid)glider.wall(hypot(p.vx,p.vz)<hv-1e-6);
+    if(glid)glid.wall(hypot(p.vx,p.vz)<hv-1e-6);
     x=moved.x;z=moved.z;
     // A slide keeps only the motion the level allowed, so it cannot keep scraping in place against
     // a boulder, the egg, a wall or a column.
@@ -214,8 +214,8 @@ const game = (() => {
         // The slide key held at speed goes straight into a slide (next step); a fling without it skids.
         if(SL.land(held,hypot(p.vx,p.vz),p.fling||glid)==='skid')p.skid=true;
         p.fling=p.ropeFling=false;
-        // (health.js: what the fall costs.)
-        if(demo&&demo.landed&&!soft)demo.landed(-p.vy);
+        // (health.js: what the fall costs; nothing under a cloth.)
+        if(demo&&demo.landed&&!soft&&!glid)demo.landed(-p.vy);
       }
       p.y=floor;p.ground=true;p.vy=0;
     }else p.ground=false;
@@ -235,7 +235,7 @@ const game = (() => {
     const e={x:p.eye,v:p.eyeV};SL.eye(e,p.crouch?SL.LOW:SL.STAND,dt);p.eye=e.x;p.eyeV=e.v;
     p.slideAmt+=(+p.sliding-p.slideAmt)*(1-exp(-dt*9));
     p.crouchAmt+=(+crouched-p.crouchAmt)*(1-exp(-dt*9));
-    const lean=p.sliding?max(-1,min(1,turn/(SL.TURN*PI/180*dt)))*3*PI/180:glid?glider.state.roll:0;
+    const lean=p.sliding?max(-1,min(1,turn/(SL.TURN*PI/180*dt)))*3*PI/180:glid?glid.state.roll:0;
     p.lean+=(lean-p.lean)*(1-exp(-dt*6));
   }
   // The movement step while hanging from the pick: no gravity, no walking, no slide or crouch; the

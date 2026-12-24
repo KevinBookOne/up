@@ -7,7 +7,7 @@
 // ---------- rules (pure, Node-testable) ----------
 const teachRules=(()=>{
   // The first topic of each: its page opens by itself, the first time you are ever in the room.
-  const ROOMS={climb:['grip','ledge','run','energy','crystal','bubble','creature'],bomb:['bomb','creature'],safe:['shield','upgrade','rifle'],rope:['stick','swing'],worm:['worm'],turret:['turret','creature'],spikes:['spikes','creature']};
+  const ROOMS={climb:['grip','ledge','run','energy','crystal','bubble','creature'],bomb:['bomb','creature'],safe:['shield','upgrade','rifle'],rope:['stick','swing'],worm:['worm'],turret:['turret','creature'],spikes:['spikes','creature'],chute:['chute']};
   const k=s=>s.split(' ').map(q=>`<kbd>${q}</kbd>`).join('');
   // Where the tutorial's words are not true in the room: line: the card's; 0, 1, 2: that line of the help. (clip: another video.)
   const WORDS={
@@ -35,7 +35,7 @@ const teachRules=(()=>{
   }
   // The room's own lines (by their id on the page), and those that say what a card says: silent as long as it is there.
   const LINES=['climbHint','safeHud','safePrompt'],SAME={grip:/hold ½ s: grip the wall/,energy:/your energy is gone/,crystal:/^Blue crystal/,creature:/^It wakes/,bomb:/take out a bomb/,
-    shield:/^SAFE SPOT ABOVE/,upgrade:/under a screen|PLACE A CRYSTAL/,rifle:/TAKE ASSAULT RIFLE/,stick:/rope stick · throw/,swing:/swing · Shift up/,worm:/^It digs around/,turret:/take the turret in hand/,spikes:/^Grip one of the four/};
+    shield:/^SAFE SPOT ABOVE/,upgrade:/under a screen|PLACE A CRYSTAL/,rifle:/TAKE ASSAULT RIFLE/,stick:/rope stick · throw/,swing:/swing · Shift up/,worm:/^It digs around/,turret:/take the turret in hand/,spikes:/^Grip one of the four/,chute:/^Step off the edge/};
   const same=(id,text)=>!!SAME[id]&&SAME[id].test(text);
   // Of those near, the page Tab opens: the danger first; else what is less often near, the later one.
   const match=near=>near.reduce((a,id)=>a&&tutorialRules.topic(a).first>tutorialRules.topic(id).first?a:id,null);

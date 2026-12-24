@@ -93,6 +93,10 @@ const tutorialRules=(()=>{
         'The gap is wide, and no rope holds here.',
         `*${k('Shift')}, run, ${k('Space')}: jump. Click: catch the wall.`,
         'Then climb with both pickaxes, one over the other.']],
+      ['chute','The parachute',1,'Step off: your parachute opens by itself.',[
+        'Fall deep, and it opens by itself. No landing hurts.',
+        `*${k('W A S D')}: steer, to a ledge or a wall.`,
+        `Click at a wall: catch it. ${k('Space')}: fold it, and drop.`]],
       ['bomb','Bombs',1,`${k('E')} takes the bombs.`,[
         'Lit, it ticks, then breaks rock, bars and creatures.',
         `*${k('E')}: take them. ${k('B')}: in hand. Click: light, then throw.`,
@@ -135,7 +139,7 @@ const tutorialRules=(()=>{
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','jar','bones','crystal','bubble','creature','stick','swing','runjump','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it
@@ -249,6 +253,7 @@ function tutorialLevel(name=typeof LEVEL==='undefined'?'tutorial':LEVEL){
   if(typeof journeyLevel!=='undefined')journeyLevel(level,only?only.span:undefined);
   for(let i=0;i<n;i++)level.hints[i]='';
   remainsSpots(level,remainsRules.CAVE);// skeletons and jars on the ground (remains.js)
+  level.sleepers=[];// (No creatures in the climb: the owner's wish. The first ones are met at the safe room.)
   return Object.assign(level,{name:'tutorial',rules:true,title:'TUTORIAL',goal:'Climb to the top',note:'Wake up, learn to climb, get to the top. Tab shows how a thing works.',...level.words,
     ...only&&{name,title:only.title,goal:only.goal,note:only.note,only,start:{yaw:0,pitch:0,...journeyRules.PARTS[only.span[0]].at}},
     demo:(scene,p,fight)=>tutorialRoom(scene,p,fight,level)});
