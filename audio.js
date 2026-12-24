@@ -35,14 +35,14 @@ const creatureEar=(()=>{
   }
   return {OWN,CLOSE,FAR,FEW,near,swarm,step,pan,meal,ear};
 })();
-// The creatures' three sounds, chosen by the owner (docs/concepts/creature-sounds/): steps: one's claw ticks (W2), four of each
-// leg; meal: it purrs and bites (E5), through your skull; feet: the swarm of wet feet (W6). Each is worked out once as the
-// page has loaded, away from the game's own work, then played as one source.
+// The creatures' sounds, chosen by the owner (docs/concepts/creature-sounds/): skin: the steps of one or two, dry skin on rock
+// (Q2); feet: the swarm of wet feet (W6), and steps: the claws of its nearest (W2); meal: it holds you, grit on your clothes
+// (Q3). Each is worked out once as the page has loaded, then played as one source.
 const creatureMade=(()=>{
   const {max,min,round,sin,cos,PI}=Math,RATE=48000;
   // (Dice of their own: recordings replay the game's.)
   const dice=x=>()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296),random=dice(20261224);
-  const made={steps:null,meal:null,feet:null,SLOT:.4,EACH:4,random};
+  const made={skin:null,steps:null,meal:null,feet:null,SLOT:.4,EACH:4,random};
   const R=(a,b)=>a+(b-a)*random();
   let noise=null;
   // o: where to, t: when, v: level, a: seconds up, d: seconds to nothing.
@@ -65,14 +65,6 @@ const creatureMade=(()=>{
     let u=t;for(const v of [1,.6,.8]){grit(o,u,R(4000,5800)*p,4000*p,7,2.2*v,.001,.045);grit(o,u,2250*p,2150*p,8,2*v,.001,.055);note(o,u,1250*p,1040*p,.12*v,.001,.03);u+=R(.015,.031);}
     grit(o,t+.045,5200*p,3000*p,3,.42,.05,.04);crumbs(o,t+R(.1,.13),3,.05,3500,6500,1.1,.03);
   }
-  // A rattle breathed in and out, and a nip at every turn of breath. at(pan): where to.
-  function purr(at,t){
-    for(const [u,s,r,p] of [[.06,.84,31,1.16],[1.1,.84,25,.94],[2.06,.84,31,1.16],[3.08,.82,25,.94]]){
-      const o=at(0);grit(o,t+u,800*p,1200*p,1.5,.24,s*.5,s*.6);
-      for(let x=0;x<s;x+=R(.93,1.07)/r){const k=x/s,e=min(1,k/.15,(1-k)/.2)+.05;grit(o,t+u+x,440*p,380*p,3,1.5*e,.002,.06);grit(o,t+u+x,1150*p,1000*p,4,2.1*e*R(.7,1),.001,.045);note(o,t+u+x,240*p,190*p,.13*e,.003,.04);}
-    }
-    for(const [u,pan] of [[.95,-.4],[1.98,.35],[2.13,.4],[2.96,-.3]]){const o=at(pan);crumbs(o,t+u,8,.05,1300,3600,2.6,.03);note(o,t+u+.05,760,760*R(1.35,1.9),.36,.003,.05);grit(o,t+u+.04,700,1700,1.5,.9,.02,.07);}
-  }
   // Lets fn play s seconds into a buffer; nothing under 110 Hz, small speakers cannot play it. loops: what rings on past the
   // end comes in at the start, so it loops without a seam.
   async function bake(s,channels,loops,fn){
@@ -85,11 +77,9 @@ const creatureMade=(()=>{
   const steps=()=>bake(3*made.EACH*made.SLOT,1,false,out=>{
     for(let i=0;i<3*made.EACH;i++)claws(out,i*made.SLOT+.002,[1,.88,1.11][i%3]*R(.96,1.04));
   });
-  const meal=()=>bake(4,2,true,out=>{
-    // Heard through your own head: the top shut off, the chest of it lifted.
-    const c=out.context,f=c.createBiquadFilter(),b=c.createBiquadFilter();f.type='lowpass';f.frequency.value=3200;f.Q.value=.5;b.type='peaking';b.frequency.value=420;b.Q.value=.8;b.gain.value=2.5;f.connect(b).connect(out);
-    purr(pan=>{const p=c.createStereoPanner();p.pan.value=pan;p.connect(f);return p;},0);
-  });
+  // The two quiet ones (creature-sounds.js).
+  const buffer=l=>{const b=new AudioBuffer({numberOfChannels:l.length,length:l[0].length,sampleRate:RATE});l.forEach((a,c)=>b.getChannelData(c).set(a));return b;};
+  const slowly=async g=>{for(;;){const q=g.next();if(q.done)return buffer(q.value);await new Promise(r=>setTimeout(r,8));}},skin=()=>slowly(creatureQuiet.skin()),meal=()=>slowly(creatureQuiet.hold());
   // Forty copies of the one, each with its own speed, side and loudness, as on the samples' page, all the time equally near.
   // The last second runs over into the first: no seam.
   async function feet(){
@@ -107,7 +97,7 @@ const creatureMade=(()=>{
   async function make(){
     noise=new AudioBuffer({length:RATE*3,sampleRate:RATE});const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=random()*2-1;
     // One after another, a rest for the game between them.
-    for(const [k,fn] of [['steps',steps],['meal',meal],['feet',feet]]){try{made[k]=await fn();}catch(e){console.warn('no creature sound: '+k,e);}await new Promise(r=>setTimeout(r,60));}
+    for(const [k,fn] of [['skin',skin],['meal',meal],['steps',steps],['feet',feet]]){try{made[k]=await fn();}catch(e){console.warn('no creature sound: '+k,e);}await new Promise(r=>setTimeout(r,60));}
     noise=null;
   }
   if(typeof OfflineAudioContext!=='undefined'&&typeof addEventListener==='function')addEventListener('load',()=>setTimeout(make,200));
@@ -354,11 +344,11 @@ const audio = (() => {
   const mouth=looped('meal',MEAL,'lowshelf',(f,db,t,s)=>{f.frequency.value=300;f.gain.setTargetAtTime(db,t,s);},()=>0);
   let eaters=0;
   function eat(n){const m=creatureEar.meal(n);eaters=n;mouth(m.v,m.close);}
-  // One step of a leg (any number), v 0..1, and the cave's answer: two short echoes, duller each time. At most VOICES at once.
+  // One step of a leg (any number), v 0..1, swarm: with the claws of a swarm, and the cave's answer: two short echoes, duller each time. At most VOICES at once.
   const VOICES=20;let cave=null,busy=[];
-  function creatureStep(v,pan,leg){
-    if(!creatureMade.steps||!ctx||!playing||muted)return;
-    const t=ctx.currentTime,{random,SLOT,EACH}=creatureMade;
+  function creatureStep(v,pan,leg,swarm){
+    const from=swarm?creatureMade.steps:creatureMade.skin;if(!from||!ctx||!playing||muted)return;
+    const t=ctx.currentTime,{random,SLOT}=creatureMade,EACH=swarm?creatureMade.EACH:creatureQuiet.EACH;
     while(busy.length&&busy[0]<t)busy.shift();
     if(busy.length>=VOICES)return;
     if(!cave){
@@ -370,18 +360,66 @@ const audio = (() => {
       }
     }
     const s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner(),r=.95+.1*random();
-    s.buffer=creatureMade.steps;s.playbackRate.value=r;g.gain.value=v;p.pan.value=pan;s.connect(g).connect(p).connect(cave);
+    s.buffer=from;s.playbackRate.value=r;g.gain.value=v;p.pan.value=pan;s.connect(g).connect(p).connect(cave);
     s.start(t,(leg%3+3*(random()*EACH|0))*SLOT,SLOT);busy.push(t+.25/r);
   }
   // The feet of a room's creatures. step(): a leg of creature c landed at (dx, dy, dz) from you, who look along yaw; hear(dt) each step of the game (shut: through a shield, so none by itself); hush() at a reset.
   function creatureFeet(){
     const ear=creatureEar.ear();let t=0,shut=false;
     return {ear,
-      step(c,leg,dx,dy,dz,yaw){const d=Math.hypot(dx,dy,dz),v=ear.land(d,t,c);if(v>.01&&!shut)creatureStep(v,creatureEar.pan(dx,dz,yaw,d),leg);},
+      step(c,leg,dx,dy,dz,yaw){const d=Math.hypot(dx,dy,dz),v=ear.land(d,t,c);if(v>.01&&!shut)creatureStep(v,creatureEar.pan(dx,dz,yaw,d),leg,ear.level(t)>0);},
       hear(dt,through=false){t+=dt;shut=through;const s=ear.level(t);crowd(s,shut?.85:.8*ear.far);},
       hush(){ear.clear();crowd(0);}};
   }
-  return {start,enabled,toggle,sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,
+  // ---------- the drill (drill-art.js) ----------
+  // Two loops, worked out once (drillReady: about 60 ms): chug, the engine, and grit, the rock under the teeth, both lower than the
+  // creatures' claws (2 to 6 kHz). drillEngine, each step: power 0..1 (less: slower, softer), d: m to the machine (farther: softer,
+  // duller), pan -1..1, eats: 0 once there is no rock left; asked no more (Tab, Esc) it falls silent by itself. drillStart: it catches, and its head bites; drillStop: it
+  // dies; drillThrough: the last rock falls out.
+  const drill=(()=>{
+    const RATE=24000,N=3*RATE,ENGINE=.18,{sin,exp,min,max,pow,tanh,random,PI}=Math;let made=null,l=null;
+    const near=d=>1/(1+pow(max(0,d-1.5)/6,1.5)),dull=d=>4200*pow(.12,min(1,max(0,d-3)/22));
+    function drillReady(){
+      if(made)return;
+      const chug=new Float32Array(N),grit=new Float32Array(N),env=new Float32Array(N);
+      // Twelve strokes a second, no two alike; a hum of gears under them.
+      for(let b=0;b<36;b++){
+        const v=[1,.7,.88,.62][b%4]*(.88+.24*random()),f=114+6*random();let low=0;
+        for(let i=0,n=b*N/36|0;i<RATE*.2;i++){const t=i/RATE;low+=(random()*2-1-low)*.22;chug[(n+i)%N]+=v*(.6*tanh(2.4*sin(2*PI*(f*t+.8*(1-exp(-t*45)))))*exp(-t*24)*min(1,t*900)+1.1*low*exp(-t*38)+.16*sin(2*PI*640*t)*exp(-t*60));}
+      }
+      for(let i=0;i<N;i++){const t=i/RATE;chug[i]+=(.06*sin(2*PI*276*t)+.035*sin(2*PI*552*t+1)+.02*sin(2*PI*829*t))*(.8+.2*sin(2*PI*4*t));}
+      // Noise in three bands, each breaking in its own bursts. (Twice round, so that it closes.)
+      for(const [f,q,v,n,s] of [[430,.35,1.1,20,.09],[1150,.3,.8,34,.05],[2300,.4,.24,48,.022]]){
+        env.fill(.3);for(let k=0;k<n;k++){const a=.35+random()*.95,at=random()*N|0;for(let i=0;i<RATE*s*5;i++)env[(at+i)%N]+=a*exp(-i/RATE/s);}
+        const w=2*sin(PI*f/RATE);let lo=0,bp=0;for(let i=0;i<2*N;i++){const x=random()*2-1;lo+=w*bp;bp+=w*(x-lo-q*2*bp);if(i>=N)grit[i-N]+=v*bp*env[i-N];}
+      }
+      made={chug,grit};
+    }
+    function drillEngine(power,d=0,pan=0,eats=1){
+      if(!(power>.01)||!made||!ctx||!playing||muted){
+        if(!l)return;
+        const t=ctx.currentTime,g=l.env.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.05);l.chug.stop(t+.4);l.grit.stop(t+.4);l=null;return;
+      }
+      const t=ctx.currentTime;
+      if(!l){
+        const loop=k=>{if(!made[k].getChannelData){const b=ctx.createBuffer(1,N,RATE);b.getChannelData(0).set(made[k]);made[k]=b;}const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=made[k];s.loop=true;s.connect(g);s.level=g;return s;};
+        const chug=loop('chug'),grit=loop('grit'),tone=ctx.createBiquadFilter(),env=ctx.createGain(),side=ctx.createStereoPanner();
+        tone.type='lowpass';tone.frequency.value=dull(d);for(const [q,v] of [[env.gain,0],[chug.level.gain,0],[grit.level.gain,0],[chug.playbackRate,.42],[side.pan,.8*pan]])q.setValueAtTime(v,t);
+        chug.level.connect(tone);grit.level.connect(tone);tone.connect(env).connect(side).connect(bus);chug.start(t);grit.start(t,random()*2);
+        l={chug,grit,tone,env,side,at:-1};
+      }
+      if(t-l.at<.03)return;
+      const g=l.env.gain;if(l.at>=0)g.cancelScheduledValues(t);l.at=t;g.setTargetAtTime(ENGINE*near(d),t,.05);g.setTargetAtTime(0,t+.25,.04);
+      l.chug.playbackRate.setTargetAtTime(.42+.58*power,t,.04);l.chug.level.gain.setTargetAtTime(.35+.65*power,t,.04);
+      l.grit.playbackRate.setTargetAtTime(.7+.3*power,t,.04);l.grit.level.gain.setTargetAtTime(power*power*eats,t,.05);
+      l.tone.frequency.setTargetAtTime(dull(d),t,.1);l.side.pan.setTargetAtTime(.8*pan,t,.05);
+    }
+    return {drillReady,drillEngine,
+      drillStart(d=0){const v=.75*near(d);sound(130,.34*v,.7,.05,310);sound(520,.5*v,.12,.3);sound(170,.4*v,.14,.3,80);sound(560,.55*v,.12,.56);sound(180,.45*v,.14,.56,80);sound(2300,.3*v,.07,.95);sound(620,.4*v,.24,.95,380);},
+      drillStop(d=0){const v=.8*near(d);[0,.24,.55,.95].forEach((t,i)=>{sound(420-50*i,(.5-.09*i)*v,.13,t);sound(150-10*i,(.36-.06*i)*v,.15,t,70);});sound(4200,.1*v,1.1,1.1);sound(1150,.22*v,.3,1.45,900);sound(2100,.2*v,.05,1.45);},
+      drillThrough(d=0){const v=.85*near(d);sound(3400,.6*v,.12);sound(480,.9*v,.9);sound(105,.8*v,1.2,.02,36);sound(1300,.5*v,1.1,.12);sound(260,.7*v,1.8,.25);for(let i=0;i<9;i++)sound(1500+(i*733)%2300,.2*v,.07,.3+i*.13);sound(700,.24*v,2.6,.7);}};
+  })();
+  return {start,enabled,toggle,sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
     // For checks: how many eat you, steps sounding.
     creatures:()=>({eaters,steps:ctx?busy.filter(t=>t>ctx.currentTime).length:0}),
     // The cave trembles (k 0..1): a long low roll and a patter of grit. The bugs thrown off a safe room's shield.
@@ -570,6 +608,13 @@ const audio = (() => {
       sound(85,1.2,1,0,28);sound(650,.9,.55);sound(5200,.6,.3);sound(3600,.4,.6,.02,7000);
       sound(2200,.35,.8,.05,600);sound(8000,.25,.4,.08);
     },
+    // The drill's dynamo (dynamo.js). The handle taken hold of; a pull: a ratchet and the coils whirring up; the spark
+    // caught (n 1..3: a note higher each time, the third a chord); the engine coughing, n times and louder each time; a miss.
+    dynamoTake(){sound(1900,.3,.05);sound(420,.35,.1,.01,240);sound(3000,.12,.18,.05);},
+    dynamoPull(){for(let i=0;i<6;i++)sound(2300+280*i,.22,.03,i*.024);sound(1100,.4,.18);sound(170,.3,.3,.02,520);},
+    dynamoHit(n){const f=[523,659,784][n-1];sound(5600,.4,.05);sound(f,.34,.3,0,f*.995);sound(2*f,.14,.22,0,2*f*.995);if(n===3){sound(1047,.3,.6,.07,1044);sound(523,.24,.6,.07,521);}},
+    dynamoCough(n){for(let i=0;i<n;i++){const t=.08+.15*i,v=.42+.13*n;sound(150,v,.13,t,72);sound(420,1.1*v,.11,t);sound(1500,.3*v,.06,t+.01);}},
+    dynamoMiss(){sound(330,.6,.26,0,92);sound(3600,.45,.07);sound(1300,.5,.16,.02);sound(7000,.16,.3,.05);},
     // The gliding alien (skimmer.js). Its air: looped noise through a soft airy band with a slow swell, as
     // the wind loop; level 0..1 (near and diving: louder), pitch 0..1 (a dive close by: brighter). 0 fades out.
     skimAir:(()=>{let air=null;return (level,pitch=0)=>{
