@@ -243,7 +243,7 @@ function diamondBeds(scene,p,fight,level,room,crowd){
   // Pulling, you stand there and look at it; as it comes out you give way a step.
   const stuck=()=>S.pulls||!!S.q&&S.q.st==='out';
   function body(dt){
-    p.load=S.holds?{walk:R.WALK,jump:R.JUMP}:null;if(S.busy||was)claim(true);if(S.busy)p.run=p.runArmed=false;
+    p.load=S.holds||S.pulls?{walk:R.WALK,jump:R.JUMP}:null;if(S.busy||was)claim(true);if(S.busy)p.run=p.runArmed=false;
     if(!stuck())return room.body(dt);
     climb.body(dt);fight.trigger(false);return true;
   }
