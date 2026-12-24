@@ -545,6 +545,8 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
   // before: draws the play under it. The first frame has all of it in view, the rifle and the flying bits too: their shaders
   // are made then.
   let undo=null,made=false;
+  // wiped: the first picture has put all of it back, also what a part played alone had been given.
+  let wiped=false;const redo=()=>{const q=wiped;wiped=false;return q;};
   function view(camera,before){
     keep(before);
     if(undo){undo();undo=null;}
@@ -557,7 +559,7 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
     if(first){
       const l=[],show=o=>{l.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false;};
       group.traverse(show);for(const o of scene.children)if(o.isInstancedMesh&&!o.visible)show(o);W.weapon=W.from='rifle';
-      undo=()=>{for(const [o,v,f] of l){o.visible=v;o.frustumCulled=f;}cover.reset();W.weapon=W.from='none';};
+      undo=()=>{for(const [o,v,f] of l){o.visible=v;o.frustumCulled=f;}cover.reset();W.weapon=W.from='none';wiped=true;};
     }
   }
   const css=document.createElement('style');
@@ -578,7 +580,7 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
     R.phase='open';clean=stale=false;safe.state.pending=false;if(!taken())safe.take('rifle');safe.state.msg='';
     pouch.state.lit||(pouch.state.hand>=0&&pouch.key());inner.key('Digit1');W.weapon=W.from='rifle';W.swap=0;W.held=false;if(has())game.rifle.reset();
   }
-  return {key,body,mouse,rayHit,shot,blast,update,view,reset,arm,taken,cards,past,safe,cover,hands,rule,get phase(){return R.phase;},get covered(){return covered();},
+  return {key,body,mouse,rayHit,shot,blast,update,view,reset,arm,redo,taken,cards,past,safe,cover,hands,rule,get phase(){return R.phase;},get covered(){return covered();},
     // T: where you came in, or inside while it is shut.
     spot:{x:Q.x,y:Q.y,z:Q.z-3,yaw:0}};
 }
@@ -692,7 +694,7 @@ function journeyRoom(scene,p,fight,level){
     return inner.key(code);
   }
   function update(dt){
-    hook();clock+=dt;if(!given)give();
+    hook();clock+=dt;if(shelter.redo()&&A||!given)give();
     // (Never into a room that is not there yet: only someone very quick gets here first.)
     if(!level.build.done){const need=min(B,J.SEAMS.filter(z=>p.z<z+4).length+(B===4&&p.x>7&&p.z<J.SEAMS[2]));while(level.build.at<need)level.build.step(50,p);}
     const i=J.partAt(p),c=crystal();
