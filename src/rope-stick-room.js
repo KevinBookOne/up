@@ -69,7 +69,7 @@ function ropeStickRoom(scene,p,fight,level,base){
   level.hints.splice(own,0,'','','<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing · <kbd>Shift</kbd> up · <kbd>Ctrl</kbd> down · <kbd>Space</kbd> let go','<kbd>E</kbd> next rope · or catch the rock with a click','<kbd>Space</kbd> off the wall, onto the rope');
   level.part=q=>{
     const i=part(q);if(i>=parts)return i;// (a creature's comes first)
-    if(S.hand>=0&&!S.fly){level.hints[own]=BUTTON[S.hand]+' throw · green holds, red does not · <kbd>3</kbd> away';return own;}
+    if(S.hand>=0&&!S.fly){level.hints[own]=BUTTON[S.hand]+' throw · green holds, red does not · <kbd>X</kbd> away';return own;}
     if(pouch.swinging)return own+2;
     if(S.rope&&climb.active)return own+4;
     if(S.rope&&S.rope.hand>=0){level.hints[own+1]='Step off to swing · '+BUTTON[S.rope.hand]+' let go';return own+1;}
@@ -77,12 +77,12 @@ function ropeStickRoom(scene,p,fight,level,base){
     return i;
   };
   const nav=document.querySelector('nav.climb');
-  if(nav)nav.insertAdjacentHTML('afterbegin','<span><kbd>3</kbd> Rope stick: in hand / away · its hand\'s button throws it</span><span><kbd>E</kbd> Take a hanging rope</span><span>On the rope: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing · <kbd>Shift</kbd> up · <kbd>Ctrl</kbd> down · <kbd>Space</kbd> let go</span>');
+  if(nav)nav.insertAdjacentHTML('afterbegin','<span><kbd>X</kbd> Rope stick: in hand / away · its hand\'s button throws it</span><span><kbd>E</kbd> Take a hanging rope</span><span>On the rope: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing · <kbd>Shift</kbd> up · <kbd>Ctrl</kbd> down · <kbd>Space</kbd> let go</span>');
   level.noCrystals=!(level.clusters||[]).length;
 
   // ---------- keys, mouse, steps ----------
   function key(code){
-    if(code==='Digit3'){pouch.key();return 'eat';}
+    if(code==='KeyX'){pouch.key();return 'eat';}
     if(code==='KeyE'&&pouch.take())return 'eat';
     if(code==='Digit1'){if(!pouch.away()&&S.rope&&!S.rope.swing&&p.ground&&climb.state.gun.hand<0)pouch.letGo('click');}// (a handgun goes first)
     else if(code==='Space'){if(pouch.jump())return 'eat';}

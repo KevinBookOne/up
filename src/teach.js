@@ -19,9 +19,9 @@ const teachRules=(()=>{
       creature:{0:'They come out of holes in the walls, <em>many at once.</em>',2:`A bomb kills many. All dead? ${k('G')}: more.`,clip:'room-creatures'}},
     safe:{
       shield:{2:'After a minute it breaks. <em>Get out before they come in.</em>',clip:'room-shield'},
-      rifle:{0:'It lies on the rack, with other weapons.',2:`${k('R')}: reload. ${k('1')}: pickaxes. ${k('2 3 4')}: what you took.`}},
+      rifle:{0:'It lies on the rack, with other weapons.',2:`${k('3')}: in hand. ${k('1')}: pickaxes. Another goes back on the rack.`}},
     rope:{
-      stick:{line:`${k('3')}: a rope stick in hand. Click: throw it.`,1:`${k('3')}: one in hand. Click: throw it.`,2:'Here you never run out. <em>Fall, and you start over.</em>'}},
+      stick:{line:`${k('X')}: a rope stick in hand. Click: throw it.`,1:`${k('X')}: one in hand. Click: throw it.`,2:'Here you never run out. <em>Fall, and you start over.</em>'}},
     worm:{
       worm:{2:`${k('B')}: <em>a bomb kills it in the rock too.</em>`}},
     spikes:{
@@ -30,7 +30,7 @@ const teachRules=(()=>{
       flower:{2:`${k('G')}: creatures. It eats one and rests: walk past.`},
       creature:{0:'Come close and it wakes, <em>jumps on you and drains your energy.</em>',2:`${k('G')}: all three, awake. Lure them to a flower.`}},
     turret:{
-      turret:{0:'It shoots by itself what comes near.',2:'Here it never runs out.'},
+      turret:{line:`Turret: ${k('3')} in hand. Click: put it down.`,0:'It shoots by itself what comes near.',1:`${k('3')}: in hand. Click: put it down. ${k('E')}: take it back.`,2:'Here it never runs out.'},
       creature:{0:'They come out of holes in the walls, <em>many at once.</em>',2:`All dead? ${k('G')}: more.`}}};
   function topic(room,id){
     const q=tutorialRules.topic(id),w=(WORDS[room]||{})[id];

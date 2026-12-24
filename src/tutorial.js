@@ -69,7 +69,7 @@ const tutorialRules=(()=>{
         'A jar breaks when you hit it or shoot it.',
         `*${k('F')}: shoot, even while you hang on a wall.`,
         'Quick click: use the pickaxe.',
-        `${k('2')}: gun in hand. ${k('1')}: pickaxe back.`]],
+        `${k('2')}: gun in hand. ${k('1')}: pickaxes.`]],
       ['bones','Old bones',0,'Old bones: hit them, some climbers carried crystals.',[
         'Climbers who did not make it. Hit, they fall apart.',
         '*Hit or shoot them, and jars too: some hold a blue crystal.',
@@ -85,9 +85,9 @@ const tutorialRules=(()=>{
         'Come close and it wakes, <em>jumps on you, bites and drains your energy.</em>',
         `*Quick click: hit it. ${k('F')}: shoot it, even from a wall.`,
         `On you: shake the mouse or tap ${k('Space')}.`]],
-      ['stick','Rope stick',1,`${k('E')} takes the rope sticks. ${k('3')}: one in hand.`,[
+      ['stick','Rope stick',1,`${k('E')} takes the rope sticks. ${k('X')}: one in hand.`,[
         'A spear on a rope: throw it and swing.',
-        `*${k('E')}: take them. ${k('3')}: one in hand. Click: throw it.`,
+        `*${k('E')}: take them. ${k('X')}: one in hand. Click: throw it.`,
         'They take no place in your bag. <em>Fall, and you start over.</em>']],
       ['swing','Swinging',1,`${k('WASD')} swing, ${k('Shift')} up, ${k('Ctrl')} down, ${k('Space')} off.`,[
         'The rope holds you when you step off.',
@@ -121,10 +121,10 @@ const tutorialRules=(()=>{
       ['rifle','The rifle',2,`Rifle: ${k('E')} takes it. Hold the left button: fire.`,[
         'It lies on the rack. Without it the shield stays shut.',
         `*${k('E')} at the rack: take it. Hold the left button: fire.`,
-        `${k('R')}: reload. ${k('1')}: pickaxes. ${k('2')}: rifle.`]],
-      ['turret','The turret',2,`Turret: ${k('4')} in hand. Click: put it down.`,[
-        'It shoots what comes near until it is empty.',
-        `*${k('4')}: in hand. Click: put it down. ${k('E')}: take it back.`,
+        `${k('R')}: reload. ${k('2 3')}: what you carry. ${k('1')}: pickaxes.`]],
+      ['turret','The turret',2,`Turret: ${k('2')} or ${k('3')} in hand. Click: put it down.`,[
+        'It shoots what comes near, until empty.',
+        `*${k('2')} or ${k('3')}: in hand. Click: put it down. ${k('E')}: take it back.`,
         'In your bag it fills up again. <em>The bag holds two.</em>']],
       ['drill','The drill',1,`Drill: ${k('E')} at its back starts it.`,[
         'It digs the way out. Now and then it stops.',

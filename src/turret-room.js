@@ -2,7 +2,7 @@
 // TURRET (?level=turret): the bomb room's cave and its waves of creatures (bomb-room.js), without the bombs, for the turret (turret.js):
 // it is in your bag from the start and never runs out (its three lights go down and up again); K empties it, to see what it does then.
 function turretLevel(){
-  const level=bombLevel(),K='<kbd>LMB</kbd>',own=['<kbd>4</kbd>: take the turret in hand',K+': put it down · pale: it fits, red: it does not','<kbd>G</kbd>: call enemies · it shoots by itself','<kbd>E</kbd>: take it back'],{hypot,min}=Math;
+  const level=bombLevel(),K='<kbd>LMB</kbd>',own=['<kbd>3</kbd>: take the turret in hand',K+': put it down · pale: it fits, red: it does not','<kbd>G</kbd>: call enemies · it shoots by itself','<kbd>E</kbd>: take it back'],{hypot,min}=Math;
   // Small ones walk round it: past its side, the shorter way.
   const travel=level.swarm.travel;
   level.swarm.travel=(c,m,pl)=>{
@@ -24,7 +24,7 @@ function turretRoom(scene,p,fight,level){
   level.prey=()=>{const s=swarm();return s?s.list.map(c=>({foe:c,get at(){return s.list.includes(c)?s.hub(c):null;},shoot(){level.foes.shoot({foe:c});}})):[];};
   const css=document.createElement('style');css.textContent='.level-turret #turret{display:none}';document.head.appendChild(css);
   const nav=document.querySelector('nav.climb');
-  if(nav){for(const q of [...nav.children])if(/Bomb|Empty stamina/.test(q.textContent))q.remove();nav.insertAdjacentHTML('afterbegin','<span><kbd>4</kbd> Turret: in hand / away · <kbd>LMB</kbd> put it down</span><span><kbd>E</kbd> Take it back</span><span><kbd>K</kbd> Empty it</span>');}
+  if(nav){for(const q of [...nav.children])if(/Bomb|Empty stamina/.test(q.textContent))q.remove();nav.insertAdjacentHTML('afterbegin','<span><kbd>3</kbd> Turret: in hand / away · <kbd>LMB</kbd> put it down</span><span><kbd>E</kbd> Take it back</span><span><kbd>K</kbd> Empty it</span>');}
   function key(code){
     if(code==='KeyB')return 'eat';
     if(code==='KeyK'){const s=game.turret.state;if(s.mode==='stands')s.shots=0;return 'eat';}

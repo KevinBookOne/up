@@ -360,9 +360,9 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
-  {name: 'The sound of the handgun', pick: '', page: 'docs/concepts/gun-sounds/index.html', dir: 'docs/concepts/gun-sounds/',
+  {name: 'The sound of the handgun', pick: 'E', page: 'docs/concepts/gun-sounds/index.html', dir: 'docs/concepts/gun-sounds/',
     options: [['A', 'Little hammer'], ['B', 'Magnum'], ['C', 'Whip'], ['D', 'Old iron'], ['E', 'Dry punch']]},
-  {name: 'The sound of the assault rifle', pick: '', page: 'docs/concepts/gun-sounds/index.html#rifle', dir: 'docs/concepts/gun-sounds/',
+  {name: 'The sound of the assault rifle', pick: 'G', page: 'docs/concepts/gun-sounds/index.html#rifle', dir: 'docs/concepts/gun-sounds/',
     options: [['F', 'Hammer'], ['G', 'Heavy'], ['H', 'Whip'], ['I', 'Old rattler'], ['J', 'Dry punches']]},
   {name: "The turret's sound", pick: 'D', page: 'docs/concepts/turret-sounds/index.html', dir: 'docs/concepts/turret-sounds/',
     options: [['A', 'Heavy machine gun'], ['B', 'Cannon'], ['C', 'Sentry gun'], ['D', 'Iron hammer'], ['E', 'Three at once']]},
@@ -455,11 +455,11 @@ const CARDS = [
     more: ['12 rounds. <kbd>R</kbd> reloads; empty, it reloads by itself.']},
   {kind: 'weapons', name: 'Assault rifle', chip: 'test', line: 'Hold to fire on: 10 a second, 30 rounds. For the battle.',
     q: ['gives the player a assault rifle in the safe room, so he can use it in the battle'], media: ['rifle.mp4', 'tutorial/rifle.mp4'], open: [['Open', 'index.html?level=safe']],
-    more: ['<kbd>E</kbd> takes it off the rack, <kbd>R</kbd> reloads, <kbd>1</kbd> pickaxes back, <kbd>2</kbd> rifle again. <kbd>F</kbd> fires it too.']},
+    more: ['<kbd>E</kbd> takes it off the rack, <kbd>R</kbd> reloads, <kbd>1</kbd> pickaxes back, <kbd>2</kbd> or <kbd>3</kbd> rifle again. <kbd>F</kbd> fires it too.']},
   {kind: 'weapons', name: 'Flamethrower', chip: 'test', line: 'Burns whole groups of the swarm.', media: [part(62.6, 66.8, 'flamethrower')], open: [['Open', 'index.html?level=safe']]},
   {kind: 'weapons', name: 'Rocket launcher', chip: 'test', line: 'One rocket, one group gone.', media: [part(67, 71.9, 'rocket')], open: [['Open', 'index.html?level=safe']]},
   {kind: 'weapons', name: 'Freeze grenade', chip: 'test', line: 'Holds them for 4 s.', media: [part(72.4, 76, 'freeze-grenade')], open: [['Open', 'index.html?level=safe']]},
-  {kind: 'weapons', name: 'Turret', chip: 'game', line: '<kbd>4</kbd> takes it in hand, a click puts it down. It unfolds and shoots by itself. <kbd>E</kbd> takes it back.',
+  {kind: 'weapons', name: 'Turret', chip: 'game', line: '<kbd>2</kbd> or <kbd>3</kbd> takes it in hand, a click puts it down. It unfolds and shoots by itself. <kbd>E</kbd> takes it back.',
     q: ['you should get the turret in stage 4, and a tutorial too', 'the turrent looks really bad now, make it look better', 'the placement and animation of the turrents both needs to be renew', 'for turret, I like D'],
     media: ['turret.mp4', 'before-after/turret-sound.mp4', 'before-after/turret.mp4', 'tutorial/turret.mp4', {img: 'docs/concepts/turret/drum.jpg', label: 'The look you chose'}], open: [['Open', 'index.html?level=turret'], ['The looks', 'docs/concepts/turret/index.html']],
     more: ['36 shots, 13 m far. Pale shape: it fits there; red: it does not. Empty: its eye goes red and it folds up; it fills again in your bag in 14 s. You find it in the safe room, beside the rifle. It cannot stand on the bridge. In its test room it never runs out.']},
@@ -470,7 +470,7 @@ const CARDS = [
     media: ['before-after/bubble-stays.mp4', 'before-after/crystal-bubble.mp4', 'crystal.mp4', drawing('crystal.jpg'), drawing('crystal-bubble.jpg', 'Full page')],
     open: [['Open', 'index.html?level=climb'], ['Open backup', ROOMS + '?level=bubble']],
     more: ['Light blue, turning, symmetric. The bubble stays where you put it; the small ones climb onto it; when time is up it bursts and throws them off.']},
-  {kind: 'gadgets', name: 'Rope Stick', chip: 'test', line: 'Throw it, it sticks; climb the rope or swing. Key <kbd>3</kbd>, 3 carried.',
+  {kind: 'gadgets', name: 'Rope Stick', chip: 'test', line: 'Throw it, it sticks; climb the rope or swing. Key <kbd>X</kbd>, 3 carried.',
     q: ['a stick with rope on that I can throw … it sticks on the wall, and I can climb onto the rope, or swing on it to gain momentum and go to the next platform', 'The stick holds forever, and it can be of any degree … if you throw it from the bottom, it will look tilt', 'It can also deal damage if it\'s thrown onto a creature'],
     media: ['rope-stick.mp4', 'before-after/rope-control.mp4', 'before-after/swinging-room.mp4', {img: 'docs/concepts/ideas-2026-12-24/swinging-place.png', label: 'Drawing of the room'}], open: [['Open', 'index.html?level=rope']],
     more: ['<kbd>W</kbd> <kbd>S</kbd> swing higher, <kbd>Shift</kbd> up, <kbd>C</kbd> down, <kbd>Space</kbd> lets go, <kbd>E</kbd> takes the next rope.', 'Gold throws it back.']},
@@ -611,6 +611,8 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-24', 'game', 'One key, one thing: <kbd>1</kbd> pickaxes, <kbd>2</kbd> <kbd>3</kbd> your two items, <kbd>X</kbd> rope, <kbd>B</kbd> bombs. The belt shows them, always at the same place.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'weapons', 'New shots: the handgun is a dry punch, the rifle heavy. Your picks.', 'before-after/gun-sounds.mp4'],
   ['2026-12-24', 'game', 'Sharper: from 5 m on, every pixel is one of your screen\'s own. Big pixels only up close and on your hands.', '', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'creatures', 'The man-eating flower, in your three looks. It eats you, and creatures too; then it rests.', 'flower.mp4', ['Open', 'index.html?level=flower']],
   ['2026-12-24', 'tutorial', 'Your bag holds two: handgun, rifle, turret. Bombs and rope sticks need no place in it.', '', ['Open', 'index.html?level=tutorial']],
@@ -1190,7 +1192,7 @@ const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
 // Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
 const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
 const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
-const SOUND = ['flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const SOUND = ['before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
 const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
 // A video that plays: silent, for ever, or only its seconds from .. to.
 function clip(m, props) {

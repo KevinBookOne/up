@@ -335,13 +335,13 @@ const audio = (() => {
       l.at=t;l.level=level;l.more=more;
     };
   }
-  // The turret's shot, v: how near. One buffer each kind, made for this card when it is first played.
-  const barks=[];
-  function turretBark(v){
+  // A gun's shot, of: turretSound, gunSound.gun or gunSound.rifle; v: how near. One buffer each kind, made for this card when it is first played.
+  const barks=new Map();
+  function bark(of,v=1){
     if(!ctx||!playing||muted||v<.01)return;
-    const {RATE,next,shot}=turretSound,i=next(creatureMade.random()),x=shot(i),s=ctx.createBufferSource(),g=ctx.createGain();
-    if(!barks[i]){barks[i]=ctx.createBuffer(1,x.length,RATE);barks[i].getChannelData(0).set(x);}
-    s.buffer=barks[i];g.gain.value=v;s.connect(g).connect(bus);s.start();
+    const x=of.shot(of.next(creatureMade.random())),s=ctx.createBufferSource(),g=ctx.createGain();
+    if(!barks.has(x)){const b=ctx.createBuffer(1,x.length,of.RATE);b.getChannelData(0).set(x);barks.set(x,b);}
+    s.buffer=barks.get(x);g.gain.value=v;s.connect(g).connect(bus);s.start();
   }
   // The swarm's wet feet, level 0..1; muffle 0..1: far off, or heard through a shield. stageSea: STAGE 1's ocean (stage.js);
   // stageCrawl: the bugs on a safe room; crowd: those walking near you.
@@ -699,10 +699,8 @@ const audio = (() => {
     dry(){sound(900,.3,.08);sound(240,.22,.11,0,90);},
     // Fire meeting ice: a quick hiss.
     melt(){sound(6800,.22,.3);sound(3000,.12,.25,.02);},
-    shot(){
-      sound(7400,.94,.107);sound(1350,1.35,.3);sound(185+Math.random()*29,.9,.17,0,38);
-      sound(2300,.29,.48,.073);sound(980,.27,.69,.161);sound(5510,.36,.06,.052);
-    },
+    // The handgun (gun-sound.js).
+    shot(){bark(gunSound.gun);},
     click(){sound(4900,.42,.07);sound(1900,.22,.078,.055);sound(801,.065,.095,0,320);},
     foot(v){sound(770,.62*v,.19);sound(1850,.14*v,.22);sound(97,.25*v,.14,0,36);},
     hit(){sound(1900,.33,.10);sound(1330,.14,.11,0,390);},
@@ -715,9 +713,8 @@ const audio = (() => {
       sound(9200,.5,.32);sound(2400,.34,.5,0,5600);sound(3300,.22,.62,.035,7900);
       sound(1250,.42,.24);sound(6100,.18,.85,.09,4700);
     },
-    // The assault rifle, ten times a second: a short dry crack, a knock and a little air, softer than the handgun and
-    // never twice the same; no tail. Empty: a click. The magazine (k 0 out, 1 in); the bolt (0 back, 1 home); a case landing.
-    rifleShot(){const k=.94+Math.random()*.12;sound(3300*k,.62,.055);sound(1150*k,.85,.09);sound(210*k,.75,.075,0,58);sound(560*k,.2,.17,.02);},
+    // The assault rifle, ten times a second (gun-sound.js). Empty: a click. The magazine (k 0 out, 1 in); the bolt (0 back, 1 home); a case landing.
+    rifleShot(){bark(gunSound.rifle);},
     rifleDry(){sound(4200,.3,.035);sound(1300,.16,.05,.02,900);},
     rifleMag(k){if(k){sound(1500,.5,.06);sound(420,.4,.09,0,190);sound(3800,.3,.04,.05);}else{sound(3400,.32,.045);sound(1700,.26,.13,.04);sound(520,.16,.08,.05,300);}},
     rifleBolt(k){if(k){sound(2600,.5,.05);sound(700,.34,.08,0,260);sound(4600,.24,.05,.02);}else{sound(2300,.3,.09);sound(1100,.18,.06,.03,1500);}},
@@ -733,7 +730,7 @@ const audio = (() => {
     turretGun(v){sound(720,.42*v,.07);sound(260,.36*v,.09,0,130);sound(2500,.34*v,.04,.085);sound(540,.3*v,.07,.09,300);},
     turretEye(v){sound(1250,.1*v,.05,0,1500);},
     turretTurn(v){sound(1700+Math.random()*250,.17*v,.035);sound(420,.12*v,.04,.03,300);},
-    turretShot(v){turretBark(v);},
+    turretShot(v){bark(turretSound,v);},
     turretEmpty(v){sound(3200,.3*v,.03);sound(2700,.24*v,.03,.13);sound(900,.16*v,.05,.13,600);},
     turretSag(v){sound(520,.34*v,.08);sound(210,.3*v,.12,0,110);},
     turretFold(v){sound(135,.6*v,.12,0,55);sound(900,.42*v,.08);sound(1700,.26*v,.05,.05);},

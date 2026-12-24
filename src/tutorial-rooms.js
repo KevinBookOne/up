@@ -556,9 +556,8 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
       if(a||R.phase==='closed')return 'eat';
     }
     if(!taken())return;
-    if(code==='Digit2'&&!climb.active){if(!hands.armed())stow();return 'game';}
+    if(code==='Item:rifle'&&!climb.active){if(!hands.armed())stow();return 'game';}
     if(hands.key(code))return 'game';
-    if(hands.armed()&&(code==='KeyB'||code==='Digit3'))fight.select('none');
   }
   // The climb and the bombs put every weapon away at each step: not the one off the rack.
   function keep(f){const w=W.weapon,q=W.from,r=f();if((w!=='none'||q!=='none')&&!climb.active){W.weapon=w;W.from=q;}return r;}

@@ -1,7 +1,7 @@
 'use strict';
 // THE BAG (where level.rules is true: the tutorial): it holds two things: handgun, rifle, turret. Rope sticks and bombs count for nothing: they
 // hang on your belt. Each lies somewhere until you take it with E; a full bag then leaves the old one where you stand, with what is left
-// in it, to be taken back. (A turret that stands somewhere, turret.js, keeps its place in the bag.) Pickaxes, crystals and the bubble are
+// in it, to be taken back, and the new one gets its place: keys 2 and 3 are the two places, nothing moves from one to the other. (A turret that stands somewhere, turret.js, keeps its place in the bag.) Pickaxes, crystals and the bubble are
 // no things of the bag. What is in it is shown by hud.js.
 // bagRules: what you have, what lies where, what E takes (pure, Node-tested); bagPlay: the things as you see them, the word, the keys.
 const bagRules=(()=>{
@@ -21,8 +21,9 @@ const bagRules=(()=>{
   }
   // back: it is yours and stands there.
   const asks=(id,out,back=false)=>`<kbd>E</kbd> `+(back?'take it back':NAMES[id]+(out?`, leave the ${NAMES[out]}`:''));
-  // Whether key code does something with what you have (has(id)). wall: you hang on it, armed: the rifle is in your hands.
-  const serves=(code,has,{wall=false,armed=false})=>code==='Digit3'?has('rope'):code==='KeyB'?has('bomb'):code==='Digit4'?has('turret'):code==='KeyF'?has('gun')||armed:code==='Digit2'?has('gun')||has('rifle')&&!wall:true;
+  // Whether key code does something with what you have (has(id)). wall: you hang on it, armed: the rifle is in your hands. ('Item:id': 2 or 3, with the
+  // thing at that place; 'Item:': there is none: game.js.)
+  const serves=(code,has,{wall=false,armed=false})=>code==='KeyX'?has('rope'):code==='KeyB'?has('bomb'):code==='KeyF'?has('gun')||armed:code.startsWith('Item:')?has(code.slice(5))&&!(wall&&code==='Item:rifle'):true;
   // Every thing's own state (of), what of it goes along with it (full: as new, none: while it is not yours), and how it leaves the hands.
   // (give, drop: its own way in and out; away: it stands somewhere outside.)
   const pockets=({climb,sticks,bombs})=>({
@@ -32,10 +33,10 @@ const bagRules=(()=>{
   // T(): turret.js's.
   const turretPocket=T=>({of:()=>T().state,full:()=>({shots:T().state.cap}),none:{},stow(){},give:q=>T().give(q),drop(){if(T().state.mode!=='none')T().drop();},away:()=>!['none','bag','hand'].includes(T().state.mode)});
 
-  // The bag of a walk through the parts first to last. S.has: [id], S.lying: [{id, x, y, z, yaw, home: never taken, left: what is in
+  // The bag of a walk through the parts first to last. S.has: [id], longest first, S.at: [id or null] at each place, S.lying: [{id, x, y, z, yaw, home: never taken, left: what is in
   // it (none: as new)}]. join(pockets): before anything is taken.
   function bag(first=0,last=4){
-    const S={has:[],lying:[]};let P={};const away=id=>!!P[id]&&!!P[id].away&&P[id].away();
+    const S={has:[],at:[],lying:[]};let P={};const away=id=>!!P[id]&&!!P[id].away&&P[id].away();
     const has=id=>S.has.includes(id),lies=id=>S.lying.find(t=>t.id===id)||null;
     const left=id=>{const q={},o=P[id].of();for(const k in P[id].full())q[k]=o[k];return q;};
     const fill=(id,q)=>P[id].give?P[id].give(q||P[id].full()):Object.assign(P[id].of(),q||P[id].full()),none=id=>P[id].drop?P[id].drop():Object.assign(P[id].of(),P[id].none);
@@ -46,7 +47,7 @@ const bagRules=(()=>{
     function take(id,at){
       const t=lies(id),old=leaves(id);if(!t||full(id)&&!old)return undefined;
       if(old){S.has.splice(S.has.indexOf(old),1);S.lying.push({x:at.x,y:at.y,z:at.z,yaw:at.yaw||0,id:old,left:out(old)});}
-      S.lying.splice(S.lying.indexOf(t),1);S.has.push(id);fill(id,t.left);return old;
+      if(counts(id))S.at[S.at.indexOf(old)]=id;S.lying.splice(S.lying.indexOf(t),1);S.has.push(id);fill(id,t.left);return old;
     }
     // What E would take: of the things in reach the one nearest to the middle of the view. p: the body, with yaw, pitch and eye;
     // back: {x, y, z}: what stands there and could be taken back (its middle MID m over the ground), or null.
@@ -59,13 +60,15 @@ const bagRules=(()=>{
     // Nothing of what is not yours, whatever has been filled up meanwhile.
     function bare(){for(const id in P)if(!has(id))none(id);}
     // All as it is now, and as it was then: every thing is there once, in the bag or lying.
-    const save=()=>({has:S.has.map(id=>[id,left(id)]),lying:S.lying.map(t=>({...t}))});
+    const save=()=>({has:S.has.map(id=>[id,left(id)]),at:[...S.at],lying:S.lying.map(t=>({...t}))});
     function load(q){
       for(const id of S.has)out(id);
-      S.has=q.has.map(h=>h[0]);S.lying=q.lying.map(t=>({...t}));bare();for(const [id,l] of q.has)fill(id,l);
+      S.has=q.has.map(h=>h[0]);S.at=q.at?[...q.at]:put(S.has);S.lying=q.lying.map(t=>({...t}));bare();for(const [id,l] of q.has)fill(id,l);
     }
+    // The things of a bag at its places, in order.
+    const put=has=>{const l=has.filter(counts);return Array.from({length:ROOM},(_,i)=>l[i]||null);};
     const start=()=>({has:START[first].map(id=>[id]),lying:homes().filter(t=>t.part>=first&&t.part<=last&&!START[first].includes(t.id)).map(t=>({...t,home:true}))});
-    {const q=start();S.has=q.has.map(h=>h[0]);S.lying=q.lying;}
+    {const q=start();S.has=q.has.map(h=>h[0]);S.at=put(S.has);S.lying=q.lying;}
     return {S,has,lies,take,near,leaves,save,load,bare,home:id=>!!(lies(id)||{}).home,reset(){load(start());},join(q){P=q;},get pockets(){return P;}};
   }
   return {ROOM,LOOSE,counts,REACH,HIGH,LOOK,NAMES,START,homes,asks,serves,pockets,turretPocket,bag};
@@ -123,7 +126,7 @@ function bagPlay(scene,p,fight,level,{inner,shelter,note,busy}){
     if(mine&&hand)fight.select('rifle');
   }
   // The first time: how many, and the key.
-  const FIRST={rope:['Three rope sticks','<kbd>3</kbd> takes one in hand'],bomb:['Five bombs']};
+  const FIRST={rope:['Three rope sticks','<kbd>X</kbd> takes one in hand'],bomb:['Five bombs','<kbd>B</kbd> takes one in hand']};
   function give(id){
     const t=B.lies(id);if(!t)return;
     const old=B.take(id,place());if(old===undefined)return;sync(id==='rifle');if(old)say('lootLand');
@@ -140,11 +143,11 @@ function bagPlay(scene,p,fight,level,{inner,shelter,note,busy}){
   function key(code){
     if(code==='KeyE'){const t=now();if(t&&t.back)T().take();else if(t)give(t.id);return !!t;}
     if(!R.serves(code,B.has,{wall:climb.active,armed:W.weapon==='rifle'})){say('click');return true;}
-    if(code==='Digit4'){hold();return true;}
+    if(code==='Item:turret'){hold();return true;}
     return false;
   }
 
-  // ---------- the turret in your hands (turret.js: 4, then a click puts it down; it puts away and brings back what was there before) ----------
+  // ---------- the turret in your hands (turret.js: its key, then a click puts it down; it puts away and brings back what was there before) ----------
   const holding=()=>{const t=T();return !!t&&t.state.mode==='hand';};
   function hold(){const t=T();if(holding()||t.state.mode==='bag'&&t.state.shots>=1&&p.ground)t.key();else say('click');}
   // True: the button was the turret's. (The left one, down: game.js gives it to it first.)

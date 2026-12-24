@@ -64,9 +64,11 @@ function sizedSafe(size={}){
   const NAMES={gun:'Handgun',flame:'Flamethrower',rocket:'Rocket launcher',grenade:'Freeze grenade',turret:'Turret',rifle:'Assault rifle',
     pick:'Pickaxe',crystal:'Crystal bubble',rope:'Rope',glider:'Glider',chalk:'Chalk'};
   const lcg=seed=>{let s=seed>>>0||1;return()=>((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296);};
-  function roll(seed){
+  // Where you climb you have a handgun, and carry one thing more: no other handgun, nothing that is only thrown.
+  const HELD=['flame','rocket','turret'];
+  function roll(seed,from=POOL){
     const r=lcg(seed);r();
-    const n=r()<.5?1:2,pool=POOL.slice(),out=[];
+    const n=r()<.5?1:2,pool=from.slice(),out=[];
     for(let i=0;i<n;i++)out.push(pool.splice(floor(r()*pool.length),1)[0]);
     return out;
   }
@@ -188,7 +190,7 @@ function sizedSafe(size={}){
   }
   return {SHIELD,WARN,GRACE,SKIP_LEFT,EATEN_RESET,LETHAL,W,T,TOP,CW,CD,CH,CHH,FRONT,MW,MH,ZF,ZB,LEDGE,NEXT_UP,SHIELD_R,CENTER,FORM,GOAL,SHOCK_WIDE,SHOCK_T,
     REACH,CAP,CRYSTALS,STATION,LEDGE_PROFILE,phase,up,left,graceLeft,warnK,radius,flicker,skip,inChamber,outcome,shockAt,
-    POOL,NAMES,roll,offers,SLOTS,seated,emptyDesk,plan,carry,settle,nearDesk,atDesk,resting,MOVE,ACT_AT,motion,pointAt,SEAT,REACH_T,PUSH,HUM,HAND,TOTAL,CLICKS,anim,cancellable,env,strikeAll,hold,release,reached};
+    POOL,NAMES,roll,HELD,offers,SLOTS,seated,emptyDesk,plan,carry,settle,nearDesk,atDesk,resting,MOVE,ACT_AT,motion,pointAt,SEAT,REACH_T,PUSH,HUM,HAND,TOTAL,CLICKS,anim,cancellable,env,strikeAll,hold,release,reached};
 }
 const safeRules=sizedSafe();
 
@@ -520,7 +522,7 @@ function safeSystem(scene,p,fight,level){
 
   // ----- the room -----
   // (level.rack: what is always on it, before the weapons rolled.)
-  function rerollRack(){state.rack=[...(level.rack||[]),...S.roll(20261221+state.rolls*7919)].slice(0,SLOTS.length);state.rolls++;state.taken=[];showRack();}
+  function rerollRack(){state.rack=[...(level.rack||[]),...S.roll(20261221+state.rolls*7919,level.climbs?S.HELD:S.POOL)].slice(0,SLOTS.length);state.rolls++;state.taken=[];showRack();}
   // Back to the start: shield off, weapons dealt again, 9 crystals, no levels; the kit back to the level's own.
   function roomReset(){
     state.t=null;state.broken=state.released=false;state.fate='';state.eaten=-1;state.over=0;state.menu=null;state.struck=state.held=0;
@@ -545,14 +547,23 @@ function safeSystem(scene,p,fight,level){
     const ws=[...BASE,...state.taken.filter(w=>kitRules.HAND.includes(w))];
     G.WEAPONS.length=0;G.WEAPONS.push(...ws);
   }
+  // The one you had goes back on the rack.
+  function putBack(){
+    for(const w of state.taken){
+      const i=level.kit.indexOf(w);if(i>=0)level.kit.splice(i,1);document.body.classList.add('no-'+w);if(w==='turret')g().turret.drop();
+      if(fight.state.weapon===w){fight.state.weapon=fight.state.from=PICKS;fight.state.swap=0;}
+    }
+    state.taken=[];
+  }
   function take(item){
     if(state.taken.includes(item))return;
+    if(level.climbs&&!level.bag)putBack();
     state.taken.push(item);if(!level.kit.includes(item))level.kit.push(item);
     document.body.classList.remove('no-'+item);
     syncWeapons();showRack();
     say('clank');say('ropePickup');
-    if(kitRules.HAND.includes(item)){fight.select(item);const n=g().WEAPONS.indexOf(item)+1;setMsg(S.NAMES[item].toUpperCase()+' TAKEN · KEY '+n);}
-    else if(item==='turret'&&level.climbs){g().turret.give();setMsg('TURRET TAKEN · KEY 4');}
+    if(kitRules.HAND.includes(item)){fight.select(item);const n=level.climbs?3:g().WEAPONS.indexOf(item)+1;setMsg(S.NAMES[item].toUpperCase()+' TAKEN · KEY '+n);}
+    else if(item==='turret'&&level.climbs){g().turret.give();setMsg('TURRET TAKEN · KEY 3');}
     else setMsg(S.NAMES[item].toUpperCase()+' TAKEN · '+(item==='grenade'?'G THROWS':'F PLACES'));
   }
 

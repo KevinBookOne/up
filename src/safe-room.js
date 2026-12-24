@@ -272,11 +272,11 @@ function safeFoes(s,sealed=()=>false,dead=()=>{}){
 function rackHands(p,fight,room){
   const W=fight.state,climb=room.climb,BACK=.8,HALF=.2,{min,max}=Math,armed=()=>W.weapon!=='none';
   let away='',hung=false,foot=0;
-  // On the screen (hud.js): the weapon you took, in hand or put away for the picks.
+  // On the screen (hud.js): the weapon you took.
   const G=()=>typeof game!=='undefined'&&game?game:{},LOADS={
-    pistol:()=>({n:W.ammo,max:W.mag,load:W.reload?1-W.reload/handgun.RELOAD:0}),rifle:()=>{const s=G().rifle.state;return {n:s.ammo,max:s.mag,load:s.load?1-s.load/rifleRules.RELOAD:0};},
+    rifle:()=>{const s=G().rifle.state;return {n:s.ammo,max:s.mag,load:s.load?1-s.load/rifleRules.RELOAD:0};},
     flame:()=>({n:Math.round(100*min(1,G().flame.state.fuel)),per:true}),rocket:()=>{const s=G().rocket.state;return {n:s.rockets,max:s.cap,load:s.load>0?1-s.load/rocketRules.LOAD:0};}};
-  for(const id in LOADS){const w=id==='pistol'?'gun':id;screenHud.item(id,()=>W.weapon===w||away===w?Object.assign(LOADS[id](),{hand:W.weapon===w}):null);}
+  for(const id of ['rifle','flame','rocket'])screenHud.item(id,()=>G().WEAPONS&&G().WEAPONS.includes(id)?Object.assign(LOADS[id](),{hand:W.weapon===id}):null);
   // At the desk (on) all that is in hand, picks, handgun or weapon, goes down out of the view of its screens and sockets; it
   // stays up for USED s after each use of it. Drawn in the fight's own layer, which goes down as a whole.
   const USED=1;let down=0,used=0,was='';
@@ -287,11 +287,12 @@ function rackHands(p,fight,room){
   }
   return {armed,rest,
     // True: the key is game.js's (the weapon's fire and reload, a change of weapon).
+    // (The handgun, a bomb, a stick: the weapon goes away for them.)
     key(code){
       if(climb.active)return false;
-      const n=code.startsWith('Digit')?+code[5]:0;
-      if(n===1){away=armed()?W.weapon:'';hung=false;return armed();}
-      return n?!!game.WEAPONS[n-1]:armed()&&(code==='KeyF'||code==='KeyR');
+      if(code==='Digit1'){away=armed()?W.weapon:'';hung=false;return armed();}
+      if(/^(Item:gun|KeyB|KeyX)$/.test(code)){if(armed()){away='';fight.select('none');}return false;}
+      return code.startsWith('Item:')?game.WEAPONS.includes(code.slice(5)):armed()&&(code==='KeyF'||code==='KeyR');
     },
     // False: the button is game.js's (the weapon's trigger).
     mouse(button,down){if(!down)fight.trigger(false);return armed()?false:room.mouse(button,down);},
@@ -339,6 +340,8 @@ function safeRoom(scene,p,fight,level){
     return part(q);
   };
   const room=climbRoom(scene,p,fight,level),climb=room.climb,hands=rackHands(p,fight,room),safe=safeSystem(scene,p,fight,level);
+  // Keys 2 and 3: the handgun, and what you took off the rack.
+  level.places=()=>['gun',safe.state.taken[0]||null];
   const eaten=()=>safe.state.eaten>=0;
 
   // ---------- the creatures under fire ----------
@@ -382,7 +385,7 @@ function safeRoom(scene,p,fight,level){
   const nav=document.querySelector('nav.climb');
   if(nav){
     for(const s of [...nav.children])if(/Ledge down|Empty stamina/.test(s.textContent))s.remove();
-    nav.insertAdjacentHTML('beforeend','<span>Blue crystal: quick click three times to mine it</span><span><kbd>Q</kbd> Bubble</span><span><kbd>E</kbd> Take a weapon · place or take off a crystal</span><span><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> The weapon · <kbd>1</kbd> pickaxes back</span><span><kbd>K</kbd> Skip the shield to 12 s</span>');
+    nav.insertAdjacentHTML('beforeend','<span>Blue crystal: quick click three times to mine it</span><span><kbd>Q</kbd> Bubble</span><span><kbd>E</kbd> Take a weapon · place or take off a crystal</span><span><kbd>K</kbd> Skip the shield to 12 s</span>');
   }
 
   // ---------- the bubble ----------
@@ -401,15 +404,14 @@ function safeRoom(scene,p,fight,level){
   function key(code){
     if(code==='Minus'){hands.reset();safe.reset();return room.key(code);}
     if(eaten())return code==='KeyM'?undefined:'eat';
-    // (The turret, taken off the rack: 4 in hand, E back.)
+    // (The turret, taken off the rack: its key in hand, E back.)
     if(code==='KeyE'&&game.turret&&game.turret.take())return 'eat';
-    if(code==='Digit4'&&!climb.active&&game.turret&&game.turret.state.mode!=='none')return;
+    if(code==='Item:turret'&&!climb.active)return;
     if(code==='KeyE'||code==='KeyK'){safe.key(code);return 'eat';}
     if(code==='KeyQ'){bubble();return 'eat';}
-    // Both hands are on the wall.
-    if(code.startsWith('Digit')&&climb.active)return room.key(/[12]$/.test(code)?code:'Digit0')||'eat';
-    // Left to game.js: on foot 2, 3 and 4, the rack's weapons once taken (before that 2 is the handgun), and 1, the
-    // pickaxes; their reload; the swarm's size.
+    // Both hands are on the wall: no weapon, no turret.
+    if(climb.active&&code.startsWith('Item:')&&code!=='Item:gun')return 'eat';
+    // Left to game.js: on foot the weapon off the rack and 1, the pickaxes, if it is in hand; its reload; the swarm's size.
     if(hands.key(code)||code.startsWith('Bracket'))return;
     return room.key(code);
   }

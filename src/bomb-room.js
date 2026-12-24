@@ -461,6 +461,7 @@ function bombRoom(scene,p,fight,level){
   }
   function key(code){
     if(code==='KeyB'){pouch.key();return 'eat';}
+    if(code==='Digit1'&&S.hand>=0&&!S.lit)pouch.key();// (then the pickaxes)
     if(code==='KeyG'){const s=swarm();if(s&&!s.list.length)s.setCap(level.WAVE);return 'eat';}
     if(code==='Minus'){pouch.reset();const r=room.key(code);again();return r;}
     if(code==='KeyT'||code==='BracketLeft'||code==='BracketRight'){if(S.hand>=0&&!S.lit)pouch.key();return room.key(code);}

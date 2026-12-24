@@ -208,12 +208,12 @@ function swingPart(o){
     const there=level.far&&new Set(rooms[0].group.children);let bare=false;
     // What to do on each platform, when nothing nearer has a hint; the last two: a while after one pick gave way, or Q.
     const own=level.hints.length-5,part=mine.part;let one=0,no=0,light=0;
-    level.hints.splice(own,0,'<kbd>3</kbd> rope stick · throw it at the hanging rock','Up there: <kbd>Shift</kbd> climbs the rope, <kbd>Space</kbd> takes the edge','<kbd>Shift</kbd> run, <kbd>Space</kbd> jump, click: catch the wall',o.alone?'Over! <kbd>-</kbd> from the start':'','One pickaxe alone is not enough: use both, one over the other','No bubble here, but on the wall');
+    level.hints.splice(own,0,'<kbd>X</kbd> rope stick · throw it at the hanging rock','Up there: <kbd>Shift</kbd> climbs the rope, <kbd>Space</kbd> takes the edge','<kbd>Shift</kbd> run, <kbd>Space</kbd> jump, click: catch the wall',o.alone?'Over! <kbd>-</kbd> from the start':'','One pickaxe alone is not enough: use both, one over the other','No bubble here, but on the wall');
     level.part=q=>{const i=part(q);if(!state.inside||level.hints[i])return i;return no>0?own+5:one>0?own+4:q.ground&&(state.last||yours())?own+state.last:i;};
     const yours=()=>!level.bag||level.bag.has('rope'),R=rules(p,room.sticks,room.climb,what=>{
       if(what==='one'){one=4;return;}
       const n=typeof game!=='undefined'&&game&&game.demo&&game.demo.note;say('stickTake');
-      if(n)what==='more'?n('Three more sticks'):n('Three rope sticks','<kbd>3</kbd> takes one in hand');
+      if(n)what==='more'?n('Three more sticks'):n('Three rope sticks','<kbd>X</kbd> takes one in hand');
     },yours);
     // The dark of a fall.
     const css=document.createElement('style');css.textContent='#swingDark{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}';document.head.appendChild(css);

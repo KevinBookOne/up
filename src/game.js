@@ -301,7 +301,7 @@ const game = (() => {
   // page; elsewhere the keydown handler prevents what it can and beforeunload asks before leaving.
   // Escape is not locked: it still releases the mouse and leaves fullscreen, which pauses.
   const GAME_KEYS=['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','KeyQ','KeyR','KeyG',
-    'KeyF','KeyT','KeyM','KeyE','Minus','Digit1','Digit2','Digit3','Digit4','Tab'],GAME_KEY=new Set(GAME_KEYS);
+    'KeyF','KeyT','KeyM','KeyE','KeyX','KeyB','Minus','Digit1','Digit2','Digit3','Digit4','Tab'],GAME_KEY=new Set(GAME_KEYS);
   let screenOwned=false;
   function enterScreen(){
     const el=document.documentElement;
@@ -357,6 +357,11 @@ const game = (() => {
     engage(false);
   }
   addEventListener('blur',()=>{if(active)pause();});
+  // Where you climb with two picks: 1: those; 2 and 3: the two things you carry, each at its own place (level.places() -> [id or null, ..]), as 'Item:' and
+  // its name; X: rope sticks, B: bombs. No key ever means another thing.
+  const picks=!!(demo&&demo.climb),places=()=>world.bag?world.bag.S.at:world.places?world.places():['gun',turret.state.mode!=='none'?'turret':null];
+  const thing=code=>picks&&/^Digit[23]$/.test(code)?'Item:'+(places()[+code[5]-2]||''):code;
+  if(picks)screenHud.places(places);
   addEventListener('keydown',e=>{
     if(!active)return;
     if(e.code==='Escape')return pause();
@@ -366,12 +371,13 @@ const game = (() => {
     keys.add(e.code);
     if(rope)rope.keyDown(e.code);
     // A demo answering 'eat' keeps the key for itself (THE THROAT: no restart key, its own E and number keys).
-    const code=e.code==='NumpadSubtract'?'Minus':e.code;
+    const code=e.code==='NumpadSubtract'?'Minus':thing(e.code);
     // (Another thing in hand: the turret goes away first.)
-    if(!(demo&&demo.frozen)&&turret.state.mode==='hand'&&/^(Digit[1-3]|KeyB|KeyF)$/.test(code))turret.key();
+    if(!(demo&&demo.frozen)&&turret.state.mode==='hand'&&(/^(Digit1|KeyF)$/.test(code)||/^Key[BX]$/.test(code)&&(!picks||screenHud.holds(code[3]))||/^Item:(?!turret)./.test(code)))turret.key();
     if(demo&&demo.key(code)==='eat')return;
-    // 4: the turret in hand or away; E: it comes back.
-    if(code==='Digit4'&&(!WEAPONS[3]||world.climbs)&&turret.state.mode!=='none')return turret.key();
+    // The turret in hand or away; a weapon in hand; nothing there.
+    if(code.startsWith('Item:')){const id=code.slice(5);if(id==='turret'&&turret.state.mode!=='none')turret.key();else if(WEAPONS.includes(id))fight.select(id);else audio.click();return;}
+    if(code==='Digit4'&&!WEAPONS[3]&&!picks&&turret.state.mode!=='none')return turret.key();
     if(code==='KeyE'&&turret.take())return;
     if(e.code==='Space'&&!pick.jump()&&!(rope&&rope.jump())&&!grapple.jump())p.jumpWait=.14;
     // Shift taps the sprint, except on the rope, where it climbs (ropeRules.ropeKeys).
@@ -393,7 +399,7 @@ const game = (() => {
     if(e.code==='KeyQ'&&has('grapple'))grapple.fire();
     // Number keys: the kit's weapons in order (full kit: 1 handgun, 2 flamethrower, 3 launcher).
     const slot=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);
-    if(slot>=0&&WEAPONS[slot])fight.select(WEAPONS[slot]);
+    if(slot>=0&&WEAPONS[slot]&&!(picks&&slot))fight.select(WEAPONS[slot]);
     if(e.code==='KeyM')notify(audio.toggle()?'Sound off':'Sound on');
   });
   addEventListener('keyup',e=>keys.delete(e.code));
