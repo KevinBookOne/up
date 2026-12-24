@@ -401,13 +401,16 @@ function safeRoom(scene,p,fight,level){
   function key(code){
     if(code==='Minus'){hands.reset();safe.reset();return room.key(code);}
     if(eaten())return code==='KeyM'?undefined:'eat';
+    // (The turret, taken off the rack: 4 in hand, E back.)
+    if(code==='KeyE'&&game.turret&&game.turret.take())return 'eat';
+    if(code==='Digit4'&&!climb.active&&game.turret&&game.turret.state.mode!=='none')return;
     if(code==='KeyE'||code==='KeyK'){safe.key(code);return 'eat';}
     if(code==='KeyQ'){bubble();return 'eat';}
     // Both hands are on the wall.
     if(code.startsWith('Digit')&&climb.active)return room.key(/[12]$/.test(code)?code:'Digit0')||'eat';
     // Left to game.js: on foot 2, 3 and 4, the rack's weapons once taken (before that 2 is the handgun), and 1, the
-    // pickaxes; their reload; the swarm's size; the turret on foot.
-    if(hands.key(code)||code.startsWith('Bracket')||code==='KeyF'&&!climb.active&&climb.state.gun.hand<0&&game.has('turret'))return;
+    // pickaxes; their reload; the swarm's size.
+    if(hands.key(code)||code.startsWith('Bracket'))return;
     return room.key(code);
   }
   function mouse(button,down){

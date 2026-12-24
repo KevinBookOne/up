@@ -50,10 +50,14 @@ const turretRules=(()=>{
   // list: level.prey(): [{at: [x,y,z] or null, shoot(dir), foe: who it is, if it says}]. The nearest within RANGE of `from` that sees(from,at)
   // allows; last: the one it aimed at.
   const same=(q,l,a)=>!!l&&(l.foe!==undefined?q.foe===l.foe:!!l.at&&dist(a,l.at)<.8);
-  function choose(list,from,sees,last=null,range=RANGE){
+  // It looks at the LOOKS nearest; are they all behind something, at the one it aimed at and at LOOKS more, from skip.n on, others each time.
+  function choose(list,from,sees,last=null,range=RANGE,skip={n:0}){
     const l=[];for(const q of list){const a=q.at;if(!a)continue;const d=dist(a,from);if(d<=range)l.push([same(q,last,a)?d-KEEP:d,q,a]);}
     l.sort((a,b)=>a[0]-b[0]);for(const [,q,a] of l.slice(0,LOOKS))if(sees(from,a))return q;
-    return null;
+    const far=l.slice(LOOKS);if(!far.length)return null;
+    const was=last&&far.find(([,q,a])=>same(q,last,a));if(was&&sees(from,was[2]))return was[1];
+    if(skip.n>=far.length)skip.n=0;for(const [,q,a] of far.slice(skip.n,skip.n+LOOKS))if(sees(from,a))return q;
+    skip.n+=LOOKS;return null;
   }
 
   // ---------- how it turns ----------
@@ -70,6 +74,8 @@ const turretRules=(()=>{
     if(A.rest>1e-9||abs(a)<DEAD&&abs(b)<DEAD)return false;
     A.from=A.yaw;A.low=A.pitch;A.by=clamp(a,-JERK,JERK);A.up=clamp(b,-JERK,JERK);A.t=0;A.time=STEP*(.6+.4*max(abs(A.by),abs(A.up))/JERK);return true;
   }
+  // (Near it a creature is wide, and runs round it quicker than it turns: anywhere on it will do.)
+  const tight=d=>max(AIMED,min(.5,atan2(.32,d)));
   const aimed=(A,yaw,pitch,e=AIMED)=>abs(wrap(yaw-A.yaw))<e&&abs(clamp(pitch,LOWMOST,UPMOST)-A.pitch)<e;
   // Where its gun has to point for the point at: the gun is beside the drum.
   function toward(S,at){const x=at[0]-S.x,z=at[2]-S.z,d=max(.3,hypot(x,z));return {yaw:wrap(atan2(-x,-z)+asin(min(.9,SIDE/d))),pitch:atan2(at[1]-S.y-S.sink-HIGH,d)};}
@@ -81,7 +87,7 @@ const turretRules=(()=>{
   const IDLE=[[.5,.62,.05],[.85,.3,-.05],[.55,-.55,.03],[1,-.95,.08],[.6,-.2,.1],[.9,.12,0]];
   // How far the body has to sink so that every foot is on the ground.
   const sink=feet=>min(0,min(...feet)+.045);
-  return {SHOTS,GAP,FILL,RANGE,REACH,LOOK,NEAR,FAR,EVEN,ROOM,TOSS,OPEN,EMPTY,FOLD,PICK,FEET,STANCE,BODY,TALL,HIGH,SIDE,LONG,JERK,STEP,REST,EACH,GRAVITY,LOST,IDLE,wrap,clamp,dist,slam,foot,spot,choose,aiming,turn,aimed,toward,along,muzzle,eye,sink,
+  return {SHOTS,GAP,FILL,RANGE,REACH,LOOK,NEAR,FAR,EVEN,ROOM,TOSS,OPEN,EMPTY,FOLD,PICK,FEET,STANCE,BODY,TALL,HIGH,SIDE,LONG,JERK,STEP,REST,EACH,GRAVITY,LOST,IDLE,wrap,clamp,dist,slam,foot,spot,choose,aiming,turn,tight,aimed,toward,along,muzzle,eye,sink,
     // What stands in the way of creatures now (turretUnit), for any room's: null or blocks(q).
     now:null};
 })();
@@ -93,7 +99,7 @@ function turretUnit(o){
   const R=turretRules,{min,max,abs,hypot,sin,cos}=Math,emit=(e,d)=>{if(o.on)o.on(e,d||{});};
   // mode: 'none' (not yours), 'bag', 'hand', 'toss', 'open', 'stands', 'empty' (it folds, then lies there), 'fold'; t: s in it. aim: turretRules.aiming; shot: s since
   // the last shot, n: how many so far; heat: 0..1; from: how it stood as you took it (turretMoves), vy: it falls.
-  const S={mode:'none',t:0,shots:0,cap:o.cap(),x:0,y:0,z:0,yaw:0,feet:[0,0,0],sink:0,aim:R.aiming(),shot:9,n:0,heat:0,mark:null,from:null,vy:0,way:-1,look:0,idle:0,wait:0,drop:0,yours:false};
+  const S={mode:'none',t:0,shots:0,cap:o.cap(),x:0,y:0,z:0,yaw:0,feet:[0,0,0],sink:0,aim:R.aiming(),shot:9,n:0,heat:0,mark:null,from:null,vy:0,way:-1,look:0,idle:0,wait:0,drop:0,yours:false,skip:{n:0}};
   const OUT=['open','stands','empty','fold'],enter=m=>{S.mode=m;S.t=0;};
   const out=()=>OUT.includes(S.mode);
   const AT=()=>turretMoves.AT,past=(a,dt)=>S.t>=a&&S.t-dt<a;
@@ -131,7 +137,7 @@ function turretUnit(o){
     S.shots=Math.round(S.shots)+S.way;if(S.shots<=1)S.way=1;else if(S.shots>=S.cap)S.way=-1;
   }
   function work(dt){
-    if((S.look-=dt)<=0){S.look=R.EACH;const q=R.choose(o.prey(),R.eye(S),o.sees,S.mark);if(q&&!S.mark)S.wait=0;S.mark=q;}
+    if((S.look-=dt)<=0){S.look=R.EACH;const q=R.choose(o.prey(),R.eye(S),o.sees,S.mark,R.RANGE,S.skip);if(q&&!S.mark)S.wait=0;S.mark=q;}
     const at=S.mark&&S.mark.at;
     if(!at){
       // It waits, and looks about.
@@ -139,8 +145,10 @@ function turretUnit(o){
       const [,a,b]=R.IDLE[S.idle%R.IDLE.length];if(R.turn(S.aim,dt,S.yaw+a,b))emit('jerk',{by:abs(S.aim.by),idle:true});
       return;
     }
-    const w=R.toward(S,at);if(R.turn(S.aim,dt,w.yaw,w.pitch))emit('jerk',{by:abs(S.aim.by)});
-    if(S.shot<R.GAP-1e-9||!R.aimed(S.aim,w.yaw,w.pitch)||!o.sees(R.eye(S),at))return;
+    // It turns to where that one will be as the jerk ends. (A leap of the way there: another one.)
+    const w=R.toward(S,at),v=R.wrap(w.yaw-(S.seen??w.yaw))/dt;S.seen=w.yaw;S.rate=abs(v)>12?0:(S.rate||0)+(v-(S.rate||0))*min(1,dt*20);
+    if(R.turn(S.aim,dt,w.yaw+R.clamp(S.rate*R.STEP*.8,-.4,.4),w.pitch))emit('jerk',{by:abs(S.aim.by)});
+    if(S.shot<R.GAP-1e-9||!R.aimed(S.aim,w.yaw,w.pitch,R.tight(hypot(at[0]-S.x,at[2]-S.z)))||!o.sees(R.eye(S),at))return;
     const m=R.muzzle(S),d=at.map((v,i)=>v-m[i]),l=hypot(...d)||1,dir=d.map(v=>v/l),q=S.mark;
     S.shot=0;S.n++;S.heat=min(1,S.heat+.085);spend();emit('shot',{foe:q.foe,at:at.slice(),dir});
     q.shoot(dir);S.mark={...q,at:at.slice()};S.look=0;
@@ -212,10 +220,10 @@ function turretSystem(scene,player,fight,notify){
   if(W.move){const walk=W.move;W.move=(b,x,z,probing,out)=>unit.hold(b,x,z,walk,out,probing);}
 
   // ---------- both hands on it ----------
-  // before: the weapon it took the place of. The picks go down as for a bomb (climb.js: a hand in st 'bomb').
+  // before: the weapon it took the place of. The picks go down as for a bomb (climb.js: a hand in st 'bomb'), at once if a weapon hid them (hid).
   let before='',kick=0,sway=0;
   const demo=()=>typeof game!=='undefined'&&game?game.demo:null,climb=()=>{const d=demo();return d&&d.climb;};
-  function claim(on){const c=climb();if(c)for(const h of c.state.hands)if(on){if(h.st!=='bomb'){climbRules.rest(h,0);h.st='bomb';}}else if(h.st==='bomb')climbRules.rest(h,.1);}
+  function claim(on){const c=climb();if(c)for(const h of c.state.hands)if(on){if(h.st!=='bomb'){climbRules.rest(h,0);h.st='bomb';h.hid=!!before&&before!=='none';}}else if(h.st==='bomb'){climbRules.rest(h,.1);h.hid=false;}}
   // What was in hand goes away. False: not now (on the wall, a bomb that is lit).
   function stow(){
     const d=demo(),c=climb(),f=fight.state;if(c&&c.active||d&&d.pouch&&d.pouch.state.lit)return false;
@@ -223,7 +231,7 @@ function turretSystem(scene,player,fight,notify){
     before=f.weapon;f.weapon=f.from='none';f.swap=0;f.held=false;return true;
   }
   // And comes back: the rifle, else the picks.
-  function restore(){claim(false);const f=fight.state;if(before&&before!=='none'&&f.weapon==='none'){f.from='none';fight.select(before);if(f.weapon==='none')f.weapon=f.from=before;}before='';}
+  function restore(){claim(false);const f=fight.state;if(before&&before!=='none'&&f.weapon==='none'){f.from='none';fight.select(before);f.swap/=2;f.from=before;if(f.weapon==='none')f.weapon=before;}before='';}
   function key(){if(S.mode==='bag'&&!stow()){say('click');return false;}return unit.key();}
   function on(e,d){
     const v=near(S.x,S.y,S.z);if(show)show.on(e,d,v);

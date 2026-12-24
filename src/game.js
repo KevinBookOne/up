@@ -370,7 +370,7 @@ const game = (() => {
     if(!(demo&&demo.frozen)&&turret.state.mode==='hand'&&/^(Digit[1-3]|KeyB|KeyF)$/.test(code))turret.key();
     if(demo&&demo.key(code)==='eat')return;
     // 4: the turret in hand or away; E: it comes back.
-    if(code==='Digit4'&&!WEAPONS[3]&&turret.state.mode!=='none')return turret.key();
+    if(code==='Digit4'&&(!WEAPONS[3]||world.climbs)&&turret.state.mode!=='none')return turret.key();
     if(code==='KeyE'&&turret.take())return;
     if(e.code==='Space'&&!pick.jump()&&!(rope&&rope.jump())&&!grapple.jump())p.jumpWait=.14;
     // Shift taps the sprint, except on the rope, where it climbs (ropeRules.ropeKeys).

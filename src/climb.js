@@ -685,7 +685,7 @@ function climbArms(layer){
       if(a.was==='wind'&&k.st!=='wind')a.hit=.1;
       if(a.was!=='stuck'&&k.st==='stuck')a.plant.v-=1.6;
       // The pick is lowered out of view before the handgun comes up, and comes back after it.
-      a.busy=k.st==='bomb'||k.st==='rope'?(a.busy||0)+dt:0;a.root.visible=!(k.st==='gun'&&S.gun.t>.1||a.busy>.1);
+      a.busy=k.st==='bomb'||k.st==='rope'?(a.busy||(k.hid?1:0))+dt:0;a.root.visible=!(k.st==='gun'&&S.gun.t>.1||a.busy>.1);
       a.was=k.out&&!k.charged?'out':k.st;
     }
     for(let m=0;m<n;m++){

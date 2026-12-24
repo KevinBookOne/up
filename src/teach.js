@@ -59,7 +59,7 @@ function teachPage(p,{order,pages,read,topic,halt,after=()=>false}){
    glides to the right (side), at the same height: lower, a long one would lie on the bar. Only transform and
    opacity move. */
 .card{position:fixed;right:round(3.4vw,1px);bottom:var(--bars);pointer-events:none;transform:translateX(round(50% - 50vw + 3.4vw,1px));transition:transform ${T.GLIDE}s cubic-bezier(.4,0,.2,1),opacity ${T.FADE}s ease-in}
-.card>div{position:relative;display:flex;align-items:center;gap:calc(var(--u)*12);max-width:calc(100vw - var(--u)*40);animation:cardIn .3s ease-out}
+.card>div{position:relative;display:flex;align-items:center;gap:calc(var(--u)*12);max-width:calc(100vw - var(--u)*32);animation:cardIn .3s ease-out}
 @keyframes cardIn{from{opacity:0;transform:translateY(calc(var(--u)*8))}}
 .card.side{transform:none}.card.out{opacity:0}.card.quick{transition:opacity .15s}body:not(.play) .card,body.reading .card{visibility:hidden}
 .card p{margin:0}.card span{white-space:nowrap;color:#ffd08a}

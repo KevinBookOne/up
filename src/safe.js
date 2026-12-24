@@ -552,6 +552,7 @@ function safeSystem(scene,p,fight,level){
     syncWeapons();showRack();
     say('clank');say('ropePickup');
     if(kitRules.HAND.includes(item)){fight.select(item);const n=g().WEAPONS.indexOf(item)+1;setMsg(S.NAMES[item].toUpperCase()+' TAKEN · KEY '+n);}
+    else if(item==='turret'&&level.climbs){g().turret.give();setMsg('TURRET TAKEN · KEY 4');}
     else setMsg(S.NAMES[item].toUpperCase()+' TAKEN · '+(item==='grenade'?'G THROWS':'F PLACES'));
   }
 
