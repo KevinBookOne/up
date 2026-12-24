@@ -8,15 +8,17 @@ const legsRules=(()=>{
   // SIZE: times flipper's lengths (its legs are four times as long as the small ones'). VAULT: s for one vault, REST: s it stands
   // after it; CRAWL: s for one pull, with one leg, with two; SPEED: what all that gives, by the legs left (m/s, measured).
   // BODIES: made at load.
-  const SIZE=2.2,VAULT=.95,REST=.66,CRAWL=[0,4.4,2.8],SPEED=[0,.25,.45,1.1],BODIES=3;
+  const SIZE=2.2,VAULT=.95,REST=.66,CRAWL=[0,4.4,2.8],SPEED=[0,.25,.45,1.1],BODIES=5;
   // The crawls are made larger than limbs.js has them, to be told apart from afar: HUMP: times how high the two-legged one arches,
   // ARM: times how high the last leg swings; WEAVE: so far off their way they wind, left and right (rad): from the side they are longer.
   const HUMP=1.8,ARM=2.1,WEAVE=.62;
   // MIDDLE: times limbs.js' its middle, the spot that kills (SIZE times would be so large that nearly every round found it).
   const MIDDLE=1.3;
+  // TOUGH: what it takes at its middle to kill it (swarmRules.HURT: what a hit is worth).
+  const TOUGH=6;
   // By the reboots of the drill so far (0: none come): MOST: alive at once, one that has lost a leg counts HALF, one without any
   // not at all; GAP: s from room for another to its coming. FIRST: s from the first reboot to the first one.
-  const MOST=[0,1,2,2],GAP=[0,10,7,6],FIRST=10,HALF=.5;
+  const MOST=[0,2,3,4],GAP=[0,9,6,5],FIRST=7,HALF=.5;
   // LIP: the middle of the ledge it stands on first (x). HIGH: so far above it lets go (m), OUT: so far out from its place, clear of
   // the wall; GRAVITY; LAND: s from its claws on the lip until it stands. LEFT: one without legs lives so long (s).
   const LIP=16.95,HIGH=15,OUT=2.1,GRAVITY=14,LAND=1,LEFT=6;
@@ -36,7 +38,7 @@ const legsRules=(()=>{
     const e=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
     return {up:t<UP?e(t/UP):1-e((t-UP)/(HIT-UP)),at:t<HIT?e((t-UP)/(HIT-UP)):1-e((t-HIT-.12)/(DONE-HIT-.12))};
   }
-  return {SPARE,SIZE,MIDDLE,VAULT,REST,CRAWL,SPEED,HUMP,ARM,WEAVE,BODIES,MOST,GAP,FIRST,HALF,LIP,HIGH,OUT,GRAVITY,LAND,LEFT,HIT,UP,DONE,BITE,YOU,KEEP,APART,PUSH,NARROW,EDGE,CROUCH,reboot,most,gap,strike};
+  return {SPARE,SIZE,MIDDLE,TOUGH,VAULT,REST,CRAWL,SPEED,HUMP,ARM,WEAVE,BODIES,MOST,GAP,FIRST,HALF,LIP,HIGH,OUT,GRAVITY,LAND,LEFT,HIT,UP,DONE,BITE,YOU,KEEP,APART,PUSH,NARROW,EDGE,CROUCH,reboot,most,gap,strike};
 })();
 
 // cfg: {F: metres to what is solid now, bridge(): 'whole' or 'broken', links(): 0..1 how far the living one is, deck(x,z): the
@@ -143,7 +145,7 @@ function legsPack(cfg){
     const c=list.find(c=>c.st==='off');if(!c||list.some(o=>o.st==='drop'||o.st==='go'&&o.hub[0]<R.LIP+R.APART))return false;
     const w=flipper.walker(into(R.LIP,Z),-PI/2,{rand,side:rand()<.5?1:-1}),C=R.CROUCH;
     w.feet=[[-.9*C,-1.1*C],[1.1*C,-.7*C],[.5*C,1.3*C]].map(q=>into(R.LIP+q[0],Z+q[1]));
-    Object.assign(c,{st:'drop',body:L.body(w),more:NONE,arm:-1,far:1,feel:0,lift:R.HIGH,v:0,land:0,bite:-1,cool:.3,to:[1,0],shockIn:null,stun:false,old:0,spare:0});
+    Object.assign(c,{st:'drop',body:L.body(w),more:NONE,arm:-1,far:1,feel:0,lift:R.HIGH,v:0,land:0,bite:-1,cool:.3,to:[1,0],shockIn:null,stun:false,old:0,spare:0,tough:R.TOUGH});
     place(c);stats.out++;events.push({type:'drop',c});return true;
   }
   function fall(c){c.st='fall';c.v=0;c.bite=-1;events.push({type:'fall',c});}
@@ -210,9 +212,11 @@ function legsPack(cfg){
     let b=null;for(const c of list){if(!lives(c))continue;const h=L.rayHit(c.parts,o,d,b?b.dist:Infinity);if(h&&(!b||h.dist<b.dist))b={dist:h.dist,foe:c,c,part:h.part};}
     return b;
   }
-  // A hit on part: the leg goes, the middle kills. True if it is dead.
-  function shoot(c,part){
-    if(!lives(c)||part!=='core'&&clock<c.spare)return false;const was=c.parts,q=L.pose(c.body);c.more=L.paralysed(c.body)?NONE:extra(c,q);const r=L.shoot(c.body,part);if(r.kind==='none')return false;
+  // A hit on part, worth n: the leg goes; at its middle it dies of TOUGH. True if it is dead.
+  function shoot(c,part,n=1){
+    if(!lives(c)||part!=='core'&&clock<c.spare)return false;
+    if(part==='core'&&(c.tough-=n)>1e-6){events.push({type:'hurt',c,at:c.parts.core.slice()});return false;}
+    const was=c.parts,q=L.pose(c.body);c.more=L.paralysed(c.body)?NONE:extra(c,q);const r=L.shoot(c.body,part);if(r.kind==='none')return false;
     if(r.kind==='dead'){die(c);return true;}
     stats.legs++;c.spare=clock+R.SPARE;c.bite=-1;if(!r.count)c.old=0;events.push({type:'leg',c,leg:r.leg,at:was.legs[r.leg][2].slice()});place(c);return false;
   }
@@ -283,6 +287,7 @@ function drillLegs(scene,p,fight,o){
         dust(f,12,{size:1.8,speed:2.6,alpha:.5,spread:.9,tint:[.5,.45,.37]});rubble(f,16,{size:.07,speed:3,spread:.8,tint:ROCK,life:3});
       }
       else if(type==='ready')voice('chitter',pan,3);
+      else if(type==='hurt'){B.wound.value=max(B.wound.value,.55);say('hit');fight.spark(E.fromArray(q).clone(),'flesh',14);}
       else if(type==='bite'){say('bite');jolt=1;if(level.hurt)level.hurt(R.BITE,'legs');}
       else if(type==='leg'){
         debris.detach(B.model,leg);B.wound.value=1;say('legSnap');say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);
@@ -297,7 +302,7 @@ function drillLegs(scene,p,fight,o){
   }
   // (As drawn a moment ago, or not at all if you look elsewhere: a leg falls from where it really is.)
   const fresh=()=>{for(const c of list)if(pack.lives(c))draw(c);};
-  function shoot(h){draw(h.foe);const dead=pack.shoot(h.foe,h.part);heard();return dead;}
+  function shoot(h,how){draw(h.foe);const dead=pack.shoot(h.foe,h.part,swarmRules.HURT[how]||1);heard();return dead;}
   function blast(at){fresh();const n=pack.blast(at);heard();return n;}
   addEventListener('crystal-shock',e=>pack.shock(e.detail.c));
   // A fallen leg does not stay on its end: it tips over until it lies.

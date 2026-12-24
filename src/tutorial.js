@@ -117,12 +117,12 @@ const tutorialRules=(()=>{
         `*${k('E')} at its back. Then ${k('E')} each time the spark is on the lit part.`,
         'Three hits start it. Follow it.']],
       ['battle','The fight',2,'They come over the bridge. Three on you: dead.',[
-        'Creatures come over the bridge, slow and many. <em>Three on you: dead.</em>',
+        'Slow and many. <em>Two hits kill one. Three on you: dead.</em>',
         `*Hold the left button: fire. ${k('R')}: reload.`,
         `On you: shake the mouse or tap ${k('Space')}.`]],
       ['legs','The big one',2,'The big one: shoot its legs off.',[
         'Slow, and it bites hard. <em>A red leg goes up: step back.</em>',
-        '*A leg off: it crawls. Its middle: dead.']],
+        '*A leg off: it crawls. Six hits in its middle: dead.']],
       ['worm','The worm',2,'Worm: shoot it as it jumps out.',[
         'It digs through the rock to you. No shot hurts it in there.',
         '*The rock swells: it jumps out. Any hit kills it.',

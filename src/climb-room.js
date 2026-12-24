@@ -70,7 +70,7 @@ function climbRoom(scene,p,fight,level){
   // A shot along the view: the nearest of a jar and the rock.
   function hits(ray){
     const h=fight.hitScan(ray);
-    if(h.what==='target'){fight.state.hit=.18;if(marker)marker.style.color='#ff7144';targets.shoot(h.part);}
+    if(h.what==='target'){fight.state.hit=.18;const dead=targets.shoot(h.part,'gun');if(marker)marker.style.color=dead?'#ff7144':'#e6ffcc';}
     else if(h.what==='rock')fight.spark(ray.at(max(0,h.dist-.045),at),'rock',8);
   }
   const climb=climbSystem(p,{space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,

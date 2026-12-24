@@ -670,7 +670,7 @@ function journeyRoom(scene,p,fight,level){
     },
     shoot(h,how){
       if(h.foe.bridge){const r=how==='pick'?drill.bridge.strike(h):drill.bridge.shoot(h);if(h.plain)W.hit=0;return r;}
-      if(h.drill)return drill.swarm.foes.shoot(h);
+      if(h.drill)return drill.swarm.foes.shoot(h,how);
       if(h.foe.cover)return shelter.shot(h);
       if(!h.foe.gate)return foes.shoot(h);
       if(clock-ring>.05){ring=clock;say('climbBounce');}

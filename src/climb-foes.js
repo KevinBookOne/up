@@ -61,7 +61,8 @@ function foeSpots(level){
 // worked out, again: how far you move (m) until it is anew; turns: at most so many plan their next step at a time. way(c,env): the
 // heading, or null to stand (else its own way()); pace(c): so much quicker it walks; rest(c): s until one that cannot step tries
 // again; apart(c): between it and another (m), 0: it climbs over them; barred's third: which creature. shift(q): how far (m, up) what
-// they stand on is off its place now; link(c): the pose of one in st 'link', which nothing hurts or moves.
+// they stand on is off its place now; link(c): the pose of one in st 'link', which nothing hurts or moves. life: what it takes to kill
+// one (hit(c,push,n)), none: 1.
 function foePack(cfg){
   const R=foeRules,GIVE=cfg.give??R.GIVE,F=cfg.F,rand=cfg.rand||Math.random,{min,max,abs,hypot,sin,cos,ceil,round,PI,exp,sqrt}=Math;
   const G=flipperKind({scale:R.SIZE,time:cfg.time??R.TIME}),STEP=G.STEP,WIDE=G.WIDE;
@@ -247,10 +248,11 @@ function foePack(cfg){
   }
 
   // ---------- the creatures ----------
-  const events=[];let clock=0,turns=0;
+  // LIFE: see hit(). FLINCH: s one goes slowly after a hit; SHAKEN: s until one that a hit took off the wall comes on again.
+  const events=[],LIFE=cfg.life??1,FLINCH=.4,SHAKEN=.35;let clock=0,turns=0;
   const list=cfg.spots.map((q,id)=>({id,home:q}));
   function wake(c){
-    Object.assign(c,{st:'sleep',t:0,curl:1,back:0,rear:0,zig:c.id%2?1:-1,glow:[0,0,0],steps:0,s:0,wait:0,shockIn:null,struck:false,air:false,size:1,p:[0,0,0],v:[0,0,0],dir:null,best:Infinity,bestAt:0});
+    Object.assign(c,{st:'sleep',t:0,curl:1,back:0,rear:0,zig:c.id%2?1:-1,glow:[0,0,0],steps:0,s:0,wait:0,shockIn:null,struck:false,air:false,size:1,p:[0,0,0],v:[0,0,0],dir:null,best:Infinity,bestAt:0,life:LIFE,slow:0});
     stand(c,[c.home.x,c.home.y,c.home.z],spin(anyWay(normal([c.home.x,c.home.y,c.home.z])),normal([c.home.x,c.home.y,c.home.z]),c.id*1.9));
   }
   function reset(){for(const c of list)wake(c);events.length=0;clock=0;goal=job=null;road.fill(Infinity);}
@@ -281,6 +283,18 @@ function foePack(cfg){
     drop(c,c.air?from:add(c.pos,c.n,.16),add(mul(c.n,1.6),push||[0,1,0]),0,false);
     return true;
   }
+  // A hit worth n of its life: 'dead', or 'hurt': off the wall or out of its jump, on the floor it is shoved back and flinches. null: nothing.
+  function hit(c,push=null,n=1){
+    if(!c||c.st==='off'||c.st==='dead'||c.st==='on'||c.st==='link')return null;
+    c.life-=n;if(c.life<=1e-6)return kill(c,push)?'dead':null;
+    events.push({type:'hurt',c,at:pose(c).hub});for(let i=0;i<3;i++)c.glow[i]=1;c.slow=FLINCH;const v=push||[0,1,0];
+    if(c.air){if(c.st==='leap'){c.st='fall';c.t=0;c.grips=true;c.wait=SHAKEN;}c.v=[c.v[0]*.15+v[0]*.6,max(c.v[1]*.2,.6),c.v[2]*.15+v[2]*.6];}
+    else if(c.n[1]<.45)drop(c,add(c.pos,c.n,.16),add(mul(c.n,1.4),[v[0]*.4,0,v[2]*.4]),SHAKEN,true);
+    else if(c.st==='crouch'||c.st==='sleep'||c.st==='warn')go(c,'aggro');
+    return 'hurt';
+  }
+  // How badly it is hurt: 0..1.
+  const sore=c=>c.st==='dead'?0:1-max(0,c.life)/LIFE;
   // Off your view, from beside your head: v: which way it goes.
   function shed(c,at,v){if(c&&c.st==='on')drop(c,at,v,R.AGAIN,true);}
   // The bubble (soon r wide) throws those on your view out through its skin, each its own way: where the open
@@ -316,7 +330,7 @@ function foePack(cfg){
     for(const c of list){
       if(c.st==='off'||c.st==='on')continue;
       if(c.st==='link'){c.t+=dt;continue;}
-      c.t+=dt;for(let i=0;i<3;i++)if(!c.step||c.step.leg!==i)c.glow[i]=max(0,c.glow[i]-dt/.12);
+      c.t+=dt;if(c.slow>0)c.slow-=dt;for(let i=0;i<3;i++)if(!c.step||c.step.leg!==i)c.glow[i]=max(0,c.glow[i]-dt/.12);
       if(c.shockIn!==null&&(c.shockIn-=dt)<=0)strike(c);
       // The bubble throws out what is in it.
       if(b&&c.st!=='dead'&&c.st!=='fall'&&dist(where(c),b.c)<b.r){const o=unit(sub(where(c),b.c));drop(c,c.st==='leap'?c.p:add(c.pos,c.n,.16),add(mul(o,5),[0,1.5,0]),1,true);}
@@ -327,7 +341,7 @@ function foePack(cfg){
       c.back=toward(c.back,c.over&&(c.st==='lie'||c.st==='dead')?1:0,dt/.22);
       if(c.st==='sleep'||c.st==='warn'){const s=R.next(c.st,c.t,far(c));if(s!==c.st)go(c,s);}
       else if(c.st==='aggro'){
-        const still=walk(c,cfg.pace?dt*cfg.pace(c):dt,c.curl<.2?()=>heading(c,env):null,env),d=dist(add(c.pos,c.n,.15),env.at);
+        const still=walk(c,(cfg.pace?dt*cfg.pace(c):dt)*(c.slow>0?.25:1),c.curl<.2?()=>heading(c,env):null,env),d=dist(add(c.pos,c.n,.15),env.at);
         if(still&&far(c)>GIVE){go(c,'sleep');continue;}
         if(still&&c.t>.3&&d<R.LEAP&&!(b&&dist(env.at,b.c)<b.r+.4)){
           // At your head, or your chest if an edge is before the head.
@@ -364,11 +378,11 @@ function foePack(cfg){
     return b;
   }
   reset();
-  return {list,events,update,left,down,stand,drop,reset,pose,kill,shed,cast,shock,rayHit,middle,where,survey,work,nodes,snap,normal,gait:G,on:()=>list.filter(c=>c.st==='on').length};
+  return {list,events,update,left,down,stand,drop,reset,pose,kill,hit,sore,shed,cast,shock,rayHit,clear,middle,where,survey,work,nodes,snap,normal,gait:G,on:()=>list.filter(c=>c.st==='on').length};
 }
 
-// What the turret (turret.js) may shoot of a pack: those that ok(c) allows.
-const foePrey=(pack,ok=()=>true)=>pack.list.filter(c=>!['off','dead','on','link'].includes(c.st)&&ok(c)).map(c=>({foe:c,get at(){return c.st==='dead'?null:pack.middle(c);},shoot:d=>pack.kill(c,[d[0]*4,1.8,d[2]*4])}));
+// What the turret (turret.js) may shoot of a pack: those that ok(c) allows; n: what a round of it is worth.
+const foePrey=(pack,ok=()=>true,n=1)=>pack.list.filter(c=>!['off','dead','on','link'].includes(c.st)&&ok(c)).map(c=>({foe:c,get at(){return c.st==='dead'?null:pack.middle(c);},shoot:d=>pack.hit(c,[d[0]*4,1.8,d[2]*4],n)}));
 
 // ---------- the browser side of a pack: its bodies, and what is heard and seen of what they do ----------
 // draw(camera): every creature as it is now (all bodies are made here, none later). With a camera, those out of its view
@@ -471,14 +485,14 @@ function foeCrowd(scene,pack,{shade=()=>1}={}){
     let o=0;
     for(const c of pack.list){
       if(c.st==='off'||c.st==='on'||camera&&!seen(c,camera))continue;
-      const q=pack.pose(c),size=max(.02,c.size),light=shade(q.hub,c);
+      const q=pack.pose(c),size=max(.02,c.size),light=shade(q.hub,c),sore=.6*pack.sore(c);// (The more it is hurt, the redder.)
       Y.fromArray(q.up).normalize();Z.fromArray(q.f).multiplyScalar(-1);Z.addScaledVector(Y,-Z.dot(Y)).normalize();X.crossVectors(Y,Z);
       const O=[0,1,2].map(i=>q.hub[i]-Y.getComponent(i)*q.h),h=[0,LIFT+(q.h-LIFT)*size,0],tall=q.taut??min(1,max(0,(q.h-LIFT-G.LOW)/RISE));
       const put=(k,a,w)=>{const [x,y,z]=a;data[k]=O[0]+X.x*x+Y.x*y+Z.x*z;data[k+1]=O[1]+X.y*x+Y.y*y+Z.y*z;data[k+2]=O[2]+X.z*x+Y.z*y+Z.z*z;data[k+3]=w;};
       put(o,h,size);
       for(let i=0;i<3;i++){
         const [a,b,d]=[0,1,2].map(j=>q.feet[i][j]-O[j]),foot=[(a*X.x+b*X.y+d*X.z)*size,LIFT+(a*Y.x+b*Y.y+d*Y.z-LIFT)*size,(a*Z.x+b*Z.y+d*Z.z)*size],l=G.legCurve(h,foot,[0,-1],q.air===i,q.s,tall);
-        put(o+4+i*8,l[1],q.glow[i]||0);put(o+8+i*8,l[2],light);
+        put(o+4+i*8,l[1],max(q.glow[i]||0,sore));put(o+8+i*8,l[2],light);
       }
       const s=c.air||c.st==='link'?0:(1.15-.35*c.curl)*c.size;
       data.set([Y.x,Y.y,Y.z,1.25*(c.st==='sleep'?1+.05*sin(performance.now()*.0017+c.id*2):1),Z.x,Z.y,Z.z,0,c.pos[0],c.pos[1],c.pos[2],s,c.n[0],c.n[1],c.n[2],0],o+28);o+=SIZE;
@@ -501,6 +515,7 @@ function foeHeard({pack,p,fight,cover,feet}){
       else if(type==='leap')voice('hop',pan);
       else if(type==='grab'){cover.jumpOn('small',c);}
       else if(type==='land'){if(c.wait>.6)voice('thud');}
+      else if(type==='hurt'){fight.spark(new V(...w),'flesh',12);say('hit');}
       else if(type==='kill'){fight.spark(new V(...w),'flesh',38);say('bombSplat',.5);say('hit');}
     }
   };

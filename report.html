@@ -507,9 +507,9 @@ const CARDS = [
 
   // ---------- rooms and stages ----------
   {kind: 'rooms', name: 'The last stage', chip: 'game', line: 'A shaft, a bridge, the drill\'s tunnel. They come over the bridge.',
-    q: ['they only come from the start of the stage, and there will be a lot more but a lot slower', 'if the user is smart enough to break the bridge, the creatures will try and form a bridge by itself, the creature that forms a bridge can\'t be killed', 'one drill is drilling the tunnel, so you needs to wait for it while fighting the swarm'],
-    media: ['drill-tunnel.mp4', 'living-bridge.mp4', 'before-after/last-stage.mp4', {img: 'docs/concepts/ideas-2026-12-24/bridge-shaft.png', label: 'Your drawing'}, {img: 'docs/concepts/ideas-2026-12-24/shaft-side-as-drawn.jpg', label: 'The same in the game'}, {img: 'docs/concepts/ideas-2026-12-23/drill-tunnel.png', label: 'The first drawing'}], open: [['Open', 'index.html?level=part5']],
-    more: ['Nothing comes until the drill\'s first restart. Then the swarm, 10 s later the big ones, from the second restart the worm.', 'Two knots hold the bridge at the tunnel: 5 shots or 2 pickaxe hits each.']},
+    q: ['I need a lot more enemies, and each won\'t die to just one hit', 'they only come from the start of the stage, and there will be a lot more but a lot slower', 'if the user is smart enough to break the bridge, the creatures will try and form a bridge by itself, the creature that forms a bridge can\'t be killed', 'one drill is drilling the tunnel, so you needs to wait for it while fighting the swarm'],
+    media: ['drill-tunnel.mp4', 'living-bridge.mp4', 'before-after/harder-last-stage.mp4', 'before-after/last-stage.mp4', {img: 'docs/concepts/ideas-2026-12-24/bridge-shaft.png', label: 'Your drawing'}, {img: 'docs/concepts/ideas-2026-12-24/shaft-side-as-drawn.jpg', label: 'The same in the game'}, {img: 'docs/concepts/ideas-2026-12-23/drill-tunnel.png', label: 'The first drawing'}], open: [['Open', 'index.html?level=part5']],
+    more: ['Nothing comes until the drill\'s first restart. Then the swarm, 7 s later the big ones, from the second restart the worm.', 'Up to 95 small ones at once, two hits each; up to four big ones, six hits in the middle.', 'Two knots hold the bridge at the tunnel: 5 shots or 2 pickaxe hits each.']},
   {kind: 'rooms', name: 'Safe Room', chip: 'test', line: 'A shield for 60 s, weapons on the rack, three offers on the screens.',
     q: ['you can only buy one'],
     media: ['safe-room.mp4', 'before-after/safe-room-new.mp4', 'before-after/safe-room-picks.mp4', 'before-after/safe-crystals.mp4'], open: [['Open', 'index.html?level=safe']],
@@ -580,6 +580,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-24', 'tutorial', 'The last stage is harder: twice as many creatures, two hits each. More big ones, six hits in the middle.', 'before-after/harder-last-stage.mp4', ['Open', 'index.html?level=part5']],
   ['2026-12-24', 'weapons', 'The new turret, the big drum. You throw it down, it unfolds and shoots by itself.', 'before-after/turret.mp4', ['Open', 'index.html?level=turret']],
   ['2026-12-24', 'tutorial', 'The safe room gives your bag a second place: take the rifle and the turret into the last stage.', 'before-after/bag-two.mp4', ['Open', 'index.html?level=part4']],
   ['2026-12-24', 'game', 'Far things are sharp now. The pixels stay big up close and get finer with distance.', 'before-after/sharp-far.mp4', ['Open', 'index.html?level=part5']],

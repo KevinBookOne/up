@@ -1,5 +1,9 @@
 // Made by posters.sh, do not edit. video: [date and time of the file, width, height]
 const DATES = {
+  'drill-tunnel.mp4': ['2026-12-24 14:32:52', 1440, 810],
+  'tutorial/legs.mp4': ['2026-12-24 14:30:46', 1280, 720],
+  'tutorial/battle.mp4': ['2026-12-24 14:29:19', 1280, 720],
+  'before-after/harder-last-stage.mp4': ['2026-12-24 14:29:02', 1920, 540],
   'turret.mp4': ['2026-12-24 13:51:34', 1440, 810],
   'before-after/rooms-teach.mp4': ['2026-12-24 13:48:21', 1920, 540],
   'before-after/turret.mp4': ['2026-12-24 13:45:09', 1920, 1080],
@@ -29,11 +33,8 @@ const DATES = {
   'tutorial/bomb.mp4': ['2026-12-24 13:29:33', 1280, 720],
   'tutorial/bars.mp4': ['2026-12-24 13:29:33', 1280, 720],
   'tutorial/worm.mp4': ['2026-12-24 13:25:42', 1280, 720],
-  'tutorial/legs.mp4': ['2026-12-24 13:25:42', 1280, 720],
   'tutorial/drill.mp4': ['2026-12-24 13:25:42', 1280, 720],
-  'tutorial/battle.mp4': ['2026-12-24 13:25:42', 1280, 720],
   'living-bridge.mp4': ['2026-12-24 13:25:42', 1440, 810],
-  'drill-tunnel.mp4': ['2026-12-24 13:25:42', 1440, 810],
   'before-after/last-stage.mp4': ['2026-12-24 13:25:42', 1920, 540],
   'before-after/worm-dies.mp4': ['2026-12-24 13:06:01', 1920, 1080],
   'before-after/sharp-far.mp4': ['2026-12-24 12:58:27', 1920, 1080],

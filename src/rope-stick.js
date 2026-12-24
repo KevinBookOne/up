@@ -172,7 +172,7 @@ function stickPouch(p,o){
     const V=R.SPEED,k=e.kind==='bounce'?.16:.05,n=e.n||{x:0,y:0,z:0},b=2*(e.d.x*n.x+e.d.y*n.y+e.d.z*n.z),h=R.LENGTH/2;
     Object.assign(s,{st:'fall',age:0,d:e.d,rope:min(6,max(1.5,s.rope)),at:{x:e.at.x-e.d.x*h,y:e.at.y-e.d.y*h,z:e.at.z-e.d.z*h},
       v:{x:(e.d.x-b*n.x)*V*k,y:(e.d.y-b*n.y)*V*k,z:(e.d.z-b*n.z)*V*k},w:{x:e.d.z*6,y:2,z:-e.d.x*6}});tails(s);
-    if(e.kind==='foe'){S.stats.kills++;o.foes().shoot(e.foe);}
+    if(e.kind==='foe'){S.stats.kills++;o.foes().shoot(e.foe,'stick');}
     emit(e.kind,{at:e.at,n:e.n,d:e.d,s});open(i);
     // The next one comes to that hand by itself; not in a fall, when the hand is for the wall.
     if(S.left&&S.hand<0&&(p.ground||climb.active)&&hand(i).st==='free'){claim(i);S.hand=i;S.out=0;}

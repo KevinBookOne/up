@@ -9,23 +9,25 @@ const swarmRules=(()=>{
   const D=drillPlace,{max,min}=Math;
   // ON: this many on your view at the same time: dead. By reboot (a start after a stop): BY: the most alive, GAP: s from one to the
   // next, until there are so many.
-  const ON=3,BY=[30,42,44],GAP=[.4,.35,.3];
+  const ON=3,BY=[55,75,95],GAP=[.3,.25,.2];
+  // LIFE: hits it takes to kill one; HURT: how many a hit counts for, by what (a bomb: all).
+  const LIFE=2,HURT={rifle:1,gun:1,pick:1,turret:1,stick:2};
   // TIME: the gait's times by this (about SPEED m/s); APART: between two (m), in the throng on the wall and the bridge, in the
   // tunnel; BODIES: made at load, those in the bridge and the dead too. HIGH: they start this far below, above the lip (m), SIDE: this
   // far to either side at the most; NIGH: nearer, while you are past SAFE (x) and see nothing of it.
-  const TIME=1.03,SPEED=1.3,APART=[.34,.6],BODIES=80,HIGH=[[9.5,13],[9.5,13]],NIGH=[[4.5,8],[8,10.5]],SAFE=39,SIDE=8;
+  const TIME=1.03,SPEED=1.3,APART=[.34,.6],BODIES=150,HIGH=[[9.5,13],[9.5,13]],NIGH=[[4.5,8],[8,10.5]],SAFE=39,SIDE=8;
   // They come as a wall: until there are FULL of them (by reboot) the foremost, within DEEP m, go at SLOW of their pace and those
   // behind catch up at HASTE; CHARGE m from you each goes as it can.
-  const DEEP=3.5,FULL=[12,15,18],SLOW=.8,HASTE=1.2,CHARGE=7;
+  const DEEP=3.5,FULL=[20,26,32],SLOW=.8,HASTE=1.2,CHARGE=7;
   // ROUND: this many come near you, the others wait HOLD m off; one less for each on you.
-  const ROUND=5,HOLD=3.3;
+  const ROUND=3,HOLD=3.3;
   // CLOSED: they keep this far behind the drill's tip, KEEP: this far off the machine. GROW: s until one is as big as it gets.
   // FLED: at the end all are gone or dead within this (s).
   const CLOSED=3,KEEP=.3,GROW=.6,FLED=1.8;
   // The living bridge: LINKS bodies, left and right in turn (SPAN off the middle), one sent out every NEXT s, EAGER times as fast as
   // they walk; SET: s from the last one's hold until it bears; DROOP: how far its end hangs before that (m); MAKERS: so many more may
   // come until it bears; BEARS: this many on it at a time; HALF: half as wide as they can walk on it.
-  const LINKS=20,SPAN=.36,NEXT=.4,EAGER=1.6,SET=1,DROOP=2.2,MAKERS=14,BEARS=6,HALF=.75;
+  const LINKS=20,SPAN=.36,NEXT=.4,EAGER=1.6,SET=1,DROOP=2.2,MAKERS=20,BEARS=6,HALF=.75;
   // How many starts the drill has had, by its tip; how many of them after a stop.
   const leg=front=>D.STOPS.filter(s=>front>s+1e-3).length,reboot=front=>max(0,leg(front)-1);
   // The most alive now, those in the bridge not counted.
@@ -33,7 +35,7 @@ const swarmRules=(()=>{
   const dead=on=>on>=ON;
   // Where body i of the living bridge is: [x, z].
   const A=D.BRIDGE.A[0]+.35,L=D.BRIDGE.B[0]-.3-A,slot=i=>[A+L*(i+.5)/LINKS,D.Z+(i%2?SPAN:-SPAN)];
-  return {ON,BY,GAP,TIME,SPEED,APART,BODIES,HIGH,NIGH,SAFE,SIDE,DEEP,FULL,SLOW,HASTE,CHARGE,ROUND,HOLD,CLOSED,KEEP,GROW,FLED,LINKS,SPAN,NEXT,EAGER,SET,DROOP,MAKERS,BEARS,HALF,leg,reboot,most,dead,slot};
+  return {ON,BY,GAP,LIFE,HURT,TIME,SPEED,APART,BODIES,HIGH,NIGH,SAFE,SIDE,DEEP,FULL,SLOW,HASTE,CHARGE,ROUND,HOLD,CLOSED,KEEP,GROW,FLED,LINKS,SPAN,NEXT,EAGER,SET,DROOP,MAKERS,BEARS,HALF,leg,reboot,most,dead,slot};
 })();
 
 // cfg: {F: metres to the rock as it is now, bridge(): 'whole' or 'broken', sway(x,z): metres its planks are off their place there,
@@ -91,7 +93,7 @@ function swarmPack(cfg){
     return h;
   }
   const spots=Array.from({length:S.BODIES},()=>({x:X0-.6,y:LIP,z:Z}));
-  const foes=foePack({F,rand,barred,spots,only,cell:.5,time:S.TIME,give:Infinity,reach:95,again:1,turns:2,way,pace,link,shift:q=>shift(q),
+  const foes=foePack({F,rand,barred,spots,only,cell:.5,time:S.TIME,life:S.LIFE,give:Infinity,reach:95,again:1,turns:4,way,pace,link,shift:q=>shift(q),
     apart:c=>c.linker?0:S.APART[c.pos[0]<X1?0:1],
     // (Quick to try again near you and in the throng at the lip.)
     rest:c=>c.near||c.linker||c.pos[0]<X1&&c.pos[1]>LIP-1.6&&c.pos[1]<LIP+.8?.06+.08*rand():.25+.3*rand(),
@@ -114,7 +116,7 @@ function swarmPack(cfg){
     for(let i=0;i<8&&!q;i++){const o=l[rand()*l.length|0];if(!list.some(k=>k!==c&&lives(k)&&hypot(k.pos[0]-o.p[0],k.pos[1]-o.p[1],k.pos[2]-o.p[2])<.8))q=o;}
     if(!q)return false;
     Object.assign(c,{st:'aggro',t:0,curl:1,back:0,rear:0,zig:rand()<.5?1:-1,glow:[0,0,0],steps:0,s:0,step:null,wait:0,shockIn:null,struck:false,over:false,air:false,
-      size:.1,age:0,p:q.p.slice(),v:[0,0,0],turn:[0,0,0],n:q.n,up:q.n,dir:[0,q.p[1]>LIP?-1:1,.2*(rand()-.5)],best:Infinity,bestAt:0,end:0,fell:false,lost:false,linker:false,near:false,slot:-1,
+      size:.1,age:0,life:S.LIFE,slow:0,p:q.p.slice(),v:[0,0,0],turn:[0,0,0],n:q.n,up:q.n,dir:[0,q.p[1]>LIP?-1:1,.2*(rand()-.5)],best:Infinity,bestAt:0,end:0,fell:false,lost:false,linker:false,near:false,slot:-1,
       lane:(k=>(k<.5?1.8*k-.45:k<.88?(k<.69?-1:1)*(1+rand()*.9):(k<.94?-1:1)*(2.2+rand()*.8)))(rand())});
     foes.stand(c,c.p,c.dir);stats.out++;return true;
   }
@@ -174,7 +176,7 @@ function swarmPack(cfg){
   }
   function bind(dt){
     const now=cfg.bridge?cfg.bridge()!=='broken':true;
-    if(now!==whole){whole=now;chain.next=0;if(whole)loosen();}
+    if(now!==whole){if(!now)spill();whole=now;chain.next=0;if(whole)loosen();}
     chain.on=[];chain.busy=0;for(const c of list)if((lives(c)&&c.st!=='on'||c.st==='dead')&&!c.air){const o=over(c.pos);if(o)chain.on.push([c.pos[0],c.pos[2],1]);if(o||c.step&&over(c.step.Z))chain.busy++;}
     if(whole||fled>=0)return;
     if(chain.n>=S.LINKS){if(chain.set<1&&(chain.set=min(1,chain.set+dt/S.SET))>=1)events.push({type:'whole'});return;}
@@ -186,8 +188,13 @@ function swarmPack(cfg){
     }
     if(best&&chain.next<=0&&out<S.LINKS-chain.n){best.linker=true;best.t=0;chain.next=S.NEXT;}
   }
+  // Nothing holds c any more: it falls, with velocity v.
+  const slip=(c,v=[0,0,0])=>Object.assign(c,{st:c.st==='dead'?'dead':'fall',t:0,step:null,air:true,grips:true,wait:0,over:false,linker:false,p:c.pos.map((v,i)=>v+c.n[i]*.2),v,turn:[rand()-.5,0,rand()-.5]});
+  // The bridge goes: all on it fall, at once (one whose step ended after that would be put on the nearest rock, metres away).
+  function spill(){for(const c of list)if((lives(c)&&c.st!=='on'||c.st==='dead')&&!c.air&&over(c.pos))slip(c);}
   // It lets go: all of it falls.
   function loosen(){
+    if(chain.set>=1)spill();
     for(const c of list){if(c.st==='link'){const q=foes.pose(c);c.lost=true;foes.drop(c,q.hub,[(rand()-.5)*1.2,-rand(),(rand()-.5)*1.2],9,false);}c.linker=false;}
     chain.n=chain.set=0;
   }
@@ -212,7 +219,7 @@ function swarmPack(cfg){
       if(c.lost||c.st==='lie'&&astray(c.pos,c.n)){c.lost=false;c.fell=true;if(c.st!=='dead')foes.kill(c);continue;}
       // On the machine, which moves: it hops off. What it stands on is gone from under it: it falls.
       const m=D.machine(c.pos[0],c.pos[1],c.pos[2],front)<.12;
-      if(m||F(...c.pos)>.15)Object.assign(c,{st:c.st==='dead'?'dead':'fall',t:0,step:null,air:true,grips:true,wait:0,over:false,linker:false,p:c.pos.map((v,i)=>v+c.n[i]*.2),v:m?[-3,1.5,c.pos[2]<Z?-1.5:1.5]:[0,0,0],turn:[rand()-.5,0,rand()-.5]});
+      if(m||F(...c.pos)>.15)slip(c,m?[-3,1.5,c.pos[2]<Z?-1.5:1.5]:undefined);
     }
   }
   // The end: no more come; those alive run off or drop dead, the living bridge falls. (Yours to take off your view first: foes.shed.)
@@ -279,8 +286,9 @@ function drillSwarm(scene,p,fight,o){
   function reset(){swarm.reset();if(cover)cover.clear();if(own)own.hush();bubbles=null;stats.most=0;}
   function flee(){for(const c of clinging())letGo(c,.1);if(cover)cover.throwOff();swarm.flee();}
   // A round, a pick: one in the living bridge only rings, in many sparks, and the crosshair shows no hit (plain).
-  function shoot(h){
-    if(!h.hard)return pack.kill(h.foe,[-sin(p.yaw)*2,1,-cos(p.yaw)*2]);
+  // how: 'pick', 'gun', 'stick', else (where it hit) the rifle. True: dead.
+  function shoot(h,how){
+    if(!h.hard)return pack.hit(h.foe,[-sin(p.yaw)*2,1,-cos(p.yaw)*2],S.HURT[how]||S.HURT.rifle)==='dead';
     const q=pack.pose(h.foe).hub;fight.spark(new V(...q),'rock',16);if(clock-ring>.07){ring=clock;say('stickKnock',.9);}return false;
   }
   // halt(): the game stands still.

@@ -124,11 +124,11 @@ function drillRock(){
 }
 
 // What a turret (turret.js) may shoot in the tunnel: [{foe, at (where it is now, null: gone), shoot(dir)}]: the small ones that are out
-// (swarm: swarmPack; not those in the living bridge, not those on your view), one round each; the big ones on their feet (legs: legsPack):
-// a leg a round, the last round their middle. hit(c, part): shoots it. Nothing of the worm.
+// (swarm: swarmPack; not those in the living bridge, not those on your view), the big ones on their feet (legs: legsPack):
+// a leg a round, then their middle. hit(c, part): shoots it. Nothing of the worm.
 function drillPrey(swarm,legs,hit=legs.shoot){
   const leg=P=>P.legs.findIndex(q=>q),big=c=>({foe:c,get at(){if(c.st!=='go')return null;const P=c.parts,q=P.legs[leg(P)];return q?q[1].map((v,k)=>(v+q[0][k])/2):P.core;},shoot(){const i=leg(c.parts);c.spare=0;return hit(c,i<0?'core':i);}});
-  return [...foePrey(swarm.foes,swarm.lives),...legs.list.filter(c=>c.st==='go').map(big)];
+  return [...foePrey(swarm.foes,swarm.lives,swarmRules.HURT.turret),...legs.list.filter(c=>c.st==='go').map(big)];
 }
 
 // ---------- how it looks (browser only) ----------
@@ -281,13 +281,13 @@ function drillPlay(scene,p,fight,level,o){
   {const walk=level.move;level.move=(b,x,z,probing,out)=>{walk(b,x,z,probing,out);bridge.hold(b,out);return out;};}
   // The worm (drill-worm.js): met by the same shots and bombs as the others.
   const worm=drillWorm(q.group,p,fight,{front:()=>course.front,level,inner,look:q.look});
-  {const a=swarm.foes,b=worm.foes,blast=swarm.blast;swarm.foes={rayHit(o,d){const m=a.rayHit(o,d),n=b.rayHit(o,d);return n&&(!m||n.dist<m.dist)?n:m;},shoot:h=>(h.worm?b:a).shoot(h)};swarm.blast=at=>{blast(at);worm.blast(at);};}
+  {const a=swarm.foes,b=worm.foes,blast=swarm.blast;swarm.foes={rayHit(o,d){const m=a.rayHit(o,d),n=b.rayHit(o,d);return n&&(!m||n.dist<m.dist)?n:m;},shoot:(h,how)=>(h.worm?b:a).shoot(h,how)};swarm.blast=at=>{blast(at);worm.blast(at);};}
   // The big one with the legs (drill-legs.js): met by the same shots and bombs as the small ones.
   const legs=drillLegs(scene,p,fight,{F:level.F,front:()=>course.front,level,inner,bridge:()=>bridge.whole?'whole':'broken',links:()=>swarm.links||0,
     deck:(x,z)=>bridge.floorAt(x,z)??(swarm.deckAt?swarm.deckAt(x,z):null)});
-  {const a=swarm.foes,b=legs.foes,blast=swarm.blast;swarm.foes={rayHit(o,d){const m=a.rayHit(o,d),n=b.rayHit(o,d);return n&&(!m||n.dist<m.dist)?n:m;},shoot:h=>(h.part===undefined?a:b).shoot(h)};swarm.blast=at=>{blast(at);legs.blast(at);};}
+  {const a=swarm.foes,b=legs.foes,blast=swarm.blast;swarm.foes={rayHit(o,d){const m=a.rayHit(o,d),n=b.rayHit(o,d);return n&&(!m||n.dist<m.dist)?n:m;},shoot:(h,how)=>(h.part===undefined?a:b).shoot(h,how)};swarm.blast=at=>{blast(at);legs.blast(at);};}
   // The turret's targets: these here, elsewhere what the rooms under this have (climb-foes.js).
-  {const under=level.prey;level.prey=()=>game.turret.state.x>P.SEAM?drillPrey(swarm.swarm,legs.pack,(c,part)=>legs.foes.shoot({foe:c,part})):under?under():[];}
+  {const under=level.prey;level.prey=()=>game.turret.state.x>P.SEAM?drillPrey(swarm.swarm,legs.pack,(c,part)=>legs.foes.shoot({foe:c,part},'turret')):under?under():[];}
   // It stands on the tunnel's floor or the entry's lip, no foot of it on the bridge.
   level.turretMay=(x,y,z)=>!(z<journeyRules.SEAMS[2]&&x>P.BRIDGE.A[0]-.4&&x<P.BRIDGE.B[0]+.4);
   const css=document.createElement('style');
