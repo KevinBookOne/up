@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the parachute</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 19px/1.45 var(--font); }
+  main { width: min(1720px, 100% - 64px); margin: 0 auto; padding: 36px 0 72px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  h1 + p { margin-top: 12px; color: var(--dim); }
+  b { color: var(--ember); }
+  ol { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 8px 40px; grid-template-columns: repeat(3, 1fr); }
+  ol b { margin-right: 8px; }
+  .looks { display: grid; gap: 48px; margin-top: 48px; }
+  figure { position: relative; }
+  .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pics div { position: relative; }
+  img { display: block; width: 100%; image-rendering: pixelated; }
+  .pics span { position: absolute; left: 0; bottom: 0; padding: 2px 12px 4px; background: var(--rock); color: var(--dim); font-size: 16px; }
+  .mark { position: absolute; left: 0; top: 0; padding: 8px 18px 10px; background: var(--rock); color: var(--ember); font: 800 40px/1.05 var(--font); }
+  figcaption { margin-top: 12px; color: var(--dim); }
+  h2 { font-size: 24px; line-height: 1.2; color: var(--bone); }
+  @media (max-width: 760px) { main { width: calc(100% - 32px); } ol { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The parachute</h1>
+  <p>Drawn into the real cave. Nothing is in the game yet.</p>
+  <ol>
+    <li><b>1</b>Fall more than 3 m: it opens by itself. No key. A deep fall no longer hurts.</li>
+    <li><b>2</b>You sink slowly. W A S D: steer, to a ledge or a wall.</li>
+    <li><b>3</b>Land, or click at a wall: it folds away. Space folds it too, if you want to drop.</li>
+  </ol>
+  <div class="looks"></div>
+</main>
+<script>
+  const L = [['cloth', 'Old cloth', 'Round, striped and patched. Everyone knows at once what it is.'], ['leaf', 'Big leaf', 'One huge leaf on creepers. My pick: it belongs in the jungle.'],
+    ['seed', 'Dandelion', 'A seed on the wind. You see through it, so it hides nothing.'], ['wing', 'Wing', 'A modern one, made of cells. It looks quick and easy to steer.'], ['cap', 'Mushroom', 'A mushroom\'s cap, its gills over your head. The funniest.']];
+  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><div class="pics"><div><img src="${id}.jpg" alt="${name}, from outside"><span>From outside</span></div><div><img src="${id}-you.jpg" alt="${name}, as you see it"><span>As you see it, looking up</span></div></div><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
+</script>
+</body>
+</html>
