@@ -1,22 +1,26 @@
 'use strict';
 const game = (() => {
-  const PIXEL_ROWS=270;
   const canvas=document.querySelector('canvas'),main=document.querySelector('main');
   const notice=document.querySelector('#notice'),heat=document.querySelector('#heat');
   const gl=canvas.getContext('webgl2',{antialias:false,alpha:false});
   if(!gl){notice.textContent='This game needs WebGL 2. Enable hardware acceleration and reload.';return;}
   const renderer=new THREE.WebGLRenderer({canvas,context:gl});
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,.035,80);
-  const frame=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.LinearMipmapLinearFilter,generateMipmaps:true});
+  // frame: the world, fine; front: the hands and what lies on your view, in big pixels (picture.js).
+  const frame=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.LinearMipmapLinearFilter,generateMipmaps:true,depthTexture:new THREE.DepthTexture(1,1,THREE.UnsignedIntType)});
   frame.texture.generateMipmaps=true;
-  const screen=shaders.composite(frame);
+  const front=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}),pace=pictureRules.pace();
+  // fine: the world is so many times finer than the big pixels; coarser: steps taken off it because the machine was too slow.
+  let fine=1,coarser=0;
+  const screen=shaders.composite(frame,front,camera);
   shaders.build(scene);
   let redraw=true;
   function resize(){
     redraw=true;
-    const h=PIXEL_ROWS,w=Math.round(PIXEL_ROWS*innerWidth/Math.max(1,innerHeight));
+    fine=Math.max(1,pictureRules.fine(innerHeight*(devicePixelRatio||1))-coarser);pace.calm();
+    const rows=pictureRules.ROWS,cols=Math.round(rows*innerWidth/Math.max(1,innerHeight)),h=rows*fine,w=cols*fine;
     renderer.setSize(w,h,false);
-    frame.setSize(w,h);
+    frame.setSize(w,h);front.setSize(cols,rows);shaders.uniforms.fine.value=fine;
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
     shaders.uniforms.pixelScale.value=h*.019;
@@ -408,8 +412,11 @@ const game = (() => {
     shaders.uniforms.t.value=time;
     renderer.setRenderTarget(frame);
     renderer.render(scene,camera);
+    const px=shaders.uniforms.pixelScale,scale=px.value;px.value=scale/fine;
+    renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear();
     fight.render(renderer,dt,active);
     if(demo&&demo.render)demo.render(renderer,camera);
+    renderer.setClearColor(0,1);px.value=scale;
     renderer.setRenderTarget(null);
     renderer.render(screen,camera);
   }
@@ -428,6 +435,8 @@ const game = (() => {
       return;
     }
     redraw=false;
+    // (Too slow for this machine: a coarser picture.)
+    if(active&&focused&&!still){const c=pace.tick((now-lastTime)/1000,fine);if(c){coarser=Math.max(0,coarser-c);resize();}}
     const elapsed=still?0:min(.1,(now-lastTime)/1000);
     lastTime=now;
     time+=elapsed;

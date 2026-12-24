@@ -21,7 +21,7 @@ function ropeStickLevel(){
     hints:['','Left arm at full reach: click <kbd>LMB</kbd> to let go','Right arm at full reach: click <kbd>RMB</kbd> to let go','As far as you reach: grip further on',
       '<kbd>F</kbd> shoot · <kbd>LMB</kbd> pickaxe back','<kbd>F</kbd> shoot · <kbd>RMB</kbd> pickaxe back'],
     part:()=>0,ledgeAt:S.standsOn,
-    demo:(scene,p,fight)=>S.play(scene,p,fight,level,climbRoom),
+    demo:(scene,p,fight)=>ropeStickTeach(p,fight,level,S.play(scene,p,fight,level,climbRoom)),
     get map(){return tex||(tex=stoneNoise(grain));},
     buildScene:(scene,shared)=>buildSwingScene(scene,shared,level),
   };
@@ -106,4 +106,9 @@ function ropeStickRoom(scene,p,fight,level,base){
     const v=hypot(p.vx,p.vy,p.vz);play('wind',pouch.swinging||p.fling&&!p.ground?max(0,min(1,(v-4)/13)):0,min(1,v/18));
   }
   return Object.assign(Object.create(room),{key,mouse,body,hold,update,view,halt(){room.halt();play('wind',0);},sticks:pouch,stickArt:art,stickEvents:events});
+}
+// What the room teaches (teach.js).
+function ropeStickTeach(p,fight,level,room){
+  const Q=room.sticks;
+  return teachRoom(p,fight,level,room,()=>({near:{stick:()=>Q.state.hand<0&&level.swing.near.stick(),swing:()=>Q.swinging},past:()=>[...Q.state.hand<0?[]:['stick'],...Q.swinging?[]:['swing']]}));
 }

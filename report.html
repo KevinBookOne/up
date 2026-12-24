@@ -359,7 +359,7 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
-  {name: 'The new turret', pick: '', page: 'docs/concepts/turret/index.html', dir: 'docs/concepts/turret/',
+  {name: 'The new turret', pick: 'D', page: 'docs/concepts/turret/index.html', dir: 'docs/concepts/turret/',
     options: [['A', 'Iron stove', 'stove.jpg'], ['B', 'Two fists', 'fists.jpg'], ['C', 'Crab', 'crab.jpg'], ['D', 'Big drum', 'drum.jpg'], ['E', 'Little drill', 'borer.jpg']]},
   {name: 'The worm that digs in the wall', pick: 'A, D and E, at random', page: 'docs/concepts/worm/index.html', dir: 'docs/concepts/worm/',
     options: [['A', 'Pale one', 'family.jpg'], ['B', 'Stone back', 'stone.jpg'], ['C', 'Horn drill', 'drill.jpg'], ['D', 'Hundred legs', 'legs.jpg'], ['E', 'Round mouth', 'mouth.jpg'], ['F', 'Crystal back', 'crystal.jpg']]},
@@ -379,7 +379,7 @@ const CHOICES = [
 
 // Ideas that are not built. note: what is open.
 const PLANNED = [
-  {name: 'A turret for the last stage', q: 'you should get the turret in stage 4, and a tutorial too', q2: 'the placement and animation of the turrents both needs to be renew', img: 'docs/concepts/turret/step3.jpg', note: 'Five looks are drawn; you choose one. The way it is put down and moves is new too.'},
+  {name: 'A turret for the last stage', q: 'you should get the turret in stage 4, and a tutorial too', q2: 'the placement and animation of the turrents both needs to be renew', img: 'docs/concepts/turret/drum.jpg', note: 'You chose D, the big drum. Being built: a new way to put it down, and a second place in the bag from the safe room on.'},
   {name: 'The last 30 seconds', q: 'alien bugs will start coming from below, and climbs after you', q2: 'not a lot, only some of them, to give you some pressure', note: 'For stages with the 3-minute clock, before the ocean rises.'},
   {name: 'Tower from chunks', q: 'my plan is to make spelunky like stages', note: 'Hand-made pieces on a dice-rolled route, going up.', open: ['How it works, and does it fit', 'docs/spelunky-chunks.html']},
   {name: 'Resources behind a wall', q: 'now that bombs are available, maybe I\'ll hide resources behind a wall', note: 'Open: how do you notice the wall? Cracks, a glow, a hollow sound?'},
@@ -498,10 +498,10 @@ const CARDS = [
     media: ['before-after/alien-lasso.mp4', 'before-after/gliding-alien.mp4', drawing('gliding-alien.jpg'), still('alien-lasso-ride.png', 'The ride')], open: [['Open backup', ROOMS + '?level=sky']],
     more: ['Rope: key <kbd>2</kbd>. <kbd>Space</kbd> lets go. A new one comes 10 s later.']},
 
-  {kind: 'creatures', name: 'The worm', chip: 'game', line: 'It digs in the wall. Hit it as it jumps out, mouth open.',
-    q: ['a warm that dig in wall, you can see the trail, and hear the digging', 'you can only kill it if you time the attack at the right moement'],
+  {kind: 'creatures', name: 'The worm', chip: 'game', line: 'It digs in the wall. Any hit kills it as it jumps out; a bomb, in the wall too.',
+    q: ['a warm that dig in wall, you can see the trail, and hear the digging', 'if you bomb the worm, it will kill it immediately', 'as long as you attack the worm, it doesn\'t matter if it\'s timed or not, it dies'],
     media: ['worm-room.mp4', 'tutorial/worm.mp4', {img: 'docs/concepts/worm/story3.jpg', label: 'The rock swells'}], open: [['Open', 'index.html?level=worm'], ['The looks', 'docs/concepts/worm/index.html']],
-    more: ['Three looks, at random: pale, a hundred legs, a round mouth. Too early: it bounces off. Too late: it bites. <kbd>G</kbd> calls one more.']},
+    more: ['Three looks, at random: pale, a hundred legs, a round mouth. Too late: it bites. <kbd>G</kbd> calls one more, <kbd>B</kbd> takes out a bomb.']},
 
   // ---------- rooms and stages ----------
   {kind: 'rooms', name: 'The last stage', chip: 'game', line: 'A shaft, a bridge, the drill\'s tunnel. They come over the bridge.',
@@ -578,9 +578,12 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-24', 'game', 'Far things are sharp now. The pixels stay big up close and get finer with distance.', 'before-after/sharp-far.mp4', ['Open', 'index.html?level=part5']],
+  ['2026-12-24', 'creatures', 'Any hit kills the worm once it is out. A bomb kills it in the rock too.', 'before-after/worm-dies.mp4', ['Open', 'index.html?level=worm']],
+  ['2026-12-24', 'rooms', 'The test rooms teach like the tutorial: cards, and <kbd>Tab</kbd> for the videos.', 'before-after/rooms-teach.mp4', ['Open', 'index.html?level=climb']],
   ['2026-12-24', 'climbing', 'One hold moves a hand: the pickaxe comes out as you press and grips again as you let go. No click first.', 'before-after/one-hold.mp4', ['Open', 'index.html?level=climb']],
   ['2026-12-24', 'tutorial', 'The last stage, as you drew it: a shaft, a bridge, the drill\'s tunnel. Slow and many, they come over the bridge. Break it, and they make one of their own bodies.', 'drill-tunnel.mp4', ['Open', 'index.html?level=part5']],
-  ['2026-12-24', 'creatures', 'A new enemy: the worm that digs in the wall. Hit it as it jumps out, mouth open.', 'worm-room.mp4', ['Open', 'index.html?level=worm']],
+  ['2026-12-24', 'creatures', 'A new enemy: the worm that digs in the wall. Hit it as it jumps out.', 'worm-room.mp4', ['Open', 'index.html?level=worm']],
   ['2026-12-24', 'tutorial', 'Your bag holds one thing. <kbd>E</kbd> takes the sticks, the bombs or the rifle and leaves the old one on the ground.', 'before-after/one-item.mp4', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'tutorial', 'Health is real: bites, deep falls and your own bombs cost health. At zero the part starts over; a safe room heals you.', 'before-after/health.mp4', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'tutorial', 'All five parts are one walk: climb, swing, bombs, safe room, drill tunnel.', '', ['Open', 'index.html?level=tutorial']],

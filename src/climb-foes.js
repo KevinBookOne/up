@@ -45,7 +45,7 @@ function foeSpots(level){
   level.crawl=(x,y,z)=>spans(y)?Math.min(level.rock(x,y,z),slab(x,y,z)):level.rock(x,y,z);
   level.barred=(q,n)=>n[1]<.35&&spans(q[1])&&slab(...q)<.03&&level.rock(...q)>.03;
   level.kit=['crystal'];
-  level.demo=(scene,p,fight)=>climbFoes(scene,p,fight,level);
+  level.demo=(scene,p,fight)=>climbTeach(p,fight,level,climbFoes(scene,p,fight,level));
   return level;
 }
 
@@ -588,4 +588,9 @@ function climbFoes(scene,p,fight,level){
     halt(){room.halt();if(feet)feet.hush();cover.quiet();},
     view(camera){room.view(camera);draw(camera);cover.view(camera);},
     render(renderer,camera){cover.render(renderer,camera);}});
+}
+// What the room teaches (teach.js): the bubble when one is awake; one on you: the hint line says how to shake it off.
+function climbTeach(p,fight,level,room){
+  return teachRoom(p,fight,level,room,()=>({near:{bubble:()=>room.pack.list.some(c=>/^(aggro|crouch|leap|on)$/.test(c.st))},
+    past:()=>[...room.cover.onYou()?['creature']:[],...game.crystal.bubble?['bubble']:[]]}));
 }

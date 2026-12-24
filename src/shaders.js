@@ -8,7 +8,7 @@ const shaders = (() => {
   };
   const uniforms = {
     colorMap:stoneMap(rock_diff), surfaceMap:stoneMap(rock_arm), rockNormal:stoneMap(rock_nor_gl),
-    t:{value:0}, tiles:{value:world.map}, pixelScale:{value:1},
+    t:{value:0}, tiles:{value:world.map}, pixelScale:{value:1}, fine:{value:1},
     // Light thrown up onto models and weapons from below, and the haze they fade into with distance:
     // the Caldera's lava; a level may set its own.
     partBounce:{value:new THREE.Vector3(1,.225,.047)}, partHaze:{value:new THREE.Vector3(.78,.13,.045)}
@@ -166,9 +166,20 @@ const shaders = (() => {
   `;
   // Mip levels of the rendered scene provide progressively wider haloes.
   const post = `
-    uniform sampler2D frame;
-    uniform float t;
+    uniform sampler2D frame,depth,front;
+    uniform float t,fine;
+    uniform vec2 range;
     varying vec2 vUv;
+    // Metres to what is seen there.
+    float away(ivec2 q){float z=texelFetch(depth,q,0).r*2.-1.;return 2.*range.x*range.y/(range.y+range.x-z*(range.y-range.x));}
+    // The world: big pixels near, finer ones farther off (picture.js).
+    vec3 world(ivec2 q){
+      int k=int(fine+.5);if(k<2)return texelFetch(frame,q,0).rgb;
+      ivec2 a=q/k*k+k/2;float d=away(a);
+      if(d<(k>3?${pictureRules.NEAR.toFixed(1)}:${pictureRules.STEP.toFixed(1)}))return texelFetch(frame,a,0).rgb;
+      if(k>3){a=q/(k/2)*(k/2)+k/4;if(away(a)<${pictureRules.MID.toFixed(1)})return texelFetch(frame,a,0).rgb;}
+      return texelFetch(frame,q,0).rgb;
+    }
     vec3 glow(vec2 uv,float level){
       vec3 c=textureLod(frame,uv,level).rgb;
       #ifdef LUMA
@@ -179,14 +190,16 @@ const shaders = (() => {
     }
     void main(){
       vec2 uv=vUv;
-      vec3 c=texture2D(frame,uv).rgb;
-      vec3 bloom=glow(uv,2.)*.14+glow(uv,3.5)*.20+glow(uv,5.)*.38+glow(uv,6.8)*.46;
+      vec3 c=world(ivec2(gl_FragCoord.xy));vec4 hand=texture2D(front,uv);
+      float up=log2(fine);
+      vec3 bloom=glow(uv,2.+up)*.14+glow(uv,3.5+up)*.20+glow(uv,5.+up)*.38+glow(uv,6.8+up)*.46;
+      c=c*(1.-hand.a)+hand.rgb;
       c+=bloom*vec3(.63,.51,.34)*(1.-c*.64);
       vec2 r=(uv-.5)*2.;
       c*=1.-.21*dot(r,r);
       c=(c-.055)*1.075+.047;
       c=mix(c,vec3(dot(c,vec3(.30,.58,.12))),.069);
-      float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      float grain=fract(52.982*fract(dot(floor(gl_FragCoord.xy/fine),vec2(.06711056,.00583715))));
       c+=(grain-.5)*.024;
       gl_FragColor=vec4(c,1.);
     }
@@ -222,10 +235,11 @@ const shaders = (() => {
     sparks.frustumCulled=false;
     scene.add(sparks);
   }
-  function composite(frame){
+  // front: the hands' picture; camera: for how far things are.
+  function composite(frame,front,camera){
     const screen=new THREE.Scene();
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
-      uniforms:{frame:{value:frame.texture},t:uniforms.t},depthTest:false,depthWrite:false,
+      uniforms:{frame:{value:frame.texture},depth:{value:frame.depthTexture},front:{value:front.texture},range:{value:new THREE.Vector2(camera.near,camera.far)},fine:uniforms.fine,t:uniforms.t},depthTest:false,depthWrite:false,
       // Bloom keys on red in the Caldera's lava light; on the brighter of red and green elsewhere.
       defines:world.bloomLuma?{LUMA:1}:{},
       vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',

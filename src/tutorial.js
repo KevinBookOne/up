@@ -2,7 +2,7 @@
 // TUTORIAL (?level=tutorial): the Climbing Room's cave by its own code (cave-room.js, climb-foes.js, climb-room.js), with
 // a waking up before it, a card for each new thing you come near, and on Tab a showcase of it: a video and how it works.
 // tutorialRules: the topics and their words, which card comes when, the wake-up's curves; pure (Node-tested).
-// tutorialLevel: the level. tutorialRoom: the play, on top of climbFoes. Videos: recordings/tutorial/<id>.mp4.
+// tutorialLevel: the level. tutorialRoom: the play, on top of climbFoes. The cards and the showcase themselves: teach.js.
 
 // ---------- rules (pure, Node-testable) ----------
 const tutorialRules=(()=>{
@@ -27,10 +27,10 @@ const tutorialRules=(()=>{
     const R=climbRules,COST=upgradeRules.COST,k=s=>s.split(' ').map(q=>`<kbd>${q}</kbd>`).join('');
     const T=[
       ['grip','Climbing',0,'Hold a mouse button half a second: grip the wall.',[
-        'Your pickaxes hold you on the wall. <em>Hanging costs energy.</em>',
-        '*Hold a mouse button: grip. One hand after the other.',
-        `${k('W A S D')}: move on the wall.`,
-        'Click a stuck pickaxe: let go.']],
+        'Your pickaxes hold you. <em>Hanging costs energy.</em>',
+        '*Hold a mouse button, let go: grip. One hand after the other.',
+        `${k('W A S D')}: move.`,
+        'Stuck pickaxe: hold to move it, click to let go.']],
       ['ledge','Ledges',1,`Glowing edge: ${k('Space')} climbs up.`,[
         'The edge of a ledge glows when you can reach it.',
         `*${k('Space')}: climb onto it and rest.`]],
@@ -120,9 +120,9 @@ const tutorialRules=(()=>{
         'Slow, and it bites hard. <em>A red leg goes up: step back.</em>',
         '*A leg off: it crawls. Its middle: dead.']],
       ['worm','The worm',2,'Worm: shoot it as it jumps out.',[
-        'It digs through the rock to you. In there nothing hurts it.',
-        '*The rock swells: wait. It jumps out with its mouth open: shoot.',
-        '<em>Too early or too late: it bites.</em>']],
+        'It digs through the rock to you. No shot hurts it in there.',
+        '*The rock swells: it jumps out. Any hit kills it.',
+        '<em>A bomb kills it in the rock too.</em>']],
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
@@ -174,8 +174,8 @@ const tutorialRules=(()=>{
       read(){if(C.now&&!C.now.stay)end();},
       done(id){C.owed=C.owed.filter(q=>q.id!==id);if(C.now&&C.now.id===id)end();}});
   }
-  // The topic k further on among those met, from id; round at the ends. In the topics' order.
-  function turn(met,id,k){const l=IDS.filter(q=>met.includes(q)||q===id),i=l.indexOf(id);return l[(i+k+l.length)%l.length];}
+  // The topic k further on among those met, from id; round at the ends. In the topics' order (order: a test room's own).
+  function turn(met,id,k,order=IDS){const l=order.filter(q=>met.includes(q)||q===id),i=l.indexOf(id);return l[(i+k+l.length)%l.length];}
 
   // ---------- waking up ----------
   // A smooth line through [seconds, value]: no overshoot, still at both ends and at every turn.
@@ -256,45 +256,11 @@ function tutorialRoom(scene,p,fight,level){
   level.placed=(q,list)=>inner.remains.add(list,{F:level.F,space:level.space,look:q.look},q.group);
 
   // ---------- the page ----------
+  const page=teachPage(p,{order:T.IDS,pages:()=>T.IDS.filter(i=>parts.some(q=>q.near[i])),read:()=>cards.met,topic:T.topic,halt(){inner.halt();fight.trigger(false);},
+    after(){if(!first||gripped)return false;first=false;cards.read();cards.show('grip',true);return true;}}),{cards,shown,show,close,drawCard}=page,due=[];
   const css=document.createElement('style');
   css.textContent=`body.waking aside,body.waking #climbHint{opacity:0!important}
 #lids{position:fixed;inset:0;pointer-events:none;display:none}body.waking #lids{display:block}
-/* Look A of docs/concepts/word-style: thin letters, no box; the dark behind them comes in pixel by pixel. All in whole
-   letter pixels (--u, assets/pixel-font.js), and at whole pixels of the screen: between them letters blur. */
-.card,#showcase,#tutorialDone,#journeyNote,.level-tutorial #safePrompt,#drillPrompt{font:400 calc(var(--u)*14)/calc(var(--u)*16) Thin,Arial,sans-serif;letter-spacing:0;color:#f6ead6;text-shadow:none}
-.card kbd,#showcase kbd,#tutorialDone kbd,#journeyNote kbd,#drillPrompt kbd{display:inline-block;box-sizing:border-box;height:calc(var(--u)*13);min-width:0;margin:0 calc(var(--u)*2);padding:var(--u) calc(var(--u)*3) 0 calc(var(--u)*5);border:0;border-radius:0;background:none;color:#fff3e0;font:inherit;line-height:calc(var(--u)*12);text-align:center;white-space:nowrap;box-shadow:0 calc(var(--u)*-1) #b98a5e,calc(var(--u)*-1) 0 #b98a5e,var(--u) 0 #b98a5e,0 var(--u) #b98a5e}
-#showcase h2,#tutorialDone h2,#tutorialDone h2+p,#journeyNote{font:400 calc(var(--u)*24)/calc(var(--u)*26) 'Thin Title',Arial,sans-serif;text-transform:uppercase;color:#ffe8c8}
-/* The band of dark behind a line. */
-.card>div,#tutorialDone,#journeyNote,.level-tutorial #safePrompt,#drillPrompt{padding:calc(var(--u)*8) 0;background:#0b0705d8}
-.card>div:before,.card>div:after,#tutorialDone:before,#tutorialDone:after,#journeyNote:before,#journeyNote:after,.level-tutorial #safePrompt:before,.level-tutorial #safePrompt:after,#drillPrompt:before,#drillPrompt:after{content:'';position:absolute;top:0;bottom:0;right:100%;width:calc(var(--u)*64);background:url(assets/thin-left.png) 0 0/calc(var(--u)*64) calc(var(--u)*8) repeat-y;image-rendering:pixelated}
-.card>div:after,#tutorialDone:after,#journeyNote:after,.level-tutorial #safePrompt:after,#drillPrompt:after{right:auto;left:100%;background-image:url(assets/thin-right.png)}
-/* A card stands at the bottom centre, over the bars and the bag (hud.js) and under the lowest a ledge's mark goes, then
-   glides to the right (side), at the same height: lower, a long one would lie on the bar. Only transform and
-   opacity move. */
-.card{position:fixed;right:round(3.4vw,1px);bottom:var(--bars);pointer-events:none;transform:translateX(round(50% - 50vw + 3.4vw,1px));transition:transform ${T.GLIDE}s cubic-bezier(.4,0,.2,1),opacity ${T.FADE}s ease-in}
-.card>div{position:relative;display:flex;align-items:center;gap:calc(var(--u)*12);max-width:calc(100vw - var(--u)*40);animation:cardIn .3s ease-out}
-@keyframes cardIn{from{opacity:0;transform:translateY(calc(var(--u)*8))}}
-.card.side{transform:none}.card.out{opacity:0}.card.quick{transition:opacity .15s}body:not(.play) .card,body.reading .card{visibility:hidden}
-.card p{margin:0}.card span{white-space:nowrap;color:#ffd08a}
-#showcase{position:fixed;inset:0;display:none;pointer-events:none;image-rendering:pixelated;background:url(assets/thin-top.png) 0 0/calc(var(--u)*8) calc(var(--u)*48) repeat-x,url(assets/thin-bottom.png) 0 100%/calc(var(--u)*8) calc(var(--u)*48) repeat-x,linear-gradient(#0b0705e2 0 0) 0 calc(var(--u)*48)/100% calc(100% - var(--u)*96) no-repeat}
-.play #showcase.on{display:block}
-/* --film: its width; a narrow window makes it smaller, not the letters. */
-#showcase .box{--film:min(var(--u)*320,100vw - var(--u)*292);position:absolute;left:round(50vw,1px);top:round(50vh,1px);width:calc(var(--film) + var(--u)*276);transform:translate(round(-50%,1px),round(-50%,1px));animation:showIn .2s steps(5)}
-@keyframes showIn{from{translate:0 calc(var(--u)*14);opacity:0}}@keyframes lineIn{from{transform:translateX(calc(var(--u)*8));opacity:0}}
-#showcase .two{display:grid;grid-template-columns:var(--film) 1fr;gap:calc(var(--u)*13)}
-#showcase .film{position:relative;height:round(var(--film)*.5625,1px);background:#060303}
-#showcase video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:auto;opacity:0}#showcase .film.on video{opacity:1}
-#showcase .film span{position:absolute;inset:0;display:none;place-items:center;text-transform:uppercase}#showcase .film.soon span{display:grid}
-#showcase h2{margin:0 0 calc(var(--u)*8)}#showcase p,#showcase li{text-wrap:pretty}
-#showcase .what{margin:0 0 calc(var(--u)*10)}#showcase em{font-style:normal;color:#ff9466}
-#showcase h3{margin:0 0 calc(var(--u)*5);font:inherit;letter-spacing:calc(var(--u)*2);text-transform:uppercase;color:#b99c7c}
-#showcase ul{margin:0;padding:0;list-style:none}#showcase li{position:relative;margin:0 0 calc(var(--u)*4);padding:0 0 0 calc(var(--u)*10);animation:lineIn .16s steps(4) backwards}
-#showcase li:nth-child(2){animation-delay:.07s}#showcase li:nth-child(3){animation-delay:.14s}
-#showcase li:before{content:'';position:absolute;left:0;top:calc(var(--u)*8);width:calc(var(--u)*4);height:var(--u);background:#b98a5e}
-#showcase li.key{margin:0 0 calc(var(--u)*9);padding:calc(var(--u)*6) 0;border:solid #a8683a;border-width:var(--u) 0;color:#ffd08a}#showcase li.key:before{display:none}#showcase li.key kbd{color:#ffe3b8}
-#showcase .row{display:flex;align-items:center;gap:calc(var(--u)*4);margin-top:calc(var(--u)*12);color:#cbb294}#showcase .row>span{margin-left:auto;white-space:nowrap}
-#showcase .list{display:flex;gap:calc(var(--u)*3)}#showcase .list b{width:calc(var(--u)*8);height:var(--u);background:#5b4634}#showcase .list b.met{background:#b98a5e}#showcase .list b.on{background:#ffe8c8}
-@media (prefers-reduced-motion:reduce){#showcase *,#showcase .box{animation:none!important}}
 #tutorialDone{position:fixed;left:round(50vw,1px);top:round(20vh,1px);width:max-content;transform:translateX(round(-50%,1px));text-align:center;pointer-events:none;opacity:0;transition:opacity .6s}.play #tutorialDone.on{opacity:1}
 #tutorialDone h2{margin:0;font-size:calc(var(--u)*48);line-height:calc(var(--u)*50)}#tutorialDone p{margin:calc(var(--u)*5) 0 0}#tutorialDone h2+p{color:#ffd08a}
 @media (max-aspect-ratio:17/10){#tutorialDone h2{font-size:calc(var(--u)*24);line-height:calc(var(--u)*26)}}
@@ -302,59 +268,7 @@ function tutorialRoom(scene,p,fight,level){
   document.head.appendChild(css);
   const add=(id,html,before=null)=>{const e=document.createElement('div');e.id=id;e.innerHTML=html;document.body.insertBefore(e,before);return e;};
   const canvas=document.querySelector('canvas');
-  const lids=add('lids','',document.querySelector('main')),done=add('tutorialDone','<h2>'+(only?only.end:'Tutorial complete')+'</h2><p></p>'+(level.far?'<p class="leave">Click or press a key: back to the menu</p>':'<p>Stay as long as you like. <kbd>Esc</kbd> to the menu</p>'));
-  const panel=add('showcase','<div class="box"><div class="two"><div class="film"><video muted loop playsinline preload="auto"></video><span>Video soon</span></div><div><h2></h2><p class="what"></p><h3>You can</h3><ul></ul></div></div><div class="row"><kbd>A</kbd><div class="list"></div><kbd>D</kbd><span><kbd>Tab</kbd> go on</span></div></div>');
-  const nav=document.querySelector('nav.climb');
-  if(nav)nav.insertAdjacentHTML('afterbegin','<span><kbd>Tab</kbd> Show me how it works</span>');
-  const $=q=>panel.querySelector(q),film=$('.film'),video=$('video');
-  video.muted=true;
-
-  // ---------- the showcase ----------
-  // open: the topic shown, or null. The game stands still while it is (game.js: frozen). since: when it opened by itself:
-  // the press that skipped the waking, made twice, must not close it unseen.
-  const cards=T.cards();
-  // auto: this one opened by itself: its card stays a while after it. (shown: the ones that have.)
-  let open=null,since=-1e9,auto=false,view0=null,art=null,pushed=0;const shown=new Set(),due=[];
-  function fill(id){
-    const q=T.topic(id);open=id;cards.meet(id);
-    $('h2').textContent=q.title;$('.what').innerHTML=q.text[0];$('ul').innerHTML=q.text.slice(1).map((s,i)=>`<li${i+1===q.key?' class="key"':''}>${s}</li>`).join('');
-    $('.list').innerHTML=T.IDS.filter(i=>parts.some(q=>q.near[i])).map(i=>`<b class="${cards.met.includes(i)?'met':''}${i===id?' on':''}"></b>`).join('');
-    film.classList.remove('on','soon');video.src='recordings/tutorial/'+id+'.mp4';
-    const r=video.play();if(r)r.catch(()=>{});
-  }
-  video.addEventListener('playing',()=>film.classList.add('on'));
-  video.addEventListener('error',()=>{if(open&&video.hasAttribute('src'))film.classList.add('soon');});
-  function show(id,self=false){
-    auto=self;shown.add(id);
-    inner.halt();if(typeof audio!=='undefined')audio.scrape(0);
-    if(typeof game!=='undefined'&&game)game.keys.clear();
-    p.jumpWait=0;view0={yaw:p.yaw,pitch:p.pitch};since=self?performance.now():-1e9;
-    fill(id);panel.classList.add('on');document.body.classList.add('reading');say('climbPeak');
-  }
-  function close(){
-    if(!open)return;
-    const id=open;open=null;panel.classList.remove('on');document.body.classList.remove('reading');video.pause();video.removeAttribute('src');video.load();
-    if(typeof game!=='undefined'&&game)game.keys.clear();
-    if(first&&!gripped){first=false;cards.read();cards.show('grip',true);}else if(auto)cards.over(id);else cards.read();
-    drawCard();
-  }
-  const shut=()=>{if(performance.now()-since>400){close();say('climbTick');}};
-  // art: {id, el}: the card on the page. One that a creature pushed off the centre glides off at once, any other pushed one
-  // is gone before the new one is there, the rest fade where they are.
-  function drawCard(){
-    const q=cards.now;
-    if(art&&(!q||q.id!==art.id)){
-      const {el}=art;if(cards.pushed!==pushed)el.classList.add(!art.side&&q&&q.id==='creature'?'side':'quick');
-      art=null;el.classList.add('out');setTimeout(()=>el.remove(),T.FADE*1000+100);
-    }
-    pushed=cards.pushed;if(!q)return;
-    if(!art){
-      art={id:q.id,el:document.createElement('div')};art.el.className='card';
-      art.el.innerHTML='<div><p>'+T.topic(q.id).line+'</p><span><kbd>Tab</kbd> show me</span></div>';
-      document.body.insertBefore(art.el,panel);say('cardNote');
-    }
-    else if(q.t>=T.MID&&!art.side){art.side=true;art.el.classList.add('side');}
-  }
+  const lids=add('lids','',document.querySelector('main')),done=add('tutorialDone','<h2>'+(only?only.end:'Tutorial complete')+'</h2><p></p>'+(level.far?'<p class="leave">Click or press a key: back to the menu</p>':'<p>Stay as long as you like. <kbd>Esc</kbd> to the menu</p>'),page.panel);
 
   // ---------- waking up ----------
   // Once per page. first: the climbing showcase, opened by itself after it, has not been closed yet.
@@ -408,29 +322,20 @@ function tutorialRoom(scene,p,fight,level){
   }
 
   // ---------- what is near ----------
-  const eye=[0,0,0],dir=[0,0,0],ray={origin:{},direction:{}};
-  const clear=(o,d,far)=>{Object.assign(ray.origin,{x:o[0],y:o[1],z:o[2]});Object.assign(ray.direction,{x:d[0],y:d[1],z:d[2]});return level.rayDistance(ray)>=far-.3;};
-  const seen=(id,list)=>list.some(a=>T.sees(eye,dir,a,T.NEAR[id]+(id==='creature'?1:0),clear));
-  const A=level.ARCH,gap=[...level.along(A,A.l/2)],GAP=[gap[0],A.y1+.2,gap[1]],out=q=>[q.x+q.n[0]*.25,q.y+q.n[1]*.25,q.z+q.n[2]*.25],patch=l=>l.filter(q=>q.r>=.12).map(q=>[q.c[0]+q.N[0]*.1,q.c[1]+q.N[1]*.1,q.c[2]+q.N[2]*.1]);
+  const sight=teachNear(p,level,inner),{seen}=sight;
+  const A=level.ARCH,gap=[...level.along(A,A.l/2)],GAP=[gap[0],A.y1+.2,gap[1]],patch=l=>l.filter(q=>q.r>=.12).map(q=>[q.c[0]+q.N[0]*.1,q.c[1]+q.N[1]*.1,q.c[2]+q.N[2]*.1]);
   const gold=patch(level.bronze),pale=patch(level.tiles);
   // The first part, the climb: its topics, each true while its thing is near and seen (or going on); over(): at its end.
   // A later part goes behind it in parts, with topics of its own.
   const parts=[{
-    near:{
-      grip:()=>p.ground&&climb.aim().ok,
-      ledge:()=>!!climb.state.ledge,
-      // On foot up on a ledge, before the gap asks for it.
-      run:()=>p.ground&&p.y>2&&!p.run&&hypot(p.vx,p.vz)>2,
+    // (Of any room that is climbed: grip, ledge, run, energy, crystal, creature: teach.js.)
+    near:{...sight.near,
       jump:()=>p.ground&&p.y>4.2&&p.y<7&&seen('jump',[GAP]),
-      energy:()=>climb.state.stam<T.LOW,
       gold:()=>seen('gold',gold),
       crack:()=>seen('crack',pale),
       bones:()=>seen('bones',level.jars.filter(j=>j.bones&&j.whole).map(j=>[j.x,j.y,j.z])),
       jar:()=>seen('jar',level.jars.filter(j=>!j.bones&&j.whole).map(j=>[j.x,j.y,j.z])),
-      crystal:()=>seen('crystal',level.clusters.filter(c=>!c.gone).map(out)),
       bubble:()=>typeof game!=='undefined'&&!!game&&!!game.crystal&&game.crystal.state.stock>0,
-      // (As far as its waking counts it: from your middle.)
-      creature:()=>seen('creature',pack.list.filter(c=>(c.st==='sleep'||c.st==='warn')&&hypot(c.pos[0]-p.x,c.pos[1]-p.y-.95,c.pos[2]-p.z)<=T.NEAR.creature).map(c=>{const q=pack.where(c);return [q[0]+c.n[0]*.3,q[1]+c.n[1]*.3,q[2]+c.n[2]*.3];})),
     },
     over:()=>level.far?inner.ended():p.ground&&!p.onBubble&&p.y>level.LAND-.3,
   }];
@@ -441,9 +346,7 @@ function tutorialRoom(scene,p,fight,level){
   if(only){for(const id in parts[0].near)if(id!=='health'&&!only.cards.includes(id))delete parts[0].near[id];level.build.finish(level.start);level.start.y=level.floorAt(level.start.x,level.start.z,level.start.y+.6);}
   let part=0,look=0,taught=0,near=[];const course=T.course();
   function around(){
-    const y=p.y+(p.eye||climbRules.EYE);eye[0]=p.x;eye[1]=y;eye[2]=p.z;
-    dir[0]=-sin(p.yaw)*cos(p.pitch);dir[1]=sin(p.pitch);dir[2]=-cos(p.yaw)*cos(p.pitch);
-    const N=parts[Math.min(part,parts.length-1)].near;near=T.IDS.filter(id=>!cards.met.includes(id)&&N[id]&&N[id]());
+    sight.look();const N=parts[Math.min(part,parts.length-1)].near;near=T.IDS.filter(id=>!cards.met.includes(id)&&N[id]&&N[id]());
   }
 
   // ---------- step, keys ----------
@@ -451,7 +354,7 @@ function tutorialRoom(scene,p,fight,level){
     inner.update(dt);
     if(waking)return wakeStep(dt);
     if((look-=dt)<=0){look=.15;around();for(const id of T.OPENS)if(near.includes(id)&&!shown.has(id)&&!due.includes(id))due.push(id);}
-    if(due.length&&p.ground&&!open&&!(level.health&&level.health.dead)){show(due.shift(),true);return;}
+    if(due.length&&p.ground&&!page.open&&!(level.health&&level.health.dead)){show(due.shift(),true);return;}
     if(!gripped&&climb.state.hands.some(h=>h.st==='stuck'&&h.deep)){gripped=true;cards.done('grip');}
     // On a rope: its keys, while you hang on it, until you have seen them for KEYS s.
     const rope=parts[0].near.swing&&parts[0].near.swing(),keys=!!cards.now&&cards.now.id==='swing';
@@ -470,12 +373,7 @@ function tutorialRoom(scene,p,fight,level){
   function key(code){
     if(leaving()){menu();return 'eat';}
     if(waking){awake();return 'eat';}
-    if(open){
-      if(code==='Tab'||code==='Space')shut();
-      // (Not the A or D you were walking with as it opened by itself.)
-      else if(performance.now()-since>400&&(code==='KeyA'||code==='ArrowLeft'||code==='KeyD'||code==='ArrowRight')){const id=T.turn(cards.met,open,code==='KeyA'||code==='ArrowLeft'?-1:1);if(id!==open){fill(id);say('climbTick');}}
-      return code==='KeyM'?undefined:'eat';
-    }
+    if(page.open)return page.key(code);
     if(code==='Tab'){show(cards.now?cards.now.id:cards.met[cards.met.length-1]||(only?only.cards[0]:'grip'));return 'eat';}
     if(code==='Minus'){part=0;course.again(!!only||!inner.part);done.classList.remove('on');}
     return inner.key(code);
@@ -483,18 +381,18 @@ function tutorialRoom(scene,p,fight,level){
   function mouse(button,down){
     if(leaving()){if(down)menu();return true;}
     if(waking){if(down)awake();return true;}
-    if(open){if(down)shut();return true;}
+    if(page.open)return page.mouse(down);
     return inner.mouse(button,down);
   }
   return {__proto__:inner,update,key,mouse,cards,parts,
     // The mouse turns nothing while you wake or read (game.js has turned the view already).
     look(dx,dy){
-      if(open||waking){const q=open?view0:level.start;p.yaw=q.yaw;p.pitch=q.pitch;fight.state.dx=fight.state.dy=0;}
+      if(page.open||waking){const q=page.open?page.view:level.start;p.yaw=q.yaw;p.pitch=q.pitch;fight.state.dx=fight.state.dy=0;}
       else inner.look(dx,dy);
     },
     view(camera){inner.view(camera);if(waking&&wt>0)wakeView(camera);},
     // The pause (Esc) closes the showcase: you come back into the game.
     // At the end it goes to the menu for good.
     halt(){inner.halt();close();if(leaving()&&!game.active&&document.hasFocus())menu();},
-    get frozen(){return !!open;},get waking(){return waking;},get open(){return open;},get wakeTime(){return wt;},get end(){return course.end;},get near(){return near;}};
+    get frozen(){return !!page.open;},get waking(){return waking;},get open(){return page.open;},get wakeTime(){return wt;},get end(){return course.end;},get near(){return near;}};
 }

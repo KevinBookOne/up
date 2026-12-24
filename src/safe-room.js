@@ -176,7 +176,7 @@ function safeLevel(){
     start:START,SNAP:kit.SNAP,hazardY:-Infinity,holes,solids,stats,W,TOP,CH,room,ledge,
     size:Z,pegs:[],ledges:[],coils:[],sacks:[],chalks:[],loot:null,
     swarm:{walkable,half:-ZB+.5,surfaces:[ledge],assign,travel,enter,groundAt,solid:solidOut,cap:S.CAP,shut:p=>room.shield&&S.inChamber(p.x,p.y,p.z)},
-    demo:(scene,p,fight)=>safeRoom(scene,p,fight,level),
+    demo:(scene,p,fight)=>safeTeach(p,fight,level,safeRoom(scene,p,fight,level)),
     floorAt,ceilingAt,slideCircle,insideBody,solidAt,rayDistance,rayHit,
     hazard:()=>false,height:(x,z)=>max(0,floorAt(x,z,TOP)),walkable,groundAt,solid:solidOut,
     move:M.move,floor:M.floor,rise:M.rise,cap:M.cap,slope:M.slope,settle:M.settle,
@@ -376,7 +376,7 @@ function safeRoom(scene,p,fight,level){
 
   // ---------- the page ----------
   const css=document.createElement('style');
-  css.textContent=`.level-safe #climbHint{top:calc(4.5vh + 58px)}.level-safe #nade{bottom:var(--bars)}.level-safe #turret{bottom:calc(var(--bars) + 42px)}`;
+  css.textContent=`.level-safe #climbHint{top:calc(4.5vh + 58px)}.level-safe #safePrompt{bottom:calc(var(--bars) + var(--u,2px)*38)}.level-safe #nade{bottom:var(--bars)}.level-safe #turret{bottom:calc(var(--bars) + 42px)}`;
   document.head.appendChild(css);
   // The Climbing Room's keys, without its two for testing, and this room's own.
   const nav=document.querySelector('nav.climb');
@@ -436,4 +436,11 @@ function safeRoom(scene,p,fight,level){
     safe.view(camera);drawIce();
   }
   return Object.assign(Object.create(room),{key,mouse,body,hold,update,view,safe,render:safe.render,stats:safe.stats,state:safe.state});
+}
+// What the room teaches (teach.js): the room itself until you have been in, the desk while there is an upgrade to buy, the rifle on the rack.
+function safeTeach(p,fight,level,room){
+  const s=room.safe.state,Z=level.size,DESK=[0,level.CH+1.9,Z.DESK.z-Z.DESK.r0],RACK=[Z.RACK.x+.5,Z.RACK.y,Z.RACK.slots[0]],placed=()=>s.seats.some(q=>q.some(Boolean));
+  return teachRoom(p,fight,level,room,seen=>({near:{shield:()=>s.t===null,
+      upgrade:()=>level.room.shield&&s.bought<0&&(placed()||game.crystal.state.stock>0)&&seen('upgrade',[DESK]),rifle:()=>!s.taken.includes('rifle')&&seen('rifle',[RACK])},
+    past:()=>[...s.t===null?[]:['shield'],...placed()||s.bought>=0?['upgrade']:[],...s.taken.includes('rifle')?['rifle']:[]]}));
 }

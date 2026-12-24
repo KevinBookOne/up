@@ -63,22 +63,22 @@ function wormLevel(){
   let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'];
   const level={
-    name:'worm',title:'WORM ROOM',goal:'Kill the worm',note:'Test room: a worm digs in the rock. Hit it as its mouth opens in the leap, no sooner, no later. It does you no harm yet.',
+    name:'worm',title:'WORM ROOM',goal:'Kill the worm',note:'Test room: a worm digs in the rock. Any hit kills it once it is out; a bomb gets it in the rock too. It does you no harm yet.',
     live:false,bloomLuma:true,kit:['crystal'],egg:null,start:START,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,
     LAND:7,TOP,VAULT,HOLE,PILLAR,RAD,BOX,LIPS,LEDGES,LEANS:-.3,field,rock:F,F,centre:()=>[0,0],wallAt,normal,lamps,spots,rand,crystals:Infinity,
     // (Soft light without a lantern: the sky's, and some for the south.)
     lights:[[HOLE.x,7.2,HOLE.z,.55,.6,.54,15],[1.5,4.4,4.6,.4,.36,.3,13]],
-    clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<-.3}),
+    flash:true,bombs:Infinity,clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<-.3}),
     floorAt:kit.floorAt,ceilingAt:kit.ceilingAt,slideCircle:kit.slideCircle,insideBody:kit.insideBody,solidAt:kit.solidAt,rayDistance:kit.rayDistance,rayHit:kit.rayHit,beside:kit.beside,
     hazard:()=>false,height:(x,z)=>max(0,kit.floorAt(x,z,1)),walkable:()=>false,
     move:M.move,floor:M.floor,rise:M.rise,cap:M.cap,slope:M.slope,settle:M.settle,
     isHazard:()=>false,hazardTop:()=>-Infinity,groundBelow:(x,y,z)=>kit.floorAt(x,z,y,0),placeAt:()=>null,
-    // The worm's own hints (wormRoom); the last five are the arms' (climbRoom).
-    hints:['It digs around in the rock: see its trail, hear where it is','It comes straight for you!','The rock swells: wait for it…','NOW! Strike it or shoot it','','Dead. A new one comes · <kbd>G</kbd> one more at once',
+    // The worm's own hints (wormRoom); the last five are the arms' (climbRoom), before them the bomb's.
+    hints:['It digs around in the rock: see its trail, hear where it is','It comes straight for you!','The rock swells: here it comes…','NOW! Strike it or shoot it','Dead. A new one comes · <kbd>G</kbd> one more at once',
       'Left arm at full reach: click '+K[0]+' to let go','Right arm at full reach: click '+K[1]+' to let go','As far as you reach: grip further on',
       '<kbd>F</kbd> shoot · '+K[0]+' pickaxe back','<kbd>F</kbd> shoot · '+K[1]+' pickaxe back'],
     part:()=>0,ledgeAt:p=>p.ground?LEDGES.findIndex(q=>abs(p.y-q.y)<.5&&hypot(p.x-q.x,p.z-q.z)<1.7):-1,
-    demo:(scene,p,fight)=>wormRoom(scene,p,fight,level),
+    demo:(scene,p,fight)=>wormTeach(p,fight,level,wormRoom(scene,p,fight,level)),
     get map(){return tex||(tex=stoneNoise(grain));},
     buildScene:(scene,uniforms)=>buildCaveScene(scene,uniforms,level),
   };
@@ -91,32 +91,35 @@ function wormLevel(){
 // climbRoom does the picks, the handgun and the hints' line, remains the skeletons and jars; this adds the worms (wormPack), their
 // drawing (wormArt), their sounds (audio.worms), the bubble, and what a bite does here: a jolt and a red edge, no harm.
 function wormRoom(scene,p,fight,level){
-  const V=THREE.Vector3,W=wormRules,{sin,cos,min,max,round}=Math;
+  const V=THREE.Vector3,{sin,cos,min,max,round}=Math,K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'];
   const at=new V(),crystal=()=>typeof game!=='undefined'&&game?game.crystal:null,eyeY=()=>p.y+(p.eye||1.68);
   const pack=wormPack({F:level.F,box:level.BOX,top:level.VAULT,spots:level.spots});
-  // What the picks and the handgun meet. shut: the hit will bounce off it; p: where the sparks fly, a little before it: it comes
-  // at you. (No hit mark for one that did nothing.)
+  // Bombs (bombRoom): here they blow no rock away; what they kill is the worm, in the rock too.
+  const B=level.hints.length-5;level.hints.splice(B,0,...K.flatMap(k=>[k+': light the bomb · it goes off after 3 s · <kbd>B</kbd>: put it away',k+': throw it near the worm, or where it digs']),'Get clear! The blast throws you, but does not hurt you');
+  Object.assign(level,{hint:0,WAVE:0,blast:()=>({box:null,pieces:[],props:[],lamps:[]}),drop:()=>[],restore(){},follow(){},kill:()=>[],blown:at=>{pack.blast(at);},base:(...a)=>remains(...a,climbRoom(...a))});
+  const room=bombRoom(scene,p,fight,level),climb=room.climb;
+  // What the picks and the handgun meet. p: where it bleeds, a little before it: it comes at you.
   level.foes={
-    rayHit(o,d){const h=pack.rayHit(o,d);if(h){h.shut=!h.open;h.p=new V(...o).addScaledVector(at.set(...d),max(.3,h.dist-.35));}return h;},
-    shoot(h){const kill=pack.strike(h)==='kill';fight.spark(h.p,kill?'flesh':'rock',kill?34:26);if(!kill)fight.state.hit=0;return kill;}};
-  const room=remains(scene,p,fight,level,climbRoom(scene,p,fight,level)),climb=room.climb,art=wormArt(scene,level.look,pack);
+    rayHit(o,d){const h=pack.rayHit(o,d);if(h)h.p=new V(...o).addScaledVector(at.set(...d),max(.3,h.dist-.35));return h;},
+    shoot(h){const kill=pack.strike(h)==='kill';if(kill)fight.spark(h.p,'flesh',34);return kill;}};
+  const art=wormArt(scene,level.look,pack);
   const ears=typeof audio!=='undefined'&&audio.worms?audio.worms():null;
 
   // ---------- the hints ----------
-  // soon, dead: s these two lines still stay. A worm's line goes before the handgun's (urgent, climb-room.js).
-  let soon=0,dead=0;const DIGS=0,COMES=1,WAIT=2,NOW=3,SOON=4,DEAD=5;
+  // dead: s this line still stays. A worm's line goes before the handgun's (urgent, climb-room.js).
+  let dead=0;const DIGS=0,COMES=1,WAIT=2,NOW=3,DEAD=4;
   const comes=level.hints[COMES];
   level.part=()=>{
     let i=DIGS;level.hints[COMES]=env.bubble?'It does not leap at you in the bubble: it goes round you':comes;
     for(const w of pack.list){
-      const k=w.stun>0||w.st==='leap'&&!w.shut&&W.kills(w.t)?NOW:w.st==='swell'||w.st==='leap'&&w.t<W.OPEN[0]?WAIT:w.st==='hunt'||w.st==='leap'?COMES:DIGS;
+      const k=w.st==='leap'||w.st==='dive'&&w.air?NOW:w.st==='swell'?WAIT:w.st==='hunt'?COMES:DIGS;
       if(k>i)i=k;
     }
-    return i===NOW?i:soon>0?SOON:i===WAIT?i:dead>0?DEAD:i;
+    return level.hint>0&&level.hint<6?B+level.hint-1:i>=WAIT?i:dead>0?DEAD:i;
   };
   level.urgent=()=>level.part()>DIGS;
   const nav=document.querySelector('nav.climb');
-  if(nav)nav.insertAdjacentHTML('afterbegin','<span>The worm: hit it as its mouth opens in the leap · or step aside</span><span><kbd>G</kbd> One more worm (three at most)</span><span><kbd>Q</kbd> Bubble: it does not leap at you in there</span>');
+  if(nav)nav.insertAdjacentHTML('afterbegin','<span>The worm: any hit as it jumps out · or step aside · a bomb: in the rock too</span><span><kbd>G</kbd> One more worm (three at most)</span><span><kbd>Q</kbd> Bubble: it does not leap at you in there</span>');
 
   // ---------- the bite: the screen's edge goes dark red for a moment ----------
   const BITE=.3,edge=document.createElement('div');edge.id='wormBite';
@@ -146,7 +149,7 @@ function wormRoom(scene,p,fight,level){
   // Every reset of the game resets the crystal, and with it this.
   // (home: the first one keeps to the wall before you while it digs its first trail; from here on it goes all over the room.)
   function reset(){
-    pack.reset();for(const w of pack.list)w.home=null;art.reset();if(ears)ears.hush();soon=dead=bitten=0;shots=climb.state.gun.shots;env.noise=1e9;
+    pack.reset();for(const w of pack.list)w.home=null;art.reset();if(ears)ears.hush();dead=bitten=0;shots=climb.state.gun.shots;env.noise=1e9;
   }
   let hooked=false,vdt=0;
   function hook(){const c=crystal();if(hooked||!c)return;hooked=true;const r=c.reset;c.reset=()=>{r();reset();};c.reset();}
@@ -154,14 +157,13 @@ function wormRoom(scene,p,fight,level){
     for(const e of pack.events.splice(0)){
       const a=e.at||e.w.at,x=a[0]-p.x,y=a[1]-p.y-.95,z=a[2]-p.z;
       if(ears&&e.type!=='lose'&&e.type!=='gone')ears.say(e.type,x,y,z,p.yaw);
-      if(e.type==='bounce'){if(soon<=0)level.hints[SOON]=e.w.st==='leap'&&e.w.t<W.OPEN[0]?'Too soon: its mouth was still shut':'Too late: its mouth is shut again';soon=1.6;}
-      else if(e.type==='die'){soon=0;dead=3;}
+      if(e.type==='die')dead=3;
       else if(e.type==='bite'){bitten=BITE;room.shake.k=max(room.shake.k,2.2);}
     }
   }
   function update(dt){
     hook();vdt+=dt;pack.update(dt,look(dt));heard();
-    soon=max(0,soon-dt);dead=max(0,dead-dt);bitten=max(0,bitten-dt);
+    dead=max(0,dead-dt);bitten=max(0,bitten-dt);
     if(ears){for(const w of pack.list)if(w.st==='dig'||w.st==='hunt'||w.st==='swell'||w.st==='dive'&&!w.air&&!(w.stun>0))ears.dig(w.id,w.at[0]-p.x,w.at[1]-p.y-.95,w.at[2]-p.z,p.yaw,w.v,w.st==='hunt');ears.hear(dt);}
     room.update(dt);
   }
@@ -176,4 +178,9 @@ function wormRoom(scene,p,fight,level){
       room.view(camera);art.view(camera,min(.1,vdt));vdt=0;
       const k=round(20*min(1,bitten/BITE*1.4))/20;if(k!==shown)edge.style.opacity=shown=k;
     }});
+}
+// What the room teaches (teach.js): while one digs near you; as soon as it comes for you the hint line says what to do.
+function wormTeach(p,fight,level,room){
+  const near=w=>Math.hypot(w.at[0]-p.x,w.at[1]-p.y-1,w.at[2]-p.z)<tutorialRules.NEAR.worm;
+  return teachRoom(p,fight,level,room,()=>({near:{worm:()=>!level.urgent()&&room.pack.list.some(near)},past:()=>level.urgent()?['worm']:[]}));
 }

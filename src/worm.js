@@ -1,7 +1,7 @@
 'use strict';
 // THE WORM: it digs just under the rock's face, where nothing can hit it, and leaves a ridge of broken rock behind it. It hears
-// or feels you, digs straight for you, the rock swells, it leaps at your chest and dives into the rock behind you. Only in the
-// leap, while its mouth is open, does a hit kill it; a hit too early shuts the mouth.
+// or feels you, digs straight for you, the rock swells, it leaps at your chest and dives into the rock behind you. Whenever it is
+// out of the rock any hit kills it; a bomb near it kills it in the rock too.
 // wormRules: numbers and small sums; wormPack: up to three of them (pure, Node-tested). Its look: worm-art.js, its room: worm-room.js.
 const wormRules=(()=>{
   const {min,max,abs,hypot,cos,tan,PI}=Math;
@@ -17,7 +17,7 @@ const wormRules=(()=>{
   // it digs about in sight, and what will do widens. WAIT: s until it begins to, until it is the whole picture (EDGE), until it is
   // any place at all (from ROUND on, the angle to where you look). SEEN: s you see it dig before its first attack.
   const SEE=[.61,.46],EDGE=[.8,.54],ROUND=.9,WAIT=[1.2,3.2,5],SEEN=.8;
-  // The leap: OPEN: from when to when a hit kills; BITE: its head this near your chest at the end; HURT: how much a bite takes.
+  // The leap: OPEN: from when to when its mouth is open; BITE: its head this near your chest at the end; HURT: how much a bite takes.
   const SWELL=.75,LEAP=.7,OPEN=[.12,.6],WIDE=.12,BITE=.9,HURT=20,REST=[3,5],FLEE=5,STUN=4,GRAVITY=12;
   // AGAIN: from the end of a dead one until the next comes, COME: how far off, m.
   const DIE=2.5,AGAIN=1.2,COME=[7,12],MOST=3;
@@ -28,8 +28,7 @@ const wormRules=(()=>{
   const KINDS=['pale','legs','mouth'],BODY={pale:{len:2,r:.2},legs:{len:2.3,r:.17},mouth:{len:2.1,r:.22}};
   const kind=(last,rand)=>{const l=KINDS.filter(k=>k!==last);return l[min(l.length-1,rand()*l.length|0)];};
   const soft=k=>k<=0?0:k>=1?1:k*k*(3-2*k);
-  // t s into the leap: does a hit kill; how wide the mouth is (past a half: it does).
-  const kills=t=>t>=OPEN[0]&&t<=OPEN[1];
+  // t s into the leap: how wide the mouth is.
   const open=t=>min(soft((t-OPEN[0]+.05)/.1),1-soft((t-OPEN[1]+.05)/.1));
   // The leap's way: from a to c, bulging by b; u: 0..1. slope: metres per u.
   const arc=(a,b,c,u,o)=>{const k=4*u*(1-u);for(let i=0;i<3;i++)o[i]=a[i]+(c[i]-a[i])*u+b[i]*k;return o;};
@@ -44,7 +43,7 @@ const wormRules=(()=>{
     const k=max(0,(s-WAIT[0])/(WAIT[1]-WAIT[0]));return z>0&&abs(x)<=z*tan(SEE[0]+(EDGE[0]-SEE[0])*k)&&abs(y)<=z*tan(SEE[1]+(EDGE[1]-SEE[1])*k);
   };
   return {DIG,HUNT,NEAR,SHOT,RUN,LOST,TIRE,CLOSE,CALM,KEEN,SPREAD,SHOW,STAND,HANG,ANY,ONE,SEE,EDGE,ROUND,WAIT,SEEN,within,SWELL,LEAP,OPEN,WIDE,BITE,HURT,REST,FLEE,STUN,GRAVITY,DIE,AGAIN,COME,MOST,
-    GAP,TRAIL,PIECES,HOLES,DEEP,HOLE,STEEP,LIMIT,KINDS,BODY,kind,soft,kills,open,arc,slope,bulge,chest};
+    GAP,TRAIL,PIECES,HOLES,DEEP,HOLE,STEEP,LIMIT,KINDS,BODY,kind,soft,open,arc,slope,bulge,chest};
 })();
 
 // cfg: {F: metres to the rock's face (positive in the open), box: {x0,x1,y0,y1,z0,z1}, top: no higher than this, rand,
@@ -144,7 +143,7 @@ function wormPack(cfg){
   const events=[],WAY=320,CHAIN=18;let clock=0,lastKind='',ended=-9;
   const trail=Array.from({length:R.PIECES},()=>({p:v3(),n:[0,1,0],f:[1,0,0],s:0,born:-99,w:-1,on:false})),holes=Array.from({length:R.HOLES},()=>({p:v3(),n:[0,1,0],born:-99,r:0,on:false}));
   let laid=0,bored=0;const seen=new Float32Array(COUNT).fill(-60);
-  const list=Array.from({length:R.MOST},(_,id)=>({id,kind:'pale',st:'gone',t:0,at:v3(),n:[0,1,0],f:[1,0,0],v:0,k:0,open:0,shut:false,len:2,r:.2,
+  const list=Array.from({length:R.MOST},(_,id)=>({id,kind:'pale',st:'gone',t:0,at:v3(),n:[0,1,0],f:[1,0,0],v:0,k:0,open:0,len:2,r:.2,
     // Its own: m: the true way out at `at`, depth: its head under the face, turn: rad/s, node: its place in the net, step: m since the last piece.
     m:[0,1,0],head:v3(),depth:0,turn:0,node:-1,step:0,road:road(),spot:-1,front:true,look:0,far:0,calm:0,rest:0,flee:0,phase:0,back:Infinity,stun:0,shockIn:-1,sink:false,none:0,home:null,leaps:0,angry:false,fromShock:null,fresh:false,said:false,left:0,reach:0,lag:0,stuck:0,bad:-1,air:false,hops:0,into:0,keen:0,any:false,shown:false,tried:0,best:Infinity,idle:0,ask:0,seen:0,
     a:v3(),b:v3(),c:v3(),vel:v3(),
@@ -155,7 +154,6 @@ function wormPack(cfg){
   const say=(type,w,more)=>{events.push({type,w,at:w.at.slice(),...more});};
   const go=(w,st)=>{w.st=st;w.t=0;};
   const isOut=w=>w.st==='leap'||w.st==='dive';
-  const canDie=w=>w.st==='leap'&&!w.shut&&R.kills(w.t)||w.st==='dive'&&w.stun>0;
 
   // ---------- the way its head went ----------
   function mark(w){
@@ -396,7 +394,7 @@ function wormPack(cfg){
     set(w.a,w.at);target(env,w.a,w.m,w.c,see);
     // (No further than it can fly.)
     const l=dist(w.a,w.c);if(l>5)for(let j=0;j<3;j++)w.c[j]=w.a[j]+(w.c[j]-w.a[j])*5/l;
-    R.bulge(w.a,w.m,w.c,w.b);go(w,'leap');w.spot=-1;w.air=true;w.shut=false;w.open=0;w.leaps++;w.said=false;w.hops=0;hole(w.a,w.m);say('leap',w);
+    R.bulge(w.a,w.m,w.c,w.b);go(w,'leap');w.spot=-1;w.air=true;w.open=0;w.leaps++;w.said=false;w.hops=0;hole(w.a,w.m);say('leap',w);
   }
   // ---------- out of the rock ----------
   function fly(w,dt){
@@ -413,8 +411,8 @@ function wormPack(cfg){
   }
   function leap(w,dt,env){
     const u=min(1,w.t/R.LEAP);R.arc(w.a,w.b,w.c,u,w.head);R.slope(w.a,w.b,w.c,u,w.vel);for(let j=0;j<3;j++)w.vel[j]/=R.LEAP;fly(w,dt);
-    w.open=w.shut?max(0,w.open-dt/.07):R.open(w.t);
-    if(!w.said&&w.t>=R.OPEN[0]&&!w.shut){w.said=true;say('open',w);}
+    w.open=R.open(w.t);
+    if(!w.said&&w.t>=R.OPEN[0]){w.said=true;say('open',w);}
     if(thrown(w,env)){ended=clock;go(w,'dive');w.k=0;say('miss',w);return;}
     if(w.t>.15&&f3(w.head)<.02){ended=clock;say('miss',w);go(w,'dive');w.k=0;return;}
     if(u<1)return;
@@ -440,7 +438,7 @@ function wormPack(cfg){
       w.v=min(5,max(3.4,w.v));w.depth=0;w.into=0;w.step=0;w.turn=0;w.road.clear();wander(w,env.at);hole(w.at,w.m,R.HOLE*.9);w.rest=R.REST[0]+(R.REST[1]-R.REST[0])*rand();say('dive',w);return;
     }
     w.rest=max(0,w.rest-dt);w.v+=(R.HUNT-w.v)*(1-exp(-dt*2));w.into+=w.v*dt;w.depth=(R.DEEP+.05)*R.soft(w.into/.55);w.phase+=w.v*dt;follow(w,dt,5);crawl(w,dt);w.k=min(1,w.into/w.len);
-    if(w.k>=1){go(w,'dig');w.open=0;w.shut=false;w.look=0;w.calm=0;}
+    if(w.k>=1){go(w,'dig');w.open=0;w.look=0;w.calm=0;}
   }
   // ---------- limp: dead or stunned ----------
   function limp(w,keep){
@@ -501,7 +499,7 @@ function wormPack(cfg){
       for(const q of from)see(q);for(let i=0;i<30;i++){see(nodes[pick()].p);const k=glance(e,(rand()*2-1)*.6,(rand()*2-1)*.4,R.COME[1]+3);if(k>=0)see(nodes[k].p);}
     }
     const K=lastKind=R.kind(lastKind,rand);
-    Object.assign(w,{kind:K,...R.BODY[K],st:'dig',t:0,v:.3,k:0,open:0,shut:false,depth:1.1,turn:0,step:0,spot:-1,bad:-1,front:true,look:0,far:0,left:0,calm:place?R.CALM:R.SHOW,keen:0,seen:0,rest:0,flee:0,phase:rand()*20,back:Infinity,stun:0,shockIn:-1,sink:false,none:0,home:null,leaps:0,angry:!place,air:false,hops:0,into:0,end:0});
+    Object.assign(w,{kind:K,...R.BODY[K],st:'dig',t:0,v:.3,k:0,open:0,depth:1.1,turn:0,step:0,spot:-1,bad:-1,front:true,look:0,far:0,left:0,calm:place?R.CALM:R.SHOW,keen:0,seen:0,rest:0,flee:0,phase:rand()*20,back:Infinity,stun:0,shockIn:-1,sink:false,none:0,home:null,leaps:0,angry:!place,air:false,hops:0,into:0,end:0});
     set(w.at,p);snap(w.at,8,.1);normal(w.at,w.m);set(w.n,w.m);anyWay(w.m,w.f);spin(w.f,w.m,PI/2*(rand()<.5?1:-1)+rand()-.5);w.node=nearest(w.at,w.m,2);w.road.clear();
     // Its body lies in the rock behind it.
     for(let i=20;i>=0;i--){for(let j=0;j<3;j++)w.head[j]=w.at[j]-w.m[j]*w.depth-w.f[j]*i*.14;mark(w);}
@@ -535,17 +533,17 @@ function wormPack(cfg){
   }
   function struck(w){
     w.shockIn=-1;
-    if(isOut(w)&&w.air){limp(w,.25);if(w.st==='leap')ended=clock;go(w,'dive');w.k=0;w.stun=R.STUN;w.shut=false;return;}
+    if(isOut(w)&&w.air){limp(w,.25);if(w.st==='leap')ended=clock;go(w,'dive');w.k=0;w.stun=R.STUN;return;}
     if(w.st==='dig'||w.st==='hunt'||w.st==='swell'){if(w.st!=='dig')go(w,'dig');w.k=0;w.spot=-1;w.flee=R.FLEE;w.calm=2;wander(w,w.fromShock,12);}
   }
 
   // ---------- hits ----------
   const S=Array.from({length:16},v3),Z=v3();
-  // The first body out of the rock along the ray from o along d (unit): {dist, foe, nx,ny,nz, open: would it kill}.
+  // The first body out of the rock along the ray from o along d (unit): {dist, foe, nx,ny,nz}. (A little generous.)
   function rayHit(o,d){
     let b=null;
     for(const w of list){
-      if(!isOut(w))continue;const open=canDie(w),r=w.r+(open?R.WIDE:0),n=S.length;spine(w,n,S);
+      if(!isOut(w))continue;const r=w.r+R.WIDE,n=S.length;spine(w,n,S);
       for(let i=0;i<n-1;i++){
         const p=S[i],q=S[i+1];if(f3(p)<-.03&&f3(q)<-.03)continue;
         // The nearest approach of the ray and this part of its body.
@@ -553,20 +551,33 @@ function wormPack(cfg){
         let s=k>1e-9?(G-B*E)/k:0;s=s<0?0:s>1?1:s;const t=s*B-E;if(t<0)continue;
         const x=o[0]+d[0]*t-p[0]-ux*s,y=o[1]+d[1]*t-p[1]-uy*s,z=o[2]+d[2]*t-p[2]-uz*s,m=x*x+y*y+z*z;if(m>r*r)continue;
         const e=max(0,t-sqrt(r*r-m));if(b&&e>=b.dist)continue;
-        set(Z,[o[0]+d[0]*e-p[0]-ux*s,o[1]+d[1]*e-p[1]-uy*s,o[2]+d[2]*e-p[2]-uz*s]);unit(Z);b={dist:e,foe:w,nx:Z[0],ny:Z[1],nz:Z[2],open};
+        set(Z,[o[0]+d[0]*e-p[0]-ux*s,o[1]+d[1]*e-p[1]-uy*s,o[2]+d[2]*e-p[2]-uz*s]);unit(Z);b={dist:e,foe:w,nx:Z[0],ny:Z[1],nz:Z[2]};
       }
     }
     return b;
   }
+  // Out of the rock any hit kills it.
   function strike(h){
     const w=h&&h.foe;if(!w||!isOut(w))return null;
-    if(canDie(w)){die(w);return 'kill';}
-    w.shut=true;say('bounce',w);return 'bounce';
+    die(w);return 'kill';
+  }
+  // A bomb went off at {x,y,z}: it kills those near it, in the rock too: thrown out of it, dead. How many.
+  function blast(at){
+    let n=0;for(const w of list){
+      if(w.st==='gone'||w.st==='dead'||!bombRules.kills(at,w.at))continue;n++;
+      if(!isOut(w)){
+        hole(w.at,w.m);say('leap',w);
+        for(let i=0;i<9;i++){for(let j=0;j<3;j++)w.head[j]=w.at[j]+w.m[j]*(i*.16-.1);if(i&&f3(w.head)<.02)break;mark(w);}
+        set(w.at,w.head);w.v=4;
+      }
+      die(w);
+    }
+    return n;
   }
   // One more at once; null: there are three.
   function call(){const w=list.find(w=>w.st==='gone');return w?come(w,null,lastEnv):null;}
   function reset(){
-    for(const w of list){go(w,'gone');w.back=Infinity;w.k=w.open=w.v=w.stun=0;w.shut=w.air=false;w.spot=-1;w.shockIn=-1;}
+    for(const w of list){go(w,'gone');w.back=Infinity;w.k=w.open=w.v=w.stun=0;w.air=false;w.spot=-1;w.shockIn=-1;}
     for(const q of trail)q.on=false;for(const q of holes)q.on=false;laid=bored=0;clock=0;ended=-9;seen.fill(-60);lastEnv=SAFE;
     // It has been digging for a while already: there is a trail to see.
     const w=come(list[0],from[0]||null,null);w.depth=R.DEEP;w.home=w.at.slice();for(let i=0;i<720;i++)step(1/120,SAFE);w.calm=R.CALM;w.keen=0;events.length=0;
@@ -574,6 +585,6 @@ function wormPack(cfg){
   // (Once at load, so that the first hunt costs no more than any other.)
   for(let i=0;i<12;i++){const q=nodes[pick()],at=q.p.map((v,j)=>v+q.n[j]),e={...SAFE,at,eye:[at[0],at[1]+.7,at[2]],yaw:i,hang:i%2?q.n:null};looking(e);choose(list[0],e,i%3?Infinity:0);show(list[0],e);}
   reset();
-  return {list,events,trail,holes,update,spine,rayHit,strike,call,reset,shock,nodes,main,normal,snap,fits:(p,n,env,s=Infinity)=>{ahead=0;loose=false;looking(env);return fits(p,n,env,s);},
+  return {list,events,trail,holes,update,spine,rayHit,strike,blast,call,reset,shock,nodes,main,normal,snap,fits:(p,n,env,s=Infinity)=>{ahead=0;loose=false;looking(env);return fits(p,n,env,s);},
     get time(){return clock;},get laid(){return laid;},get bored(){return bored;}};
 }

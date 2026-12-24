@@ -190,7 +190,7 @@ function bombLevel(){
       'Left arm at full reach: click '+K[0]+' to let go','Right arm at full reach: click '+K[1]+' to let go','As far as you reach: grip further on',
       '<kbd>F</kbd> shoot · '+K[0]+' pickaxe back','<kbd>F</kbd> shoot · '+K[1]+' pickaxe back'],
     ledgeAt:p=>p.ground?LEDGES.findIndex(q=>abs(p.y-q.y)<.6&&hypot(p.x-q.x,p.z-q.z)<1.7):-1,
-    demo:(scene,p,fight)=>bombRoom(scene,p,fight,level),
+    demo:(scene,p,fight)=>bombTeach(p,fight,level,bombRoom(scene,p,fight,level)),
     get map(){return tex||(tex=stoneNoise(grain));},
     buildScene:(scene,uniforms)=>buildBombScene(scene,uniforms,level),
   };
@@ -436,7 +436,8 @@ function bombRoom(scene,p,fight,level){
 
   // ---------- HUD ----------
   const css=document.createElement('style');
-  css.textContent=`#bombWave{position:fixed;left:calc(var(--u,2px)*14);bottom:var(--bars);font:400 calc(var(--u,2px)*14)/calc(var(--u,2px)*16) Thin,Arial,sans-serif;color:#ffd08a;text-shadow:0 0 2px #000,0 0 5px #000}.play #bombWave{opacity:1}#bombWave{opacity:0}
+  css.textContent=`/* (Over the cards: teach.js.) */
+#bombWave{position:fixed;left:calc(var(--u,2px)*14);bottom:calc(var(--bars) + var(--u,2px)*34);font:400 calc(var(--u,2px)*14)/calc(var(--u,2px)*16) Thin,Arial,sans-serif;color:#ffd08a;text-shadow:0 0 2px #000,0 0 5px #000}.play #bombWave{opacity:1}#bombWave{opacity:0}
 #boom{position:fixed;inset:0;pointer-events:none;background:#fff1cf;opacity:0}`;
   document.head.appendChild(css);
   const waveEl=base?null:document.createElement('aside');if(waveEl){waveEl.id='bombWave';document.body.appendChild(waveEl);}
@@ -498,4 +499,10 @@ function bombRoom(scene,p,fight,level){
     if(level.drawThings)level.drawThings();
   }
   return Object.assign(Object.create(room),{key,mouse,update,view,pouch,fx,falling,stats,again,boom,bombEvents:events,hand});
+}
+// What the room teaches (teach.js).
+function bombTeach(p,fight,level,room){
+  const S=room.pouch.state;
+  return teachRoom(p,fight,level,room,seen=>({near:{bomb:()=>S.hand<0&&!S.air.length,creature:()=>{const s=game.crystal.swarm;return seen('creature',s.list.map(c=>s.hub(c)));}},
+    past:()=>S.hand<0?[]:['bomb']}));
 }

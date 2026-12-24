@@ -83,12 +83,8 @@ function drillWormPack(cfg){
     for(const q of list)if(q.st==='gone')q.back=Infinity;
   }
   function flee(){if(fled<0)fled=0;}
-  // In the leap it dies of a bomb as of a shot: only while it is open. In the rock it makes off.
-  function blast(at){
-    const w=alive();if(!w||w.st==='dead'||!bombRules.kills(at,w.at))return 0;
-    if(!out(w)){pack.shock([at.x,at.y,at.z]);return 0;}
-    return pack.strike({foe:w})==='kill'?1:0;
-  }
+  // A bomb near it kills it, in the rock too.
+  const blast=at=>pack.blast(at);
   // Once through a hunt while the page loads: what runs for the first time takes some ms.
   {const x=D.PRE+20,y=D.Y,e={...FAR,at:[x,y+.95,D.Z],eye:[x,y+1.68,D.Z],y,yaw:Math.PI/2};for(let i=0;i<600;i++)pack.update(1/60,e);for(let i=0;i<9;i++){none();pack.call();}}
   reset();
@@ -106,9 +102,9 @@ function drillWorm(scene,p,fight,o){
   const worm=drillWormPack({rock:(x,y,z)=>(x<D.JOIN?shaft:tunnel).at(x,y,z)}),{pack}=worm,art=wormArt(scene,{...L,lightsGLSL:pale},pack),ears=typeof audio!=='undefined'&&audio.worms?audio.worms():null;
   const crystal=()=>typeof game!=='undefined'&&game?game.crystal:null,climb=inner.climb,at=new V(),stats={step:0,draw:0,most:0};
   const foes={
-    // (shut: the hit will bounce off it, plain: no hit mark; p: where the sparks fly, a little before it: it comes at you.)
-    rayHit(a,d){const h=pack.rayHit(a,d);if(h){h.worm=true;h.shut=h.plain=!h.open;h.p=new V(...a).addScaledVector(at.set(...d),max(.3,h.dist-.35));}return h;},
-    shoot(h){const kill=pack.strike(h)==='kill';fight.spark(h.p,kill?'flesh':'rock',kill?34:26);if(!kill)fight.state.hit=0;return kill;}};
+    // (p: where it bleeds, a little before it: it comes at you.)
+    rayHit(a,d){const h=pack.rayHit(a,d);if(h){h.worm=true;h.p=new V(...a).addScaledVector(at.set(...d),max(.3,h.dist-.35));}return h;},
+    shoot(h){const kill=pack.strike(h)==='kill';if(kill)fight.spark(h.p,'flesh',34);return kill;}};
   addEventListener('crystal-shock',e=>pack.shock(e.detail.c));
 
   const env={at:[0,0,0],eye:[0,0,0],yaw:0,pitch:0,v:[0,0,0],y:0,hang:null,run:false,noise:1e9,bubble:null},wall=[0,0,1];let shots=0,jolt=0,t=0,vdt=0;

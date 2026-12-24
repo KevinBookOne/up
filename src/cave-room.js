@@ -278,7 +278,8 @@ function buildCaveScene(scene,shared,level){
     hole:{x0:900,z0:900,x1:901,z1:901},roof:L.TOP,egg:new V(0,-1000,0),bounce:[.3,.28,.24],floorStep:1000,cull:{xz:99,y0:-9,y1:99},rand:L.rand});
   level.look={U,common,lightsGLSL};
   // A cave that breaks (STAGE 1: L.carver): boom: the last blast's light, door: the hollow wall.
-  const cut=!!L.carver;if(cut){U.boom={value:new THREE.Vector4(0,0,0,0)};U.door={value:new V(L.DOOR?L.DOOR.x:0,L.DOOR?L.DOOR.y:-99,L.DOOR?L.DOOR.z:0)};}
+  // (L.flash: bombs light it up, but break nothing: the Worm Room.)
+  const cut=!!L.carver,flash=cut||!!L.flash;if(flash)U.boom={value:new THREE.Vector4(0,0,0,0)};if(cut){U.door={value:new V(L.DOOR?L.DOOR.x:0,L.DOOR?L.DOOR.y:-99,L.DOOR?L.DOOR.z:0)};}
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(60,60).rotateX(PI/2).translate(0,L.TOP+3,0),new THREE.MeshBasicMaterial({color:new THREE.Color(1,.96,.82),side:THREE.DoubleSide})));
 
   // ---------- light at a point ----------
@@ -295,9 +296,9 @@ function buildCaveScene(scene,shared,level){
   }
   const daylight=`
     const vec3 SUNDIR=vec3(${SUN.toArray().map(v=>v.toFixed(4)).join()});
-${cut?'    uniform vec4 boom;\n':''}    vec3 lit(vec3 p,vec3 N,vec3 s){
+${flash?'    uniform vec4 boom;\n':''}    vec3 lit(vec3 p,vec3 N,vec3 s){
       vec3 amb=mix(vec3(.23,.25,.225),vec3(.5,.53,.46),N.y*.5+.5)*(.8+.35*smoothstep(4.,30.,p.y))*mix(.3,1.,s.x);
-      return amb+lamps(p,N)*mix(.55,1.,s.x)+vec3(.62,.7,.66)*s.y*.8+vec3(1.25,1.12,.84)*s.z*max(0.,dot(N,SUNDIR))${cut?'+vec3(3.,1.7,.7)*boom.w*max(0.,1.-length(boom.xyz-p)/16.)*(.35+.65*max(0.,dot(N,normalize(boom.xyz-p))))':''};
+      return amb+lamps(p,N)*mix(.55,1.,s.x)+vec3(.62,.7,.66)*s.y*.8+vec3(1.25,1.12,.84)*s.z*max(0.,dot(N,SUNDIR))${flash?'+vec3(3.,1.7,.7)*boom.w*max(0.,1.-length(boom.xyz-p)/16.)*(.35+.65*max(0.,dot(N,normalize(boom.xyz-p))))':''};
     }`;
 
   Object.assign(level.look,{daylight,shade});// (for things put in later: remains.js)
