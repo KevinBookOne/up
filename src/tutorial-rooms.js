@@ -641,7 +641,7 @@ function journeyRoom(scene,p,fight,level){
 
   // ---------- the page ----------
   const css=document.createElement('style');
-  css.textContent=`#journeyNote{position:fixed;left:round(50vw,1px);top:round(27vh,1px);width:max-content;transform:translateX(round(-50%,1px));text-align:center;pointer-events:none;opacity:0;transition:opacity .35s}
+  css.textContent=`#journeyNote{position:fixed;left:round(50vw,1px);top:round(13vh,1px);width:max-content;transform:translateX(round(-50%,1px));text-align:center;pointer-events:none;opacity:0;transition:opacity .35s}
 #journeyNote small{display:block;margin-top:calc(var(--u)*3);font:400 calc(var(--u)*14)/calc(var(--u)*16) Thin,Arial,sans-serif;text-transform:none;color:#f6ead6}
 .play #journeyNote.on{opacity:1}body.reading #journeyNote.on{opacity:0}`;
   document.head.appendChild(css);

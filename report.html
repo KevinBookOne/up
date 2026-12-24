@@ -379,8 +379,9 @@ const CHOICES = [
 
 // Ideas that are not built. note: what is open.
 const PLANNED = [
+  {name: 'Stages from chunks: three small levels, then a small boss', q: 'after one stage, (3 small levels) there will be a small boss for us to beat, beating it will enter the next stage', q2: 'For the first stage, the style is the current jungle like one', note: 'Starts when the tutorial is finished. Hand-made pieces on a dice-rolled route, going up.', open: ['How chunks work', 'docs/spelunky-chunks.html']},
+  {name: 'More kinds of enemies', q: 'we kind of need more reasonable enemy types', note: 'Each with one job and its own place. There are three: the swarm (floor, walls, roof), the big one (blocks the way), the worm (inside the rock). Missing: one that waits on the roof and drops, one that flies and knocks you off the wall, one that stays put and grabs, one that shoots from afar. You will get pictures to choose from.'},
   {name: 'The last 30 seconds', q: 'alien bugs will start coming from below, and climbs after you', q2: 'not a lot, only some of them, to give you some pressure', note: 'For stages with the 3-minute clock, before the ocean rises.'},
-  {name: 'Tower from chunks', q: 'my plan is to make spelunky like stages', note: 'Hand-made pieces on a dice-rolled route, going up.', open: ['How it works, and does it fit', 'docs/spelunky-chunks.html']},
   {name: 'Resources behind a wall', q: 'now that bombs are available, maybe I\'ll hide resources behind a wall', note: 'Open: how do you notice the wall? Cracks, a glow, a hollow sound?'},
   {name: 'The pickaxe wears out', q: 'I want the player to feel like the resource is limited, so the pickaxe shouldn\'t last that long.', note: 'Open: does it break after a number of bites, or does each bite hold for less than 10 s, or both?'},
   {name: 'How you die', q: 'if one touches you, it will climb onto you, and you will see it on your screen', q2: 'if three climbs onto you, you are dead', note: 'Not switched on: no damage yet.'},
@@ -509,7 +510,7 @@ const CARDS = [
   {kind: 'rooms', name: 'The last stage', chip: 'game', line: 'A shaft, a bridge, the drill\'s tunnel. They come over the bridge.',
     q: ['I need a lot more enemies, and each won\'t die to just one hit', 'they only come from the start of the stage, and there will be a lot more but a lot slower', 'if the user is smart enough to break the bridge, the creatures will try and form a bridge by itself, the creature that forms a bridge can\'t be killed', 'one drill is drilling the tunnel, so you needs to wait for it while fighting the swarm'],
     media: ['drill-tunnel.mp4', 'living-bridge.mp4', 'before-after/harder-last-stage.mp4', 'before-after/last-stage.mp4', {img: 'docs/concepts/ideas-2026-12-24/bridge-shaft.png', label: 'Your drawing'}, {img: 'docs/concepts/ideas-2026-12-24/shaft-side-as-drawn.jpg', label: 'The same in the game'}, {img: 'docs/concepts/ideas-2026-12-23/drill-tunnel.png', label: 'The first drawing'}], open: [['Open', 'index.html?level=part5']],
-    more: ['Nothing comes until the drill\'s first restart. Then the swarm, 7 s later the big ones, from the second restart the worm.', 'Up to 95 small ones at once, two hits each; up to four big ones, six hits in the middle.', 'Two knots hold the bridge at the tunnel: 5 shots or 2 pickaxe hits each.']},
+    more: ['Nothing comes until the drill\'s first restart. Then the swarm, 7 s later the big ones, from the second restart the worm.', 'Up to 95 small ones at once, two hits each; up to three big ones, six hits in the middle.', 'More than half of the swarm comes along the walls and the roof.', 'Two knots hold the bridge at the tunnel: 5 shots or 2 pickaxe hits each.']},
   {kind: 'rooms', name: 'Safe Room', chip: 'test', line: 'A shield for 60 s, weapons on the rack, three offers on the screens.',
     q: ['you can only buy one'],
     media: ['safe-room.mp4', 'before-after/safe-room-new.mp4', 'before-after/safe-room-picks.mp4', 'before-after/safe-crystals.mp4'], open: [['Open', 'index.html?level=safe']],
@@ -580,6 +581,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-24', 'creatures', 'The swarm climbs the walls and the roof of the last stage, packed closer.', '', ['Open', 'index.html?level=part5']],
   ['2026-12-24', 'tutorial', 'The last stage is harder: twice as many creatures, two hits each. More big ones, six hits in the middle.', 'before-after/harder-last-stage.mp4', ['Open', 'index.html?level=part5']],
   ['2026-12-24', 'weapons', 'The new turret, the big drum. You throw it down, it unfolds and shoots by itself.', 'before-after/turret.mp4', ['Open', 'index.html?level=turret']],
   ['2026-12-24', 'tutorial', 'The safe room gives your bag a second place: take the rifle and the turret into the last stage.', 'before-after/bag-two.mp4', ['Open', 'index.html?level=part4']],

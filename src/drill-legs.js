@@ -18,7 +18,7 @@ const legsRules=(()=>{
   const TOUGH=6;
   // By the reboots of the drill so far (0: none come): MOST: alive at once, one that has lost a leg counts HALF, one without any
   // not at all; GAP: s from room for another to its coming. FIRST: s from the first reboot to the first one.
-  const MOST=[0,2,3,4],GAP=[0,9,6,5],FIRST=7,HALF=.5;
+  const MOST=[0,2,2,3],GAP=[0,10,9,7],FIRST=7,HALF=.5;
   // LIP: the middle of the ledge it stands on first (x). HIGH: so far above it lets go (m), OUT: so far out from its place, clear of
   // the wall; GRAVITY; LAND: s from its claws on the lip until it stands. LEFT: one without legs lives so long (s).
   const LIP=16.95,HIGH=15,OUT=2.1,GRAVITY=14,LAND=1,LEFT=6;
@@ -278,6 +278,11 @@ function drillLegs(scene,p,fight,o){
   // ---------- what is heard and seen of what they do ----------
   const fx=[inner.blasts,inner.fx].find(f=>f&&f.rubble),ROCK=[.36,.32,.25],PALE=[.82,.8,.78],BLOOD=[.42,.05,.07];
   const rubble=(at,n,k)=>{if(fx)fx.rubble({x:at[0],y:at[1],z:at[2]},n,k);},dust=(at,n,k)=>{if(fx)fx.dust({x:at[0],y:at[1],z:at[2]},n,k);};
+  // A leg that comes off never flies at you, into your view: near you it goes off to where it is seen from you.
+  function shed(model,i){
+    const d=debris.detach(model,i),x=d.mesh.position.x*K-p.x,z=d.mesh.position.z*K+D.Z-p.z,r=hypot(x,z)||1,k=(d.v.x*x+d.v.z*z)/r;
+    if(r<6&&k<.8){d.v.x+=x/r*(.8-k);d.v.z+=z/r*(.8-k);}
+  }
   function heard(){
     for(const {type,c,leg,at,quiet} of events.splice(0)){
       const q=at||c.hub,x=q[0]-p.x,z=q[2]-p.z,d=hypot(x,q[1]-p.y-1,z),near=1/(1+d*.09),pan=max(-1,min(1,(x*cos(p.yaw)-z*sin(p.yaw))/(d+.5))),B=bodies[c.id];
@@ -290,11 +295,11 @@ function drillLegs(scene,p,fight,o){
       else if(type==='hurt'){B.wound.value=max(B.wound.value,.55);say('hit');fight.spark(E.fromArray(q).clone(),'flesh',14);}
       else if(type==='bite'){say('bite');jolt=1;if(level.hurt)level.hurt(R.BITE,'legs');}
       else if(type==='leg'){
-        debris.detach(B.model,leg);B.wound.value=1;say('legSnap');say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);
+        shed(B.model,leg);B.wound.value=1;say('legSnap');say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);
         rubble(q,6,{size:.05,speed:3,spread:.15,tint:BLOOD,life:2});
       }else if(type==='dead'){
         // It comes apart: the legs it still had fall away by themselves.
-        draw(c);for(let i=0;i<3;i++)if(c.body.legs[i])debris.detach(B.model,i);
+        draw(c);for(let i=0;i<3;i++)if(c.body.legs[i])shed(B.model,i);
         if(quiet)voice('thud');else{say('bombSplat',.6);say('hit');fight.spark(E.fromArray(q).clone(),'flesh',38);}
         rubble(q,18,{size:.07,speed:4,spread:.2,tint:PALE,life:2.4});rubble(q,8,{size:.06,speed:3.4,spread:.15,tint:BLOOD,life:2.4});
       }else if(type==='fall')voice('chitter',pan,3);

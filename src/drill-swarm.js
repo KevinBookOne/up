@@ -15,12 +15,15 @@ const swarmRules=(()=>{
   // TIME: the gait's times by this (about SPEED m/s); APART: between two (m), in the throng on the wall and the bridge, in the
   // tunnel; BODIES: made at load, those in the bridge and the dead too. HIGH: they start this far below, above the lip (m), SIDE: this
   // far to either side at the most; NIGH: nearer, while you are past SAFE (x) and see nothing of it.
-  const TIME=1.03,SPEED=1.3,APART=[.34,.6],BODIES=150,HIGH=[[9.5,13],[9.5,13]],NIGH=[[4.5,8],[8,10.5]],SAFE=39,SIDE=8;
+  const TIME=1.03,SPEED=1.3,APART=[.34,.46],BODIES=150,HIGH=[[9.5,13],[9.5,13]],NIGH=[[4.5,8],[8,10.5]],SAFE=39,SIDE=8;
   // They come as a wall: until there are FULL of them (by reboot) the foremost, within DEEP m, go at SLOW of their pace and those
   // behind catch up at HASTE; CHARGE m from you each goes as it can.
   const DEEP=3.5,FULL=[20,26,32],SLOW=.8,HASTE=1.2,CHARGE=7;
   // ROUND: this many come near you, the others wait HOLD m off; one less for each on you.
   const ROUND=3,HOLD=3.3;
+  // Round the tunnel: so many of them keep to the floor, to a wall, the rest to the vault; ASIDE: until so near you (m, along it)
+  // each stays there, one that comes at you leaves it CHASE m off.
+  const LANES=[.24,.5],ASIDE=1.5,CHASE=5.5;
   // CLOSED: they keep this far behind the drill's tip, KEEP: this far off the machine. GROW: s until one is as big as it gets.
   // FLED: at the end all are gone or dead within this (s).
   const CLOSED=3,KEEP=.3,GROW=.6,FLED=1.8;
@@ -35,7 +38,7 @@ const swarmRules=(()=>{
   const dead=on=>on>=ON;
   // Where body i of the living bridge is: [x, z].
   const A=D.BRIDGE.A[0]+.35,L=D.BRIDGE.B[0]-.3-A,slot=i=>[A+L*(i+.5)/LINKS,D.Z+(i%2?SPAN:-SPAN)];
-  return {ON,BY,GAP,LIFE,HURT,TIME,SPEED,APART,BODIES,HIGH,NIGH,SAFE,SIDE,DEEP,FULL,SLOW,HASTE,CHARGE,ROUND,HOLD,CLOSED,KEEP,GROW,FLED,LINKS,SPAN,NEXT,EAGER,SET,DROOP,MAKERS,BEARS,HALF,leg,reboot,most,dead,slot};
+  return {ON,BY,GAP,LIFE,HURT,TIME,SPEED,APART,BODIES,HIGH,NIGH,SAFE,SIDE,DEEP,FULL,SLOW,HASTE,CHARGE,ROUND,HOLD,LANES,ASIDE,CHASE,CLOSED,KEEP,GROW,FLED,LINKS,SPAN,NEXT,EAGER,SET,DROOP,MAKERS,BEARS,HALF,leg,reboot,most,dead,slot};
 })();
 
 // cfg: {F: metres to the rock as it is now, bridge(): 'whole' or 'broken', sway(x,z): metres its planks are off their place there,
@@ -83,7 +86,7 @@ function swarmPack(cfg){
     const [x,y,z]=c.pos,at=env.at,d=hypot(x-at[0],y-at[1],z-at[2]),to=[at[0]-x,at[1]-y,at[2]-z];
     if(!c.near&&d<S.HOLD)return null;
     if(d<1.5)return to;
-    if(x>D.SHAFT.x1+2&&at[0]-x>5.5){const a=atan2(z-Z,D.Y+1.8-y),k=max(-1.3,min(1.3,(c.lane-a)*1.1));return [1,sin(a)*k,cos(a)*k];}
+    if(x>D.SHAFT.x1+1&&at[0]-x>(c.near?S.CHASE:S.ASIDE)){const a=atan2(z-Z,D.Y+1.8-y),k=max(-2,min(2,(c.lane-a)*1.8));return [1,sin(a)*k,cos(a)*k];}
     // Over the bridge side by side, straight on from the lip.
     const w=abs(z-Z);
     if(at[0]>X1&&x>D.SHUT+.8&&x<X1&&y>LIP-1.6&&y<LIP+.8&&w<3&&c.n[1]>.6&&(x<OVER||over(c.pos))){const s=z<Z?w-LANE:LANE-w;return x<OVER&&w>.9?[X0-.6-x,0,s]:[1,0,w>LANE?s*2.2:0];}
@@ -117,7 +120,7 @@ function swarmPack(cfg){
     if(!q)return false;
     Object.assign(c,{st:'aggro',t:0,curl:1,back:0,rear:0,zig:rand()<.5?1:-1,glow:[0,0,0],steps:0,s:0,step:null,wait:0,shockIn:null,struck:false,over:false,air:false,
       size:.1,age:0,life:S.LIFE,slow:0,p:q.p.slice(),v:[0,0,0],turn:[0,0,0],n:q.n,up:q.n,dir:[0,q.p[1]>LIP?-1:1,.2*(rand()-.5)],best:Infinity,bestAt:0,end:0,fell:false,lost:false,linker:false,near:false,slot:-1,
-      lane:(k=>(k<.5?1.8*k-.45:k<.88?(k<.69?-1:1)*(1+rand()*.9):(k<.94?-1:1)*(2.2+rand()*.8)))(rand())});
+      lane:((k,s)=>k<S.LANES[0]?s*rand()*.6:k<S.LANES[0]+S.LANES[1]?s*(1.15+rand()*.9):s*(2.1+rand()*.95))(rand(),rand()<.5?-1:1)});
     foes.stand(c,c.p,c.dir);stats.out++;return true;
   }
   function come(dt,st,x){
