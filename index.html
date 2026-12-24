@@ -203,7 +203,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <div id="victory"><h2>Egg destroyed</h2><div id="result"></div></div>
 <footer>
 <div id="levels" role="radiogroup" aria-label="Stages"><b role="radio" tabindex="0" data-level="tutorial">TUTORIAL</b></div>
-<div id="testLevels" role="radiogroup" aria-label="Test stages"><span>TEST</span><b role="radio" tabindex="0" data-level="climb">Climbing</b><b role="radio" tabindex="0" data-level="bomb">Bomb</b><b role="radio" tabindex="0" data-level="safe">Safe Room</b><b role="radio" tabindex="0" data-level="rope">Rope Stick</b><b role="radio" tabindex="0" data-level="worm">Worm</b><b role="radio" tabindex="0" data-level="turret">Turret</b><b role="radio" tabindex="0" data-level="spikes">Spikes</b><b role="radio" tabindex="0" data-level="chute">Parachute</b><b role="radio" tabindex="0" data-level="part3">Part 3</b><b role="radio" tabindex="0" data-level="part4">Part 4</b><b role="radio" tabindex="0" data-level="part5">Part 5</b></div>
+<div id="testLevels" role="radiogroup" aria-label="Test stages"><span>TEST</span><b role="radio" tabindex="0" data-level="climb">Climbing</b><b role="radio" tabindex="0" data-level="bomb">Bomb</b><b role="radio" tabindex="0" data-level="safe">Safe Room</b><b role="radio" tabindex="0" data-level="rope">Rope Stick</b><b role="radio" tabindex="0" data-level="worm">Worm</b><b role="radio" tabindex="0" data-level="turret">Turret</b><b role="radio" tabindex="0" data-level="spikes">Spikes</b><b role="radio" tabindex="0" data-level="flower">Flower</b><b role="radio" tabindex="0" data-level="chute">Parachute</b><b role="radio" tabindex="0" data-level="part3">Part 3</b><b role="radio" tabindex="0" data-level="part4">Part 4</b><b role="radio" tabindex="0" data-level="part5">Part 5</b></div>
 <div id="levelNote"></div>
 <button><i></i><span id="action">Click to enter</span><i></i></button>
 <nav class="full">
@@ -223,7 +223,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <!-- The game's scripts, in the order in which they run. -->
 <template id="scripts">
 <script src="vendor/three.min.js" data-size="669884"></script>
-<script src="src/level.js" data-size="3067"></script>
+<script src="src/level.js" data-size="3196"></script>
 <script src="src/upgrades.js" data-size="1755"></script>
 <script src="src/loot.js" data-size="42578"></script>
 <script src="src/temple.js" data-size="60219"></script>
@@ -234,16 +234,19 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/climb-room.js" data-size="20393"></script>
 <script src="src/cave.js" data-size="16946"></script>
 <script src="src/cave-room.js" data-size="38551"></script>
-<script src="src/climb-foes.js" data-size="44179"></script>
+<script src="src/climb-foes.js" data-size="44539"></script>
 <script src="src/worm.js" data-size="42376"></script>
 <script src="src/worm-art.js" data-size="37395"></script>
-<script src="src/worm-room.js" data-size="14046"></script>
+<script src="src/worm-room.js" data-size="14347"></script>
 <script src="src/spikes.js" data-size="7398"></script>
 <script src="src/spikes-art.js" data-size="12385"></script>
 <script src="src/spike-room.js" data-size="3945"></script>
+<script src="src/flower.js" data-size="18129"></script>
+<script src="src/flower-art.js" data-size="34573"></script>
+<script src="src/flower-room.js" data-size="6039"></script>
 <script src="src/remains.js" data-size="50566"></script>
 <script src="src/health.js" data-size="7773"></script>
-<script src="src/teach.js" data-size="17554"></script>
+<script src="src/teach.js" data-size="17844"></script>
 <script src="src/bomb.js" data-size="18206"></script>
 <script src="src/bomb-room.js" data-size="34458"></script>
 <script src="src/turret-room.js" data-size="3249"></script>
@@ -277,8 +280,8 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/drill-legs.js" data-size="25617"></script>
 <script src="src/tutorial-drill.js" data-size="28737"></script>
 <script src="src/tutorial-rooms.js" data-size="65079"></script>
-<script src="src/tutorial.js" data-size="28473"></script>
-<script src="src/world.js" data-size="18361"></script>
+<script src="src/tutorial.js" data-size="28793"></script>
+<script src="src/world.js" data-size="18430"></script>
 <script src="src/nav.js" data-size="2689"></script>
 <script src="assets/rock.js" data-size="11629341"></script>
 <script src="src/picture.js" data-size="1744"></script>
@@ -287,8 +290,9 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="assets/swarm-sound.js" data-size="172485"></script>
 <script src="src/creature-sounds.js" data-size="4452"></script>
 <script src="src/turret-sound.js" data-size="4581"></script>
+<script src="src/flower-sound.js" data-size="6144"></script>
 <script src="src/chute-sound.js" data-size="4679"></script>
-<script src="src/audio.js" data-size="67732"></script>
+<script src="src/audio.js" data-size="69155"></script>
 <script src="src/creature.js" data-size="27906"></script>
 <script src="src/limbs.js" data-size="20704"></script>
 <script src="src/weapon.js" data-size="69424"></script>

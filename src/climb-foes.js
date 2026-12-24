@@ -293,6 +293,8 @@ function foePack(cfg){
     else if(c.st==='crouch'||c.st==='sleep'||c.st==='warn')go(c,'aggro');
     return 'hurt';
   }
+  // Eaten whole (flower.js): gone, no corpse. One on your view, or part of a chain, cannot be.
+  function eat(c){if(['off','dead','on','link'].includes(c.st))return false;c.st='off';c.air=false;c.step=null;events.push({type:'eaten',c});return true;}
   // How badly it is hurt: 0..1.
   const sore=c=>c.st==='dead'?0:1-max(0,c.life)/LIFE;
   // Off your view, from beside your head: v: which way it goes.
@@ -378,11 +380,12 @@ function foePack(cfg){
     return b;
   }
   reset();
-  return {list,events,update,left,down,stand,drop,reset,pose,kill,hit,sore,shed,cast,shock,rayHit,clear,middle,where,survey,work,nodes,snap,normal,gait:G,on:()=>list.filter(c=>c.st==='on').length};
+  return {list,events,update,left,down,stand,drop,reset,pose,kill,hit,eat,sore,shed,cast,shock,rayHit,clear,middle,where,survey,work,nodes,snap,normal,gait:G,on:()=>list.filter(c=>c.st==='on').length};
 }
 
-// What the turret (turret.js) may shoot of a pack: those that ok(c) allows; n: what a round of it is worth.
-const foePrey=(pack,ok=()=>true,n=1)=>pack.list.filter(c=>!['off','dead','on','link'].includes(c.st)&&ok(c)).map(c=>({foe:c,get at(){return c.st==='dead'?null:pack.middle(c);},shoot:d=>pack.hit(c,[d[0]*4,1.8,d[2]*4],n)}));
+// What the turret (turret.js) may shoot of a pack: those that ok(c) allows; n: what a round of it is worth. still, eaten(): for the flowers
+// that eat them (flower.js).
+const foePrey=(pack,ok=()=>true,n=1)=>pack.list.filter(c=>!['off','dead','on','link'].includes(c.st)&&ok(c)).map(c=>({foe:c,get at(){return c.st==='dead'?null:pack.middle(c);},shoot:d=>pack.hit(c,[d[0]*4,1.8,d[2]*4],n),still:c.st==='sleep',eaten:()=>pack.eat(c)}));
 
 // ---------- the browser side of a pack: its bodies, and what is heard and seen of what they do ----------
 // draw(camera): every creature as it is now (all bodies are made here, none later). With a camera, those out of its view

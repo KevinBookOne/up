@@ -544,6 +544,22 @@ const audio = (() => {
         };
       };
     })(),
+    // ---------- the man-eating flower ----------
+    // flower(what, look, near 0..1, pan -1..1): wake, sniff, turn, draw (the warning), leap, miss, eat, gulp, chew, swallow, yawn, flinch, doze (flower-sound.js). At
+    // most four at once: the farthest makes room; the same again within .06 s, no nearer, is the same one.
+    flower:(()=>{
+      const buffers={};let live=[];
+      return (what,look,near=1,pan=0)=>{
+        near=Math.min(1,+near||0);if(!ctx||!playing||muted||!(near>.01)||typeof flowerSound==='undefined')return;
+        const q=flowerSound.next(what,look),now=ctx.currentTime;if(!q)return;
+        live=live.filter(l=>l.end>now);if(live.some(l=>l.key===q.key&&now-l.at<.06&&l.near>=near))return;
+        if(live.length>=4){const far=live.reduce((a,l)=>l.near<a.near?l:a);if(far.near>near)return;live.splice(live.indexOf(far),1);far.env.gain.setTargetAtTime(0,now,.004);far.src.stop(now+.03);}
+        if(!buffers[q.which]){const x=q.samples(),b=buffers[q.which]=ctx.createBuffer(1,x.length,flowerSound.RATE);b.getChannelData(0).set(x);}
+        const src=ctx.createBufferSource(),env=ctx.createGain(),side=ctx.createStereoPanner();
+        src.buffer=buffers[q.which];env.gain.setValueAtTime(near,now);side.pan.value=.85*Math.max(-1,Math.min(1,+pan||0));src.connect(env).connect(side).connect(bus);src.start(now);
+        live.push({key:q.key,near,env,src,at:now,end:now+q.long});
+      };
+    })(),
     // ---------- the parachute (chute-sound.js) ----------
     // chute(what, v): open, creak (v: how hard, 0..1), fold, each played as one source; chuteAir(level): the wind in it, 0 ends it.
     ...(()=>{

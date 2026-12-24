@@ -2,21 +2,22 @@
 // WORM ROOM (?level=worm): one round old cave with a pillar, three ledges and a hole to the sky, for the worm that digs in
 // the rock (worm.js: what it does; worm-art.js: how it looks; audio.worms: how it sounds).
 // wormLevel: the room, pure but for its meshes (buildCaveScene, cave-room.js); wormRoom: the play, on top of climbRoom.
-// o: another cave of this kind (spike-room.js): VAULT, TOP, LIPS, PILLAR, noise (its seed), remains.
+// o: another cave of this kind (spike-room.js, flower-room.js): VAULT, TOP, LIPS, PILLAR, ROCKS, RAD, START (x, z), noise (its seed), remains, lamps
+// ([bearing, height, how far out its wall is looked for]), more(y): more rock at that height: (x, z, a: as it is there) -> as it is then.
 function wormLevel(o={}){
   const {abs,min,max,hypot,atan2,sin,cos,sqrt,PI}=Math,{smin,smax}=caveMath,noise=caveNoise(o.noise||20261227),deg=PI/180;
   // RAD: the walls from the middle; VAULT: how high; HOLE: open to the sky up to TOP (m).
-  const RAD=8.6,VAULT=o.VAULT||9.2,TOP=o.TOP||13,HOLE={x:-1.5,z:-.4,r:2.1},BOX={x0:-11.6,x1:11.6,y0:-2.4,y1:TOP+1,z0:-11.6,z1:11.6,cell:.2};
+  const RAD=o.RAD||8.6,VAULT=o.VAULT||9.2,TOP=o.TOP||13,HOLE={x:-1.5,z:-.4,r:2.1},EDGE=RAD+3,BOX={x0:-EDGE,x1:EDGE,y0:-2.4,y1:TOP+1,z0:-EDGE,z1:EDGE,cell:.2};
   const PILLAR=o.PILLAR||{x:3.5,z:-1.9,r:.85};
   // Ledges as the lips of the Climbing Room: f: bearing (0 north, 90 east), y: top, w: half width, d: how far out, h: how
   // far below the top it starts to lean out. None in the north: that wall is before you as you start.
   const LIPS=o.LIPS||[{f:98,y:3.2,w:2,d:1.6,h:2.6},{f:-84,y:4.6,w:2.2,d:1.9,h:3},{f:158,y:4.9,w:1.9,d:1.9,h:3.2}];
-  const ROCKS=[[-4.6,.1,3.4,.75],[-3.9,-.1,4.2,.5],[5.9,.1,3.2,.8],[1.3,-.1,-6.3,.6],[-5.9,.1,-3.6,.65]];
+  const ROCKS=o.ROCKS||[[-4.6,.1,3.4,.75],[-3.9,-.1,4.2,.5],[5.9,.1,3.2,.8],[1.3,-.1,-6.3,.6],[-5.9,.1,-3.6,.65]];
   const turn=a=>a-2*PI*Math.round(a/(2*PI));
   for(const q of LIPS){const a=q.f*deg;Object.assign(q,{a,ux:sin(a),uz:-cos(a),cx:0,cz:0});}
   // The rock at height y, as a function of x and z (metres to rock, roughly; positive in the open).
   function layer(y){
-    const lips=LIPS.filter(q=>y>q.y-q.h-1&&y<q.y+1.2),flare=.9*min(1.2,max(0,abs(y-4.6)-2.3)/2.4)**2;
+    const lips=LIPS.filter(q=>y>q.y-q.h-1&&y<q.y+1.2),flare=.9*min(1.2,max(0,abs(y-4.6)-2.3)/2.4)**2,more=o.more&&o.more(y);
     return (x,z)=>{
       const r=hypot(x,z),f=r>1?atan2(x,-z):0;if(r>RAD+3)return RAD+1.4-r;
       let base=RAD-r+min(1,max(0,r-1))*(.5*sin(2*f+y*.24+.6)+.34*sin(3*f-y*.36)+.2*sin(5*f+y*.2+1.3));
@@ -34,17 +35,17 @@ function wormLevel(o={}){
       }
       {const q=PILLAR,d=hypot(x-q.x-.3*sin(y*.45),z-q.z-.3*cos(y*.38))-q.r-flare;if(d<2.4)a=smin(a,(d+.26*noise(x*.6,y*.45,z*.6)+.08*noise(x*1.4,y*1.4,z*1.4))*.86,.7);}
       if(y<3){
-        a=smin(a,(y-.13*noise(x*.4,0,z*.4)-.05*noise(x*1.1,0,z*1.1)-.6*max(0,(r-6.4)/2.1)**2)*.96,.6);
+        a=smin(a,(y-.13*noise(x*.4,0,z*.4)-.05*noise(x*1.1,0,z*1.1)-.6*max(0,(r-RAD+2.2)/2.1)**2)*.96,.6);
         for(const [bx,by,bz,br] of ROCKS)a=smin(a,(hypot(x-bx,(y-by)*1.15,z-bz)-br*(1+.2*noise(x*1.5,y*1.5,z*1.5)))*.85,.14);
       }
-      return a;
+      return more?more(x,z,a):a;
     };
   }
   const field=caveField(layer,BOX),F=field.at,kit=caveKit(F,{top:VAULT+.6,bottom:-1.6}),M=kit.movement;
   function normal(x,y,z,e=.1){const a=F(x+e,y,z)-F(x-e,y,z),b=F(x,y+e,z)-F(x,y-e,z),c=F(x,y,z+e)-F(x,y,z-e),l=hypot(a,b,c)||1;return [a/l,b/l,c/l];}
   // The wall at a bearing and height, seen from the middle (past the pillar): {x,y,z, n}.
-  function wallAt(f,y){
-    const a=f*deg,ux=sin(a),uz=-cos(a);let t=5.4,d;while((d=F(ux*t,y,uz*t))>.002&&t<11)t+=max(.004,d*.7);
+  function wallAt(f,y,out=5.4){
+    const a=f*deg,ux=sin(a),uz=-cos(a);let t=out,d;while((d=F(ux*t,y,uz*t))>.002&&t<RAD+2.4)t+=max(.004,d*.7);
     while(F(ux*t,y,uz*t)<0&&t>1)t-=.02;
     return {x:ux*t,y,z:uz*t,n:normal(ux*t,y,uz*t)};
   }
@@ -55,9 +56,9 @@ function wormLevel(o={}){
     const r=(a+b)/2,x=q.ux*r,z=q.uz*r;return {x,z,y:kit.floorAt(x,z,q.y+.1),yaw:-q.a+PI,pitch:-.15,room:a-b};
   }
   // (From the start the north wall is 11 m off: the worm in it has not noticed you yet.)
-  const START={x:0,z:3.2,yaw:0,pitch:.1,y:0};START.y=kit.floorAt(START.x,START.z,1.5);
+  const START={x:0,z:3.2,yaw:0,pitch:.1,y:0,...o.START};START.y=kit.floorAt(START.x,START.z,1.5);
   const LEDGES=[START,...LIPS.map(stand)];
-  const lamps=[[-31,3],[27,3.3],[66,5.4],[122,3],[180,3.4],[-142,3.1],[-88,6.6],[-60,3.2]].map(([f,y])=>{const w=wallAt(f,y+.5),a=f*deg;return {x:w.x-sin(a)*.7,y,z:w.z+cos(a)*.7,top:y+.55,whole:true};});
+  const lamps=(o.lamps||[[-31,3],[27,3.3],[66,5.4],[122,3],[180,3.4],[-142,3.1],[-88,6.6],[-60,3.2]]).map(([f,y,out])=>{const w=wallAt(f,y+.5,out),a=f*deg;return {x:w.x-sin(a)*.7,y,z:w.z+cos(a)*.7,top:y+.55,whole:true};});
   // Where a worm may come from: far walls all round (the first: before you as you start), a little over the floor.
   const spots=[0,-40,40,80,-80,120,-120,160,-160].map((f,i)=>{const w=wallAt(f,i?1.8+i%3*.6:2.4);return [w.x,w.y,w.z];});
   let seed=6161;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);

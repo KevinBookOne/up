@@ -341,7 +341,7 @@
 
 // The buttons at the top: [name, link].
 const PLAY = [['Tutorial', 'index.html?level=tutorial']];
-const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope'], ['Worm', 'index.html?level=worm'], ['Turret', 'index.html?level=turret'], ['Spikes', 'index.html?level=spikes'], ['Parachute', 'index.html?level=chute']];
+const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope'], ['Worm', 'index.html?level=worm'], ['Turret', 'index.html?level=turret'], ['Spikes', 'index.html?level=spikes'], ['Flower', 'index.html?level=flower'], ['Parachute', 'index.html?level=chute']];
 
 const KINDS = {climbing: 'Climbing', weapons: 'Weapons', gadgets: 'Gadgets', creatures: 'Creatures', rooms: 'Rooms and stages', tutorial: 'Tutorial', aside: 'Set aside', game: 'Game'};
 const CHIPS = {game: 'In the game', test: 'Test room', build: 'Being built', later: 'Set aside for now', backup: 'Backup'};
@@ -491,6 +491,10 @@ const CARDS = [
     more: ['Things to pull (suggestions, 2026-12-20): hanging lanterns and braziers, down onto creatures; loose blocks and column drums off the gallery edges; levers, gates and bridge sections; loose statue parts, as cover or a falling trap.']},
 
   // ---------- creatures ----------
+  {kind: 'creatures', name: 'The man-eating flower', chip: 'test', line: 'It looks at you first. Too close, and it eats you: one bite.',
+    q: ['If you enter it\'s range, it will look at you first', 'if you are too close, it will come near you, and eat you, it\'s one shot', 'The flower will also eat other creatures if it comes close to it, and it will rest for a while after eating'],
+    media: ['flower.mp4', 'tutorial/flower.mp4'], open: [['Open', 'index.html?level=flower'], ['The looks', 'docs/concepts/flower/index.html']],
+    more: ['Three looks: jug, lashes, bloom. It wakes at 7 m and strikes at 3 m.', 'Get past: run, or press <kbd>G</kbd>. A creature comes, the flower eats it and rests 6 s: walk by.', 'It leaves the worm and the big one alone. Nothing kills it yet.']},
   {kind: 'creatures', name: 'Sleeping creatures', chip: 'game', line: 'Within 6 m one wakes, warns 1 s, jumps on you and drains your energy.',
     q: ['after you enter within its range', 'some should guard the crystals, but not all of them should be guarded'],
     media: ['climb-creatures.mp4', 'before-after/climb-creatures.mp4'], open: [['Open', 'index.html?level=climb']],
@@ -605,6 +609,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-24', 'creatures', 'The man-eating flower, in your three looks. It eats you, and creatures too; then it rests.', 'flower.mp4', ['Open', 'index.html?level=flower']],
   ['2026-12-24', 'tutorial', 'Your bag holds two: handgun, rifle, turret. Bombs and rope sticks need no place in it.', '', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'gadgets', 'The parachute, your pick. Fall more than 3 m and it opens by itself; steer, land, or catch a wall.', 'chute.mp4', ['Open', 'index.html?level=chute']],
   ['2026-12-24', 'tutorial', 'The climb: no creatures, 24 more bottles. The way to the drill opens only after the safe room.', '', ['Open', 'index.html?level=tutorial']],
@@ -1182,7 +1187,7 @@ const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
 // Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
 const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
 const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
-const SOUND = ['chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const SOUND = ['flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
 const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
 // A video that plays: silent, for ever, or only its seconds from .. to.
 function clip(m, props) {
