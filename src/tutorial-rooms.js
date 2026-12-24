@@ -1,12 +1,13 @@
 'use strict';
 // TUTORIAL's journey: from the Climbing Room's top on foot through tunnels to the swinging place, the bomb cavern with
-// its bars, the hall and the safe room. All of it lies north (-z) of the climb, one room behind the other.
+// its bars, the hall and the safe room. All of it lies north (-z) of the climb, one room behind the other. Out of the hall
+// the last part goes east (+x), beside them: the drill's tunnel (drill-place.js, tutorial-drill.js); only there when it is played.
 // journeyRules: where everything is and what the bars and bombs do (pure); journeyLevel: puts the rooms into the
 // tutorial's level; buildJourneyScene: their meshes, made in slices while the climb is played; journeyShelter: the safe
 // room's play; journeyRoom: all the play.
 // The swinging place is made by swingPart(o) (rope stick) when that is there; until then a plain bridge crosses it.
 const journeyRules=(()=>{
-  const {min,max,hypot}=Math;
+  const {min,max,hypot}=Math,D=typeof drillPlace==='undefined'?null:drillPlace;
   // SEAMS: the planes (z) between the climb, the swinging place, the bomb cavern and the hall. The rooms' grids share
   // their nodes (.25 m) and the tunnels are cut into both sides alike, so they fit without a step.
   const SEAMS=[-9.3,-72,-113];
@@ -15,26 +16,33 @@ const journeyRules=(()=>{
     [[-2.7,-6.9,30.04],[-2.7,-11.6,30],[-.9,-15.4,30],[0,-18.4,30],[0,-20.4,30]],
     [[0,-66.6,30],[0,-71,30],[3.2,-75.6,28.8],[3.2,-79.6,27.4],[0,-84,26.1],[0,-87.6,26]],
     [[0,-106.6,26],[0,-110.6,26],[-3.4,-114.6,25.8],[-3.4,-118.6,25.3],[0,-122.4,25],[0,-126,25]]];
-  // (East and west of the hall, |x| > 16, z -121..-151, there is nothing but rock: room for a part 5.)
   // The parts of the journey: the place each starts from (also for [ ] and T) and where it begins (z).
-  const PARTS=[{name:'climb',z:Infinity},{name:'swing',z:-17,at:{x:0,y:30,z:-18.6}},{name:'bombs',z:-83,at:{x:0,y:26,z:-85}},{name:'safe',z:-121,at:{x:0,y:25,z:-123.2}}];
+  const PARTS=[{name:'climb',z:Infinity},{name:'swing',z:-17,at:{x:0,y:30,z:-18.6}},{name:'bombs',z:-83,at:{x:0,y:26,z:-85}},{name:'safe',z:-121,at:{x:0,y:25,z:-123.2}},...D?[{name:'drill',z:-Infinity,at:D.START}]:[]];
   // SPAN: the parts played, [first, last] (a part can be played alone, tutorial.js SPANS). There the tunnel is closed behind
-  // the first one's start and at SHUT[last] (z); a part ends as you come to ENDS[last]. The last part ends by itself.
-  const SPAN=[0,3],ENDS=[-Infinity,-68.6,-111,-Infinity],SHUT=[-Infinity,-71,-112.4,-Infinity];
-  const partAt=p=>{let i=0;while(i<PARTS.length-1&&p.z<PARTS[i+1].z)i++;return i;};
+  // the first one's start and at SHUT[last] (z); a part ends as you come to ENDS[last]. The last two end by themselves.
+  const SPAN=[0,D?4:3],ENDS=[-Infinity,-68.6,-111,-Infinity,-Infinity],SHUT=[-Infinity,-71,-112.4,-Infinity,-Infinity];
+  // In the drill's tunnel: beside the others, so by x (nothing else lies there).
+  const beside=(x,z)=>!!D&&x>D.SEAM&&z<SEAMS[2];
+  const partAt=p=>{if(beside(p.x,p.z))return 4;let i=0;while(i<3&&p.z<PARTS[i+1].z)i++;return i;};
   // The rooms: box: the grid, c: the middle, w, l: half width (x) and length (z), y: the floor, h: the ceiling over it.
   // (The two that break: nothing changes within 2 m of the box, which is at the floor: bombs open walls and leave no pits.)
   const ROOMS=[
     {name:'swing',box:{x0:-10,x1:10,y0:18,y1:41,z0:-72.25,z1:-9.25,cell:.25},c:[0,-43.5],w:6.6,l:24.3,y:21.6,h:16.6},
     {name:'bombs',box:{x0:-15,x1:15,y0:24,y1:38.5,z0:-113.25,z1:-71.75,cell:.25},c:[0,-97.2],w:9.4,l:11,y:26,h:8.4},
-    {name:'hall',box:{x0:-16,x1:16,y0:23,y1:37.5,z0:-151,z1:-112.75,cell:.25},c:[0,-135.5],w:11.4,l:11.4,y:25,h:8.6}];
+    {name:'hall',box:{x0:-16,x1:16,y0:23,y1:37.5,z0:-151,z1:-112.75,cell:.25},c:[0,-135.5],w:11.4,l:11.4,y:25,h:8.6},
+    ...D?[{name:'drill',box:D.BOX,c:[19,D.Z],w:4,l:4,y:D.Y,h:4}]:[]];
   // Lanterns: a point [x, y, z] and the bearing (degrees) of the wall it hangs on.
   // FILL: a dim light in the middle of the big rooms, without a lantern: [x, y, z, r, g, b, how far].
-  const FILL=[[],[[0,31.5,-91.5,.5,.4,.28,15],[0,31.5,-103,.5,.4,.28,15]],[[0,31,-130,.5,.4,.28,17],[0,31,-141,.5,.4,.28,17],[0,28.4,-147,.6,1,1.2,12]]];
+  const FILL=[[],[[0,31.5,-91.5,.5,.4,.28,15],[0,31.5,-103,.5,.4,.28,15]],[[0,31,-130,.5,.4,.28,17],[0,31,-141,.5,.4,.28,17],[0,28.4,-147,.6,1,1.2,12]],
+    // (The tunnel's four move and change: drillShow's light().)
+    [0,1,2,3].map(()=>[0,-500,0,0,0,0,.001])];
   const LAMPS=[
     [[-2.7,31.8,-12.4,-90],[0,33,-25,90],[0,33.4,-32,-90],[0,33,-40,90],[0,33.2,-48,-90],[0,33.1,-56,90],[0,33.3,-63,-90],[0,25,-30,-90],[0,25.2,-44,90],[0,25.1,-57,-90],[0,31.8,-70.6,-90]],
     [[3.2,29.6,-77.6,90],[-3,28.6,-88,-60],[3,28.8,-90,75],[0,28.7,-96.5,-90],[0,29,-101,90],[-3,28.6,-104,-120],[0,27.8,-110,90]],
-    [[-3.4,27.3,-116.6,-90],[3,27.8,-127,60],[-3,28,-129,-60],[0,28.2,-137,90],[0,28,-139,-90]]];
+    [[-3.4,27.3,-116.6,-90],[3,27.8,-127,60],[-3,28,-129,-60],[0,28.2,-137,90],[0,28,-139,-90]],
+    [[16.2,28,-133,0],[16.2,28,-133,180]]];
+  // The hall's, with the tunnel's mouth in its east wall: two on either side of it.
+  const HALL=LAMPS[2].map((q,i)=>i===1?[3,27.9,-126.3,90]:i===3?[3,27.9,-140.4,90]:q);
   // ---------- the bomb cavern ----------
   // NECK: a wall across it with one opening (z, half its thickness, half the opening, its height); POCKETS: side caves
   // {x, z: their mouth, u: which way they go (x), l: how deep}, r wide each way.
@@ -45,7 +53,7 @@ const journeyRules=(()=>{
   // Crystals: in the side caves' ends [pocket, across, up], and lying on the tunnel behind the last bars [x, z].
   const ORE=[[0,-.5,1.1],[0,.7,1.5],[1,0,1.25],[2,-.6,1.4],[2,.6,1.05]],LOOSE=[[-.6,-111.6],[-2.5,-114],[-3.6,-117]];
   // CRATE: at the way in. BOMBS: what it gives, and again when all are used and gone off; WAIT: that long after the last (s).
-  const CRATE={x:1.9,z:-89.2,w:.45,h:.6,y:26},BOMBS=5,WAIT=1.2,TAKE=2;
+  const CRATE={x:1.9,z:-89.2,w:.45,h:.6,y:26},BOMBS=5,WAIT=1.2;
   // ---------- the safe room ----------
   // SAFE: the middle of its mouth's foot (x, y) and the mouth's plane (z), at the end of the hall. IN: so far behind the
   // plane the shield closes, KEEP: it holds you this far from it, ASK: how near to it E opens the shield; COVER: the
@@ -67,7 +75,7 @@ const journeyRules=(()=>{
   const told=s=>['shield','upgrade','rifle'].filter((id,i)=>s.open||[s.full,s.bought][i]);
   // THINGS: skeletons and jars on each room's floor (remains.js's lines).
   const THINGS=[[],[['jar',3.1,26.4,-88.1],['pot',3.5,26.4,-88.7],['bones',4.9,26.4,-95.3,{gear:'helmet'}],['shards',-3.6,26.4,-94.6],
-    ['bones',-5,26.4,-99.4,{gear:'pick'}],['jug',6.4,26.4,-106.2],['jar',7,26.4,-105.7]],[]];
+    ['bones',-5,26.4,-99.4,{gear:'pick'}],['jug',6.4,26.4,-106.2],['jar',7,26.4,-105.7]],[],[]];
   // STEP: from bar to bar (m), BAR: a bar's radius, CROSS: from one cross bar to the next, THICK: half a gate's depth
   // for bodies and bombs; NEAR: a bomb breaks the bars this near: as far as it kills (bombRules.KILL), and more than any
   // hole's reach, so bars never hang in the air and nobody digs round the last ones.
@@ -97,22 +105,22 @@ const journeyRules=(()=>{
     const on=g.whole&&plate(g,b.x,b.y,b.z)<.3;if(on===(b.on===g))return false;
     b.on=on?g:null;return on;
   }
-  // The bombs you carry here. S: {given: the crate is empty, calm: s since all were used}; pouch: bombPouch's state.
-  // 'crate', 'more' or null: what you get now.
-  const supply=()=>{const S={given:false,calm:0,refills:0};return {S,
-    step(dt,pouch,p){
-      if(!S.given)return hypot(p.x-CRATE.x,p.z-CRATE.z)<TAKE&&Math.abs(p.y-CRATE.y)<1.2?(S.given=true,pouch.left+=BOMBS,'crate'):null;
+  // More bombs, while they are in your bag (bag.js). S: {calm: s since all were used}; pouch: bombPouch's state. 'more' or null.
+  const supply=()=>{const S={calm:0,refills:0};return {S,
+    step(dt,pouch){
       if(pouch.left>0||pouch.hand>=0||pouch.air.length){S.calm=0;return null;}
       if((S.calm+=dt)<WAIT)return null;
       S.calm=0;S.refills++;pouch.left=BOMBS;return 'more';
-    },reset(){Object.assign(S,{given:false,calm:0,refills:0});}};};
-  return {SPAN,ENDS,SHUT,LAMPS,FILL,NL:13,SEAMS,R,UP,TUNNELS,PARTS,partAt,ROOMS,NECK,PR,POCKETS,GATES,ORE,LOOSE,THINGS,CRATE,BOMBS,WAIT,STEP,BAR,NEAR,plate,ray,bars,breaks,rings,supply,SAFE,size,shelter,told};
+    },reset(){Object.assign(S,{calm:0,refills:0});}};};
+  return {SPAN,ENDS,SHUT,LAMPS,HALL,beside,FILL,NL:13,SEAMS,R,UP,TUNNELS,PARTS,partAt,ROOMS,NECK,PR,POCKETS,GATES,ORE,LOOSE,THINGS,CRATE,BOMBS,WAIT,STEP,BAR,NEAR,plate,ray,bars,breaks,rings,supply,SAFE,size,shelter,told};
 })();
 
 // The tutorial's level (climbLevel) with the rooms behind it.
 function journeyLevel(level,span=journeyRules.SPAN){
   const {abs,min,max,hypot,sin,cos,sqrt,PI}=Math,J=journeyRules,{smin,smax}=caveMath,noise=caveNoise(20261226),Q=J.SAFE,Z=J.size(),shell=safeShell(Z);
-  const back=span[0]?J.PARTS[span[0]].at.z+1.6:Infinity,shut=J.SHUT[span[1]];
+  const back=span[0]&&span[0]<4?J.PARTS[span[0]].at.z+1.6:Infinity,shut=J.SHUT[span[1]];
+  // The drill's tunnel, when it is played: its rock (alone: closed behind the start), its mouth in the hall.
+  const D=span[1]===4?drillPlace:null,dig=D&&drillRock(span[0]===4?D.START.x-1.6:-Infinity);
   // ---------- the rock, as functions of height, then x and z (metres to rock, roughly; positive in the open) ----------
   // The tunnels near height y: how far inside one a point is, -9 far from any.
   function tubes(y){
@@ -167,11 +175,13 @@ function journeyLevel(level,span=journeyRules.SPAN){
     y=>{
       const h=hall(J.ROOMS[2],y);if(y<Q.y-1.5||y>Q.y+6.5)return h;
       return (x,z)=>{
-        const a=h(x,z),d=z-Q.z;
+        let a=h(x,z);const d=z-Q.z;
+        if(D&&x>8&&abs(z-D.Z)<7)a=smax(a,min(D.open(x,y,z,D.PRE),(x-8.5)*.8),.3);
         return d<6&&abs(x-Q.x)<Z.CW+1?shell.porch(a,x-Q.x,y-Q.y,d,3.15+.5*max(0,min(2,d)),.14*noise(x*.8,y*.8,z*.8)*max(0,min(1,d-.4)),5.5):a;
       };
     }];
-  const rooms=J.ROOMS.map((o,i)=>{
+  const rooms=J.ROOMS.slice(0,D?4:3).map((o,i)=>{
+    if(i===3)return {...o,i,dig,field:dig.field,carver:{before:dig.at,orig:dig.first,reset(){},blast:()=>null,detach:()=>[]},cuts:[],changes:[],done:false,at:dig.at,exact:dig.exact,fill(ms){return this.done=dig.fill(ms);}};
     if(!i&&made)o={...o,...made.room,box:{...o.box,...made.box}};
     const whole=y=>{const a=LAYERS[i](y),t=tubes(y);return t?(x,z)=>smax(a(x,z),t(x,z),.3):a;};
     const layer=back===Infinity&&shut===-Infinity?whole:y=>{const a=whole(y);return (x,z)=>min(a(x,z),(min(back-z,z-shut)+.3*noise(x*.9,y*.9,4))*.9);};
@@ -202,16 +212,18 @@ function journeyLevel(level,span=journeyRules.SPAN){
   const lost=level.bronze.filter(q=>level.rock(...q.c.map((v,i)=>v-q.N[i]*.05))>.02);for(const l of [level.pieces,level.bronze])for(const q of lost){const i=l.indexOf(q);if(i>=0)l.splice(i,1);}
 
   // ---------- one level out of all ----------
-  const [S0,S1,S2]=J.SEAMS,roomAt=z=>z<S2?rooms[2]:z<S1?rooms[1]:rooms[0];
-  const F0=level.F,rock0=level.rock,rock=(x,y,z)=>z>S0?rock0(x,y,z):roomAt(z).at(x,y,z);
+  const [S0,S1,S2]=J.SEAMS,E=D?D.SEAM:Infinity,beside=(x,z)=>x>E&&z<S2,roomAt=(x,z)=>beside(x,z)?rooms[3]:z<S2?rooms[2]:z<S1?rooms[1]:rooms[0];
+  const F0=level.F,rock0=level.rock,rock=(x,y,z)=>z>S0?rock0(x,y,z):roomAt(x,z).at(x,y,z);
+  // The tunnel with the machine in it (level.tip: where its tip is), and nobody over the ledge at its end.
+  const tunnel=(x,y,z)=>{const d=dig.at(x,y,z);return x>level.tip-D.LONG-5?min(d,D.machine(x,y,z,level.tip),D.LEDGE-.5-x):d;};if(D)level.tip=D.PRE;
   // The safe room behind its mouth's plane, and from the hall the wall round the mouth.
   const inside=(x,y,z)=>shell.inside(x-Q.x,y-Q.y,z-Q.z-shell.S.W);
   function front(d,x,y,z){const e=z-Q.z,u=min(Z.MW-.05-abs(x-Q.x),y-Q.y,Z.MH-.05-y+Q.y);return min(d,u>0?hypot(e,u):e);}
   // F: everything solid: the bars too (as plates: nobody gets through), the crate and the safe room.
   const solid=made&&made.solid,gates=J.GATES.map(g=>({...g})),K=J.CRATE;
   const F=(x,y,z)=>{
-    if(z>S0)return F0(x,y,z);if(z<Q.z)return inside(x,y,z);
-    let d=roomAt(z).at(x,y,z);if(z<Q.z+2.5)return front(d,x,y,z);
+    if(z>S0)return F0(x,y,z);if(beside(x,z))return tunnel(x,y,z);if(z<Q.z)return inside(x,y,z);
+    let d=roomAt(x,z).at(x,y,z);if(z<Q.z+2.5)return front(d,x,y,z);
     if(z>S1)return solid?min(d,solid(x,y,z)):d;
     if(d>0&&z>S2-1&&y<33){
       for(const g of gates)if(g.whole&&abs(z-g.z)<5){const e=J.plate(g,x,y,z);if(e<d)d=e;}
@@ -221,9 +233,9 @@ function journeyLevel(level,span=journeyRules.SPAN){
   };
   const kit=caveKit(F,{top:level.TOP,bottom:-1.5}),M=kit.movement;
   // Looks and shots go between the bars.
-  const open=caveKit((x,y,z)=>z>S0?F0(x,y,z):z<Q.z+2.5?F(x,y,z):roomAt(z).at(x,y,z),{top:level.TOP,bottom:-1.5});
+  const open=caveKit((x,y,z)=>z>S0?F0(x,y,z):z<Q.z+2.5||beside(x,z)?F(x,y,z):roomAt(x,z).at(x,y,z),{top:level.TOP,bottom:-1.5});
   function barHit(o,d){let b=null;for(const g of gates)if(g.whole){const t=J.ray(g,o,d);if(t<(b?b.dist:Infinity))b={dist:t,gate:g};}return b;}
-  function rayDistance(q){const t=open.rayDistance(q),b=q.origin.z<-60?barHit([q.origin.x,q.origin.y,q.origin.z],[q.direction.x,q.direction.y,q.direction.z]):null;return b?min(t,b.dist):t;}
+  function rayDistance(q){const t=open.rayDistance(q),b=q.origin.z<-60&&q.origin.x<E?barHit([q.origin.x,q.origin.y,q.origin.z],[q.direction.x,q.direction.y,q.direction.z]):null;return b?min(t,b.dist):t;}
 
   // ---------- crystals ----------
   // Found on the rock as it is worked out, before the grid is there.
@@ -240,8 +252,8 @@ function journeyLevel(level,span=journeyRules.SPAN){
   function blast(c){
     const out={box:null,pieces:[],props:[],lamps:[],crystals:[],gates:gates.filter(g=>J.breaks(g,c))};
     for(const g of out.gates)g.whole=false;
-    if(c.z>S1||c.z<Q.z)return out;
-    const q=roomAt(c.z),b=q.carver.blast(c.x,c.y,c.z,bombRules.HOLE,++blasts);q.cuts.push(c);cuts.push(c);
+    if(c.z>S1||c.z<Q.z||beside(c.x,c.z))return out;
+    const q=roomAt(c.x,c.z),b=q.carver.blast(c.x,c.y,c.z,bombRules.HOLE,++blasts);q.cuts.push(c);cuts.push(c);
     if(b){out.box=b;q.changes.push(b);out.pieces=q.carver.detach(b);for(const o of out.pieces){o.room=q;q.changes.push(o.box);}}
     for(const l of q.lamps||[])if(l.whole&&(hypot(l.x-c.x,l.y-c.y,l.z-c.z)<bombRules.HOLE||rock(...l.mount)>.15)){l.whole=false;out.lamps.push(l);}
     // A crystal whose rock is gone is blown loose.
@@ -253,13 +265,13 @@ function journeyLevel(level,span=journeyRules.SPAN){
   // What a pick meets behind the climb.
   const near=level.surface,barred=level.barred;
   const metal=(x,y,z)=>z>S1?!!(made&&made.gold)&&made.gold(x,y,z):gates.some(g=>g.whole&&J.plate(g,x,y,z)<.05);
-  level.surface=(p,n)=>p.z>S0?near(p,n):{kind:p.z<Q.z+.1||metal(p.x,p.y,p.z)?'bronze':level.clusters.some(c=>!c.gone&&hypot(p.x-c.x,p.y-c.y,p.z-c.z)<.42)?'gone':'stone',tile:-1,lean:n.y<level.LEANS};
+  level.surface=(p,n)=>p.z>S0?near(p,n):{kind:beside(p.x,p.z)?D.machine(p.x,p.y,p.z,level.tip)<.06?'bronze':'stone':p.z<Q.z+.1||metal(p.x,p.y,p.z)?'bronze':level.clusters.some(c=>!c.gone&&hypot(p.x-c.x,p.y-c.y,p.z-c.z)<.42)?'gone':'stone',tile:-1,lean:n.y<level.LEANS};
   // The safe room (safe.js): climbs: two picks are in hand; what the offers are made of; what lies on the rack; no creature
   // crawls in; its shield holds until you open it.
   level.kit.push('none');
   Object.assign(level,{climbs:true,upgradable:['pick','crystal','gun'],rack:['rifle'],size:Z,room:{shield:false,climb:false},holds:true,
     barred:(q,n)=>q[2]>S0?!!barred&&barred(q,n):q[2]<Q.z+1.2});
-  Object.assign(level,{words:{goal:'Get to the safe room',note:'Wake up, climb, blow the bars open. Tab shows how a thing works.'},far:rooms,span,swing:made,rock,F,space:kit,stats:kit.stats,gates,barHit,firstOre:first,blast,restore,changes:[],drop:()=>[],follow(){},bombs:0,WAVE:0,
+  Object.assign(level,{words:{goal:'Find the way out',note:'Climb, swing, throw bombs, rest, fight. Tab shows how a thing works.'},far:rooms,span,swing:made,rock,F,space:kit,stats:kit.stats,gates,barHit,firstOre:first,blast,restore,changes:[],drop:()=>[],follow(){},bombs:0,WAVE:0,
     floorAt:kit.floorAt,ceilingAt:kit.ceilingAt,slideCircle:kit.slideCircle,insideBody:kit.insideBody,solidAt:kit.solidAt,rayDistance,rayHit:kit.rayHit,beside:kit.beside,
     move:M.move,floor:M.floor,rise:M.rise,cap:M.cap,slope:M.slope,settle:M.settle,groundBelow:(x,y,z)=>kit.floorAt(x,z,y,0)});
   return level;
@@ -273,20 +285,21 @@ function buildJourneyScene(scene,shared,level){
   const keep=new THREE.Group(),old=new Set(scene.children);
   // One light for all: a blast's.
   const lamp=q=>{
-    const list=(!q.i&&level.swing&&level.swing.lamps||J.LAMPS[q.i]).map(([x,y,z,f])=>{const a=f*deg;let t=0,d;while((d=q.exact(x+sin(a)*t,y+.5,z-cos(a)*t))>.01&&t<16)t+=max(.01,d*.7);
+    const list=(!q.i&&level.swing&&level.swing.lamps||(q.i===2&&rooms[3]?J.HALL:J.LAMPS[q.i])).map(([x,y,z,f])=>{const a=f*deg;let t=0,d;while((d=q.exact(x+sin(a)*t,y+.5,z-cos(a)*t))>.01&&t<16)t+=max(.01,d*.7);
       const out=min(.75,t*.55);return {x:x+sin(a)*(t-out),y,z:z-cos(a)*(t-out),top:y+.55,a,mount:[x+sin(a)*(t+.1),y+.5,z-cos(a)*(t+.1)],whole:true};});
     return list;
   };
   for(const q of rooms)q.lamps=lamp(q);
   // Lamps of the next room shine through the seam: r m from it.
-  const light=q=>[q.x,q.y,q.z,1.62,1.05,.57,11],over=(l,z)=>l.filter(q=>Math.abs(q.z-z)<9).map(light);
+  const light=q=>[q.x,q.y,q.z,1.62,1.05,.57,11],over=(l,z)=>l.filter(q=>Math.abs(q.z-z)<9).map(light),east=l=>l.filter(q=>Math.abs(q.x-drillPlace.SEAM)<9&&Math.abs(q.z-drillPlace.Z)<9).map(light);
   level.lights=over(rooms[0].lamps,J.SEAMS[0]);
   // (As many lights in the climb as in each room, so that they share shaders; it has ten lanterns of its own.)
   const dark=[0,-500,0,0,0,0,.001];while(level.lights.length<J.NL-10)level.lights.push(dark);
   buildCaveScene(scene,shared,level);
   keep.add(...scene.children.filter(o=>!old.has(o)));scene.add(keep);
   const climbLamps=level.look.U.lampPos.value.map((v,i)=>({x:v.x,y:v.y,z:v.z,c:level.look.U.lampCol.value[i]})).filter(q=>q.z<-4&&q.y>26&&!level.lights.some(l=>l[0]===q.x)).map(q=>[q.x,q.y,q.z,q.c.x,q.c.y,q.c.z,q.c.w]);
-  rooms.forEach((q,i)=>{q.lights=[...i?over(rooms[i-1].lamps,J.SEAMS[i]):climbLamps,...rooms[i+1]?over(rooms[i+1].lamps,J.SEAMS[i+1]):[],...J.FILL[i]];});
+  rooms.forEach((q,i)=>{q.lights=[...i===3?east(rooms[2].lamps):i?over(rooms[i-1].lamps,J.SEAMS[i]):climbLamps,...i===2&&rooms[3]?east(rooms[3].lamps):rooms[i+1]?over(rooms[i+1].lamps,J.SEAMS[i+1]):[],...J.FILL[i]];
+    q.live=q.lamps.length+q.lights.length-J.FILL[i].length;});
   const most=max(J.NL,...rooms.map(q=>q.lamps.length+q.lights.length));
   for(const q of rooms)while(q.lamps.length+q.lights.length<most)q.lights.push(dark);
   let seed=5150;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -303,12 +316,13 @@ function buildJourneyScene(scene,shared,level){
       // (y 2..3 is where buildCaveScene hangs its vines: from the foot of the walls to the vault here.)
       wallAt(f,y){
         const t=max(0,min(1,(y-2)%1)),h=q.y+1.6+t*(q.h-3),a=f*deg;let s=0,d;while((d=rock(q.c[0]+sin(a)*s,h,q.c[1]-cos(a)*s))>.01&&s<20)s+=max(.01,d*.7);
-        const x=q.c[0]+sin(a)*s,z=q.c[1]-cos(a)*s;if(z<J.SAFE.z+1)return q.wallAt(f+47,y);// (nothing hangs in the safe room's mouth)
+        const x=q.c[0]+sin(a)*s,z=q.c[1]-cos(a)*s;if(z<J.SAFE.z+1||q.i===3&&x>21||q.i===2&&rooms[3]&&x>9)return q.wallAt(f+47,y);// (nothing hangs in the safe room's mouth, nor in the tunnel's)
         return {x,y:h,z,n:normal(x,h,z)};}});
     buildCaveScene(q.group,shared,q);
     // One small face at once, so that the first frame (the page still loads) makes the shaders of all rooms.
     const f=q.field,m=(f.NY>>1)*f.NX*f.NZ+(f.NZ>>1)*f.NX+(f.NX>>1);f.V[m]=.1;q.changes.push([f.NX>>1,f.NX>>1,f.NY>>1,f.NY>>1,f.NZ>>1,f.NZ>>1]);q.mesh.work(1e4,level.start);f.V[m]=-1;
     q.look.U.boom=rooms[0].look.U.boom;
+    if(q.dig){q.show=drillShow(q,q.dig);q.mesh=q.show.mesh;}
   }
   {const Q=J.SAFE,m=safeFrame(rooms[2].look,level.size);m.position.set(Q.x,Q.y,Q.z-.1);m.frustumCulled=false;rooms[2].group.add(m);}
   if(level.swing&&level.swing.build)level.swing.build(rooms[0].group,shared,rooms[0],level);
@@ -317,22 +331,23 @@ function buildJourneyScene(scene,shared,level){
   // Loose stones on the floors, more at the foot of the walls; those whose ground is blown away go with it.
   const lumps=[0,1,2].map(()=>{const g=new THREE.IcosahedronGeometry(1,1),P=g.attributes.position,m=new Map();
     for(let i=0;i<P.count;i++){const k=[P.getX(i),P.getY(i),P.getZ(i)].map(v=>v.toFixed(3)).join();if(!m.has(k))m.set(k,.68+rand()*.45);const s=m.get(k);P.setXYZ(i,P.getX(i)*s,P.getY(i)*s*.8,P.getZ(i)*s);}g.computeVertexNormals();return g;});
+  // (The tunnel's lie in the rock until the drill has been there.)
   function stones(q){
-    const pos=[],nrm=[],tint=[],sh=[],list=[],m=new THREE.Matrix4(),n=new THREE.Matrix3(),v=new V(),B=q.box;
-    for(let i=0;i<1500&&list.length<230;i++){
-      const x=B.x0+rand()*(B.x1-B.x0),z=B.z0+rand()*(B.z1-B.z0),top=q.i?q.y+4.5:rand()<.5?31:27,y=level.floorAt(x,z,top);
-      if(!(y>-99)||J.SEAMS.some(s=>Math.abs(z-s)<.6)||z<J.SAFE.z+1.2||rand()>(q.at(x,y+.8,z)<.72?.8:.1)||q.things.length&&remainsRules.on(q.things,x,y,z))continue;
-      const s=.035+rand()**3*.17,g=lumps[i%3],P=g.attributes.position,N=g.attributes.normal,b=.8+rand()*.4,k=min(1,.35+q.at(x,y+1.2,z)*.5);
+    const D=q.dig&&drillPlace,bare=D&&((x,y,z)=>D.open(x,y,z,D.END+9)),all=bare||q.at,pos=[],nrm=[],tint=[],sh=[],list=[],m=new THREE.Matrix4(),n=new THREE.Matrix3(),v=new V(),B=q.box;
+    for(let i=0;i<(D?2600:1500)&&list.length<230;i++){
+      const x=B.x0+rand()*(B.x1-B.x0),z=B.z0+rand()*(B.z1-B.z0),top=q.i?q.y+4.5:rand()<.5?31:27,y=D?D.Y-D.ground(x,D.Y,z)/.95:level.floorAt(x,z,top);
+      if(!(y>-99)||D&&bare(x,y+.3,z)<.05||J.SEAMS.some(s=>Math.abs(z-s)<.6)||z<J.SAFE.z+1.2||rand()>(all(x,y+.8,z)<.72?.8:.1)||q.things.length&&remainsRules.on(q.things,x,y,z))continue;
+      const s=(.035+rand()**3*.17)*(D?1.25:1),g=lumps[i%3],P=g.attributes.position,N=g.attributes.normal,b=.8+rand()*.4,k=min(1,.35+all(x,y+1.2,z)*.5);
       m.compose(new V(x,y+s*.25,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rand()*6,rand()*6,rand()*6)),new V(s,s,s));n.getNormalMatrix(m);
       list.push({b:pos.length,n:P.count*3,at:[x,y,z],off:false});
       for(let j=0;j<P.count;j++){v.fromBufferAttribute(P,j).applyMatrix4(m);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(N,j).applyMatrix3(n).normalize();nrm.push(v.x,v.y,v.z);tint.push(.5*b,.49*b,.42*b);sh.push(k,0,0);}
     }
     const g=new THREE.BufferGeometry();for(const [k,a] of [['position',pos],['normal',nrm],['tint',tint],['sh',sh]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,3));
-    const mesh=new THREE.Mesh(g,q.group.children.find(o=>o.geometry&&o.geometry.attributes.tint).material),P=g.attributes.position,all=P.array.slice();q.group.add(mesh);
+    const mesh=new THREE.Mesh(g,q.group.children.find(o=>o.geometry&&o.geometry.attributes.tint).material),P=g.attributes.position,was=P.array.slice();q.group.add(mesh);
     let done=0;const things=q.drawThings;
     q.drawThings=()=>{
       things();if(done===q.cuts.length)return;
-      if(done>q.cuts.length){P.array.set(all);for(const l of list)l.off=false;}
+      if(done>q.cuts.length){P.array.set(was);for(const l of list)l.off=false;}
       done=q.cuts.length;for(const l of list)if(!l.off&&q.at(...l.at)>.22){l.off=true;for(let i=l.b;i<l.b+l.n;i+=3)P.array[i+1]=-90;}
       P.needsUpdate=true;
     };
@@ -447,7 +462,8 @@ function buildJourneyScene(scene,shared,level){
   level.pieceMesh=q=>q.room.pieceMesh(q);
   level.drawThings=()=>{for(const q of rooms)if(q.ready&&q.group.visible)q.drawThings();};
   // k: the part you are in: this room, the one before and the one after are drawn.
-  level.show=k=>{keep.visible=k<=1;rooms.forEach((q,i)=>{q.group.visible=!(Math.abs(i+1-k)>1);});};// (NaN: all)
+  // (5: in the tunnel, the hall gone behind the fallen rock.)
+  level.show=k=>{keep.visible=k<=1;rooms.forEach((q,i)=>{q.group.visible=k===5?i===3:!(Math.abs(i+1-k)>1);});};// (NaN: all)
   level.show(NaN);keep.visible=true;
 }
 
@@ -463,7 +479,7 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
   const cover=stageCover(scene,{mouth:{centre:[Q.x,Q.y+Z.MH/2,Q.z+Q.COVER],w:2*Z.MW,h:Z.MH,normal:[0,0,1]}});
   // Behind the bodies: black, so that no gap shows the hall is not drawn.
   const black=new THREE.Mesh(new THREE.PlaneGeometry(15,9),new THREE.MeshBasicMaterial({color:0x020303}));black.rotation.y=Math.PI;black.position.set(Q.x,Q.y+2,Q.z+Q.COVER+1.2);black.visible=false;scene.add(black);
-  const taken=()=>safe.state.taken.includes('rifle');
+  const taken=()=>level.bag.has('rifle');
   // bare: s for which a bomb has cleared the shield.
   let clean=false,stale=false,bare=0;
 
@@ -485,11 +501,9 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
   // 'eat': it was for the safe room; 'game': game.js does it (the rifle's keys); else it is not for here.
   function key(code){
     if(code==='KeyE'&&R.phase!=='quiet'){
-      const n=safe.state.near;
-      if(n&&n.kind==='rack'){if(pouch.state.lit)return 'eat';stow();}
       if(safe.key(code))return 'eat';
       const a=rule.ask(p,taken());
-      if(a==='open')open();else if(a){say('click');note('Take the rifle first','It lies on the rack');}
+      if(a==='open')open();else if(a){say('click');note('Take the rifle first',level.bag.home('rifle')?'It lies on the rack':'');}
       if(a||R.phase==='closed')return 'eat';
     }
     if(!taken())return;
@@ -536,7 +550,7 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
     if(undo){undo();undo=null;}
     const first=!made&&has();
     if(first){made=true;reset();stale=false;safe.update(0);cover.close(0);}
-    const on=first||p.z<-106;group.visible=on;if(on)moved.view(camera);
+    const on=first||p.z<-106&&!J.beside(p.x-3,p.z);group.visible=on;if(on)moved.view(camera);
     if(cover.k||cover.gone||cover.riders.visible)cover.render();
     black.visible=first||covered();
     if(taken()||p.z<J.PARTS[3].z)hands.view(safe.state.move?2*S.motion(safe.state.move.act,safe.state.move.t).out:0);
@@ -559,7 +573,12 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
     upgrade:()=>R.phase==='closed'&&safe.state.bought<0&&has()&&game.crystal.state.stock+S.seated(safe.state)>0&&DESK,
     rifle:()=>R.phase==='closed'&&(taken()?EYE():RACK)};
   const past=()=>J.told({full:cover.full,bought:safe.state.bought>=0,open:R.phase==='open'});
-  return {key,body,mouse,rayHit,shot,blast,update,view,reset,cards,past,safe,cover,hands,rule,get phase(){return R.phase;},get covered(){return covered();},
+  // You have the rifle in hand, full, and the shield is open: how the last part begins.
+  function arm(){
+    R.phase='open';clean=stale=false;safe.state.pending=false;if(!taken())safe.take('rifle');safe.state.msg='';
+    pouch.state.lit||(pouch.state.hand>=0&&pouch.key());inner.key('Digit1');W.weapon=W.from='rifle';W.swap=0;W.held=false;if(has())game.rifle.reset();
+  }
+  return {key,body,mouse,rayHit,shot,blast,update,view,reset,arm,taken,cards,past,safe,cover,hands,rule,get phase(){return R.phase;},get covered(){return covered();},
     // T: where you came in, or inside while it is shut.
     spot:{x:Q.x,y:Q.y,z:Q.z-3,yaw:0}};
 }
@@ -572,9 +591,10 @@ function journeyRoom(scene,p,fight,level){
   const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},crystal=()=>typeof game!=='undefined'&&game?game.crystal:null;
   // bombRoom's hints for a bomb in hand go before the arms' five.
   const own=level.hints.length-5,part0=level.part,K=['LMB','RMB'].map(k=>`<kbd>${k}</kbd>`);
-  level.hints.splice(own,0,...K.flatMap(k=>[k+': light the bomb · it goes off after 3 s · <kbd>B</kbd>: put it away',k+': throw it · it bounces off walls and bars: wait until it ticks fast']),'Get clear! The blast throws you, but does not hurt you');
+  level.hints.splice(own,0,...K.flatMap(k=>[k+': light the bomb · it goes off after 3 s · <kbd>B</kbd>: put it away',k+': throw it · it bounces off walls and bars: wait until it ticks fast']),'Get clear! The blast hurts you too');
   level.hint=0;level.part=q=>level.hint>0&&level.hint<6?own+level.hint-1:part0(q);
   level.base=S.play?(...a)=>S.play(...a,climbFoes):climbFoes;
+  level.bag=bagRules.bag(A,B);
   const inner=bombRoom(scene,p,fight,level),{climb,pouch,pack}=inner,W=fight.state;
   level.field=level.far[1].field;// (for bombRoom: how big a falling piece is)
   // No bombs before the crate.
@@ -592,9 +612,14 @@ function journeyRoom(scene,p,fight,level){
   function note(title,line='',s=2.8){noteEl.innerHTML=title+(line?`<small>${line}</small>`:'');noteEl.classList.add('on');noteT=s;}
 
   // ---------- the safe room ----------
-  // The shield is open again: what comes after it begins here (a part 5, once there is one). For now it is the end.
+  // The shield is open again: the end, or the way to the drill.
   let done=false;
-  const shelter=journeyShelter(scene,p,fight,level,inner,note,()=>{done=true;});
+  const shelter=journeyShelter(scene,p,fight,level,inner,note,()=>{done=B<4;if(!done)note('Go to the drill','The wide tunnel on your left');});
+  // ---------- the drill's tunnel ----------
+  const drill=B===4?drillPlay(scene,p,fight,level,{q:level.far[3],inner,note,armed:()=>shelter.taken()||drill.course.begun,over:()=>over(4)}):null;
+  // ---------- the bag ----------
+  // (Its E is for the desk, the shield or the drill, where one of those asks for it.)
+  const bag=bagPlay(scene,p,fight,level,{inner,shelter,note,busy:()=>shelter.phase!=='quiet'&&(!!shelter.safe.state.near||shelter.taken()&&shelter.rule.at(p))||!!drill&&(drill.dead||drill.course.phase==='still'&&drill.course.at(p))});
 
   // ---------- the bars ----------
   // A shot or a pick rings on them; only a bomb breaks them.
@@ -602,10 +627,11 @@ function journeyRoom(scene,p,fight,level){
   let ring=0;
   level.foes={
     rayHit(o,d){
-      let f=foes.rayHit(o,d);const s=shelter.rayHit(o,d),b=p.z<-60?level.barHit(o,d):null;if(s&&(!f||s.dist<f.dist))f=s;
+      let f=drill&&drill.swarm.foes.rayHit(o,d);if(f)f={...f,drill:true};else f=foes.rayHit(o,d);const s=shelter.rayHit(o,d),b=p.z<-60?level.barHit(o,d):null;if(s&&(!f||s.dist<f.dist))f=s;
       return b&&(!f||b.dist<f.dist)?{dist:b.dist-.06,foe:b,at:[0,1,2].map(i=>o[i]+d[i]*(b.dist-.04))}:f;
     },
     shoot(h){
+      if(h.drill)return drill.swarm.foes.shoot(h);
       if(h.foe.cover)return shelter.shot(h);
       if(!h.foe.gate)return foes.shoot(h);
       if(clock-ring>.05){ring=clock;say('climbBounce');}
@@ -617,45 +643,47 @@ function journeyRoom(scene,p,fight,level){
     for(const c of pack.list){const q=pack.where(c);if(c.st!=='on'&&bombRules.kills(at,q)){const d=hypot(q[0]-at.x,q[1]-at.y,q[2]-at.z)||1;pack.kill(c,[(q[0]-at.x)/d*4,3,(q[2]-at.z)/d*4]);}}
     const c=crystal();if(c&&c.mine)for(const q of r.crystals){const i=level.clusters.indexOf(q);for(let k=0;k<crystalRules.HITS;k++)c.mine.strike({kind:'crystal',i},'pick');q.gone=true;}
     for(const q of P.loose)q.y=null;
-    shelter.blast(at);
+    shelter.blast(at);if(drill)drill.swarm.blast(at);
   };
 
   // ---------- the parts ----------
   const cost={build:0,most:0};let part=A,shown=-1,drawn=0,clock=0,been=new Set([A]),brought=[];
   const put=a=>{climb.reset();Object.assign(p,{x:a.x,z:a.z,y:level.floorAt(a.x,a.z,a.y+.6),yaw:a.yaw||0,pitch:a.pitch||0,vx:0,vy:0,vz:0,ground:true,grace:.1,jumpWait:0,fling:false,ropeFling:false,skid:false,sliding:false,crouch:false,boost:0,kick:0,landed:0});};
   const startOf=i=>J.PARTS[i].at||level.start;
-  function to(i){level.build.finish(p);if(shelter.phase!=='quiet')things[3]();put(startOf(i));}
+  function to(i){level.build.finish(p);if(shelter.phase!=='quiet')things[3]();bag.sync();if(i===4){things[4]();bag.give('rifle');shelter.arm();}put(startOf(i));}
   // What a part gives back when it starts over: 2: rock, bars, crate, its crystals.
   const things={
     1(){if(inner.restart)inner.restart();},
     2(){inner.again();supply.reset();noteT=0;noteEl.classList.remove('on');for(const T of level.jars)if(J.partAt(T)===2)T.whole=true;P.clear();for(const q of P.loose)q.taken=false,q.y=null;for(let i=level.firstOre;i<level.clusters.length;i++)regrow(i);},
-    3(){shelter.reset();done=false;noteT=min(noteT,1e-3);}};
+    3(){shelter.reset();if(drill)drill.reset();done=false;noteT=min(noteT,1e-3);},
+    4(){drill.reset();noteT=min(noteT,1e-3);}};
   // A mined cluster back on its wall: its art is crystal.js's own, known by its place.
   function regrow(i){
     const c=crystal(),q=level.clusters[i];if(!c||!q)return;q.gone=false;c.mine.list[i].hits=0;
     const g=scene.children.find(o=>o.isGroup&&hypot(o.position.x-q.x+q.n[0]*.12,o.position.y-q.y,o.position.z-q.z+q.n[2]*.12)<1e-4);
     if(g){g.visible=true;g.traverse(o=>{const u=o.material&&o.material.uniforms;if(u&&u.crack)u.crack.value=0;});}
   }
-  // -: the part you are in over, with what you brought into it.
+  // -: the part you are in over, with what you brought into it. (A fall in the swinging place: with what you had there.)
   function over(i){
-    things[i]();const c=crystal();if(c&&brought[i])c.state.stock=brought[i].stock;if(i>2&&brought[i])pouch.state.left=brought[i].bombs;
-    put(startOf(i));
+    const fell=i===1&&S.state&&S.state.dying>0;things[i]();const c=crystal();if(c&&c.hold.active)c.state.bubble=null;if(c&&brought[i])c.state.stock=brought[i].stock;if(!fell)bag.load(brought[i]&&brought[i].bag);
+    put(startOf(i));if(i===4&&shelter.taken())shelter.arm();
   }
   // Every reset of the game (the first click on PLAY, - in the climb) puts all of it back.
   let hooked=false;
   // (Part 4 alone: you come with what part 3 gives, a step later: the rooms below empty the pockets last.)
   let given=true;
   function fresh(){
-    things[1]();things[2]();things[3]();part=A;been=new Set([A]);brought=[];
-    if(A){brought[A]={stock:A>2?3:0,bombs:A>2?J.BOMBS:0};given=false;}
+    things[1]();things[2]();things[3]();part=A;been=new Set([A]);brought=[];bag.load();
+    if(A){brought[A]={stock:A>2?3:0,bag:level.bag.save()};given=false;}
   }
-  function give(){given=true;const c=crystal(),b=brought[A];if(c)c.state.stock=b.stock;supply.S.given=A>2;pouch.state.left=b.bombs;}
+  function give(){given=true;const c=crystal(),b=brought[A];if(c)c.state.stock=b.stock;bag.load(b.bag);if(A===4)shelter.arm();}
   function hook(){const c=crystal();if(hooked||!c)return;hooked=true;const r=c.reset;c.reset=()=>{r();fresh();};if(A)fresh();}
 
   function key(code){
-    const i=J.partAt(p),own=shelter.key(code);if(own)return own==='game'?undefined:own;
+    const i=J.partAt(p);if(drill&&(i===4||drill.ring.on)){const own=drill.key(code);if(own)return own;if(code==='KeyT'){over(4);return 'eat';}}
+    if(bag.key(code))return 'eat';
+    const own=shelter.key(code);if(own)return own==='game'?undefined:own;
     if(code==='KeyG')return 'eat';
-    if(code==='KeyB'&&!supply.S.given)return 'eat';
     // [ ]: the part before (or this one's start) and the next.
     if(code==='BracketRight'){to(min(B,i+1));return 'eat';}
     if(code==='BracketLeft'){const a=startOf(i);to(hypot(p.x-a.x,p.z-a.z)>3?i:max(A,i-1));return 'eat';}
@@ -666,48 +694,49 @@ function journeyRoom(scene,p,fight,level){
   function update(dt){
     hook();clock+=dt;if(!given)give();
     // (Never into a room that is not there yet: only someone very quick gets here first.)
-    if(!level.build.done){const need=min(B,J.SEAMS.filter(z=>p.z<z+4).length);while(level.build.at<need)level.build.step(50,p);}
+    if(!level.build.done){const need=min(B,J.SEAMS.filter(z=>p.z<z+4).length+(B===4&&p.x>7&&p.z<J.SEAMS[2]));while(level.build.at<need)level.build.step(50,p);}
     const i=J.partAt(p),c=crystal();
     if(i!==part){
       if(part===1&&inner.leave)inner.leave();if(i===1&&inner.enter)inner.enter(!been.has(1));
-      if(!been.has(i)||i===3&&shelter.phase==='quiet')brought[i]={stock:c?c.state.stock:0,bombs:pouch.state.left};part=i;been.add(i);
+      if(!been.has(i)||i===3&&shelter.phase==='quiet'||i===4&&!drill.course.begun)brought[i]={stock:c?c.state.stock:0,bag:level.bag.save()};part=i;been.add(i);
     }
     if(i===1&&S.falls){const q=S.falls(p);if(q)put(q);}
-    inner.update(dt);P.fly(dt);if(i===3||shelter.phase!=='quiet')shelter.update(dt);
+    inner.update(dt);P.fly(dt);if(i===3||shelter.phase!=='quiet')shelter.update(dt);if(drill)drill.update(dt,i===4||drill.course.begun);
     if(i===2)for(const b of pouch.state.air)for(const g of level.gates)if(J.rings(g,b)){say('climbBounce');say('clank');}
-    if(i===2){
-      const m=supply.step(dt,pouch.state,p);
-      if(m){say('bombTake');say('sackDrop');note(m==='crate'?'Five bombs':'Five more bombs');}
-    }
+    if(i===2&&level.bag.has('bomb')&&supply.step(dt,pouch.state)){say('bombTake');say('sackDrop');note('Five more bombs');}
     for(const q of P.loose){
       if(q.taken||!level.build.done)continue;
       if(q.y===null){const y=level.floorAt(q.x,q.z,27.6);q.y=y>-99?y:26;}
       if(hypot(p.x-q.x,p.z-q.z)<.95&&Math.abs(p.y-q.y)<1.4){q.taken=true;if(c){c.state.stock++;c.state.gotFlash=1;}say('crystalDeploy');fight.spark(new THREE.Vector3(q.x,q.y+.15,q.z),'ice',16);}
     }
     if(noteT>0&&(noteT-=dt)<=0)noteEl.classList.remove('on');
-    screenHud.have('bomb',supply.S.given);
+    bag.step(dt);
   }
   function view(camera){
     if(!level.build.done){const t=performance.now();level.build.step(typeof game!=='undefined'&&game&&!game.active?12:4,p);cost.build=performance.now()-t;cost.most=max(cost.most,cost.build);}
     // (The first frame draws every room, for its shaders.)
     // Behind the covered shield nothing of the way is drawn.
-    const k=shelter.covered?9:J.partAt(p);if(k!==shown&&drawn++)level.show(shown=k);
-    P.load.visible=!supply.S.given;P.draw(clock);
-    shelter.view(camera,()=>inner.view(camera));
+    const k=shelter.covered?9:part===4&&(A===4||drill.course.shut)?5:J.partAt(p);if(k!==shown&&drawn++)level.show(shown=k);
+    P.load.visible=level.bag.home('bomb');P.draw(clock);
+    shelter.view(camera,()=>inner.view(camera));if(drill)drill.view(camera);bag.view(camera,clock);
   }
   // (game.js, with the picture's target set.) Shaders are asked for as soon as there is something that needs them, not when it is
   // first seen: the graphics card builds them meanwhile. (Built on sight, each stopped the game for 0.1 s.)
   const asked=new Set();
   function render(renderer,camera){
     if(inner.render)inner.render(renderer,camera);
+    // (One on your view, drawn once in the menu: its shaders too.)
+    if(drill&&!asked.has(drill)){asked.add(drill);const v=inner.cover;if(!v.list.length){v.jumpOn('small');v.render(renderer,camera);v.clear();}}
     if(!asked.has(scene)){asked.add(scene);renderer.compile(scene,camera);}
     for(const q of level.far)if(q.ready&&!asked.has(q)){asked.add(q);renderer.compile(q.group,camera,scene);}
   }
-  // Near and seen, for the cards: at: where to look. bomb: once you have some; past: the cards whose word has come true, they go.
-  const past=()=>pouch.state.hand>=0?['bomb',...shelter.past()]:shelter.past(),cards={...shelter.cards,
-    bomb:()=>part===2&&supply.S.given&&[p.x,p.y+(p.eye||1.68),p.z],
+  // Near and seen, for the cards: at: where to look. bomb: at the crate; past: the cards whose word has come true, they go.
+  const past=()=>[...level.bag.has('rope')?['stick']:[],...level.bag.has('bomb')?['bomb']:[],...shelter.past(),...drill?drill.past():[]],cards={...shelter.cards,...drill&&drill.cards,
+    bomb:()=>part===2&&[J.CRATE.x,J.CRATE.y+J.CRATE.h+.1,J.CRATE.z],
     bars:()=>{const g=part===2&&level.gates.find(g=>g.whole&&J.plate(g,p.x,p.y+1,p.z)<6);if(!g)return false;const c=(v,a)=>max(a-g.w*.8,min(a+g.w*.8,v));return g.ax?[g.x,p.y+1.5,c(p.z,g.z)]:[c(p.x,g.x),p.y+1.5,g.z];}};
-  const ended=()=>done||p.z<J.ENDS[B];
+  const ended=()=>done||p.z<J.ENDS[B]||!!drill&&drill.course.phase==='out',dead=()=>!!drill&&drill.dead;
+  // Dead: you lie still, nothing is in your hands.
+  const body=dt=>{if(!dead())return shelter.body(dt);p.vx=p.vy=p.vz=0;fight.trigger(false);return true;},hold=dt=>{if(!dead())inner.hold(dt);},mouse=(b,down)=>dead()?true:shelter.mouse(b,down);
   // fx: the climb's (remains.js breaks its jars with it); bombRoom has put its own in that place.
-  return {__proto__:inner,fx:Object.getPrototypeOf(inner).fx,blasts:inner.fx,key,update,view,render,body:shelter.body,mouse:shelter.mouse,shelter,to,put,over,ended,cost,supply,note,cards,past,near:S.near||{},get part(){return part;},get brought(){return brought;}};
+  return {__proto__:inner,fx:Object.getPrototypeOf(inner).fx,blasts:inner.fx,key,update,view,render,body,hold,mouse,shelter,drill,bag,to,put,over,ended,cost,supply,note,cards,past,near:S.near||{},get part(){return part;},get brought(){return brought;}};
 }

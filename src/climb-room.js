@@ -24,7 +24,7 @@ function climbRoom(scene,p,fight,level){
       const j=targets.rayHit(d.ray.origin.toArray(),d.ray.direction.toArray());
       // (level.struck: a room's crystals, climb-foes.js.)
       if(level.struck&&level.struck(d.ray,j?j.dist:Infinity))shake.k=max(shake.k,.8);
-      else if(j&&j.dist<=R.SWIPE&&j.dist<level.rayDistance(d.ray)){shake.k=max(shake.k,.8);if(j.foe)play('pickFlesh');targets.shoot(j);}
+      else if(j&&j.dist<=R.SWIPE&&j.dist<level.rayDistance(d.ray)){shake.k=max(shake.k,.8);if(j.foe&&!j.shut)play('pickFlesh');targets.shoot(j);}
       else if(d.ok&&d.kind==='bronze'){shake.k=max(shake.k,.6);play('climbBounce');fight.spark(at.copy(d.at).addScaledVector(d.n,.05),'rock',12);}
       else if(d.ok)stone(d.at,d.n);
       else if(d.near)stone(d.near.at,d.near.n);
@@ -55,7 +55,7 @@ function climbRoom(scene,p,fight,level){
   function eyeRay(){eyed.origin.set(p.x,p.y+(p.eye||1.68),p.z);eyed.direction.set(-Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),-Math.cos(p.yaw)*Math.cos(p.pitch));return eyed;}
   // ---------- shooting: the jars ----------
   const marker=document.getElementById('marker');
-  // (level.foes: a room's creatures, bomb-room.js: rayHit(o,d) -> {dist, foe} or null, shoot(hit).)
+  // (level.foes: a room's creatures, bomb-room.js: rayHit(o,d) -> {dist, foe, shut: a pick bounces off it} or null, shoot(hit).)
   const targets={
     rayHit(o,d){let b=level.foes?level.foes.rayHit(o,d):null;for(const j of level.jars){const t=!j.whole?Infinity:j.hit?j.hit(o,d):R.jarHit(o,d,j);if(t<(b?b.dist:Infinity))b={dist:t,jar:j};}return b;},
     shoot(h){
@@ -116,12 +116,13 @@ function climbRoom(scene,p,fight,level){
   const GUN_HELD=['LMB','RMB'].map(k=>`<kbd>${k}</kbd> or <kbd>F</kbd> shoot · <kbd>1</kbd> pickaxe back`);
   let shown='';
   function hud(dt){
-    // Pushing against the arms' reach: which hand to let go of; else the hint of this part of the room.
-    const s=S(),q=s.limit&&s.limit.t>.25?s.limit:null,both=s.hands.every(h=>h.st==='stuck'),m=HINTS.length-5,i=q?both&&q.hand>=0?m+q.hand:m+2:s.gun.hand>=0?m+3+s.gun.hand:level.part(p);
+    // Pushing against the arms' reach: which hand to let go of; else the hint of this part of the room (level.urgent: it goes
+    // before the handgun's).
+    const s=S(),q=s.limit&&s.limit.t>.25?s.limit:null,both=s.hands.every(h=>h.st==='stuck'),m=HINTS.length-5,i=q?both&&q.hand>=0?m+q.hand:m+2:s.gun.hand>=0&&!(level.urgent&&level.urgent())?m+3+s.gun.hand:level.part(p);
     const no=s.nojump&&s.nojump.why,say=no==='one'?'Too tired by one pick: only a small jump, and your energy is gone':no==='tired'?'Too tired: only a small jump, and your energy is gone':i>=m+3&&s.gun.held?GUN_HELD[s.gun.hand]:HINTS[i];
     if(say!==shown)hint.innerHTML=shown=say;
     const c=typeof game!=='undefined'&&game?game.crystal:null,b=c&&c.bubble;
-    screenHud.draw(Object.assign(body100,{hp:screenHud.rules.FULL,en:s.stam,tired:s.stam<R.JUMP_COST,warn:s.stam<R.WARN&&s.mode!=='free',crystals:c&&!level.noCrystals?c.state.stock:-1,got:!!c&&c.state.gotFlash>.4,
+    screenHud.draw(Object.assign(body100,{hp:level.health?level.health.hp:screenHud.rules.FULL,en:s.stam,tired:s.stam<R.JUMP_COST,warn:s.stam<R.WARN&&s.mode!=='free',crystals:c&&!level.noCrystals?level.crystals??c.state.stock:-1,got:!!c&&c.state.gotFlash>.4,
       bubble:b?b.left/c.bubbleLife:-1,left:b?Math.ceil(b.left):0}),dt);
   }
 

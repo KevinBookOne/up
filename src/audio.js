@@ -422,6 +422,120 @@ const audio = (() => {
   return {start,enabled,toggle,sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
     // For checks: how many eat you, steps sounding.
     creatures:()=>({eaters,steps:ctx?busy.filter(t=>t>ctx.currentTime).length:0}),
+    // ---------- the worm in the rock (worm.js) ----------
+    // worms() works its sounds out once (plain arithmetic, about .1 s), at the making of a room, and gives {dig, hear, say, hush};
+    // x, y, z: from your middle, m. dig, each step for each worm in the rock: two loops, calm and rush, mixed by its speed v (m/s)
+    // and by hunt; none at 0, asked no more (Tab, Esc) it falls silent by itself. hear(dt), each step: ends those that are out of
+    // the rock. say(event): one of SAYS, else nothing. hush() at a reset. Dry and small on purpose: loudness in tests/worm-sound-tests.js.
+    worms:(()=>{
+      const RATE=24000,{sin,cos,exp,tan,PI,pow,min,max,round,hypot}=Math,TWO=2*PI;let made=null,seed=5;
+      const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),R=(a,b)=>a+(b-a)*rnd();
+      // Three bricks; each adds itself into o at t s and wraps at the end. rub: noise round f Hz gliding to `to`, a s up, d s down;
+      // rough 0..1: how much it catches, grab times a second.
+      function rub(o,t,f,to,v,a,d,rough=0,grab=200,q=.8){
+        const n=round((a+d)*RATE),up=a*RATE,k=1/q,env=i=>i<up?pow(sin(PI/2*i/up),2):i<n?pow(cos(PI/2*(i-up)/(n-up)),3):0;
+        let s1=0,s2=0,c1=0,c2=0,c3=0,cut=0,y=0,want=1,now=1,e=0,de=0;
+        for(let i=0,j=round(t*RATE)%o.length;i<n;i++){
+          if(i%16===0){const h=f*pow(to/f,i/n),g=tan(PI*h/RATE);cut=1-exp(-TWO*2*h/RATE);c1=1/(1+g*(g+k));c2=g*c1;c3=g*c2;e=env(i);de=(env(i+16)-e)/16;}
+          if(rough&&rnd()<grab/RATE)want=1-rough+rough*2.4*pow(rnd(),2);
+          now+=(want-now)*.024;const x=rnd()*2-1-s2,b=c1*s1+c2*x,l=s2+c2*s1+c3*x;s1=2*b-s1;s2=2*l-s2;y+=(b*k-y)*cut;
+          o[j]+=y*v*now*e;e+=de;if(++j===o.length)j=0;
+        }
+      }
+      // A knock: a small hard thing at f Hz and uneven tones over it, gone after d s.
+      function knock(o,t,f,v,d,a=.002){
+        for(const [m,l] of [[1,1],[1.41,.55],[1.87,.4],[2.6,.2]]){
+          const w=TWO*f*(m>1?m*R(.93,1.07):1)/RATE,n=round((a+d/m)*RATE),up=a*RATE,from=R(0,TWO),at=round(t*RATE);
+          for(let i=0;i<n;i++)o[(at+i)%o.length]+=sin(from+w*i)*l*v*(i<up?pow(sin(PI/2*i/up),2):1)*(exp(-6*i/n)-exp(-6));
+        }
+      }
+      // n little stones fall within s seconds, most at the start; one in three hops on. A crack in the rock.
+      function stones(o,t,n,s,v){
+        for(let i=0;i<n;i++){let u=t+s*pow(rnd(),1.4),l=v*R(.25,1),gap=R(.025,.055);const f=760*pow(2.5,rnd());
+          for(let k=rnd()<.33?3:1;k>0;k--){knock(o,u,f*R(.95,1.05),.3*l,R(.018,.035),.003);rub(o,u,f,f,1.6*l,.003,R(.014,.028),0,0,2.2);u+=gap;gap*=.68;l*=.5;}}
+      }
+      const crack=(o,t,f,v)=>{rub(o,t,1.7*f,f,1.5*v,.002,R(.028,.045),0,0,1.1);knock(o,t,f*.8,.45*v,.035,.0015);};
+      // It digs in strokes: a push that grinds, grit in it, stones that fall after it. every: s between them, a, d: how long one is.
+      function strokes(o,every,a,d,f,grit,fall,bed){
+        const S=o.length/RATE;for(let t=0;t<S-.1;t+=.5)rub(o,t,f*.9,f,bed,.5,.5,.6,120);
+        for(let t=0;t<S-every*.6;t+=every*R(.78,1.22)){
+          const v=R(.75,1),p=R(.88,1.14);rub(o,t,f*p,1.4*f*p,v,a*R(.8,1.2),d*R(.8,1.2),.7,170);
+          for(let i=0;i<grit;i++){const h=R(620,1700);rub(o,t+(a+d)*(rnd()+rnd())/2,h,.8*h,1.3*v*R(.3,1),.002,R(.01,.024),0,0,1.8);}
+          stones(o,t+a+.5*d,rnd()*(fall+1)|0,.3,.8*v);
+        }
+      }
+      // name: seconds, how loud (its rms), what. SAYS: seconds, how many different ones, how loud (the rms of its loudest 50 ms), what.
+      const LOOPS={calm:[7,.06,o=>strokes(o,.5,.15,.22,560,7,3,.25)],rush:[5,.066,o=>strokes(o,.2,.05,.11,600,5,2,.3)]};
+      const SAYS={
+        notice:[.7,2,.09,o=>{rub(o,.01,290,560,1,.13,.13,.85);stones(o,.2,4,.25,.9);}],
+        // Cracks that come faster and faster until it breaks out, .75 s.
+        swell:[.85,3,.09,o=>{rub(o,0,230,430,.4,.62,.13,.6,90);for(let t=.012,gap=.15;t<.735;t+=gap*R(.95,1.05),gap*=.83)crack(o,t,R(480,600)*(1+.5*t),t<.1?1:.5+.7*t);}],
+        // Low, so that open is heard through it.
+        leap:[.9,3,.12,o=>{rub(o,0,560,280,1.1,.006,.17,.6);for(let i=0;i<5;i++)crack(o,.075*rnd(),R(380,560),.8);rub(o,.05,430,620,.5,.08,.16);stones(o,.12,7,.45,.4);}],
+        open:[.3,2,.075,o=>{knock(o,.002,1600,1,.045);knock(o,.05,2050,.9,.055);rub(o,.02,1800,2500,1,.05,.14,0,0,1.6);}],
+        bounce:[.25,3,.105,o=>{knock(o,.001,235*R(.94,1.06),1,.11);rub(o,0,420,270,1,.002,.045);}],
+        bite:[.4,2,.115,o=>{crack(o,.001,640,1);crack(o,.05,540,.8);knock(o,.004,165,.7,.09,.006);rub(o,.05,330,260,.8,.03,.14,.6);}],
+        miss:[.4,2,.075,o=>{rub(o,0,400,760,1,.11,.17,.15,40);}],
+        dive:[1.1,3,.1,o=>{rub(o,0,500,270,1.1,.01,.15,.7);crack(o,.004,430,.7);for(let i=0;i<3;i++)rub(o,.13+.13*i,380,480,.6-.15*i,.04,.09,.85);stones(o,.1,9,.7,.6);}],
+        // It drops, its skin rubs over the stone, slower and slower; then it crumbles.
+        die:[2.6,2,.1,o=>{knock(o,.002,175,.8,.1,.006);rub(o,0,340,240,.9,.006,.09);for(let t=.16,v=.75;t<1.1;t+=R(.14,.2)+.14*t,v*=.78)rub(o,t,620,900,v,.05,.1,.85,300);stones(o,.95,17,1.45,.5);}],
+        come:[1,2,.12,o=>{crack(o,.002,430,.7);crack(o,.17,480,.8);crack(o,.28,540,1);rub(o,.26,420,300,.8,.01,.15,.7);stones(o,.32,8,.55,.7);}]
+      };
+      // Nothing under 110 Hz; the level; in a loop no stone far louder than the rest. Round twice: a loop has no seam.
+      function finish(o,v,loop){
+        const w=TWO*110/RATE,al=sin(w)/1.414,c=cos(w),a0=1+al,b0=(1+c)/2/a0,a1=-2*c/a0,a2=(1-al)/a0,n=o.length,m=RATE*.05,from=o.slice();let x1=0,x2=0,y1=0,y2=0,p=0,top=0;
+        for(let i=loop?0:n;i<2*n;i++){const x=from[i%n],y=b0*(x-2*x1+x2)-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;if(i>=n)o[i-n]=y;}
+        for(let i=0;i<n;i++){p+=o[i]*o[i];if(i>=m&&!loop)p-=o[i-m]*o[i-m];top=loop?p/n*m:max(top,p);}
+        const k=v/Math.sqrt(top/m);for(let i=0;i<n;i++){o[i]*=k;if(loop)o[i]/=1+Math.abs(o[i])/(6*v);}return o;
+      }
+      function make(){
+        const one=(s,v,fn,loop)=>{const o=new Float32Array(round(s*RATE));fn(o);return finish(o,v,loop);};made={};
+        for(const k in LOOPS){const [s,v,fn]=LOOPS[k];made[k]=[one(s,v,fn,true)];}
+        for(const k in SAYS){const [s,n,v,fn]=SAYS[k];made[k]=Array.from({length:n},()=>one(s,v,fn));}
+      }
+      // How loud and how dull d m off (behind you a little duller); left or right.
+      const near=d=>1/(1+pow(max(0,d-1)/7,1.2))*max(0,min(1,(40-d)/12)),side=(x,z,yaw,d)=>.85*creatureEar.pan(x,z,yaw,d);
+      const tone=(x,z,yaw,d)=>5300*pow(.18,min(1,max(0,d-2)/16))*(1-.5*max(0,min(1,(x*sin(yaw)+z*cos(yaw))/(d+.5))));
+      return ()=>{
+        if(!made)make();
+        const dug=new Map(),last={};let out=null,buffers=null,t=0;
+        function on(){
+          if(!ctx||!playing||muted)return false;
+          if(!buffers){buffers={};for(const k in made)buffers[k]=made[k].map(a=>{const b=ctx.createBuffer(1,a.length,RATE);b.getChannelData(0).set(a);return b;});}
+          if(!out){out=ctx.createGain();out.gain.value=1;out.connect(bus);}
+          return true;
+        }
+        const chain=(f,v,pan,now)=>{const c={tone:ctx.createBiquadFilter(),env:ctx.createGain(),side:ctx.createStereoPanner()};c.tone.type='lowpass';c.tone.Q.value=-3;c.tone.frequency.setValueAtTime(f,now);c.env.gain.setValueAtTime(v,now);c.side.pan.setValueAtTime(pan,now);c.tone.connect(c.env).connect(c.side).connect(out);return c;};
+        function end(id){
+          const l=dug.get(id);if(!l)return;dug.delete(id);
+          const now=ctx.currentTime,g=l.env.gain;g.cancelScheduledValues(now);g.setTargetAtTime(0,now,.04);for(const s of l.loops)s.stop(now+.3);
+        }
+        return {
+          dig(id,x,y,z,yaw,v,hunt){
+            const d=hypot(x,y,z),n=near(d);if(!(v>.02)||!(n>.002)||!on())return end(id);
+            const now=ctx.currentTime,fast=max(0,min(1,(v-1.3)/2.1)),h=max(0,min(1,+hunt||0)),mix=PI/2*min(1,.6*fast+.4*h);let l=dug.get(id);
+            const f=tone(x,z,yaw,d)*(1-.2*(1-h)),pan=side(x,z,yaw,d),level=n*pow(min(1,v/1.3),.7)*(.8+.1*fast+.1*h),pace=[.72+.28*min(1,v/1.3)+.12*fast,.84+.2*fast];
+            if(!l){
+              l=chain(f,0,pan,now);l.at=-1;l.own=R(.95,1.05);l.loops=['calm','rush'].map((k,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffers[k][0];s.loop=true;s.playbackRate.setValueAtTime(pace[i]*l.own,now);
+                g.gain.setValueAtTime(i?sin(mix):cos(mix),now);s.connect(g).connect(l.tone);s.level=g;s.start(now,rnd()*s.buffer.duration);return s;});dug.set(id,l);
+            }
+            l.t=t;if(now-l.at<.04)return;
+            const g=l.env.gain;if(l.at>=0)g.cancelScheduledValues(now);l.at=now;g.setTargetAtTime(level,now,.05);g.setTargetAtTime(0,now+.25,.04);
+            l.loops.forEach((s,i)=>{s.playbackRate.setTargetAtTime(pace[i]*l.own,now,.08);s.level.gain.setTargetAtTime(i?sin(mix):cos(mix),now,.08);});
+            l.tone.frequency.setTargetAtTime(f,now,.06);l.side.pan.setTargetAtTime(pan,now,.05);
+          },
+          hear(dt){t+=dt;for(const [id,l] of dug)if(t-l.t>.06)end(id);},
+          say(type,x,y,z,yaw){
+            if(!SAYS[type]||!on())return;
+            const d=hypot(x,y,z),n=near(d);if(n<.01)return;
+            // (Never the same one twice in a row; swell and open keep their time.)
+            const l=buffers[type],i=last[type]=((last[type]??-1)+1+(rnd()*(l.length-1)|0))%l.length,s=ctx.createBufferSource(),now=ctx.currentTime;
+            s.buffer=l[i];s.playbackRate.value=type==='swell'||type==='open'?1:R(.95,1.06);s.connect(chain(tone(x,z,yaw,d),n,side(x,z,yaw,d),now).tone);s.start(now);
+          },
+          hush(){for(const id of [...dug.keys()])end(id);if(out){out.gain.setTargetAtTime(0,ctx.currentTime,.02);out=null;}}
+        };
+      };
+    })(),
     // The cave trembles (k 0..1): a long low roll and a patter of grit. The bugs thrown off a safe room's shield.
     stageRumble(k=1){sound(70,1.1*k,2.6);sound(48,.8*k,2.2,.1,30);sound(160,.4*k,1.6,.3);for(let i=0;i<5;i++)sound(1900+300*i,.05*k,.06,.5+i*.23);},
     stageBurst(){sound(90,1,.8,0,30);sound(700,.7,.45);sound(3600,.35,.5,.02,900);for(let i=0;i<9;i++)sound(2400+((i*733)%2200),.12,.05,.05+i*.05);},
@@ -477,6 +591,8 @@ const audio = (() => {
     foot(v){sound(770,.62*v,.19);sound(1850,.14*v,.22);sound(97,.25*v,.14,0,36);},
     hit(){sound(1900,.33,.10);sound(1330,.14,.11,0,390);},
     bite(){sound(435,.6,.29,0,80);sound(2800,.45,.27);},
+    // You are hurt (health.js), v 0..1: one low dull knock.
+    hurt(v){const k=.3+.7*v;sound(185,.8*k,.12,0,90);sound(400,.95*k,.08);},
     // A creature leaving a distant hole: a short, low scrape, well under a bite.
     emerge(){sound(190,.2,.17,0,62);sound(520,.09,.13);},
     freeze(){

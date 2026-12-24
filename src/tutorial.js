@@ -10,7 +10,7 @@ const tutorialRules=(()=>{
   // A card comes at the bottom centre for MID s, takes GLIDE s to the bottom right and stays there SIDE s: SHOW in all;
   // it fades for FADE s; GAP: from its going to the next (s). LOW: the energy card comes under this. LOOK: "roughly in view":
   // the cosine off the view's middle. NEAR: how close a thing's card comes (m).
-  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5};
+  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5,drill:7,battle:1};
 
   // ---------- the topics ----------
   // first: 2: its card pushes another aside, 1: goes before those that wait, 0: in the order they came near.
@@ -39,12 +39,16 @@ const tutorialRules=(()=>{
         `*Tap ${k('Shift')}: run. Tap it again: walk.`,
         `${k('Ctrl')} while you run: slide.`]],
       ['jump','The gap',0,`${k('Shift')} to run, ${k('Space')} to jump.`,[
-        'The bridge is broken. Falling does not hurt you.',
+        'The bridge is broken. <em>A deep fall hurts.</em>',
         `*Tap ${k('Shift')}, run, then ${k('Space')}: jump over it.`,
         `${k('Space')} on a wall: jump off it.`]],
       ['energy','Energy',1,'The bar is your energy. Stand on a ledge to fill it.',[
         'Hanging and jumping empty the bar. <em>At zero you slide down.</em>',
         '*Stand on a ledge: it fills again.']],
+      ['health','Health',1,'The red bar is your health. At zero this part starts over.',[
+        'Bites, deep falls and your bombs hurt. <em>At zero this part starts over.</em>',
+        '*Go into a safe room: it heals you.',
+        'Falling, click at a wall: caught, it costs nothing.']],
       ['gold','Gold rock',0,'Gold rock: pickaxes bounce off.',[
         '<em>No pickaxe holds in gold.</em>',
         '*Grip the grey stone beside it.']],
@@ -68,13 +72,13 @@ const tutorialRules=(()=>{
         `*${k('Q')}, also on a wall: let go and rest on it.`,
         'It costs a crystal.']],
       ['creature','Creatures',2,`Creature: hit it with a quick click, or shoot it with ${k('F')}.`,[
-        'Come close and it wakes, <em>jumps on you and drains your energy.</em>',
+        'Come close and it wakes, <em>jumps on you, bites and drains your energy.</em>',
         `*Quick click: hit it. ${k('F')}: shoot it, even from a wall.`,
         `On you: shake the mouse or tap ${k('Space')}.`]],
-      ['stick','Rope stick',1,`${k('3')}: rope stick. Throw it at the hanging rock.`,[
+      ['stick','Rope stick',1,`${k('E')} takes the rope sticks. ${k('3')}: one in hand.`,[
         'A spear on a rope: throw it and swing.',
-        `*${k('3')}: take one. Click: throw it at the hanging rock.`,
-        'All used? You get three more. <em>Fall, and this place starts over.</em>']],
+        `*${k('E')}: take them. ${k('3')}: one in hand. Click: throw it.`,
+        `Your bag holds one thing: ${k('E')} swaps it. <em>Fall, and you start over.</em>`]],
       ['swing','Swinging',1,`${k('WASD')} swing, ${k('Shift')} up, ${k('Ctrl')} down, ${k('Space')} off.`,[
         'The rope holds you when you step off.',
         `*${k('W A S D')}: swing that way. ${k('Space')} at the far end: let go.`,
@@ -84,11 +88,10 @@ const tutorialRules=(()=>{
         'The gap is wide, and no rope holds here.',
         `*${k('Shift')}, run, ${k('Space')}: jump. Click: catch the wall.`,
         'Then climb with both pickaxes, one over the other.']],
-      ['bomb','Bombs',1,`${k('B')}: take out a bomb.`,[
+      ['bomb','Bombs',1,`${k('E')} takes the bombs.`,[
         'Lit, it ticks, then breaks rock, bars and creatures.',
-        `*${k('B')}: take one. Click: light it. Click again: throw it.`,
-        'It bounces off walls.',
-        'All used? You get five more.']],
+        `*${k('E')}: take them. ${k('B')}: in hand. Click: light, then throw.`,
+        'It bounces off walls. All used? Five more.']],
       ['bars','Iron bars',0,'Iron bars: only a bomb breaks them.',[
         'Everything bounces off, a bomb too. Only its blast breaks them.',
         '*Light a bomb, wait until it ticks fast, then throw it.',
@@ -105,10 +108,18 @@ const tutorialRules=(()=>{
         'It lies on the rack. Without it the shield stays shut.',
         `*${k('E')} at the rack: take it. Hold the left button: fire.`,
         `${k('R')}: reload. ${k('1')}: pickaxes. ${k('2')}: rifle.`]],
+      ['drill','The drill',1,`Drill: ${k('E')} at its back starts it.`,[
+        'It digs the way out. Now and then it stops.',
+        `*${k('E')} at its back. Then ${k('E')} each time the spark is on the lit part.`,
+        'Three hits start it. Follow it.']],
+      ['battle','The fight',2,'Shoot them. Three on you: dead.',[
+        'Creatures break out of the rock. <em>Three on you: dead.</em>',
+        `*Hold the left button: fire. ${k('R')}: reload.`,
+        `On you: shake the mouse or tap ${k('Space')}.`]],
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','gold','crack','jar','bones','crystal','bubble','creature','stick','swing','runjump','bomb','bars','shield','upgrade','rifle'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','jar','bones','crystal','bubble','creature','stick','swing','runjump','bomb','bars','shield','upgrade','rifle','drill','battle'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it
@@ -211,27 +222,26 @@ const tutorialRules=(()=>{
 
 // ---------- the level ----------
 // The Climbing Room, made anew; its hints about places are left out here, the cards take their place.
-// SPANS: the tutorial's parts are built one by one: the ones an address plays (journeyRules.PARTS, first and last), the
-// title, what to do there, and the cards of a part that is played alone. The tutorial itself is parts 1 to 3 in one walk
-// (LATER: the cards of the parts it does not have yet); &journey=1: all of them in one walk.
-const LATER=['shield','upgrade','rifle'],SPANS={
+// The tutorial is all five parts in one walk. SPANS: the ones that can also be played alone: which (journeyRules.PARTS, first
+// and last), the title, what to do there, and its cards.
+const SPANS={
   part3:{span:[2,2],title:'TUTORIAL · PART 3',end:'Part 3 complete',goal:'Blow the bars open',note:'Bars that only bombs break. Crystals behind them.',cards:['bomb','bars']},
-  part4:{span:[3,3],title:'TUTORIAL · PART 4',end:'Part 4 complete',goal:'Get to the safe room',note:'Rest, buy an upgrade, take the rifle.',cards:['shield','upgrade','rifle']}};
+  part4:{span:[3,3],title:'TUTORIAL · PART 4',end:'Part 4 complete',goal:'Get to the safe room',note:'Rest, buy an upgrade, take the rifle.',cards:['shield','upgrade','rifle']},
+  part5:{span:[4,4],title:'TUTORIAL · PART 5',end:'Part 5 complete',goal:'Follow the drill out',note:'One way out. Creatures come, the drill stops.',cards:['drill','battle']}};
 function tutorialLevel(name=typeof LEVEL==='undefined'?'tutorial':LEVEL){
-  const level=climbLevel(),n=level.hints.length-5,only=SPANS[name],all=typeof location!=='undefined'&&/[?&]journey=1/.test(location.search);
-  if(typeof journeyLevel!=='undefined')journeyLevel(level,only?only.span:all?undefined:[0,2]);
+  const level=climbLevel(),n=level.hints.length-5,only=SPANS[name];
+  if(typeof journeyLevel!=='undefined')journeyLevel(level,only?only.span:undefined);
   for(let i=0;i<n;i++)level.hints[i]='';
   remainsSpots(level,remainsRules.CAVE);// skeletons and jars on the ground (remains.js)
-  return Object.assign(level,{name:'tutorial',title:'TUTORIAL',goal:'Climb to the top',note:'Wake up, learn to climb, get to the top. Tab shows how a thing works.',...level.words,
-    ...!only&&!all&&{goal:'Climb up, swing across, blow the bars open',note:'Wake up, climb, swing, throw bombs. Tab shows how a thing works.'},
-    ...only&&{name,title:only.title,goal:only.goal,note:only.note,only,start:{...journeyRules.PARTS[only.span[0]].at,yaw:0,pitch:0}},
+  return Object.assign(level,{name:'tutorial',rules:true,title:'TUTORIAL',goal:'Climb to the top',note:'Wake up, learn to climb, get to the top. Tab shows how a thing works.',...level.words,
+    ...only&&{name,title:only.title,goal:only.goal,note:only.note,only,start:{yaw:0,pitch:0,...journeyRules.PARTS[only.span[0]].at}},
     demo:(scene,p,fight)=>tutorialRoom(scene,p,fight,level)});
 }
 
 // ---------- the play (game.js: body, hold, mouse, key, look, view, render, update, halt, frozen) ----------
 function tutorialRoom(scene,p,fight,level){
   const T=tutorialRules,{sin,cos,max,hypot}=Math,V=THREE.Vector3,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
-  const inner=remains(scene,p,fight,level,(level.far?journeyRoom:climbFoes)(scene,p,fight,level)),{climb,pack,arms}=inner;
+  const room=remains(scene,p,fight,level,(level.far?journeyRoom:climbFoes)(scene,p,fight,level)),inner=healthRoom(p,fight,level,room),{climb,pack,arms}=inner;
   // Of climbFoes' three hints the crystal's is a card here; shaking off and waking creatures stay.
   level.hints[level.hints.findIndex(h=>h.startsWith('Blue crystal'))]='';
   document.body.classList.add('level-tutorial');const only=level.only;// (only: a part played alone, SPANS)
@@ -244,13 +254,13 @@ function tutorialRoom(scene,p,fight,level){
 #lids{position:fixed;inset:0;pointer-events:none;display:none}body.waking #lids{display:block}
 /* Look A of docs/concepts/word-style: thin letters, no box; the dark behind them comes in pixel by pixel. All in whole
    letter pixels (--u, assets/pixel-font.js), and at whole pixels of the screen: between them letters blur. */
-.card,#showcase,#tutorialDone,#journeyNote,.level-tutorial #safePrompt{font:400 calc(var(--u)*14)/calc(var(--u)*16) Thin,Arial,sans-serif;letter-spacing:0;color:#f6ead6;text-shadow:none}
-.card kbd,#showcase kbd,#tutorialDone kbd,#journeyNote kbd{display:inline-block;box-sizing:border-box;height:calc(var(--u)*13);min-width:0;margin:0 calc(var(--u)*2);padding:var(--u) calc(var(--u)*3) 0 calc(var(--u)*5);border:0;border-radius:0;background:none;color:#fff3e0;font:inherit;line-height:calc(var(--u)*12);text-align:center;white-space:nowrap;box-shadow:0 calc(var(--u)*-1) #b98a5e,calc(var(--u)*-1) 0 #b98a5e,var(--u) 0 #b98a5e,0 var(--u) #b98a5e}
+.card,#showcase,#tutorialDone,#journeyNote,.level-tutorial #safePrompt,#drillPrompt{font:400 calc(var(--u)*14)/calc(var(--u)*16) Thin,Arial,sans-serif;letter-spacing:0;color:#f6ead6;text-shadow:none}
+.card kbd,#showcase kbd,#tutorialDone kbd,#journeyNote kbd,#drillPrompt kbd{display:inline-block;box-sizing:border-box;height:calc(var(--u)*13);min-width:0;margin:0 calc(var(--u)*2);padding:var(--u) calc(var(--u)*3) 0 calc(var(--u)*5);border:0;border-radius:0;background:none;color:#fff3e0;font:inherit;line-height:calc(var(--u)*12);text-align:center;white-space:nowrap;box-shadow:0 calc(var(--u)*-1) #b98a5e,calc(var(--u)*-1) 0 #b98a5e,var(--u) 0 #b98a5e,0 var(--u) #b98a5e}
 #showcase h2,#tutorialDone h2,#tutorialDone h2+p,#journeyNote{font:400 calc(var(--u)*24)/calc(var(--u)*26) 'Thin Title',Arial,sans-serif;text-transform:uppercase;color:#ffe8c8}
 /* The band of dark behind a line. */
-.card>div,#tutorialDone,#journeyNote,.level-tutorial #safePrompt{padding:calc(var(--u)*8) 0;background:#0b0705d8}
-.card>div:before,.card>div:after,#tutorialDone:before,#tutorialDone:after,#journeyNote:before,#journeyNote:after,.level-tutorial #safePrompt:before,.level-tutorial #safePrompt:after{content:'';position:absolute;top:0;bottom:0;right:100%;width:calc(var(--u)*64);background:url(assets/thin-left.png) 0 0/calc(var(--u)*64) calc(var(--u)*8) repeat-y;image-rendering:pixelated}
-.card>div:after,#tutorialDone:after,#journeyNote:after,.level-tutorial #safePrompt:after{right:auto;left:100%;background-image:url(assets/thin-right.png)}
+.card>div,#tutorialDone,#journeyNote,.level-tutorial #safePrompt,#drillPrompt{padding:calc(var(--u)*8) 0;background:#0b0705d8}
+.card>div:before,.card>div:after,#tutorialDone:before,#tutorialDone:after,#journeyNote:before,#journeyNote:after,.level-tutorial #safePrompt:before,.level-tutorial #safePrompt:after,#drillPrompt:before,#drillPrompt:after{content:'';position:absolute;top:0;bottom:0;right:100%;width:calc(var(--u)*64);background:url(assets/thin-left.png) 0 0/calc(var(--u)*64) calc(var(--u)*8) repeat-y;image-rendering:pixelated}
+.card>div:after,#tutorialDone:after,#journeyNote:after,.level-tutorial #safePrompt:after,#drillPrompt:after{right:auto;left:100%;background-image:url(assets/thin-right.png)}
 /* A card stands at the bottom centre, over the bars and the bag (hud.js) and under the lowest a ledge's mark goes, then
    glides to the right (side), at the same height: lower, a long one would lie on the bar. Only transform and
    opacity move. */
@@ -285,7 +295,7 @@ function tutorialRoom(scene,p,fight,level){
   document.head.appendChild(css);
   const add=(id,html,before=null)=>{const e=document.createElement('div');e.id=id;e.innerHTML=html;document.body.insertBefore(e,before);return e;};
   const canvas=document.querySelector('canvas');
-  const lids=add('lids','',document.querySelector('main')),done=add('tutorialDone','<h2>'+(only?only.end:level.span&&level.span[1]<3?'Parts 1 to 3 done':'Tutorial complete')+'</h2><p></p>'+(level.far?'<p class="leave">Click or press a key: back to the menu</p>':'<p>Stay as long as you like. <kbd>Esc</kbd> to the menu</p>'));
+  const lids=add('lids','',document.querySelector('main')),done=add('tutorialDone','<h2>'+(only?only.end:'Tutorial complete')+'</h2><p></p>'+(level.far?'<p class="leave">Click or press a key: back to the menu</p>':'<p>Stay as long as you like. <kbd>Esc</kbd> to the menu</p>'));
   const panel=add('showcase','<div class="box"><div class="two"><div class="film"><video muted loop playsinline preload="auto"></video><span>Video soon</span></div><div><h2></h2><p class="what"></p><h3>You can</h3><ul></ul></div></div><div class="row"><kbd>A</kbd><div class="list"></div><kbd>D</kbd><span><kbd>Tab</kbd> go on</span></div></div>');
   const nav=document.querySelector('nav.climb');
   if(nav)nav.insertAdjacentHTML('afterbegin','<span><kbd>Tab</kbd> Show me how it works</span>');
@@ -421,8 +431,7 @@ function tutorialRoom(scene,p,fight,level){
   for(const [id,f] of Object.entries(inner.cards||{}))parts[0].near[id]=()=>{const a=f();return !!a&&seen(id,[a]);};
   Object.assign(parts[0].near,inner.near);
   // Alone, a part shows its own cards, and its rooms are there at once.
-  if(only){for(const id in parts[0].near)if(!only.cards.includes(id))delete parts[0].near[id];level.build.finish(level.start);level.start.y=level.floorAt(level.start.x,level.start.z,level.start.y+.6);}
-  else if(level.span&&level.span[1]<3)for(const id of LATER)delete parts[0].near[id];
+  if(only){for(const id in parts[0].near)if(id!=='health'&&!only.cards.includes(id))delete parts[0].near[id];level.build.finish(level.start);level.start.y=level.floorAt(level.start.x,level.start.z,level.start.y+.6);}
   let part=0,look=0,taught=0,near=[];const course=T.course();
   function around(){
     const y=p.y+(p.eye||climbRules.EYE);eye[0]=p.x;eye[1]=y;eye[2]=p.z;
@@ -435,7 +444,7 @@ function tutorialRoom(scene,p,fight,level){
     inner.update(dt);
     if(waking)return wakeStep(dt);
     if((look-=dt)<=0){look=.15;around();for(const id of T.OPENS)if(near.includes(id)&&!shown.has(id)&&!due.includes(id))due.push(id);}
-    if(due.length&&p.ground&&!open){show(due.shift(),true);return;}
+    if(due.length&&p.ground&&!open&&!(level.health&&level.health.dead)){show(due.shift(),true);return;}
     if(!gripped&&climb.state.hands.some(h=>h.st==='stuck'&&h.deep)){gripped=true;cards.done('grip');}
     // On a rope: its keys, while you hang on it, until you have seen them for KEYS s.
     const rope=parts[0].near.swing&&parts[0].near.swing(),keys=!!cards.now&&cards.now.id==='swing';
@@ -456,7 +465,8 @@ function tutorialRoom(scene,p,fight,level){
     if(waking){awake();return 'eat';}
     if(open){
       if(code==='Tab'||code==='Space')shut();
-      else if(code==='KeyA'||code==='ArrowLeft'||code==='KeyD'||code==='ArrowRight'){const id=T.turn(cards.met,open,code==='KeyA'||code==='ArrowLeft'?-1:1);if(id!==open){fill(id);say('climbTick');}}
+      // (Not the A or D you were walking with as it opened by itself.)
+      else if(performance.now()-since>400&&(code==='KeyA'||code==='ArrowLeft'||code==='KeyD'||code==='ArrowRight')){const id=T.turn(cards.met,open,code==='KeyA'||code==='ArrowLeft'?-1:1);if(id!==open){fill(id);say('climbTick');}}
       return code==='KeyM'?undefined:'eat';
     }
     if(code==='Tab'){show(cards.now?cards.now.id:cards.met[cards.met.length-1]||(only?only.cards[0]:'grip'));return 'eat';}

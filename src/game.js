@@ -210,6 +210,8 @@ const game = (() => {
         // The slide key held at speed goes straight into a slide (next step); a fling without it skids.
         if(SL.land(held,hypot(p.vx,p.vz),p.fling||glid)==='skid')p.skid=true;
         p.fling=p.ropeFling=false;
+        // (health.js: what the fall costs.)
+        if(demo&&demo.landed&&!soft)demo.landed(-p.vy);
       }
       p.y=floor;p.ground=true;p.vy=0;
     }else p.ground=false;

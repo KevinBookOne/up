@@ -130,7 +130,7 @@ function stickPouch(p,o){
   // rope: null, or {s: its stick, hand: the one that holds it (-1: it strikes with its pick; back: that hand), len: rope from the
   // last pin to the hands, pins: its tail and every edge it runs over, swing: it has the body}.
   // sticks: all that are out: {st: 'fly', 'in', 'fall' or 'lie', at: where it went in (or its middle), d: the way it points, tail,
-  // chain, rope: its length now, tile}. near: the rope E takes: {s,x,y,z}. want: s that E still counts. grip: the hand as drawn.
+  // chain, rope: its length now, tile}. near: the rope E takes: {s,x,y,z}. want: s that E still counts. grip: the hand as drawn. off: they are not yours now (bag.js): none is picked up.
   const zero=()=>({throws:0,held:0,grabs:0,kills:0,bumps:0,bends:0});
   const S={left:stock,hand:-1,out:0,fly:null,rope:null,sticks:[],near:null,want:0,grip:null,stats:zero()};
   const mv={x:0,z:0},hit={},ray={origin:{x:0,y:0,z:0},direction:{x:0,y:0,z:0}};
@@ -380,7 +380,7 @@ function stickPouch(p,o){
       if(s.rest>0)s.rest-=dt;
       if(s.st==='in')loose(s);
       else if(s.st==='fall')tumble(s,dt);
-      else if(s.st==='lie'&&hypot(s.at.x-p.x,s.at.z-p.z)<.95&&s.at.y>p.y-.5&&s.at.y<p.y+1.2){S.sticks.splice(i,1);S.left++;emit('pickup');continue;}
+      else if(s.st==='lie'&&!S.off&&hypot(s.at.x-p.x,s.at.z-p.z)<.95&&s.at.y>p.y-.5&&s.at.y<p.y+1.2){S.sticks.splice(i,1);S.left++;emit('pickup');continue;}
       const r=S.rope&&S.rope.s===s?S.rope:null;
       if(r){
         // Its shape in hand: over its pins, the slack hanging.

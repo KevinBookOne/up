@@ -734,7 +734,7 @@ function safeSystem(scene,p,fight,level){
       // (Of two in reach, the one you look at.)
       let most=.55;
       state.rack.forEach((item,i)=>{
-        if(state.taken.includes(item))return;
+        if(level.bag||state.taken.includes(item))return;// (bag.js takes it off the rack)
         const dx=rackX-p.x,dz=SLOTS[i].z-p.z,d=hypot(dx,dz),k=(dx*fx+dz*fz)/d;
         if(inside&&d<(Z?2.1:1.7)&&k>most){most=k;promptText='E  TAKE '+S.NAMES[item].toUpperCase();state.near={kind:'rack',item};}
       });
@@ -841,7 +841,7 @@ function safeSystem(scene,p,fight,level){
       weapons:g()?g().WEAPONS.slice():[],menu:state.menu?{...state.menu}:null,anim:state.anim?{item:state.anim.item,t:state.anim.t,seated:state.anim.seated}:null,
       near:state.near||null,offers:state.offers.slice(),bought:state.bought,seats:state.seats.map(a=>a.slice()),move:state.move?{...state.move}:null,hover:state.hover,slot:state.slot,visits:state.visits,prompt:promptText,msg:state.msg,inChamber:S.inChamber(p.x,p.y,p.z),cover:cover?cover.list.length:0,upgrades:state.upgrades};
   }
-  return {update,key,view,render,stats,state,atDesk:()=>S.atDesk(p),reset:roomReset,setLevels,take,settle:settleDesk,sockets,rack:rackModels,
+  return {update,key,view,render,stats,state,model,atDesk:()=>S.atDesk(p),reset:roomReset,setLevels,take,settle:settleDesk,sockets,rack:rackModels,
     deal(items){state.rack=items.slice();state.taken=[];showRack();},
     skip(){if(state.t!=null)state.t=S.skip(state.t);},setT(t){state.t=t;}};
 }

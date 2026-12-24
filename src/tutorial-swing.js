@@ -82,18 +82,18 @@ function swingPart(o){
   // FALL: so far under the last platform without a rope there is no way back (m), FADE: black after that (s), then the place starts
   // over. STOCK: sticks, and as many again when all are used, after AGAIN s. OLD: at most so many thrown ones stay. ONE: with the last
   // pick out of the wall that hand rests so long (s): longer than a jump off it carries, so that one pickaxe alone gets nobody up.
-  const FALL=1.9,FADE=.45,STOCK=3,AGAIN=.7,OLD=9,ONE=.8;
+  const FALL=1.9,FADE=.45,STOCK=3,AGAIN=.7,OLD=9,ONE=.8,PIT=-15.5;
   // last: the platform you stood on last; given: the sticks are yours; inside: you are in the place; dying: s since the fall was lost.
   const state={last:0,given:false,inside:false,dying:0,falls:0,refills:0};let sticks=null;
   const here=p=>p.z<-9.6&&(o.alone||p.z>-71.8);
   // No way back up: not even at the top of the way you are flying. Off the wall's top beside it (its tunnel goes down inside), else under the last platform; on the last wall you may hang.
   const lost=(p,climb)=>here(p)&&p.y+max(0,p.vy)**2/41<Y[state.last]-FALL&&(state.last===3?p.y>34&&outside(STONES[3],p.x,p.z,0)>.3:!(climb.active&&p.z<-56));
-  // Over pouch (stickPouch) and climb (climbSystem), for the body p; told(what): 'given', 'more', 'one'.
-  function rules(p,pouch,climb,told=()=>{}){
+  // Over pouch (stickPouch) and climb (climbSystem), for the body p; told(what): 'given', 'more', 'one'. yours(): the sticks are in your bag (bag.js).
+  function rules(p,pouch,climb,told=()=>{},yours=()=>true){
     const Q=pouch.state,reset=pouch.reset;sticks=pouch;let used=0,held=-1,was=null;
-    pouch.reset=()=>{reset();if(!state.given)Q.left=0;};pouch.reset();
+    pouch.reset=()=>{reset();if(!state.given||!yours())Q.left=0;};pouch.reset();
     return {
-      enter(first){state.inside=true;if(first||!state.given){state.given=true;state.last=state.dying=0;pouch.reset();told('given');}},
+      enter(first){state.inside=true;if(first||!state.given){state.given=true;state.last=state.dying=0;pouch.reset();if(yours())told('given');}},
       leave(){state.inside=false;},
       // The place from its start; outside it: the whole game is.
       restart(){if(!state.inside)state.given=false;state.last=used=state.dying=0;pouch.reset();},
@@ -115,10 +115,11 @@ function swingPart(o){
       // After everything. True: you are dead, and the place starts over.
       after(dt){
         this.hands();was=[p.x,p.y,p.z];
-        if(state.given&&(state.dying>0||!Q.rope&&lost(p,climb))&&(state.dying+=dt)>=FADE){state.falls++;return true;}
+        // (PIT: from here on it is open below: who steps off beside the first platform falls too, sticks or not.)
+        if((state.given||p.z<PIT)&&(state.dying>0||!Q.rope&&lost(p,climb))&&(state.dying+=dt)>=FADE){state.falls++;return true;}
         if(!state.inside||state.dying)return false;
         const i=standsOn(p);if(i>=0)state.last=i;
-        const none=p.ground&&!climb.active&&!Q.left&&Q.hand<0&&!Q.fly&&!Q.rope;used=none?used+dt:0;
+        const none=yours()&&p.ground&&!climb.active&&!Q.left&&Q.hand<0&&!Q.fly&&!Q.rope;used=none?used+dt:0;
         if(used>=AGAIN){used=0;Q.left=STOCK;state.refills++;told('more');}
         for(let i=0,n=Q.sticks.length;i<Q.sticks.length&&n>OLD;i++){const s=Q.sticks[i];if(s.most||Q.rope&&Q.rope.s===s||Q.near&&Q.near.s===s||s.st==='fly')continue;Q.sticks.splice(i--,1);n--;}
         return false;
@@ -208,25 +209,27 @@ function swingPart(o){
     // What to do on each platform, when nothing nearer has a hint; the last two: a while after one pick gave way, or Q.
     const own=level.hints.length-5,part=mine.part;let one=0,no=0,light=0;
     level.hints.splice(own,0,'<kbd>3</kbd> rope stick · throw it at the hanging rock','Up there: <kbd>Shift</kbd> climbs the rope, <kbd>Space</kbd> takes the edge','<kbd>Shift</kbd> run, <kbd>Space</kbd> jump, click: catch the wall',o.alone?'Over! <kbd>-</kbd> from the start':'','One pickaxe alone is not enough: use both, one over the other','No bubble here, but on the wall');
-    level.part=q=>{const i=part(q);if(!state.inside||level.hints[i])return i;return no>0?own+5:one>0?own+4:q.ground?own+state.last:i;};
-    const R=rules(p,room.sticks,room.climb,what=>{
+    level.part=q=>{const i=part(q);if(!state.inside||level.hints[i])return i;return no>0?own+5:one>0?own+4:q.ground&&(state.last||yours())?own+state.last:i;};
+    const yours=()=>!level.bag||level.bag.has('rope'),R=rules(p,room.sticks,room.climb,what=>{
       if(what==='one'){one=4;return;}
       const n=typeof game!=='undefined'&&game&&game.demo&&game.demo.note;say('stickTake');
       if(n)what==='more'?n('Three more sticks'):n('Three rope sticks','<kbd>3</kbd> takes one in hand');
-    });
+    },yours);
     // The dark of a fall.
     const css=document.createElement('style');css.textContent='#swingDark{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}';document.head.appendChild(css);
     const dark=document.createElement('div');dark.id='swingDark';document.body.insertBefore(dark,document.body.firstChild);
-    const over=()=>{if(level.far)game.demo.over(1);else{R.restart();room.go(0);}Object.assign(p,{pitch:PLACES[0].pitch,run:false});};
+    const over=()=>{R.restart();room.go(0);Object.assign(p,{pitch:PLACES[0].pitch,run:false});};
     return Object.assign(Object.create(room),{
       enter:R.enter,leave:R.leave,restart:R.restart,
       key(code){if(code==='KeyQ'&&R.noBubble()){no=2.5;say('click');return 'eat';}if(code==='Minus'&&!level.far)R.restart();return room.key(code);},
       body(dt){R.before();return room.body(dt);},
       update(dt){
         if(!level.far&&!state.inside)R.enter(true);// (alone: you are in it from the first step)
-        one-=dt;no-=dt;light-=dt;room.update(dt);if(R.after(dt)){light=.5;over();}
+        one-=dt;no-=dt;light-=dt;room.update(dt);const H=level.health;
+        // (In the tutorial its depth kills as all else does: health.js.)
+        if(H){if(!H.dead){R.after(dt);if(state.dying)H.die('depth');}}else if(R.after(dt)){light=.5;over();}
         const k=state.dying?min(1,state.dying/FADE*1.15):max(0,light/.5);dark.style.opacity=k.toFixed(2);
-        screenHud.have('rope',state.given);
+        if(!level.bag)screenHud.have('rope',state.given);
       },
       view(camera){
         // (The loose stones every room of the journey gets when it is done: not here.)

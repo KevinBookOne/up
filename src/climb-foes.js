@@ -344,10 +344,64 @@ function foePack(cfg){
   return {list,events,update,left,reset,pose,kill,shed,cast,shock,rayHit,middle,where,survey,work,nodes,snap,normal,gait:G,on:()=>list.filter(c=>c.st==='on').length};
 }
 
+// ---------- the browser side of a pack: its bodies, and what is heard and seen of what they do ----------
+// draw(camera): every creature as it is now (all bodies are made here, none later). With a camera, those out of its view
+// are left out: posing a body is most of what a creature costs.
+function foeBodies(scene,pack){
+  const V=THREE.Vector3,{sin,min,max,abs,hypot}=Math;
+  const shadowMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
+    vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z-=.004*gl_Position.w;}',
+    fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(.03,.03,.03,.55*(1.-smoothstep(.1,1.,length(u))));}'}),shadowGeo=new THREE.PlaneGeometry(1,1);
+  const bodies=pack.list.map(()=>{
+    const frame=new THREE.Group(),model=pack.gait.build(buildPart,{flash:{value:0},frost:{value:0}}),shadow=new THREE.Mesh(shadowGeo,shadowMat);
+    // Paler than elsewhere, to be seen in the dark of the cave.
+    model.group.traverse(m=>{const a=m.isMesh&&m.geometry.attributes.skin;if(a&&!a.pale){a.pale=true;for(let i=0;i<a.array.length;i++)a.array[i]=min(1.5,a.array[i]*1.42);}});
+    frame.add(model.group);scene.add(frame,shadow);return {frame,model,shadow};
+  });
+  const X=new V(),Y=new V(),Z=new V(),M=new THREE.Matrix4(),from=new V(0,0,1),LIFT=pack.gait.LIFT-.006,E=new V(),WIDE=1.1;
+  // (A ball of WIDE m round it touches the view.)
+  function seen(c,camera){
+    const k=camera.projectionMatrix.elements,x=1/k[0],y=1/k[5];E.fromArray(pack.where(c)).applyMatrix4(camera.matrixWorldInverse);
+    return E.z<WIDE&&abs(E.x)<-E.z*x+WIDE*hypot(1,x)&&abs(E.y)<-E.z*y+WIDE*hypot(1,y);
+  }
+  function draw(camera=null){
+    if(camera){camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();}
+    pack.list.forEach((c,i)=>{
+      const B=bodies[i],on=c.st!=='off'&&c.st!=='on'&&(!camera||seen(c,camera));B.frame.visible=B.shadow.visible=on;if(!on)return;
+      const q=pack.pose(c);
+      // The body's own frame: up out of the rock, its heading ahead (-z).
+      Y.fromArray(q.up).normalize();Z.fromArray(q.f).multiplyScalar(-1);Z.addScaledVector(Y,-Z.dot(Y)).normalize();X.crossVectors(Y,Z);
+      B.frame.quaternion.setFromRotationMatrix(M.makeBasis(X,Y,Z));B.frame.position.fromArray(q.hub).addScaledVector(Y,-q.h);
+      const O=B.frame.position,local=w=>{const x=w[0]-O.x,y=w[1]-O.y,z=w[2]-O.z;return [x*X.x+y*X.y+z*X.z,x*Y.x+y*Y.y+z*Y.z-LIFT,x*Z.x+y*Z.y+z*Z.z];};
+      const breath=c.st==='sleep'?1+.05*sin(performance.now()*.0017+c.id*2):1;
+      B.model.place({hub:[0,q.h-LIFT,0],feet:q.feet.map(local),air:q.air,s:q.s,f:[0,-1],glow:q.glow},()=>0,max(.02,c.size));
+      B.model.hub.scale.multiplyScalar(1.25*breath);
+      const s=c.air?0:(1.15-.35*c.curl)*c.size;B.shadow.visible=s>0;
+      if(s){B.shadow.position.fromArray(c.pos).addScaledVector(Y.fromArray(c.n),.025);B.shadow.quaternion.setFromUnitVectors(from,Y);B.shadow.scale.setScalar(s);}
+    });
+  }
+  return {bodies,draw};
+}
+// heard(at): the pack's events since the last call, at: your middle. feet: audio.creatureFeet's. Those that grab get on the cover.
+function foeHeard({pack,p,fight,cover,feet}){
+  const V=THREE.Vector3,{sin,cos,min,max,hypot}=Math;
+  const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},voice=(k,...a)=>{if(typeof audio!=='undefined'&&audio.latch)audio.latch[k](...a);};
+  return at=>{
+    for(const {type,c,at:w} of pack.events.splice(0)){
+      const o=pack.where(c),d=hypot(o[0]-at[0],o[1]-at[1],o[2]-at[2]),loud=min(1,1.6/(1+d*.35)),pan=max(-1,min(1,((o[0]-p.x)*cos(p.yaw)-(o[2]-p.z)*sin(p.yaw))/(d+.5)));
+      if(type==='step'){if(feet)feet.step(c,c.steps,o[0]-at[0],o[1]-at[1],o[2]-at[2],p.yaw);}
+      else if(type==='warn'||type==='aggro')voice('chitter',pan,loud*(type==='warn'?2:3));
+      else if(type==='leap')voice('hop',pan);
+      else if(type==='grab'){cover.jumpOn('small',c);}
+      else if(type==='land'){if(c.wait>.6)voice('thud');}
+      else if(type==='kill'){fight.spark(new V(...w),'flesh',38);say('bombSplat',.5);say('hit');}
+    }
+  };
+}
+
 // ---------- the browser side: climbRoom with the crystals and the creatures ----------
 function climbFoes(scene,p,fight,level){
-  const R=foeRules,V=THREE.Vector3,{sin,cos,min,max,random,hypot}=Math,SWIPE=climbRules.SWIPE,F=level.F;
-  const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},voice=(k,...a)=>{if(typeof audio!=='undefined'&&audio.latch)audio.latch[k](...a);};
+  const R=foeRules,V=THREE.Vector3,{sin,cos,min,random,hypot}=Math,SWIPE=climbRules.SWIPE,F=level.F;
   const pack=foePack({F:level.crawl,barred:level.barred,box:level.BOX,top:level.TOP-2,spots:level.sleepers});
   const crystal=()=>typeof game!=='undefined'&&game?game.crystal:null;
   const eyeY=()=>p.y+(p.eye||1.68);
@@ -367,34 +421,7 @@ function climbFoes(scene,p,fight,level){
     const n=climb.active&&climb.state.n,a=p.yaw+(random()<.5?1.3:-1.3),s=n?[n.z,-n.x]:[-sin(a),-cos(a)],k=(n&&random()<.5?-1:1)*(1.6+random());
     pack.shed(c,[p.x,eyeY()-.15,p.z],[s[0]*k-(n?n.x*.6:0),.4,s[1]*k-(n?n.z*.6:0)]);
   }
-  const cover=latchCover({big:false,onShed:letGo});
-
-  // ---------- drawing ----------
-  const shadowMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
-    vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z-=.004*gl_Position.w;}',
-    fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(.03,.03,.03,.55*(1.-smoothstep(.1,1.,length(u))));}'}),shadowGeo=new THREE.PlaneGeometry(1,1);
-  const bodies=pack.list.map(()=>{
-    const frame=new THREE.Group(),model=pack.gait.build(buildPart,{flash:{value:0},frost:{value:0}}),shadow=new THREE.Mesh(shadowGeo,shadowMat);
-    // Paler than elsewhere, to be seen in the dark of the cave.
-    model.group.traverse(m=>{const a=m.isMesh&&m.geometry.attributes.skin;if(a&&!a.pale){a.pale=true;for(let i=0;i<a.array.length;i++)a.array[i]=min(1.5,a.array[i]*1.42);}});
-    frame.add(model.group);scene.add(frame,shadow);return {frame,model,shadow};
-  });
-  const X=new V(),Y=new V(),Z=new V(),M=new THREE.Matrix4(),from=new V(0,0,1),LIFT=pack.gait.LIFT-.006;
-  function draw(){
-    pack.list.forEach((c,i)=>{
-      const B=bodies[i],on=c.st!=='off'&&c.st!=='on';B.frame.visible=B.shadow.visible=on;if(!on)return;
-      const q=pack.pose(c);
-      // The body's own frame: up out of the rock, its heading ahead (-z).
-      Y.fromArray(q.up).normalize();Z.fromArray(q.f).multiplyScalar(-1);Z.addScaledVector(Y,-Z.dot(Y)).normalize();X.crossVectors(Y,Z);
-      B.frame.quaternion.setFromRotationMatrix(M.makeBasis(X,Y,Z));B.frame.position.fromArray(q.hub).addScaledVector(Y,-q.h);
-      const O=B.frame.position,local=w=>{const x=w[0]-O.x,y=w[1]-O.y,z=w[2]-O.z;return [x*X.x+y*X.y+z*X.z,x*Y.x+y*Y.y+z*Y.z-LIFT,x*Z.x+y*Z.y+z*Z.z];};
-      const breath=c.st==='sleep'?1+.05*sin(performance.now()*.0017+c.id*2):1;
-      B.model.place({hub:[0,q.h-LIFT,0],feet:q.feet.map(local),air:q.air,s:q.s,f:[0,-1],glow:q.glow},()=>0,max(.02,c.size));
-      B.model.hub.scale.multiplyScalar(1.25*breath);
-      const s=c.air?0:(1.15-.35*c.curl)*c.size;B.shadow.visible=s>0;
-      if(s){B.shadow.position.fromArray(c.pos).addScaledVector(Y.fromArray(c.n),.025);B.shadow.quaternion.setFromUnitVectors(from,Y);B.shadow.scale.setScalar(s);}
-    });
-  }
+  const cover=latchCover({big:false,onShed:letGo}),{bodies,draw}=foeBodies(scene,pack);
 
   // ---------- the hints ----------
   document.body.classList.add('climb-foes');
@@ -437,21 +464,12 @@ function climbFoes(scene,p,fight,level){
   let hooked=false;
   function hook(){const c=crystal();if(hooked||!c)return;hooked=true;const r=c.reset;c.reset=()=>{r();reset();};c.reset();}
   // Their feet, heard (audio.js).
-  const feet=typeof audio!=='undefined'&&audio.creatureFeet?audio.creatureFeet():null;
+  const feet=typeof audio!=='undefined'&&audio.creatureFeet?audio.creatureFeet():null,heard=foeHeard({pack,p,fight,cover,feet});
   function update(dt){
     hook();
     const q=crystal()&&crystal().bubble,at=[p.x,p.y+.95,p.z],v=climb.active?climb.state.v:{x:p.vx,y:p.vy,z:p.vz};
     pack.update(dt,{at,y:p.y,v:[v.x,v.y,v.z],eye:[p.x,eyeY(),p.z],bubble:q?{c:q.c,r:q.r}:null});
-    for(const {type,c,at:w} of pack.events.splice(0)){
-      const o=pack.where(c),d=hypot(o[0]-at[0],o[1]-at[1],o[2]-at[2]),loud=min(1,1.6/(1+d*.35)),pan=max(-1,min(1,((o[0]-p.x)*cos(p.yaw)-(o[2]-p.z)*sin(p.yaw))/(d+.5)));
-      if(type==='step'){if(feet)feet.step(c,c.steps,o[0]-at[0],o[1]-at[1],o[2]-at[2],p.yaw);}
-      else if(type==='warn'||type==='aggro')voice('chitter',pan,loud*(type==='warn'?2:3));
-      else if(type==='leap')voice('hop',pan);
-      else if(type==='grab'){cover.jumpOn('small',c);}
-      else if(type==='land'){if(c.wait>.6)voice('thud');}
-      else if(type==='kill'){fight.spark(new V(...w),'flesh',38);say('bombSplat',.5);say('hit');}
-    }
-    if(feet)feet.hear(dt);
+    heard(at);if(feet)feet.hear(dt);
     // Each one on you drains your stamina, on top of the hanging.
     const s=climb.state,n=cover.onYou();if(n){const u=min(s.stam,R.DRAIN*n*dt);s.stam-=u;s.used+=u;}
     cover.update(dt);room.update(dt);
@@ -461,7 +479,7 @@ function climbFoes(scene,p,fight,level){
     if(code==='KeyQ'){bubble();return 'eat';}
     return room.key(code);
   }
-  return Object.assign(Object.create(room),{update,key,pack,cover,bodies,
+  return Object.assign(Object.create(room),{update,key,pack,cover,bodies,feet,
     look(dx,dy){room.look(dx,dy);cover.look(dx);},
     // The game stands still: nobody walks or eats.
     halt(){room.halt();if(feet)feet.hush();cover.quiet();},
