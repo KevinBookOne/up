@@ -251,7 +251,7 @@ function drillMachine(scene,look){
   const D=150,dp=new Float32Array(D*3).fill(-900),dc=new Float32Array(D*4),ds=new Float32Array(D),puffs=Array.from({length:D},()=>({t:9,life:1,v:new V(),s:1,a:0,grow:1,fire:false})),dg=new THREE.BufferGeometry();let np=0;
   for(const [k,a,n] of [['position',dp,3],['tint',dc,4],['size',ds,1]])dg.setAttribute(k,new THREE.BufferAttribute(a,n).setUsage(THREE.DynamicDrawUsage));
   const dust=new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:look.U,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
-    vertexShader:'attribute vec4 tint;attribute float size;varying vec4 c;void main(){c=tint;vec4 e=viewMatrix*vec4(position,1.),f=projectionMatrix*vec4(e.xy,min(-.05,e.z+size*.6),1.);gl_Position=projectionMatrix*e;gl_Position.z=f.z/f.w*gl_Position.w;gl_PointSize=min(120.,max(1.4,193.*size/max(.4,-e.z)));if(c.a>=0.)c.a*=smoothstep(.4,1.8,-e.z);}',
+    vertexShader:'uniform float fine;attribute vec4 tint;attribute float size;varying vec4 c;void main(){c=tint;vec4 e=viewMatrix*vec4(position,1.),f=projectionMatrix*vec4(e.xy,min(-.05,e.z+size*.6),1.);gl_Position=projectionMatrix*e;gl_Position.z=f.z/f.w*gl_Position.w;gl_PointSize=fine*min(120.,max(1.4,193.*size/max(.4,-e.z)));if(c.a>=0.)c.a*=smoothstep(.4,1.8,-e.z);}',
     fragmentShader:'varying vec4 c;void main(){if(c.a<0.){gl_FragColor=vec4(c.rgb,0.);return;}vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.||c.a<.01)discard;float a=c.a*(1.-r)*(1.-r*.4);gl_FragColor=vec4(c.rgb*(1.08-.15*q.y)*a,a);}'}));
   dust.frustumCulled=false;dust.renderOrder=3;group.add(dust);
   function puff(x,y,z,vx,vy,vz,o){

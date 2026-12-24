@@ -233,8 +233,8 @@ function stageOcean(scene,o){
   // ---------- dust shaken from the rock ----------
   const DN=140,dp=new Float32Array(DN*3).fill(-999),dv=new Float32Array(DN),dl=new Float32Array(DN),dg=new THREE.BufferGeometry();let di=0;
   dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dg.setAttribute('life',new THREE.BufferAttribute(dl,1));
-  const motes=new THREE.Points(dg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,
-    vertexShader:'attribute float life;varying float k;void main(){k=life;vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp(14./max(.3,-v.z),1.,5.);}',
+  const motes=new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:{fine:typeof shaders!=='undefined'&&shaders.uniforms.fine||{value:1}},transparent:true,depthWrite:false,
+    vertexShader:'uniform float fine;attribute float life;varying float k;void main(){k=life;vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=fine*clamp(14./max(.3,-v.z),1.,5.);}',
     fragmentShader:'varying float k;void main(){if(k<=0.)discard;gl_FragColor=vec4(.62,.58,.48,.6*min(1.,k));}'}));
   motes.frustumCulled=false;scene.add(motes);
   function dust(p,k=1){

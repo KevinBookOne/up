@@ -138,7 +138,7 @@ const shaders = (() => {
   `;
   const dustVert=`
     attribute vec4 props;
-    uniform float t, pixelScale;
+    uniform float t, pixelScale, fine;
     varying float life;
     varying float heat;
     void main(){
@@ -152,7 +152,7 @@ const shaders = (() => {
       vec4 v=viewMatrix*vec4(p,1.);
       life*=1.-smoothstep(12.,38.,-v.z);
       gl_Position=projectionMatrix*v;
-      gl_PointSize=clamp(pixelScale*(1.+heat*3.)/max(1.,-v.z),1.,14.);
+      gl_PointSize=clamp(pixelScale*(1.+heat*3.)/max(1.,-v.z),fine,14.*fine);
     }
   `;
   const dustFrag=`

@@ -194,8 +194,8 @@ function bombFx(scene,F){
   // Dust: soft discs that swell and thin out.
   const dp=new Float32Array(D*3),dc=new Float32Array(D*4),ds=new Float32Array(D),dd=Array.from({length:D},()=>({t:9,life:1,v:new V(),s:1,a:0}));
   const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dg.setAttribute('tint',new THREE.BufferAttribute(dc,4));dg.setAttribute('size',new THREE.BufferAttribute(ds,1));
-  const smoke=new THREE.Points(dg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,
-    vertexShader:'attribute vec4 tint;attribute float size;varying vec4 c;void main(){c=tint;vec4 e=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*e;gl_PointSize=min(130.,193.*size/max(.4,-e.z));c.a*=smoothstep(.3,1.6,-e.z);}',
+  const smoke=new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:{fine:typeof shaders!=='undefined'&&shaders.uniforms.fine||{value:1}},transparent:true,depthWrite:false,
+    vertexShader:'uniform float fine;attribute vec4 tint;attribute float size;varying vec4 c;void main(){c=tint;vec4 e=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*e;gl_PointSize=fine*min(130.,193.*size/max(.4,-e.z));c.a*=smoothstep(.3,1.6,-e.z);}',
     fragmentShader:'varying vec4 c;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.||c.a<.01)discard;gl_FragColor=vec4(c.rgb*(1.08-.3*q.y*.5),c.a*(1.-r)*(1.-r*.4));}'}));
   smoke.frustumCulled=false;smoke.renderOrder=3;scene.add(smoke);
   let dn=0;

@@ -412,11 +412,11 @@ const game = (() => {
     shaders.uniforms.t.value=time;
     renderer.setRenderTarget(frame);
     renderer.render(scene,camera);
-    const px=shaders.uniforms.pixelScale,scale=px.value;px.value=scale/fine;
+    const px=shaders.uniforms.pixelScale,one=shaders.uniforms.fine,scale=px.value;px.value=scale/fine;one.value=1;
     renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear();
     fight.render(renderer,dt,active);
     if(demo&&demo.render)demo.render(renderer,camera);
-    renderer.setClearColor(0,1);px.value=scale;
+    renderer.setClearColor(0,1);px.value=scale;one.value=fine;
     renderer.setRenderTarget(null);
     renderer.render(screen,camera);
   }

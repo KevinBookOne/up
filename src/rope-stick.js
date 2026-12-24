@@ -492,8 +492,8 @@ function stickView(scene,layer,p,pouch,look){
   }
   // ---------- the arc and the mark at its end ----------
   const DOTS=40,dots=new THREE.BufferGeometry(),D=new THREE.BufferAttribute(new Float32Array(DOTS*3),3).setUsage(THREE.DynamicDrawUsage),tone={value:new V()};dots.setAttribute('position',D);
-  const arc=new THREE.Points(dots,new THREE.ShaderMaterial({uniforms:{c:tone},transparent:true,depthWrite:false,
-    vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=2.;}',fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,.62);}'}));
+  const arc=new THREE.Points(dots,new THREE.ShaderMaterial({uniforms:{c:tone,fine:typeof shaders!=='undefined'&&shaders.uniforms.fine||{value:1}},transparent:true,depthWrite:false,
+    vertexShader:'uniform float fine;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=2.*fine;}',fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,.62);}'}));
   arc.frustumCulled=false;arc.visible=false;scene.add(arc);
   const kind={value:0},TONE=[[.35,1,.55],[1,.24,.14],[1,.82,.2]];
   // Green ring: it holds. Red cross: it does not. Yellow corners: a creature.

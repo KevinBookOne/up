@@ -810,6 +810,24 @@ function crystalMine(spots,onHit=()=>{}){
 }
 
 // ---------- the browser side ----------
+// Lines one big pixel wide near you, finer farther off, as the picture's pixels are (picture.js): a strip for each pair of
+// points, turned to you. (The card's own lines are one of the fine pixels, and break up in the big ones.)
+function pixelLines(ends,color){
+  const n=ends.count/2,p=[],q=[],s=[],ix=[],fine=typeof shaders!=='undefined'&&shaders.uniforms.fine||{value:1};
+  for(let i=0;i<n;i++){
+    const a=[ends.getX(i*2),ends.getY(i*2),ends.getZ(i*2)],b=[ends.getX(i*2+1),ends.getY(i*2+1),ends.getZ(i*2+1)];
+    p.push(...a,...a,...b,...b);q.push(...b,...b,...a,...a);s.push(1,-1,-1,1);const k=i*4;ix.push(k,k+1,k+2,k+2,k+1,k+3);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('to',new THREE.Float32BufferAttribute(q,3));g.setAttribute('side',new THREE.Float32BufferAttribute(s,1));g.setIndex(ix);
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(color)},fine},side:THREE.DoubleSide,
+    vertexShader:`attribute vec3 to;attribute float side;uniform float fine;void main(){
+      vec4 v=modelViewMatrix*vec4(position,1.),a=projectionMatrix*v,b=projectionMatrix*modelViewMatrix*vec4(to,1.);
+      vec2 big=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.)*270.,d=(b.xy/max(b.w,.01)-a.xy/max(a.w,.01))*big;d/=max(length(d),1e-6);
+      float w=-v.z<5.?1.:-v.z<11.?max(.5,1./fine):max(.4,1./fine);
+      gl_Position=a;gl_Position.xy+=vec2(-d.y,d.x)*side*w/big*a.w;gl_Position.z-=.0004*a.w;}`,
+    fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'}));
+  return m;
+}
 // The crystal's mesh: a six-sided bipyramid, flat facets in light blue lit from inside, pale facet edges and
 // a soft halo. h: half height (m). Returns {group, mat, halo}.
 function crystalArt(h=.32){
@@ -833,7 +851,7 @@ function crystalArt(h=.32){
         gl_FragColor=vec4(col,1.);
       }`});
   const mesh=new THREE.Mesh(geo,mat);
-  const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo,1),new THREE.LineBasicMaterial({color:0xbfefff}));
+  const edges=pixelLines(new THREE.EdgesGeometry(geo,1).attributes.position,0xbfefff);
   // A vertical centre line on the front facets, as in the drawing.
   const group=new THREE.Group();group.add(mesh,edges);
   const c=document.createElement('canvas');c.width=c.height=32;

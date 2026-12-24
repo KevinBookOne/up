@@ -308,7 +308,7 @@ function wormArt(scene,look,pack){
   const dp=new Float32Array(DUST*3).fill(-900),dk=new Float32Array(DUST*2),puffs=Array.from({length:DUST},()=>({t:9,life:1,v:new V(),s:0,a:0})),dg=new THREE.BufferGeometry();let np=0;
   dg.setAttribute('position',new THREE.BufferAttribute(dp,3).setUsage(THREE.DynamicDrawUsage));dg.setAttribute('kind',new THREE.BufferAttribute(dk,2).setUsage(THREE.DynamicDrawUsage));
   const dust=new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:look.U,transparent:true,depthWrite:false,
-    vertexShader:look.common+look.lightsGLSL+light+'attribute vec2 kind;varying vec4 c;void main(){vec4 e=viewMatrix*vec4(position,1.),n=projectionMatrix*vec4(e.xy,min(-.05,e.z+kind.x*.5),1.);c=vec4(vec3(.44,.38,.29)*lit(position,vec3(0.,1.,0.)),kind.y*smoothstep(.3,1.6,-e.z));gl_Position=projectionMatrix*e;gl_Position.z=n.z/n.w*gl_Position.w;gl_PointSize=min(110.,193.*kind.x/max(.4,-e.z));}',
+    vertexShader:look.common+look.lightsGLSL+light+'uniform float fine;attribute vec2 kind;varying vec4 c;void main(){vec4 e=viewMatrix*vec4(position,1.),n=projectionMatrix*vec4(e.xy,min(-.05,e.z+kind.x*.5),1.);c=vec4(vec3(.44,.38,.29)*lit(position,vec3(0.,1.,0.)),kind.y*smoothstep(.3,1.6,-e.z));gl_Position=projectionMatrix*e;gl_Position.z=n.z/n.w*gl_Position.w;gl_PointSize=fine*min(110.,193.*kind.x/max(.4,-e.z));}',
     fragmentShader:'varying vec4 c;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.||c.a<.01)discard;gl_FragColor=vec4(c.rgb*(1.08-.15*q.y),c.a*(1.-r)*(1.-r*.4));}'}));
   dust.frustumCulled=false;dust.renderOrder=3;group.add(dust);
   function puff(p,v,s,life,a){const i=np++%DUST,q=puffs[i];dp[i*3]=p.x;dp[i*3+1]=p.y;dp[i*3+2]=p.z;q.v.copy(v);q.t=0;q.life=life;q.s=s;q.a=a;}

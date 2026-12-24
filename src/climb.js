@@ -562,9 +562,9 @@ function climbFx(scene,look){
   const pos=new Float32Array(N*3),col=new Float32Array(N*4),size=new Float32Array(N),vel=new Float32Array(N*3),life=new Float32Array(N),age=new Float32Array(N).fill(9),soft=new Uint8Array(N);
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('tint',new THREE.BufferAttribute(col,4));geo.setAttribute('size',new THREE.BufferAttribute(size,1));
-  const mat=new THREE.ShaderMaterial({uniforms:{scale:{value:270}},transparent:true,depthWrite:false,
-    vertexShader:`attribute vec4 tint;attribute float size;varying vec4 c;uniform float scale;
-      void main(){c=tint;vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp(scale*size/max(.1,-v.z),1.,9.);}`,
+  const mat=new THREE.ShaderMaterial({uniforms:{scale:{value:270},fine:typeof shaders!=='undefined'&&shaders.uniforms.fine||{value:1}},transparent:true,depthWrite:false,
+    vertexShader:`attribute vec4 tint;attribute float size;varying vec4 c;uniform float scale,fine;
+      void main(){c=tint;vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=fine*clamp(scale*size/max(.1,-v.z),1.,9.);}`,
     fragmentShader:`varying vec4 c;void main(){if(c.a<=.01)discard;gl_FragColor=c;}`});
   const points=new THREE.Points(geo,mat);points.frustumCulled=false;scene.add(points);
   let next=0;

@@ -1096,7 +1096,7 @@ function buildTempleScene(scene,shared,level,d){
   const hsArr=new Float32Array(hs),hb=new THREE.InterleavedBuffer(hsArr,6);
   haloGeo.setAttribute('look',new THREE.InterleavedBufferAttribute(hb,4,0));haloGeo.setAttribute('drift',new THREE.InterleavedBufferAttribute(hb,2,4));
   const haloes=new THREE.Points(haloGeo,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    vertexShader:`attribute vec4 look;attribute vec2 drift;uniform float t,pixelScale;varying vec3 c;varying float a,m;
+    vertexShader:`attribute vec4 look;attribute vec2 drift;uniform float t,pixelScale,fine;varying vec3 c;varying float a,m;
       void main(){
         vec3 p=position;
         if(drift.x>.5){
@@ -1106,7 +1106,7 @@ function buildTempleScene(scene,shared,level,d){
         vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
         float dist=max(.05,-v.z);
         m=drift.x;
-        gl_PointSize=max(drift.x>.5?1.:2.,look.x*projectionMatrix[1][1]*pixelScale/.038/dist);
+        gl_PointSize=max(drift.x>.5?fine:2.*fine,look.x*projectionMatrix[1][1]*pixelScale/.038/dist);
         c=look.yzw;
         a=drift.x>.5?(.55+.45*sin(t*1.3+drift.y*40.))*(1.-smoothstep(14.,34.,dist)):.6+.06*sin(t*7.+drift.y*30.);
       }`,
@@ -1147,10 +1147,10 @@ function buildTempleScene(scene,shared,level,d){
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('look',new THREE.Float32BufferAttribute(s,2));
     const mist=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,
-      vertexShader:`attribute vec2 look;uniform float t,pixelScale;varying float a;
+      vertexShader:`attribute vec2 look;uniform float t,pixelScale,fine;varying float a;
         void main(){vec3 p=position;p.x+=sin(t*.05+look.y*30.)*1.5;p.z+=cos(t*.04+look.y*20.)*1.5;
           vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;float dist=max(.5,-v.z);
-          gl_PointSize=min(400.,look.x*projectionMatrix[1][1]*pixelScale/.038/dist);a=smoothstep(2.,8.,dist);}`,
+          gl_PointSize=min(400.*fine,look.x*projectionMatrix[1][1]*pixelScale/.038/dist);a=smoothstep(2.,8.,dist);}`,
       fragmentShader:`varying float a;void main(){vec2 u=gl_PointCoord-.5;float d=length(u)*2.;if(d>1.)discard;
         gl_FragColor=vec4(.5,.6,.47,(1.-d)*(1.-d)*.13*a);}`}));
     mist.frustumCulled=false;scene.add(mist);

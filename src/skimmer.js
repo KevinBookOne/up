@@ -310,8 +310,8 @@ function skimmerSystem(scene,p,fight,pick,lv=world){
     vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform float hot,t;void main(){vec3 c=mix(vec3(.95,.72,.32),vec3(1.,.97,.75),hot);gl_FragColor=vec4(c*(.85+.15*sin(t*12.)*hot),1.);}`});
   const eyeMat=scene&&new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    uniforms:{glow:{value:0},px:{value:2}},
-    vertexShader:`uniform float px,glow;void main(){gl_PointSize=px*(1.+glow*1.4);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    uniforms:{glow:{value:0},px:{value:2},fine:typeof shaders!=='undefined'&&shaders.uniforms.fine||{value:1}},
+    vertexShader:`uniform float px,glow,fine;void main(){gl_PointSize=fine*px*(1.+glow*1.4);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform float glow;void main(){gl_FragColor=vec4(mix(vec3(.55,1.,.8),vec3(1.,.35,.2),glow)*(1.+glow),1.);}`});
   // The mark's flare: a soft red-white glow around the head, pulsing.
   const flareTex=scene&&(()=>{

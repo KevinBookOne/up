@@ -198,10 +198,10 @@ function sinkSystem(scene,player,fight,pick,level=world){
     const N=list.length,dp=new Float32Array(N*3),da=new Float32Array(N);
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.BufferAttribute(dp,3));g.setAttribute('alpha',new THREE.BufferAttribute(da,1));
-    const pm=new THREE.ShaderMaterial({uniforms:{fogColor:look.U.fogColor,fogDensity:look.U.fogDensity,scale:{value:1}},transparent:true,depthWrite:false,
-      vertexShader:`attribute float alpha;varying float a;varying float fd;uniform float scale,fogDensity;
+    const pm=new THREE.ShaderMaterial({uniforms:{fogColor:look.U.fogColor,fogDensity:look.U.fogDensity,scale:{value:1},fine:typeof shaders!=='undefined'&&shaders.uniforms.fine||{value:1}},transparent:true,depthWrite:false,
+      vertexShader:`attribute float alpha;varying float a;varying float fd;uniform float scale,fogDensity,fine;
         void main(){a=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
-          float dist=-mv.z;fd=1.-exp(-dist*fogDensity);gl_PointSize=clamp(scale*.03/max(dist,.1),1.,5.);}`,
+          float dist=-mv.z;fd=1.-exp(-dist*fogDensity);gl_PointSize=clamp(scale*.03/max(dist,.1),fine,5.*fine);}`,
       fragmentShader:`uniform vec3 fogColor;varying float a;varying float fd;
         void main(){vec2 c=gl_PointCoord-.5;if(dot(c,c)>.25)discard;gl_FragColor=vec4(mix(vec3(.58,.54,.47),fogColor,fd*.6),a);}`});
     const pts=new THREE.Points(g,pm);pts.frustumCulled=false;scene.add(pts);
