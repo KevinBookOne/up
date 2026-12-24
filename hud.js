@@ -1,0 +1,168 @@
+'use strict';
+// THE SCREEN (look C of docs/concepts/hud, "Ten blocks"): health and energy in ten blocks each, bottom left; the bag with
+// what you carry and your crystals, bottom right. For every level made of climbRoom (climb-room.js), which gives it the
+// body's numbers and draws it once a frame. Each tool tells of itself:
+//   screenHud.item(id, read): read() -> {n, max: how many are left (max: of how many; none: just n), hand: in the hand now,
+//     load: 0..1 while it reloads} or null while you do not have it;
+//   screenHud.have(id, on): off: not in the bag, whatever it says (a tutorial that has not given it to you yet).
+// All in the letters' pixels (--u, assets/pixel-font.js). A canvas is drawn again only when something on it has changed.
+const hudRules = (() => {
+  const {min,max,ceil}=Math;
+  // SLOTS: the places in the bag; ROOM: how many of them are yours. FULL: a whole bar. LOW: health that blinks, TIRED:
+  // energy too low for a jump off the wall. TRAIL: s the health just lost stays white, then it goes in FALL a second.
+  const SLOTS=3,ROOM=1,FULL=100,LOW=30,TRAIL=.45,FALL=60;
+  // How full block i of ten is, 0..1.
+  const block=(v,i)=>max(0,min(1,v/10-i));
+  // What the number says: never 0 while there is some left.
+  const shows=v=>max(0,min(999,ceil(v-1e-6)));
+  // The bag: [the one in the big place, the ones in the small places]. big: the one in hand, else the last that was (last).
+  function bag(items,last){
+    const has=items.filter(q=>q.on),main=has.find(q=>q.on.hand)||has.find(q=>q.id===last)||has[0]||null;
+    return {main,rest:has.filter(q=>q!==main)};
+  }
+  // The white of a loss: s: {seen: the health shown white, wait}.
+  function trail(s,hp,dt){
+    if(hp>=s.seen){s.seen=hp;s.wait=TRAIL;return s;}
+    if(hp<s.hp)s.wait=TRAIL;
+    s.hp=hp;s.wait-=dt;if(s.wait<=0)s.seen=max(hp,s.seen-FALL*dt);
+    return s;
+  }
+  return {SLOTS,ROOM,FULL,LOW,TRAIL,FALL,block,shows,bag,trail};
+})();
+
+const screenHud = (() => {
+  const R=hudRules,{min,max,round,floor,sin,cos,hypot,PI}=Math;
+  const C={dark:'#0b0705',hole:'#241612',bone:'#fff3e0',gold:'#ffd08a',rim:'#b98a5e',shut:'#5b4634',lock:'#6d5540',ice:'#e6faff'};
+  // Block colours: middle, light edge, dark edge.
+  const RED=['#d6402f','#ff8a68','#7c1f19'],HOT=['#ff8a68','#fff3e0','#d6402f'],AMBER=['#f0a04c','#ffe0a0','#8a5222'],TIRED=['#d9622a','#ffa36a','#7a2f12'],BLUE=['#8fd6fb','#e6faff','#3f86b8'];
+  const box=(g,x,y,w,h,c,a=1)=>{if(w<=0||h<=0)return;g.globalAlpha=a;g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h));g.globalAlpha=1;};
+  const plate=(g,x,y,w,h,a)=>{box(g,x+1,y,w-2,h,C.dark,a);box(g,x,y+1,1,h-2,C.dark,a);box(g,x+w-1,y+1,1,h-2,C.dark,a);};
+  const frame=(g,x,y,w,h,c)=>{box(g,x+1,y,w-2,1,c);box(g,x+1,y+h-1,w-2,1,c);box(g,x,y+1,1,h-2,c);box(g,x+w-1,y+1,1,h-2,c);};
+  const sprite=(g,rows,pal,x,y)=>rows.forEach((r,j)=>[...r].forEach((q,i)=>{if(pal[q])box(g,x+i,y+j,1,1,pal[q]);}));
+
+  // ---------- numbers and names ----------
+  // Digits of blocks, 5 x 7 (the endless sign 9 wide).
+  const DIGITS={0:'01110110111101111011110111101101110',1:'00110011100011000110001100011001111',2:'11110000110001101110110001100011111',3:'11110000110001101110000110001111110',
+    4:'11011110111101111111000110001100011',5:'11111110001100011110000110001111110',6:'01110110001100011110110111101101110',7:'11111000110001100110001100110001100',
+    8:'01110110111101101110110111101101110',9:'01110110111101101111000110001101110',x:'00000000001000101010001000101010001','/':'00001000110001000110011000100011000','%':'11001110010001000100010001001110011'};
+  const END=['.##...##.','#..#.#..#','#...#...#','#..#.#..#','.##...##.'];
+  // way: 0 from x on, 1 up to it.
+  function num(g,s,x,y,c,k=1,way=0){
+    s=String(s);const w=s==='∞'?9:s.length*6*k-k;x=round(x-w*way);
+    const dots=(dx,dy,col)=>{g.fillStyle=col;if(s==='∞'){sprite(g,END,{'#':col},x+dx,y+dy+1);return;}[...s].forEach((d,i)=>{const b=DIGITS[d];if(b)for(let q=0;q<35;q++)if(b[q]==='1')g.fillRect(x+dx+i*6*k+q%5*k,y+dy+floor(q/5)*k,k,k);});};
+    for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1],[1,1]])dots(i,j,C.dark);
+    dots(0,0,c);return w;
+  }
+  // Names in the tutorial's letters, made hard-edged; right-aligned to x. Kept, once the font is there.
+  const kept=new Map(),FONT='14px Thin';
+  function name(g,s,x,y,c){
+    const ready=!document.fonts||document.fonts.check(FONT);if(!ready)return;
+    let m=kept.get(s+c);
+    if(!m){
+      m=document.createElement('canvas');const q=m.getContext('2d',{willReadFrequently:true});q.font=FONT;m.width=Math.ceil(q.measureText(s).width)+4;m.height=22;q.font=FONT;
+      for(const [i,j,col] of [[-1,0,C.dark],[1,0,C.dark],[0,-1,C.dark],[0,1,C.dark],[1,1,C.dark],[0,0,c]]){
+        const t=document.createElement('canvas');t.width=m.width;t.height=22;const r=t.getContext('2d',{willReadFrequently:true});r.font=FONT;r.fillStyle='#fff';r.fillText(s,1,16);
+        const d=r.getImageData(0,0,t.width,22),n=parseInt(col.slice(1),16);for(let k=0;k<d.data.length;k+=4){const on=d.data[k+3]>110;d.data[k]=n>>16;d.data[k+1]=n>>8&255;d.data[k+2]=n&255;d.data[k+3]=on?255:0;}
+        r.putImageData(d,0,0);q.drawImage(t,i,j);
+      }
+      kept.set(s+c,m);
+    }
+    g.drawImage(m,round(x)-m.width+3,round(y)-16);
+  }
+
+  // ---------- pictures ----------
+  const HEART=['.kk.kk..','krrkrrk.','krlrrrrk','krrrrrrk','.krrrrk.','..krrk..','...kk...'],BOLT=['...kk.','..kak.','.kaak.','kaaakk','kklaak','.kaak.','.kak..','.kk...'],GEM=['..kk..','.kwik.','kwiidk','kwiidk','kiiddk','.kidk.','..kk..'];
+  const gem=(g,x,y,hot)=>sprite(g,GEM,{k:C.dark,w:'#e6faff',i:hot?'#fff':'#9fe4ff',d:hot?'#9fe4ff':'#3f86b8'},x,y);
+  const IRON={k:'#0b0806',h:'#c9cad6',l:'#8f92a6',d:'#4a4c5e',g:'#62647a',o:'#c8642c',p:'#8e4119',y:'#ffde7a',r:'#d6402f'};
+  const GUN=['.kkkkkkkkkkkkkkkkkkkk..','khhhhhhhhhhhhhhhhhhhhk.','klldldldllllllllllllgk.','kgggggggggggkkggggggkk.','kggggggggggggggggggk...','.kkgggggggkkkkkkkkk....','..kooookkgk............','..kopook.kgk...........','.kooook..kgk...........','.kopookkkkk............','.kooook................','kopook.................','kooook.................','kkkkkk.................'];
+  // What you can carry, 24 x 20 each.
+  const ICONS={
+    gun:(g,x,y)=>sprite(g,GUN,IRON,x+1,y+3),pistol:(g,x,y)=>sprite(g,GUN,IRON,x+1,y+3),
+    rifle:(g,x,y)=>sprite(g,['.......kkkkkk..........','.......khhhhk.....kk...','..kkkkkkkkkkkkkkkkkhk..','.kooookhhhhhhhhhhhhhhhk','koooookllllldldldlkkkk.','kopppkkggggggggggk.....','kooook.kkgkkkggkk......','.kkkk..kokk.kggk.......','......kook..kgggk......','......kopk...kggk......','.....kook....kkkk......','.....kkkk..............'],IRON,x,y+4),
+    flame:(g,x,y)=>sprite(g,['...................ky..','..kkkkkk.........kyoy..','.krrrrrrk.......kyoooy.','krhrrrrrrkkkkkkkkkyoy..','krrrrrrrrhhhhhhhhlkyk..','krrrrrrrrllllllllgkk...','kprrrrrrpkkkggkkkk.....','.kpppppkk..kggk........','..kkkkk....kook........','...........kook........','...........kkkk........'],{...IRON,p:'#7c1f19'},x,y+4),
+    rocket:(g,x,y)=>sprite(g,['kkk................kk..','khhkkkkkkkkkkkkkkkkhrk.','khhhhhhhhhhhhhhhhkrrrrk','kllllllllllllllllkrrrrk','kggggggggggggggggkprrpk','kggkkkkkkkkkkkkkkkkppk.','kkk..kook..kggk....kk..','.....kook..kggk........','.....kopk..kkkk........','.....kkkk..............'],IRON,x,y+5),
+    bomb(g,x,y){
+      const X=x+10.5,Y=y+12.5;for(let j=0;j<20;j++)for(let i=0;i<22;i++){if(hypot(x+i-X+.5,y+j-Y+.5)<7.6){const d=hypot(x+i-X+.5,y+j-Y+.5),l=hypot(x+i-X+3,y+j-Y+3.4);box(g,x+i,y+j,1,1,d>6.5?'#08070a':l<1.6?'#dfe3f2':l<3.2?'#6b7088':l<6.4?'#343647':'#1f202b');}}
+      box(g,x+11,y+3,6,4,'#08070a');box(g,x+12,y+4,4,2,'#c98f3e');box(g,x+15,y+2,1,2,'#d9c7a0');box(g,x+16,y+1,2,1,'#d9c7a0');box(g,x+18,y+2,1,1,'#d9c7a0');
+      box(g,x+19,y+2,2,2,'#ffde7a');box(g,x+20,y+1,1,1,'#ff8a3a');box(g,x+21,y+3,1,1,'#ff8a3a');box(g,x+19,y+4,1,1,'#ff8a3a');
+    },
+    rope(g,x,y){
+      for(let i=0;i<17;i++)box(g,x+1+i,y+17-i,4,3,'#0b0806');for(let i=0;i<16;i++)box(g,x+2+i,y+18-i,2,1,i%4?'#c88640':'#8f5a26');
+      sprite(g,['...kkkk','..khhhk','.khhlk.','khhllk.','kllgk..','.kkk...'],{k:'#0b0806',h:'#e4e6f0',l:'#a5a8bb',g:'#62647a'},x+16,y);
+      const ring=(ox,oy,c)=>{for(let a=0;a<40;a++)box(g,x+ox+round(cos(a*PI/20)*4.6),y+oy+round(sin(a*PI/20)*3.4),1,1,c);};
+      ring(10,13,'#0b0806');ring(12,15,'#0b0806');ring(11,13,'#e2c28c');ring(11,14,'#a67c44');ring(12,14,'#e2c28c');
+    }};
+  const NAMES={gun:'Handgun',pistol:'Pistol',rifle:'Rifle',flame:'Flamethrower',rocket:'Rockets',bomb:'Bombs',rope:'Rope sticks'};
+
+  // ---------- the two canvases ----------
+  // Sizes in letter pixels. TOP: how high above the screen's foot all of it ends (--bars, for what stands over it).
+  const LEFT=[200,52],RIGHT=[190,52],TOP=50;
+  let page=null;
+  function make(){
+    const css=document.createElement('style');
+    css.textContent=`:root{--bars:calc(var(--u,2px)*${TOP})}
+.bars{position:fixed;bottom:0;pointer-events:none;image-rendering:pixelated;opacity:0}.bars canvas{position:static;display:block;image-rendering:pixelated}.play .bars{opacity:1}#barsLeft{left:0}#barsRight{right:0}body.reading .bars,body.reading #climbHint{visibility:hidden}
+.climbing-room #crystalHud,.climbing-room #ammo{display:none!important}`;
+    document.head.appendChild(css);
+    const of=(id,[w,h],label)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.setAttribute('role','img');c.setAttribute('aria-label',label);c.style.width=`calc(var(--u,2px)*${w})`;c.style.height=`calc(var(--u,2px)*${h})`;
+      const a=document.createElement('aside');a.className='bars';a.id=id;a.append(c);return [a,c.getContext('2d')];};
+    const [a,left]=of('barsLeft',LEFT,'Health and energy'),[b,right]=of('barsRight',RIGHT,'What you carry');document.body.append(a,b);
+    return {left,right,l:'',r:''};
+  }
+  function row(g,x,y,h,v,c,white=0){
+    for(let i=0;i<10;i++){
+      const X=x+i*11,w=round(9*R.block(v,i)),W=round(9*R.block(white,i));plate(g,X-1,y-1,11,h+2,.88);box(g,X,y,9,h,C.hole);
+      if(W>w)box(g,X+w,y,W-w,h,C.bone,.9);
+      if(w){box(g,X,y,w,h,c[0]);box(g,X,y+h-1,w,1,c[2]);box(g,X,y,w,1,c[1]);box(g,X,y,1,h,c[1]);}
+    }
+  }
+  // s: {hp, white, hot, en, tired, warn, bubble: 0..1 or -1, left: s}
+  function drawLeft(g,s){
+    const x=14,y=LEFT[1]-42;g.clearRect(0,0,...LEFT);
+    sprite(g,HEART,{k:C.dark,r:s.hot?HOT[0]:RED[0],l:s.hot?C.bone:RED[1]},x,y+1);row(g,x+11,y,9,s.hp,s.hot?HOT:RED,s.white);num(g,R.shows(s.hp),x+127,y-2,s.hot?HOT[0]:C.bone,2);
+    sprite(g,BOLT,{k:C.dark,a:(s.tired?TIRED:AMBER)[0],l:(s.tired?TIRED:AMBER)[1]},x+1,y+17);row(g,x+11,y+18,6,s.en,s.warn?HOT:s.tired?TIRED:AMBER);num(g,R.shows(s.en),x+127,y+18,s.warn?HOT[0]:'#ffe0a0');
+    // Your bubble, while there is one: how long it still holds.
+    if(s.bubble>=0){gem(g,x+1,y+28);plate(g,x+10,y+29,110,5,.88);box(g,x+11,y+30,108,3,'#12222c');const w=108*s.bubble;box(g,x+11,y+30,w,3,BLUE[0]);box(g,x+11,y+30,w,1,BLUE[1]);num(g,s.left,x+127,y+28,C.ice);}
+  }
+  const count=q=>q.n===Infinity?'∞':q.per?q.n+'%':q.max?q.n+'/'+q.max:'x'+q.n;
+  // One place: the thing in it, how many, a line while it reloads.
+  function place(g,q,x,y,w,h,ix,iy,big){
+    plate(g,x,y,w,h,big?.82:.62);frame(g,x,y,w,h,big&&q.on.hand?C.gold:big?C.rim:C.shut);
+    if(!big||q.on.n===0)g.globalAlpha=1;
+    ICONS[q.id](g,ix,iy);if(q.on.n===0)box(g,x+1,y+1,w-2,h-2,C.dark,.55);
+    if(q.on.load>0){box(g,x+3,y+h-5,w-6,3,C.hole);box(g,x+3,y+h-5,(w-6)*min(1,q.on.load),3,AMBER[0]);}
+    else num(g,count(q.on),x+w-2,y+h-9,q.on.n===0?RED[1]:C.bone,1,1);
+  }
+  function drawRight(g,s){
+    const [W,H]=RIGHT,X=W-14-34,Y=H-48;g.clearRect(0,0,W,H);
+    if(s.main)place(g,s.main,X,Y,34,34,X+5,Y+4,true);else{plate(g,X,Y,34,34,.5);frame(g,X,Y,34,34,C.shut);}
+    const n=max(R.SLOTS-1,s.rest.length);
+    for(let i=1;i<=n;i++){
+      const q=s.rest[i-1],w=q?28:22,x=X-(s.rest.length?i*31:i*25),y=Y+12;
+      if(q)place(g,q,x,y,w,22,x+2,y+1,false);
+      else if(!s.rest.length||i<=R.SLOTS-1){const o=s.rest.length?x+6:x;plate(g,o,y,22,22,.5);frame(g,o,y,22,22,C.shut);box(g,o+9,y+7,4,1,C.lock);box(g,o+8,y+8,1,3,C.lock);box(g,o+13,y+8,1,3,C.lock);box(g,o+7,y+11,8,5,C.lock);}
+    }
+    if(s.main)name(g,NAMES[s.main.id],X-3,Y+8,C.gold);
+    if(s.crystals>=0){const x=X-(s.rest.length?n*31:n*25)-10;gem(g,x,Y+25,s.got);num(g,s.crystals===Infinity?'∞':s.crystals,x-2,Y+25,C.ice,1,1);}
+  }
+
+  const items=[],off=new Set(),white={seen:R.FULL,hp:R.FULL,wait:0};let last='',clock=0;
+  return {rules:R,NAMES,
+    item(id,read){const q=items.find(o=>o.id===id);if(q)q.read=read;else items.push({id,read,on:null});},
+    have(id,on){if(on)off.delete(id);else off.add(id);},
+    has(id){return !off.has(id);},
+    // What is on it now, for the tests.
+    get now(){return page&&page.s;},
+    // b: {hp, en, tired, warn, crystals (-1: none here), got, bubble (0..1, -1: none), left (s)}, once a frame.
+    draw(b,dt){
+      if(!page)page=make();clock+=dt;
+      for(const q of items)q.on=off.has(q.id)?null:q.read();
+      const {main,rest}=R.bag(items,last);if(main&&main.on.hand)last=main.id;
+      R.trail(white,b.hp,dt);
+      const s=page.s=Object.assign({white:white.seen,hot:b.hp<=R.LOW&&sin(clock*9)>0,main,rest},b);s.warn=b.warn&&sin(clock*20)>0;
+      const l=[R.shows(s.hp),round(s.hp*.9),round(s.white*.9),s.hot,round(s.en*.9),R.shows(s.en),s.tired,s.warn,s.bubble<0?'':round(s.bubble*108)+' '+s.left].join('|');
+      if(l!==page.l){page.l=l;drawLeft(page.left,s);}
+      const r=[main?main.id:'',...[main,...rest].filter(Boolean).map(q=>q.id+q.on.n+'/'+(q.on.max||'')+(q.on.hand?'h':'')+(q.on.load>0?floor(q.on.load*28):'')),s.crystals,s.got,!document.fonts||document.fonts.check(FONT)].join('|');
+      if(r!==page.r){page.r=r;drawRight(page.right,s);}
+    }};
+})();

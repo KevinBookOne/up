@@ -1,0 +1,644 @@
+'use strict';
+// What is heard of the creatures' feet, pure (Node-tested). A room's ear is told of every landing: the nearest creatures step
+// for themselves; how many walk near you, and how near, is the level of the swarm's loop.
+const creatureEar=(()=>{
+  const {min,max,exp,pow}=Math;
+  // OWN: so many, the nearest, step for themselves within SPAN s. CLOSE, FAR: full and nothing (m). FEW: no swarm yet, for
+  // EIGHT it is half as loud as it gets. HOLD: how fast it follows (s). REST: slower than this they count for less.
+  const OWN=6,SPAN=.2,CLOSE=4,FAR=22,FEW=2.5,EIGHT=8,HOLD=.6,REST=.5;
+  const near=d=>max(0,min(1,(FAR-d)/(FAR-CLOSE)))**2;
+  // n: creatures walking near you. A step d metres off; within a swarm of level s it is softer, the wet feet lead.
+  const swarm=n=>n<=FEW?0:1-exp(-(n-FEW)/EIGHT);
+  const step=(d,s=0)=>(1-.6*s)*pow(min(1,1.6/(1+d*.35)),1+2*s)*max(0,min(1,(FAR-d)/6));
+  // Left or right (-1..1) of one at (dx, dz) from you, d m off.
+  const pan=(dx,dz,yaw,d)=>max(-1,min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/(d+.5)));
+  // How they eat: n on you. v: level, close: the bass of a mouth at your ear (dB).
+  const meal=n=>n>0?{v:min(1.5,.8+.2*n),close:min(6,3*(n-1))}:{v:0,close:0};
+  function ear(){
+    const N=512,D=new Float32Array(N),T=new Float64Array(N).fill(-9);let i=0,n=0,close=0,last=0;
+    const fade=t=>{const k=exp(-(t-last)/HOLD);n*=k;close*=k;last=t;};
+    return {
+      // Creature c's foot landed d metres off at t s: the level of its own step, 0 if OWN others are nearer. Each landing
+      // counts for the time since the one before (c.trod), so n is the number of them, quick or slow.
+      land(d,t,c){
+        const gap=min(REST,max(0,t-(c.trod??t-SPAN)));c.trod=t;if(d>=FAR)return 0;
+        fade(t);const w=near(d)*gap/HOLD;n+=w;close+=w*max(0,1-d/16);
+        let k=0;for(let j=0;j<N&&k<OWN;j++)if(t-T[j]<SPAN&&D[j]<d)k++;
+        D[i]=d;T[i]=t;i=(i+1)%N;
+        return k<OWN?step(d,swarm(n)):0;
+      },
+      // The swarm now: its level, how far it is (0 at your feet .. 1).
+      level(t){fade(t);return swarm(n);},
+      get far(){return n>1e-6?1-close/n:1;},get count(){return n;},
+      clear(){n=close=last=i=0;T.fill(-9);}
+    };
+  }
+  return {OWN,CLOSE,FAR,FEW,near,swarm,step,pan,meal,ear};
+})();
+// The creatures' three sounds, chosen by the owner (docs/concepts/creature-sounds/): steps: one's claw ticks (W2), four of each
+// leg; meal: it purrs and bites (E5), through your skull; feet: the swarm of wet feet (W6). Each is worked out once as the
+// page has loaded, away from the game's own work, then played as one source.
+const creatureMade=(()=>{
+  const {max,min,round,sin,cos,PI}=Math,RATE=48000;
+  // (Dice of their own: recordings replay the game's.)
+  const dice=x=>()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296),random=dice(20261224);
+  const made={steps:null,meal:null,feet:null,SLOT:.4,EACH:4,random};
+  const R=(a,b)=>a+(b-a)*random();
+  let noise=null;
+  // o: where to, t: when, v: level, a: seconds up, d: seconds to nothing.
+  function voice(o,src,filter,t,v,a,d){
+    const g=o.context.createGain(),end=t+a+d;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,end);
+    (filter?src.connect(filter):src).connect(g).connect(o);
+    if(src.buffer)src.start(t,random()*2);else src.start(t);
+    src.stop(end);
+  }
+  // grit: noise in a band gliding from f to `to` Hz; note: a gliding tone; crumbs: n tiny cracks within s seconds, f to g Hz.
+  function grit(o,t,f,to,q,v,a,d){
+    const s=o.context.createBufferSource(),b=o.context.createBiquadFilter();s.buffer=noise;s.loop=true;
+    b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(to,t+a+d);voice(o,s,b,t,v,a,d);
+  }
+  function note(o,t,f,to,v,a,d){const s=o.context.createOscillator();s.frequency.setValueAtTime(f,t);s.frequency.exponentialRampToValueAtTime(to,t+a+d);voice(o,s,null,t,v,a,d);}
+  const crumbs=(o,t,n,s,f,g,v,d)=>{for(let i=0;i<n;i++){const h=R(f,g);grit(o,t+s*random()*random(),h,h*.9,R(3,7),v*R(.3,1),.001,d*R(.5,1.5));}};
+  // Three dry claw tips in a row on stone, and a scratch as the next leg leaves. p: each leg's pitch.
+  function claws(o,t,p){
+    let u=t;for(const v of [1,.6,.8]){grit(o,u,R(4000,5800)*p,4000*p,7,2.2*v,.001,.045);grit(o,u,2250*p,2150*p,8,2*v,.001,.055);note(o,u,1250*p,1040*p,.12*v,.001,.03);u+=R(.015,.031);}
+    grit(o,t+.045,5200*p,3000*p,3,.42,.05,.04);crumbs(o,t+R(.1,.13),3,.05,3500,6500,1.1,.03);
+  }
+  // A rattle breathed in and out, and a nip at every turn of breath. at(pan): where to.
+  function purr(at,t){
+    for(const [u,s,r,p] of [[.06,.84,31,1.16],[1.1,.84,25,.94],[2.06,.84,31,1.16],[3.08,.82,25,.94]]){
+      const o=at(0);grit(o,t+u,800*p,1200*p,1.5,.24,s*.5,s*.6);
+      for(let x=0;x<s;x+=R(.93,1.07)/r){const k=x/s,e=min(1,k/.15,(1-k)/.2)+.05;grit(o,t+u+x,440*p,380*p,3,1.5*e,.002,.06);grit(o,t+u+x,1150*p,1000*p,4,2.1*e*R(.7,1),.001,.045);note(o,t+u+x,240*p,190*p,.13*e,.003,.04);}
+    }
+    for(const [u,pan] of [[.95,-.4],[1.98,.35],[2.13,.4],[2.96,-.3]]){const o=at(pan);crumbs(o,t+u,8,.05,1300,3600,2.6,.03);note(o,t+u+.05,760,760*R(1.35,1.9),.36,.003,.05);grit(o,t+u+.04,700,1700,1.5,.9,.02,.07);}
+  }
+  // Lets fn play s seconds into a buffer; nothing under 110 Hz, small speakers cannot play it. loops: what rings on past the
+  // end comes in at the start, so it loops without a seam.
+  async function bake(s,channels,loops,fn){
+    const n=round(s*RATE),off=new OfflineAudioContext(channels,n+round(.4*RATE),RATE),low=off.createBiquadFilter();
+    low.type='highpass';low.frequency.value=110;low.connect(off.destination);fn(low);
+    const full=await off.startRendering(),b=off.createBuffer(channels,n,RATE);
+    for(let c=0;c<channels;c++){const a=full.getChannelData(c),q=b.getChannelData(c);q.set(a.subarray(0,n));if(loops)for(let i=n;i<a.length;i++)q[i-n]+=a[i];}
+    return b;
+  }
+  const steps=()=>bake(3*made.EACH*made.SLOT,1,false,out=>{
+    for(let i=0;i<3*made.EACH;i++)claws(out,i*made.SLOT+.002,[1,.88,1.11][i%3]*R(.96,1.04));
+  });
+  const meal=()=>bake(4,2,true,out=>{
+    // Heard through your own head: the top shut off, the chest of it lifted.
+    const c=out.context,f=c.createBiquadFilter(),b=c.createBiquadFilter();f.type='lowpass';f.frequency.value=3200;f.Q.value=.5;b.type='peaking';b.frequency.value=420;b.Q.value=.8;b.gain.value=2.5;f.connect(b).connect(out);
+    purr(pan=>{const p=c.createStereoPanner();p.pan.value=pan;p.connect(f);return p;},0);
+  });
+  // Forty copies of the one, each with its own speed, side and loudness, as on the samples' page, all the time equally near.
+  // The last second runs over into the first: no seam.
+  async function feet(){
+    const n=12*RATE,m=RATE,off=new OfflineAudioContext(2,n+m,RATE),one=await off.decodeAudioData(Uint8Array.from(atob(SWARM_SOUND),c=>c.charCodeAt(0)).buffer);
+    const rnd=dice(7);
+    for(let i=0;i<40;i++){
+      const s=off.createBufferSource(),g=off.createGain(),p=off.createStereoPanner();
+      g.gain.value=.4*(i%8===0?1:.25+.35*rnd());const from=rnd()*7;s.playbackRate.value=.82+.42*rnd();p.pan.value=rnd()*1.8-.9;
+      s.buffer=one;s.loop=true;s.connect(g).connect(p).connect(off.destination);s.start(0,from);
+    }
+    const full=await off.startRendering(),b=off.createBuffer(2,n,RATE);
+    for(let c=0;c<2;c++){const a=full.getChannelData(c),q=b.getChannelData(c);q.set(a.subarray(0,n));for(let i=0;i<m;i++){const k=i/m*PI/2;q[i]=a[i]*sin(k)+a[n+i]*cos(k);}}
+    return b;
+  }
+  async function make(){
+    noise=new AudioBuffer({length:RATE*3,sampleRate:RATE});const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=random()*2-1;
+    // One after another, a rest for the game between them.
+    for(const [k,fn] of [['steps',steps],['meal',meal],['feet',feet]]){try{made[k]=await fn();}catch(e){console.warn('no creature sound: '+k,e);}await new Promise(r=>setTimeout(r,60));}
+    noise=null;
+  }
+  if(typeof OfflineAudioContext!=='undefined'&&typeof addEventListener==='function')addEventListener('load',()=>setTimeout(make,200));
+  return made;
+})();
+// Original synthesized effects, including a low, slowly breathing cavern rumble.
+const audio = (() => {
+  let ctx, bus, noise, muted=false, playing=false, roar=null, taut=null, grind=null, gust=null;
+  function start(){
+    if(!window.AudioContext)return;
+    if(ctx){ctx.resume();return;}
+    ctx=new AudioContext();
+    bus=ctx.createGain();
+    bus.gain.value=0;
+    // Whatever sounds together never clips: up to .8 of full scale untouched, above that rounded off.
+    const soft=ctx.createWaveShaper(),low=ctx.createGain(),n=4097;low.gain.value=.25;
+    soft.curve=Float32Array.from({length:n},(_,i)=>{const x=8*i/(n-1)-4,a=Math.abs(x);return a<.8?x:Math.sign(x)*(.8+.19*Math.tanh((a-.8)/.19));});
+    bus.connect(low).connect(soft).connect(ctx.destination);
+    noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
+    const data=noise.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+    source.buffer=noise;source.loop=true;
+    filter.type='lowpass';filter.frequency.value=146;
+    const lfo=ctx.createOscillator(),amount=ctx.createGain();
+    amount.gain.value=48;lfo.frequency.value=.107;
+    lfo.connect(amount).connect(filter.frequency);lfo.start();
+    source.connect(filter).connect(bus);source.start();
+  }
+  function enabled(on){
+    playing=on;
+    if(ctx)bus.gain.setTargetAtTime(on&&!muted?.32:0,ctx.currentTime,.02);
+  }
+  function toggle(){muted=!muted;enabled(playing);return muted;}
+  function sound(freq,vol,duration,delay=0,end=0){
+    if(!ctx||!playing||muted)return;
+    const start=ctx.currentTime+delay,g=ctx.createGain();
+    let src;
+    if(end){
+      src=ctx.createOscillator();
+      src.frequency.setValueAtTime(freq,start);
+      src.frequency.exponentialRampToValueAtTime(end,start+duration);
+      src.connect(g);
+    }else{
+      const filter=ctx.createBiquadFilter();
+      filter.type='lowpass';filter.frequency.value=freq;
+      src=ctx.createBufferSource();src.buffer=noise;
+      src.connect(filter).connect(g);
+    }
+    g.gain.setValueAtTime(0,start);
+    g.gain.linearRampToValueAtTime(vol,start+.003);
+    g.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    g.connect(bus);src.start(start,end?0:Math.random());src.stop(start+duration);
+  }
+  // The flamethrower's roar: looped noise through a low body and a hissing band, with a fast
+  // flutter, faded in and out so it never clicks. Starting it also plays the ignition whoosh.
+  function flame(on){
+    if(!on){
+      if(!roar)return;
+      const {src,env,lfo}=roar,t=ctx.currentTime;roar=null;
+      env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);
+      env.gain.linearRampToValueAtTime(0,t+.09);src.stop(t+.12);lfo.stop(t+.12);
+      return;
+    }
+    if(roar||!ctx||!playing||muted)return;
+    const t=ctx.currentTime,src=ctx.createBufferSource(),low=ctx.createBiquadFilter(),hiss=ctx.createBiquadFilter();
+    const flutter=ctx.createGain(),env=ctx.createGain(),lfo=ctx.createOscillator(),depth=ctx.createGain();
+    src.buffer=noise;src.loop=true;
+    low.type='lowpass';low.frequency.value=420;hiss.type='bandpass';hiss.frequency.value=1900;hiss.Q.value=.7;
+    flutter.gain.value=.8;lfo.frequency.value=13;depth.gain.value=.2;lfo.connect(depth).connect(flutter.gain);
+    const hissLevel=ctx.createGain();hissLevel.gain.value=.22;
+    src.connect(low).connect(flutter);src.connect(hiss).connect(hissLevel).connect(flutter);
+    flutter.connect(env).connect(bus);
+    env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.9,t+.12);
+    src.start(t,Math.random()*2);lfo.start(t);
+    roar={src,env,lfo};
+    // Ignition: a rising rush of noise.
+    const w=ctx.createBufferSource(),wf=ctx.createBiquadFilter(),wg=ctx.createGain();
+    w.buffer=noise;wf.type='lowpass';wf.frequency.setValueAtTime(260,t);wf.frequency.exponentialRampToValueAtTime(3400,t+.22);
+    wg.gain.setValueAtTime(0,t);wg.gain.linearRampToValueAtTime(.7,t+.03);wg.gain.exponentialRampToValueAtTime(.0001,t+.32);
+    w.connect(wf).connect(wg).connect(bus);w.start(t,Math.random());w.stop(t+.33);
+  }
+  // The grapple reeling in: a narrow band of noise over a rising saw hum, fluttering fast, faded in
+  // and out like the roar.
+  function whirr(on){
+    if(!on){
+      if(!taut)return;
+      const {src,osc,lfo,env}=taut,t=ctx.currentTime;taut=null;
+      env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);
+      env.gain.linearRampToValueAtTime(0,t+.06);src.stop(t+.08);osc.stop(t+.08);lfo.stop(t+.08);
+      return;
+    }
+    if(taut||!ctx||!playing||muted)return;
+    const t=ctx.currentTime,src=ctx.createBufferSource(),band=ctx.createBiquadFilter(),osc=ctx.createOscillator(),tone=ctx.createBiquadFilter();
+    const hum=ctx.createGain(),flutter=ctx.createGain(),env=ctx.createGain(),lfo=ctx.createOscillator(),depth=ctx.createGain();
+    src.buffer=noise;src.loop=true;band.type='bandpass';band.frequency.value=1150;band.Q.value=3;
+    osc.type='sawtooth';osc.frequency.setValueAtTime(70,t);osc.frequency.linearRampToValueAtTime(140,t+.6);
+    tone.type='lowpass';tone.frequency.value=650;hum.gain.value=.16;
+    flutter.gain.value=.75;lfo.frequency.value=31;depth.gain.value=.25;lfo.connect(depth).connect(flutter.gain);
+    src.connect(band).connect(flutter);osc.connect(tone).connect(hum).connect(flutter);
+    flutter.connect(env).connect(bus);
+    env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.8,t+.05);
+    src.start(t,Math.random()*2);osc.start(t);lfo.start(t);
+    taut={src,osc,lfo,env};
+  }
+  // The slide's rock scrape: looped noise through a gritty band and a low rumble, with a slow wobble.
+  // level 0..1 follows the slide speed; every change is a short glide, and 0 fades it out and stops it,
+  // so it never clicks. Called every frame while playing; 0 on pause, death, win and reset.
+  function scrape(level){
+    const on=level>0&&ctx&&playing&&!muted;
+    if(!on){
+      if(!grind)return;
+      const {src,lfo,env}=grind,t=ctx.currentTime;grind=null;
+      env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);
+      env.gain.linearRampToValueAtTime(0,t+.08);src.stop(t+.1);lfo.stop(t+.1);
+      return;
+    }
+    const t=ctx.currentTime;
+    if(!grind){
+      const src=ctx.createBufferSource(),grit=ctx.createBiquadFilter(),low=ctx.createBiquadFilter(),env=ctx.createGain();
+      const lfo=ctx.createOscillator(),depth=ctx.createGain(),wob=ctx.createGain(),lowLevel=ctx.createGain();
+      src.buffer=noise;src.loop=true;src.playbackRate.value=.8;
+      grit.type='bandpass';grit.Q.value=1.1;grit.frequency.value=900;
+      low.type='lowpass';low.frequency.value=220;lowLevel.gain.value=.9;
+      wob.gain.value=.85;lfo.frequency.value=7;depth.gain.value=.15;lfo.connect(depth).connect(wob.gain);
+      src.connect(grit).connect(wob);src.connect(low).connect(lowLevel).connect(wob);
+      wob.connect(env).connect(bus);
+      env.gain.setValueAtTime(0,t);
+      src.start(t,Math.random()*2);lfo.start(t);
+      grind={src,grit,env,lfo};
+    }
+    const {src,grit,env}=grind;
+    env.gain.setTargetAtTime(.55*level,t,.04);
+    grit.frequency.setTargetAtTime(600+1400*level,t,.06);
+    src.playbackRate.setTargetAtTime(.7+.5*level,t,.06);
+  }
+  // The glider's wind: looped noise through a rushing band and a low body, with a cloth flutter on the
+  // level, faster and brighter with the speed. level 0..1 (how open the cloth is and how fast), pitch
+  // 0..1 (the speed). Every change is a short glide; 0 fades it out and stops it, so it never clicks.
+  function wind(level,pitch=0){
+    const on=level>0&&ctx&&playing&&!muted;
+    if(!on){
+      if(!gust)return;
+      const {src,lfo,env}=gust,t=ctx.currentTime;gust=null;
+      env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);
+      env.gain.linearRampToValueAtTime(0,t+.12);src.stop(t+.15);lfo.stop(t+.15);
+      return;
+    }
+    const t=ctx.currentTime;
+    if(!gust){
+      const src=ctx.createBufferSource(),rush=ctx.createBiquadFilter(),low=ctx.createBiquadFilter(),env=ctx.createGain();
+      const lfo=ctx.createOscillator(),depth=ctx.createGain(),flap=ctx.createGain(),lowLevel=ctx.createGain();
+      src.buffer=noise;src.loop=true;
+      rush.type='bandpass';rush.Q.value=.7;rush.frequency.value=700;
+      low.type='lowpass';low.frequency.value=180;lowLevel.gain.value=.7;
+      flap.gain.value=.75;lfo.type='square';lfo.frequency.value=9;depth.gain.value=.25;lfo.connect(depth).connect(flap.gain);
+      src.connect(rush).connect(flap);src.connect(low).connect(lowLevel).connect(flap);
+      flap.connect(env).connect(bus);
+      env.gain.setValueAtTime(0,t);
+      src.start(t,Math.random()*2);lfo.start(t);
+      gust={src,rush,env,lfo};
+    }
+    const {src,rush,env,lfo}=gust;
+    env.gain.setTargetAtTime(.42*level,t,.05);
+    rush.frequency.setTargetAtTime(450+1500*pitch,t,.1);
+    src.playbackRate.setTargetAtTime(.75+.5*pitch,t,.1);
+    lfo.frequency.setTargetAtTime(7+12*pitch,t,.1);
+  }
+  // The sinking wall's grinding (sinkwall.js): looped noise through a low rumble and a dull grit band,
+  // juddering slowly as the slabs catch and let go. level 0..1 follows how near the panels are; 0 fades
+  // it out and stops it, so it never clicks.
+  let sinkLoop=null;
+  function sinkGrind(level){
+    const on=level>.01&&ctx&&playing&&!muted;
+    if(!on){
+      if(!sinkLoop)return;
+      const {src,lfo,env}=sinkLoop,t=ctx.currentTime;sinkLoop=null;
+      env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);
+      env.gain.linearRampToValueAtTime(0,t+.15);src.stop(t+.18);lfo.stop(t+.18);
+      return;
+    }
+    const t=ctx.currentTime;
+    if(!sinkLoop){
+      const src=ctx.createBufferSource(),low=ctx.createBiquadFilter(),grit=ctx.createBiquadFilter(),env=ctx.createGain();
+      const lfo=ctx.createOscillator(),depth=ctx.createGain(),jud=ctx.createGain(),gritLevel=ctx.createGain();
+      src.buffer=noise;src.loop=true;src.playbackRate.value=.55;
+      low.type='lowpass';low.frequency.value=110;grit.type='bandpass';grit.Q.value=1.4;grit.frequency.value=420;gritLevel.gain.value=.35;
+      jud.gain.value=.75;lfo.type='triangle';lfo.frequency.value=2.3;depth.gain.value=.25;lfo.connect(depth).connect(jud.gain);
+      src.connect(low).connect(jud);src.connect(grit).connect(gritLevel).connect(jud);
+      jud.connect(env).connect(bus);
+      env.gain.setValueAtTime(0,t);
+      src.start(t,Math.random()*2);lfo.start(t);
+      sinkLoop={src,env,lfo};
+    }
+    sinkLoop.env.gain.setTargetAtTime(.8*level,t,.08);
+  }
+  // The two pickaxes' scrape down the stone (climb.js), louder the faster (level 0..1; 0 stops it).
+  let climbLoop=null;
+  function climbScrape(level){
+    if(!ctx||!playing||muted)level=0;
+    if(!(level>.01)){
+      if(!climbLoop)return;
+      const {src,env}=climbLoop,t=ctx.currentTime;climbLoop=null;
+      env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);env.gain.linearRampToValueAtTime(0,t+.08);src.stop(t+.1);
+      return;
+    }
+    const t=ctx.currentTime;
+    if(!climbLoop){
+      const src=ctx.createBufferSource(),band=ctx.createBiquadFilter(),env=ctx.createGain();
+      src.buffer=noise;src.loop=true;band.type='bandpass';band.frequency.value=2900;band.Q.value=1.4;
+      src.connect(band).connect(env).connect(bus);env.gain.setValueAtTime(0,t);src.start(t,Math.random()*2);
+      climbLoop={src,env};
+    }
+    climbLoop.env.gain.setTargetAtTime(1.1*level,t,.03);
+  }
+  // ---------- the creatures (creatureMade) ----------
+  // A loop of one of them: level, and more for its filter. At 0 it ends within .15 s; asked for no more (the game stands
+  // still: Tab, Esc) it falls silent by itself soon after.
+  function looped(name,gain,type,tune,from){
+    let l=null;
+    return (level,more=0)=>{
+      if(!(level>.004)||!creatureMade[name]||!ctx||!playing||muted){
+        if(!l)return;
+        const t=ctx.currentTime,g=l.env.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.03);l.src.stop(t+.3);l=null;return;
+      }
+      const t=ctx.currentTime;
+      if(!l){
+        const src=ctx.createBufferSource(),tone=ctx.createBiquadFilter(),env=ctx.createGain();
+        src.buffer=creatureMade[name];src.loop=true;tone.type=type;env.gain.setValueAtTime(0,t);tune(tone,more,t,.001);
+        src.connect(tone).connect(env).connect(bus);src.start(t,from()*src.buffer.duration);l={src,tone,env,at:-1,level:0,more};
+      }
+      if(t-l.at<.08&&Math.abs(level-l.level)<.03&&Math.abs(more-l.more)<.03)return;
+      const g=l.env.gain;g.cancelScheduledValues(t);g.setTargetAtTime(gain*level,t,.05);g.setTargetAtTime(0,t+.25,.03);
+      if(more!==l.more)tune(l.tone,more,t,.1);
+      l.at=t;l.level=level;l.more=more;
+    };
+  }
+  // The swarm's wet feet, level 0..1; muffle 0..1: far off, or heard through a shield. stageSea: STAGE 1's ocean (stage.js);
+  // stageCrawl: the bugs on a safe room; crowd: those walking near you.
+  const FEET=1.35,MEAL=1.8,STEP=1.35;// against the game's own sounds: the table in tests/sound-tests.js
+  const wetFeet=()=>looped('feet',FEET,'lowpass',(f,m,t,s)=>f.frequency.setTargetAtTime(9000*Math.pow(.08,m),t,s),creatureMade.random);
+  const crowd=wetFeet();
+  // They eat you: one loop, n of them on you (latch.js, every step).
+  const mouth=looped('meal',MEAL,'lowshelf',(f,db,t,s)=>{f.frequency.value=300;f.gain.setTargetAtTime(db,t,s);},()=>0);
+  let eaters=0;
+  function eat(n){const m=creatureEar.meal(n);eaters=n;mouth(m.v,m.close);}
+  // One step of a leg (any number), v 0..1, and the cave's answer: two short echoes, duller each time. At most VOICES at once.
+  const VOICES=20;let cave=null,busy=[];
+  function creatureStep(v,pan,leg){
+    if(!creatureMade.steps||!ctx||!playing||muted)return;
+    const t=ctx.currentTime,{random,SLOT,EACH}=creatureMade;
+    while(busy.length&&busy[0]<t)busy.shift();
+    if(busy.length>=VOICES)return;
+    if(!cave){
+      cave=ctx.createGain();cave.gain.value=STEP;cave.connect(bus);
+      for(const [s,side] of [[.043,-.6],[.071,.6]]){
+        const d=ctx.createDelay(.2),f=ctx.createBiquadFilter(),g=ctx.createGain(),b=ctx.createGain(),p=ctx.createStereoPanner();
+        d.delayTime.value=s;f.type='lowpass';f.frequency.value=2400;g.gain.value=.1;b.gain.value=.42;p.pan.value=side;
+        cave.connect(d).connect(f).connect(p).connect(g).connect(bus);f.connect(b).connect(d);
+      }
+    }
+    const s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner(),r=.95+.1*random();
+    s.buffer=creatureMade.steps;s.playbackRate.value=r;g.gain.value=v;p.pan.value=pan;s.connect(g).connect(p).connect(cave);
+    s.start(t,(leg%3+3*(random()*EACH|0))*SLOT,SLOT);busy.push(t+.25/r);
+  }
+  // The feet of a room's creatures. step(): a leg of creature c landed at (dx, dy, dz) from you, who look along yaw; hear(dt) each step of the game (shut: through a shield, so none by itself); hush() at a reset.
+  function creatureFeet(){
+    const ear=creatureEar.ear();let t=0,shut=false;
+    return {ear,
+      step(c,leg,dx,dy,dz,yaw){const d=Math.hypot(dx,dy,dz),v=ear.land(d,t,c);if(v>.01&&!shut)creatureStep(v,creatureEar.pan(dx,dz,yaw,d),leg);},
+      hear(dt,through=false){t+=dt;shut=through;const s=ear.level(t);crowd(s,shut?.85:.8*ear.far);},
+      hush(){ear.clear();crowd(0);}};
+  }
+  return {start,enabled,toggle,sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,
+    // For checks: how many eat you, steps sounding.
+    creatures:()=>({eaters,steps:ctx?busy.filter(t=>t>ctx.currentTime).length:0}),
+    // The cave trembles (k 0..1): a long low roll and a patter of grit. The bugs thrown off a safe room's shield.
+    stageRumble(k=1){sound(70,1.1*k,2.6);sound(48,.8*k,2.2,.1,30);sound(160,.4*k,1.6,.3);for(let i=0;i<5;i++)sound(1900+300*i,.05*k,.06,.5+i*.23);},
+    stageBurst(){sound(90,1,.8,0,30);sound(700,.7,.45);sound(3600,.35,.5,.02,900);for(let i=0;i<9;i++)sound(2400+((i*733)%2200),.12,.05,.05+i*.05);},
+    // Climbing with two pickaxes. A bite: a crisp crack (deeper and heavier for a deep strike).
+    climbCrack(deep){sound(6800,.75,.035);sound(2600,.6,.07,.004);sound(1500,.35,.05,0,620);sound(deep?120:190,deep?.75:.4,deep?.16:.09,0,55);},
+    // The deep strike is ready: a small tick.
+    climbTick(){sound(2600,.13,.04,0,3100);},
+    // A card of the tutorial comes in: two soft notes.
+    cardNote(){sound(784,.2,.3,0,782);sound(1175,.17,.5,.12,1172);},
+    // A pick bouncing off bronze: a bright ringing clang.
+    climbBounce(){sound(7200,.5,.04);sound(2130,.4,.5,0,2080);sound(3370,.22,.38,.002,3290);sound(980,.25,.22,0,900);},
+    // The pull at its fastest: a soft rising brush. Letting go there: a rush of air (k 0..1 with the speed).
+    climbPeak(){sound(1400,.12,.09,0,2100);sound(3800,.1,.05);},
+    climbLaunch(k){sound(900+900*k,.14+.26*k,.26);sound(210,.16+.14*k,.12,0,130);},
+    // The bomb (bomb.js): out of the bag; the fuse caught; a tick (k: 0..1 of the fuse, higher and harder toward the
+    // end; v: 0..1, near or far); knocking on rock; the explosion; wood smashed; creatures torn; a mass of rock landing.
+    stickTake(){sound(900,.16,.06);sound(300,.14,.09,.03,220);},
+    stickThrow(){sound(2100,.26,.2,0,700);sound(170,.24,.12,0,90);},
+    stickHit(k){sound(1700,.35*k+.08,.05);sound(240,.5*k+.12,.14,0,110);sound(3100,.16*k,.05,.01);},
+    stickKnock(k){sound(760,.3*k,.05);sound(1900,.14*k,.04,.01);},
+    bombTake(){sound(1500,.22,.07);sound(420,.16,.09,.03,300);},
+    bombLight(){sound(6200,.4,.12);sound(5200,.28,.5,.05);},
+    bombTick(k,v=1){sound(1250+750*k,(.2+.16*k)*v,.045,0,1100+700*k);sound(5200,(.22+.2*k)*v,.03);sound(6500,.1*v,.12,.02);},
+    bombBounce(v){sound(2100,.45*v,.06);sound(640,.4*v,.14,0,410);sound(3100,.14*v,.2,0,2900);},
+    bombBoom(v){sound(95,1.7*v,1.5,0,21);sound(170,1.2*v,.5,0,34);sound(420,1.8*v,.55);sound(5200,1.1*v,.09);sound(160,1.5*v,2.4,.04);sound(900,.6*v,1.2,.1);sound(2600,.3*v,.8,.35);},
+    bombSmash(v){sound(1700,.7*v,.14);sound(320,.4*v,.12,0,140);sound(3600,.35*v,.2,.05);sound(1100,.3*v,.25,.12);},
+    bombSplat(v){sound(900,.6*v,.12);sound(1900,.35*v,.3,.02,320);sound(480,.5*v,.22,.05);},
+    bombFall(v){sound(75,1.5*v,.8,0,26);sound(300,1.6*v,.9);sound(1100,.8*v,.7,.05);sound(2600,.35*v,.6,.2);},
+    // A pick coming out: a dry click of grit.
+    climbOut(){sound(5200,.7,.05);sound(2300,.5,.07,.012);sound(900,.3,.07,0,480);},
+    // Crumbling stone: 0 the first cracks, 1 the piece falling away.
+    climbCrumble(k){if(k){sound(900,.8,.5);sound(260,.7,.6,0,60);sound(3400,.35,.3,.05);sound(1500,.4,.4,.16);}else{sound(4300,.35,.05);sound(2300,.3,.09,.05);sound(1300,.2,.12,.12);}},
+    roar:flame,whirr,scrape,wind,
+    // Whether the glider's wind loop is sounding, for checks.
+    winding:()=>!!gust,
+    // Whether the scrape loop is sounding, for checks.
+    scraping:()=>!!grind,
+    // Dropping into a slide: a soft low thump and a short brush of grit.
+    slideDrop(){sound(170,.32,.16,0,70);sound(1400,.16,.18);},
+    // Grapple: a launch thunk, a clank when the hook bites, a short rising zip on release.
+    hook(){sound(150,.7,.13,0,55);sound(1700,.35,.05);sound(420,.25,.09,.01,180);},
+    clank(){sound(3900,.5,.08);sound(1250,.4,.16,0,980);sound(2650,.22,.2,.012,2400);},
+    zip(){sound(5200,.3,.1);sound(1500,.22,.13,0,3800);},
+    // Trigger held on an empty tank: a short, dry puff.
+    dry(){sound(900,.3,.08);sound(240,.22,.11,0,90);},
+    // Fire meeting ice: a quick hiss.
+    melt(){sound(6800,.22,.3);sound(3000,.12,.25,.02);},
+    shot(){
+      sound(7400,.94,.107);sound(1350,1.35,.3);sound(185+Math.random()*29,.9,.17,0,38);
+      sound(2300,.29,.48,.073);sound(980,.27,.69,.161);sound(5510,.36,.06,.052);
+    },
+    click(){sound(4900,.42,.07);sound(1900,.22,.078,.055);sound(801,.065,.095,0,320);},
+    foot(v){sound(770,.62*v,.19);sound(1850,.14*v,.22);sound(97,.25*v,.14,0,36);},
+    hit(){sound(1900,.33,.10);sound(1330,.14,.11,0,390);},
+    bite(){sound(435,.6,.29,0,80);sound(2800,.45,.27);},
+    // A creature leaving a distant hole: a short, low scrape, well under a bite.
+    emerge(){sound(190,.2,.17,0,62);sound(520,.09,.13);},
+    freeze(){
+      sound(9200,.5,.32);sound(2400,.34,.5,0,5600);sound(3300,.22,.62,.035,7900);
+      sound(1250,.42,.24);sound(6100,.18,.85,.09,4700);
+    },
+    // The assault rifle, ten times a second: a short dry crack, a knock and a little air, softer than the handgun and
+    // never twice the same; no tail. Empty: a click. The magazine (k 0 out, 1 in); the bolt (0 back, 1 home); a case landing.
+    rifleShot(){const k=.94+Math.random()*.12;sound(3300*k,.62,.055);sound(1150*k,.85,.09);sound(210*k,.75,.075,0,58);sound(560*k,.2,.17,.02);},
+    rifleDry(){sound(4200,.3,.035);sound(1300,.16,.05,.02,900);},
+    rifleMag(k){if(k){sound(1500,.5,.06);sound(420,.4,.09,0,190);sound(3800,.3,.04,.05);}else{sound(3400,.32,.045);sound(1700,.26,.13,.04);sound(520,.16,.08,.05,300);}},
+    rifleBolt(k){if(k){sound(2600,.5,.05);sound(700,.34,.08,0,260);sound(4600,.24,.05,.02);}else{sound(2300,.3,.09);sound(1100,.18,.06,.03,1500);}},
+    rifleCase(){sound(3900+Math.random()*900,.035,.07,0,3600);},
+    turret(){sound(8600,.6,.065);sound(2300,.62,.15);sound(330+Math.random()*30,.45,.09,0,95);},
+    // Rocket launcher. Launch: a rising rush of noise over a low thump.
+    rocketLaunch(){
+      sound(130,.9,.2,0,40);sound(2600,.35,.12);
+      if(!ctx||!playing||muted)return;
+      const t=ctx.currentTime,w=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+      w.buffer=noise;f.type='lowpass';f.frequency.setValueAtTime(350,t);f.frequency.exponentialRampToValueAtTime(3800,t+.3);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.95,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.55);
+      w.connect(f).connect(g).connect(bus);w.start(t,Math.random());w.stop(t+.56);
+    },
+    // The burst: a deep falling boom, a crack and a long rumble; v falls with distance.
+    rocketBoom(v){
+      sound(95,1.3*v,1.1,0,26);sound(520,1.1*v,.9);sound(3400,.55*v*v,.14);sound(210,.6*v,1.5,.05);sound(60,.8*v,1.4,.02,30);
+    },
+    // The next rocket seating: a heavy clunk.
+    rocketSeat(){sound(620,.55,.1);sound(240,.45,.13,0,110);sound(2300,.2,.05,.07);},
+    // Trigger pulled with nothing loaded.
+    rocketDry(){sound(5200,.36,.05);sound(1500,.2,.06,.03,900);},
+    // Climbing pickaxe. Bite: a bright steel ping over a short crunch into stone and a low knock.
+    pickBite(){sound(3600,.5,.06);sound(1150,.55,.16,0,420);sound(2400,.3,.05,.004);sound(160,.5,.1,0,70);},
+    // A swing at nothing: a short airy swish.
+    pickWhiff(){sound(2400,.5,.15);sound(900,.25,.13,0,300);},
+    // Into a creature: a dull wet thud.
+    pickFlesh(){sound(1500,.5,.08);sound(430,.26,.14,0,120);sound(3800,.25,.04);},
+    // Letting go with a hop: a low grunt and a whoosh.
+    pickHop(){sound(190,.32,.13,0,120);sound(1300,.2,.2,.02);},
+    // The grip failing: a slow wooden creak with a metal tick.
+    pickCreak(){sound(260,.28,.38,0,215);sound(520,.12,.33,.04,430);sound(4200,.12,.03,.1);},
+    // The pick tearing out: a gritty scrape falling away.
+    pickSlip(){sound(2600,.42,.4);sound(900,.4,.42,0,240);sound(5200,.18,.12);},
+    // The lasso rope. A whoosh per turn of the whirl, brighter as it charges (k 0..1).
+    ropeWhoosh(k){sound(700+1600*k,.14+.12*k,.15);sound(260+200*k,.06,.12,0,180);},
+    // The throw: a long rushing swish and a soft grunt.
+    ropeThrow(k){sound(2600,.32+.1*k,.28);sound(1100,.2,.3,.03,500);sound(200,.2,.1,0,140);},
+    // Caught: the loop dropping over wood, then the rope tightening with a creak.
+    ropeCatch(){sound(900,.4,.06);sound(300,.35,.1,0,180);sound(170,.32,.35,.06,120);sound(520,.12,.3,.08,380);},
+    // A miss: the loop slapping rock or the floor.
+    ropeMiss(){sound(3200,.4,.05);sound(800,.32,.13);sound(180,.25,.08,0,90);},
+    // Reeling in: quick dry ticks for about 0.8 s.
+    ropeReel(){for(let i=0;i<8;i++)sound(4200-i*120,.09,.03,i*.09);},
+    // Rope creak under load while swinging (k 0..1 with the speed).
+    ropeCreak(k){sound(150+70*k,.12+.1*k,.32,0,105);sound(2400,.04+.04*k,.05,.05);},
+    // Grabbing a rope: a rough slap of gloves on rope.
+    ropeGrab(){sound(1500,.25,.06);sound(210,.2,.1,0,160);},
+    // Letting go: a short rub.
+    ropeLetGo(){sound(1900,.14,.08);},
+    // Hauling up onto a peg: a grunt and a knock of boots on wood.
+    ropeMantle(){sound(170,.3,.18,0,110);sound(500,.3,.07,.3);sound(240,.25,.08,.32,160);},
+    // Bumping a wall on the rope (k 0..1).
+    ropeBump(k){sound(600,.3*k+.1,.09);sound(110,.4*k+.1,.12,0,70);},
+    // Picking up a coil.
+    ropePickup(){sound(480,.2,.12,0,880);sound(2200,.14,.06);sound(700,.14,.1,.07,1100);},
+    // Clicking with no rope: a dry flap of an empty glove.
+    ropeDry(){sound(900,.12,.06,0,650);sound(600,.08,.07);},
+    // A peg's last seconds: a slow groaning creak of old wood.
+    pegCreak(){sound(230,.3,.45,0,150);sound(950,.12,.2,.05);sound(95,.25,.4,0,70);},
+    // The peg snapping: a sharp crack, splintering and a falling thud.
+    pegSnap(){sound(5200,.6,.08);sound(1500,.5,.3);sound(320,.5,.35,0,60);sound(420,.4,.5,.06);sound(2600,.25,.2,.12);},
+    // The counterweight sack. Picking one up: a heavy thud of stones and a rustle of burlap.
+    sackPickup(){sound(150,.5,.2,0,60);sound(900,.18,.14);sound(320,.25,.12,.06,110);sound(2400,.08,.06,.02);},
+    // Tying it on (or off): rope rasping through a knot in quick pulls, then a tug.
+    sackTie(off){for(let i=0;i<4;i++)sound((off?1800:2600)-i*260,.12,.05,i*.1);sound(520,.18,.1,.38,260);},
+    // The knot pulled tight (or the sack let off the loop).
+    sackKnot(){sound(1300,.16,.05);sound(240,.22,.12,0,150);},
+    // A turn of the weighted whirl: lower and heavier than the plain loop's (k 0..1).
+    sackWhoosh(k){sound(380+650*k,.2+.12*k,.24);sound(120+70*k,.16,.22,0,70);},
+    // The sack landing on top of the peg: a dull thump of stones on wood.
+    sackLand(){sound(140,.55,.24,0,60);sound(700,.26,.08);sound(260,.32,.16,.03,110);},
+    // Tipping it off the peg: a scrape and the first tug of the rope.
+    sackDrop(){sound(500,.32,.1);sound(220,.32,.26,0,90);sound(3000,.12,.12,.05);},
+    // The rope zipping over the wood during the haul, brighter with the speed (k 0..1).
+    sackZip(k){sound(1800+1600*k,.1+.12*k,.07);sound(240+260*k,.09+.05*k,.06,0,180);},
+    // The toss: a rush of air past and the rope going slack with a slap.
+    sackToss(){sound(2400,.32,.28);sound(300,.26,.22,0,700);sound(1400,.16,.08,.12);},
+    // The rope's free end jamming at the peg: a crack of the knot and a creak as the sack swings.
+    sackJam(){sound(900,.3,.06);sound(190,.35,.28,0,95);sound(520,.12,.3,.08,380);},
+    // The sack hitting the floor: a heavy thud of stones on stone.
+    sackFloor(){sound(105,.65,.32,0,45);sound(620,.32,.12);sound(1800,.12,.06,.02);sound(80,.4,.25,.04,40);},
+    // The chalk bag. Picking one up: a soft cloth pat and a puff of powder.
+    chalkPickup(){sound(700,.22,.08);sound(3200,.1,.16,.02);sound(420,.14,.1,.04,300);},
+    // Chalking up: two muffled claps, each with a hiss of powder.
+    chalkClap(){for(const d of [.13,.3]){sound(1100,.36,.05,d);sound(5200,.12,.22,d+.01);sound(260,.18,.06,d,180);}},
+    // Q with no bag: a dry rub of bare hands, no powder.
+    chalkDry(){sound(1500,.12,.12);sound(800,.08,.1,.12);},
+    // Bottles and skeletons (loot.js). A clay bottle smashing: a dry crack and a crumbling crash, then a few
+    // shards tinkling; variant v (0, 1) moves the pitches, 2 is one that fell with its peg (duller, further).
+    bottleSmash(v=0){
+      const k=v===1?1.22:v===2?.8:1,g=v===2?.6:1;
+      sound(4200*k,.5*g,.07);sound(1700*k,.48*g,.22);sound(620*k,.32*g,.16,0,260*k);sound(5600*k,.16*g,.2,.02);
+      for(let i=0;i<5;i++){const f=(2800+((i*1777+v*613)%1900))*k;sound(f,.08*g,.05,.06+i*.045+(i%2)*.012,f*.96);}
+    },
+    // Nothing inside: a low hollow note, like blowing over the broken neck.
+    lootEmpty(){sound(300,.16,.5,.08,282);sound(150,.1,.45,.1,140);},
+    // Something falls out: a bright two-note chime over a soft thud.
+    lootDrop(){sound(1180,.2,.35,.1,1175);sound(1770,.16,.42,.2,1760);sound(150,.35,.14,.08,70);sound(2400,.06,.2,.22);},
+    // The item coming to rest after its hop.
+    lootLand(){sound(240,.2,.08,0,120);sound(1100,.06,.05);},
+    // A skeleton searched: dry bones clattering down into a pile.
+    boneRattle(){for(let i=0;i<8;i++){const f=900+((i*733)%900);sound(f*2,.2-.015*i,.045,i*.055+(i%3)*.012);sound(f,.1,.05,i*.055+.01,f*.7);}},
+    // The old pack torn open: a leathery rustle and a flap falling.
+    packRustle(){sound(900,.22,.14,.05);sound(1500,.12,.2,.15);sound(600,.18,.12,.3);sound(130,.25,.12,.36,70);},
+    // The glider cloth snapping open: a sharp flap of cloth and a rush of air filling it.
+    gliderOpen(){sound(1700,.42,.07);sound(420,.4,.16,0,180);sound(2600,.22,.22,.03);sound(140,.3,.2,.02,90);},
+    // Folding it away: a soft double flap and a rustle.
+    gliderFold(){sound(1100,.22,.06);sound(900,.18,.06,.07);sound(3200,.08,.18,.02);},
+    // A click on the ground: the bundle tugged in the fist.
+    gliderTug(){sound(800,.14,.07);sound(260,.1,.08,0,180);},
+    // The crystal (crystal.js). Deploy: a rising glassy chime over a soft whoomp as the bubble forms.
+    crystalDeploy(){sound(900,.3,.55,0,2200);sound(1350,.22,.7,.06,3300);sound(2700,.12,.5,.12,5400);sound(180,.35,.3,0,70);sound(5200,.1,.25);},
+    // A crystal lifted off its socket (safe.js).
+    crystalTake(){sound(1500,.24,.16,0,2900);sound(420,.32,.09,0,880);sound(5200,.07,.2,.03);},
+    // A crack in the bubble's last seconds (k: 0..1 into the warning, louder to the end).
+    crystalCrack(k=0){sound(7400,.6+.3*k,.05);sound(2400,.3+.2*k,.12,0,1900+800*k);sound(3900,.16+.12*k,.2,.004,3700);},
+    // The burst: a deep boom, shattering glass and a falling ring.
+    crystalBurst(){
+      sound(85,1.2,1,0,28);sound(650,.9,.55);sound(5200,.6,.3);sound(3600,.4,.6,.02,7000);
+      sound(2200,.35,.8,.05,600);sound(8000,.25,.4,.08);
+    },
+    // The gliding alien (skimmer.js). Its air: looped noise through a soft airy band with a slow swell, as
+    // the wind loop; level 0..1 (near and diving: louder), pitch 0..1 (a dive close by: brighter). 0 fades out.
+    skimAir:(()=>{let air=null;return (level,pitch=0)=>{
+      const on=level>.003&&ctx&&playing&&!muted;
+      if(!on){
+        if(!air)return;
+        const {src,lfo,env}=air,t=ctx.currentTime;air=null;
+        env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);
+        env.gain.linearRampToValueAtTime(0,t+.2);src.stop(t+.25);lfo.stop(t+.25);
+        return;
+      }
+      const t=ctx.currentTime;
+      if(!air){
+        const src=ctx.createBufferSource(),band=ctx.createBiquadFilter(),env=ctx.createGain(),swell=ctx.createGain();
+        const lfo=ctx.createOscillator(),depth=ctx.createGain();
+        src.buffer=noise;src.loop=true;band.type='bandpass';band.Q.value=1.4;band.frequency.value=520;
+        swell.gain.value=.7;lfo.frequency.value=.45;depth.gain.value=.3;lfo.connect(depth).connect(swell.gain);
+        src.connect(band).connect(swell).connect(env).connect(bus);
+        env.gain.setValueAtTime(0,t);src.start(t,Math.random()*2);lfo.start(t);
+        air={src,band,env,lfo};
+      }
+      air.env.gain.setTargetAtTime(.5*level,t,.08);
+      air.band.frequency.setTargetAtTime(420+1600*pitch,t,.06);
+    };})(),
+    // The mark: a rising, wavering screech over dur s that swells to its end (the telegraph).
+    skimScreech(dur=1.2){
+      if(!ctx||!playing||muted)return;
+      const t=ctx.currentTime,g=ctx.createGain(),band=ctx.createBiquadFilter(),lfo=ctx.createOscillator(),depth=ctx.createGain();
+      band.type='bandpass';band.Q.value=3;band.frequency.setValueAtTime(900,t);band.frequency.exponentialRampToValueAtTime(3200,t+dur);
+      lfo.frequency.value=26;depth.gain.value=60;lfo.connect(depth);
+      for(const [f0,f1,v] of [[620,1900,.5],[930,2850,.25]]){
+        const o=ctx.createOscillator(),og=ctx.createGain();o.type='sawtooth';
+        o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);depth.connect(o.frequency);
+        og.gain.value=v;o.connect(og).connect(band);o.start(t);o.stop(t+dur+.08);
+      }
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.08);g.gain.linearRampToValueAtTime(.32,t+dur*.92);g.gain.linearRampToValueAtTime(0,t+dur+.06);
+      band.connect(g).connect(bus);lfo.start(t);lfo.stop(t+dur+.08);
+    },
+    // The dive: a tearing rush of air; the pull-up: a snap of membrane.
+    skimDive(){sound(2600,.3,.55);sound(700,.3,.5,0,240);},
+    skimFlap(){sound(1500,.28,.07);sound(400,.25,.12,0,160);},
+    // A hit: a heavy thump and a slap.
+    skimHit(){sound(110,.9,.3,0,42);sound(900,.45,.12);sound(240,.4,.18,0,90);},
+    // A leg shot off the creature (limbs.js): a wet snap, a crack and a falling squeal.
+    // Clingers on the view (latch.js), pan -1..1 by the side of the view. tap: a clinger's foot, a tiny dry tick;
+    // chitter: a faint breathy chatter; hop: one jumping on; shed: one scrabbling off; thud: it lands on the floor.
+    latch:(()=>{
+      const one=(freq,vol,dur,pan,delay=0,end=0,q=0)=>{
+        if(!ctx||!playing||muted)return;
+        const t=ctx.currentTime+delay,g=ctx.createGain(),pn=ctx.createStereoPanner?ctx.createStereoPanner():null;
+        let src;
+        if(end){src=ctx.createOscillator();src.frequency.setValueAtTime(freq,t);src.frequency.exponentialRampToValueAtTime(end,t+dur);src.connect(g);}
+        else{const f=ctx.createBiquadFilter();f.type=q?'bandpass':'highpass';f.frequency.value=freq;if(q)f.Q.value=q;src=ctx.createBufferSource();src.buffer=noise;src.connect(f).connect(g);}
+        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+        if(pn){pn.pan.value=Math.max(-1,Math.min(1,pan));g.connect(pn).connect(bus);}else g.connect(bus);
+        src.start(t,end?0:Math.random()*2);src.stop(t+dur+.01);
+      };
+      return {
+        tap(pan=0,v=1){one(3800+Math.random()*2600,.05*v,.018,pan,0,0,4);one(1800,.025*v,.012,pan,.004,0,3);},
+        chitter(pan=0,v=1){for(let i=0,n=5+(Math.random()*4|0);i<n;i++)one(2600+Math.random()*1800,.03*v,.025,pan,i*.032+Math.random()*.01,0,6);one(1200,.02*v,.18,pan,0,0,1.5);},
+        hop(pan=0){one(900,.12,.06,pan);one(260,.12,.08,pan,0,140);},
+        shed(pan=0){for(let i=0;i<6;i++)one(3000+Math.random()*2000,.06,.02,pan,i*.03,0,4);one(700,.08,.25,pan,0,320);},
+        thud(){one(200,.2,.12,0,0,80);one(1400,.05,.05,0);},
+      };
+    })(),
+    legSnap(){sound(3100,.45,.06);sound(820,.5,.16,0,170);sound(1500,.22,.32,.03,520);},
+    breakup(){
+      sound(3200,.3,.13,0,2100);sound(2100,.3,.16,.06,1500);sound(4700,.22,.1,.12,3500);
+      sound(1600,.5,.28);sound(900,.3,.2,.19,620);
+    }
+  };
+})();

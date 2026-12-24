@@ -1,0 +1,41 @@
+'use strict';
+// Which level this page plays: ?level=tutorial (or any name in LEVELS) in the address wins, then the choice
+// remembered from the start menu, then the Tutorial. Changing level reloads the page (see chooseLevel).
+const LEVELS=[];
+LEVELS.push('safe');// SAFE ROOM, the safe spot: shield, weapon rack, upgrade station (safe-room.js, safe.js)
+LEVELS.push('bomb');// BOMB ROOM, bombs that blow the rock away (bomb-room.js, bomb.js)
+LEVELS.push('climb');// CLIMBING ROOM, two pickaxes up a winding cave (cave-room.js, cave.js, climb.js)
+LEVELS.push('rope');// ROPE STICK, a stick with a rope to swing on (rope-stick-room.js, rope-stick.js)
+LEVELS.push('part3','part4');// The tutorial's bombs and its safe room, each alone while it is being built (tutorial.js, SPANS)
+LEVELS.push('tutorial');// TUTORIAL, the Climbing Room with a waking up, cards and a showcase on Tab (tutorial.js)
+// The other test rooms are in backups/test-rooms-2026-12-23; Level 1, the Caldera and the Temple in backups/levels-2026-12-23;
+// Stage 1 in backups/stage-1-2026-12-23 (its files stay here too: the tutorial uses its safe room).
+const LEVEL = (() => {
+  let v=null;
+  try{v=new URLSearchParams(location.search).get('level');}catch{}
+  if(!LEVELS.includes(v)){try{v=localStorage.getItem('cinderfall.level');}catch{}}
+  return LEVELS.includes(v)?v:'tutorial';
+})();
+// In the test rooms nothing you carry runs out: bombs, sticks, the bubble, the rack's weapons. (Crystals for upgrades are
+// still mined and spent.) Not in the normal stages.
+const ENDLESS=['climb','bomb','safe','rope'].includes(LEVEL);
+// Remembers the choice and reloads into it.
+function chooseLevel(name){
+  if(!LEVELS.includes(name))return;
+  try{localStorage.setItem('cinderfall.level',name);}catch{}
+  if(name===LEVEL)return;
+  const url=new URL(location.href);
+  url.searchParams.set('level',name);
+  location.href=url.href;
+}
+// The kit a level allows: world.kit lists the items it allows; a level without one has the full kit.
+// weapons(kit): the hand-held items in key order (Digit1 is the first); has(kit,item); first(kit): the
+// weapon in hand at the start. The pickaxe, the rope and the glider are only in a kit that names them.
+const kitRules = (() => {
+  const FULL=['gun','flame','rocket','grenade','turret','grapple'],HAND=['gun','flame','rocket','rifle','pick','rope','glider','crystal'];
+  const list=kit=>Array.isArray(kit)?kit:FULL;
+  const has=(kit,item)=>list(kit).includes(item);
+  const weapons=kit=>HAND.filter(w=>has(kit,w));
+  const first=kit=>weapons(kit)[0]||'gun';
+  return {FULL,HAND,has,weapons,first};
+})();

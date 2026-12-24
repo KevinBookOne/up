@@ -1,0 +1,764 @@
+'use strict';
+// Climbing with two pickaxes: momentum, stamina and the wall's surface (used by CLIMBING ROOM, climb-room.js;
+// every other level keeps the single pickaxe, pickaxe.js).
+// Left button: left hand, right button: right hand. A free hand held CHARGE s grips the wall firmly; a quick click
+// is an attack, except in the air, where it catches the wall with a light grip that slides. A stuck hand's
+// press takes its pick out. While hanging, W A S D move the body within the arms' reach and Space jumps off the
+// wall, up or the way the keys push, for a lot of stamina and much more by one pick, and only from a firm grip;
+// from a sliding one it is a small free hop. F, anywhere, draws a handgun (hanging: with the free or the lower hand) and fires it, then
+// fires it; that hand's button puts it away.
+// climbRules: the rules, pure (Node-tested); climbSystem: the hands and the body on a wall; climbFx: chips,
+// dust and scratches; climbMark: the landing mark; climbArms: the two arms; climbGun: the handgun in one hand.
+
+// ---------- rules (pure, Node-testable) ----------
+const climbRules = (() => {
+  const {min,max,sqrt,exp,abs,hypot}=Math;
+  // REACH: eye to bite (m); FLAT: |normal.y| below this is a wall; WINDUP: press to impact (s); CHARGE: held
+  // this long is a deep strike (s); SNAP: letting go to impact once wound up (s); RECOVER, BOUNCE_REST: before
+  // the hand can strike again after a miss or a pick taken out, and after a bounce (s); STOP: hit-stop (s).
+  const REACH=1.6,FLAT=.5,WINDUP=.15,CHARGE=.5,SNAP=.05,RECOVER=.2,BOUNCE_REST=.35,STOP=.03;
+  // SWIPE: how far an attack reaches (m); SWIPE_REST: before that hand can do anything again (s).
+  const SWIPE=2,SWIPE_REST=.22;
+  // OFF: body centre to the wall (m); ARM: the eye at most this far from every pick, along the wall (m); PARK:
+  // and at most this far over the highest (m); EYE: standing eye height (m).
+  const OFF=.5,ARM=1.53,PARK=.5,EYE=1.68;
+  // Moving on the wall: UP, DOWN, ACROSS (m/s), ACC: speeding up and BRAKE: slowing before the arms' limit (m/s2).
+  // Space: JUMP: speed up (m/s), or JUMP_UP up and JUMP_SIDE across with A or D; JUMP_COST, JUMP_ONE: stamina by two picks and by one, all of it needed.
+  const UP=4,DOWN=2.4,ACROSS=2.5,ACC=10,BRAKE=14,JUMP=8.4,JUMP_UP=6.2,JUMP_SIDE=4.6,JUMP_COST=35,JUMP_ONE=60;
+  // HOP_UP, HOP_SIDE: Space from a sliding pick: little more than letting go, and free (m/s).
+  const HOP_UP=2.4,HOP_SIDE=1.8;
+  // TIRED_UP, TIRED_SIDE: Space without the stamina for the real jump: a small one that takes all that is left (m/s).
+  const TIRED_UP=4.2,TIRED_SIDE=2.6;
+  // Stamina: FULL; TWO, ONE: drain hanging by two hands and by one (per s); SHALLOW: extra per shallow pick
+  // (per s); LEAN: the overhang's factor; REFILL: standing (per s); WARN: the near-slip warning starts here.
+  const FULL=100,TWO=5,ONE=9,SHALLOW=3,LEAN=2,REFILL=50,WARN=18;
+  // SLIP: a shallow pick's slide (m/s). FREE: a fall slower than this is caught at once for nothing (m/s);
+  // COST: stamina per m/s above it; SAVE_V: the most speed the saving scrape starts with (m/s); SAVE_SLIDE:
+  // its length (m). SCRAPE1, SCRAPE2: the speed a scrape without stamina settles at with one pick and two
+  // (m/s); SETTLE: how fast it gets there (s); STEER: sideways while scraping (m/s).
+  const SLIP=.15,FREE=3,COST=2.2,SAVE_V=6,SAVE_SLIDE=.5,SCRAPE1=2.7,SCRAPE2=2.1,SETTLE=.25,STEER=2;
+  // Crumbling stone: BREAK after a bite (s), CRACK_WARN: about to break (s), REGROW after breaking (s).
+  const BREAK=2,CRACK_WARN=1.3,REGROW=4;
+  // KNOCK: a bounce's push off the wall (m/s); MANTLE: a ledge's
+  // top at most this far over the feet is in reach: Space climbs onto it (m).
+  const KNOCK=1.2,MANTLE=2,GRAVITY=20.5;
+
+  // The handgun: MAG rounds, DRAW: from F or 2 to the first shot, COOL: between shots, LOAD: the reload that starts by
+  // itself after the last round (s), LEVEL: picks this close in height count as level: the right hand draws (m).
+  const GUN={MAG:12,DRAW:.2,COOL:.14,LOAD:1.5,LEVEL:.02};
+  // Rounds at the handgun's level, and the pick's: less stamina hanging (upgrades.js; level 0: as here).
+  const up=(item,key,n)=>typeof upgrades==='undefined'?n:upgrades.val(item,key,n),mag=()=>Math.ceil(GUN.MAG*up('gun','ammo',1)-1e-9);
+  const gun=()=>({hand:-1,held:false,ammo:mag(),cool:0,load:0,t:0,want:false,shots:0});
+  // Which hand draws: the free one if only one pick is stuck, else the lower pick's; off the wall the right one, or
+  // the left one if the right has a bomb or a rope.
+  function draws([a,b]){
+    const l=a.st==='stuck',r=b.st==='stuck';
+    return l&&r?(a.at.y<b.at.y-GUN.LEVEL?0:1):l?1:r?0:b.st==='bomb'||b.st==='rope'?0:1;
+  }
+  // One step: 'shot' when a press that came too early goes off now, 'load' or 'loaded', else null.
+  function gunTick(g,dt){
+    if(g.hand<0)return null;
+    g.t+=dt;g.cool=max(0,g.cool-dt);
+    if(g.load>0){g.load=max(0,g.load-dt);if(g.load>1e-9)return null;g.load=0;g.ammo=mag();return 'loaded';}
+    if(g.want&&g.cool<=1e-9)return gunFire(g);
+    return null;
+  }
+  // R with the gun out: a reload, unless one is under way or nothing is missing.
+  const gunLoad=g=>g.hand>=0&&!g.load&&g.ammo<mag()?(g.load=GUN.LOAD,g.want=false,true):false;
+  // F with the gun out: 'shot', 'early' (goes off as soon as it can) or 'dry' (reloading).
+  function gunFire(g){
+    g.want=false;
+    if(g.load>0||!g.ammo)return 'dry';
+    if(g.cool>1e-9){g.want=true;return 'early';}
+    g.ammo--;g.shots++;g.cool=GUN.COOL;if(!g.ammo)g.load=GUN.LOAD;
+    return 'shot';
+  }
+  // Where a ray (unit d) meets a hanging jar {x, y (its middle), z, r, h}, taken as an egg shape: metres, or Infinity.
+  function jarHit(o,d,j){
+    const k=j.r/(j.h/2),ox=o[0]-j.x,oy=(o[1]-j.y)*k,oz=o[2]-j.z,dy=d[1]*k;
+    const a=d[0]*d[0]+dy*dy+d[2]*d[2],b=ox*d[0]+oy*dy+oz*d[2],q=b*b-a*(ox*ox+oy*oy+oz*oz-j.r*j.r);
+    if(q<0)return Infinity;
+    const t=(-b-sqrt(q))/a;return t>=0?t:Infinity;
+  }
+
+  // A hand. st: 'free', 'wind' (raised, striking), 'stuck', 'gun' (it holds the handgun), 'bomb' (bomb.js) or 'rope' (rope-stick.js). t: since the press (s); down: its button is
+  // held; charged; hit: impact time once let go; cool: rest left (s); deep, at, n, ny, lean, tile: the bite's.
+  const hand=()=>({st:'free',t:0,down:false,want:false,charged:false,hit:-1,cool:0,deep:false,at:{x:0,y:0,z:0},n:{x:0,z:1},ny:0,lean:false,tile:-1});
+  // A press: 'wind' (the strike begins), 'out' (a stuck pick comes out, however long the click), 'holster' (the
+  // handgun goes away) or null.
+  function press(h){
+    if(h.st==='gun'){rest(h,RECOVER);return 'holster';}
+    if(h.st==='stuck'){rest(h,RECOVER);return 'out';}
+    if(h.st!=='free')return null;
+    // Still resting: a button kept down winds up as soon as the hand can.
+    if(h.cool>1e-9){h.want=true;return null;}
+    return wind(h);
+  }
+  const wind=h=>{Object.assign(h,{st:'wind',t:0,down:true,charged:false,hit:-1,want:false});return 'wind';};
+  // Letting go. A raised hand strikes: at the end of the wind-up, or SNAP later if that is over.
+  function lift(h){
+    h.want=false;
+    if(!h.down)return null;
+    h.down=false;
+    if(h.st==='wind'){h.deep=h.charged;h.hit=h.t>=WINDUP-1e-9?h.t+SNAP:WINDUP;return 'strike';}
+    return null;
+  }
+  // One step: 'charged' when the deep strike is ready, 'strike' on the impact, else null.
+  function tick(h,dt){
+    h.cool=max(0,h.cool-dt);
+    if(h.want&&h.st==='free'&&h.cool<=1e-9)wind(h);
+    if(h.st!=='wind')return null;
+    h.t+=dt;
+    if(h.hit>=0)return h.t>=h.hit-1e-9?'strike':null;
+    if(!h.charged&&h.t>=CHARGE-1e-9){h.charged=true;return 'charged';}
+    return null;
+  }
+  const rest=(h,s)=>Object.assign(h,{st:'free',t:0,charged:false,hit:-1,cool:s,down:false,want:false,tile:-1});
+
+  // The jump's speed along the wall [across, up]; side: -1, 0 or 1.
+  const leap=side=>side?[side*JUMP_SIDE,JUMP_UP]:[0,JUMP];
+  const hop=side=>[side*HOP_SIDE,HOP_UP],tiredHop=side=>[side*TIRED_SIDE,TIRED_UP];
+  // What a jump costs with these hands: far more by one pick.
+  const jumpCost=hands=>hands.every(h=>h.st==='stuck'&&h.deep)?JUMP_COST:JUMP_ONE;
+  // Whether the hands hold still enough to jump: hanging, by at least one deep pick (shallow ones creep down).
+  // 'ok', 'slides', 'tired', or 'one': too tired by one pick, though two would do.
+  const canJump=(mode,hands,stam)=>mode!=='hang'||!hands.some(h=>h.st==='stuck'&&h.deep)?'slides':stam>=jumpCost(hands)?'ok':stam<JUMP_COST?'tired':'one';
+  // How far a leap at v m/s up rises (m).
+  const rise=v=>v*v/(2*GRAVITY);
+
+  // Stamina per second while hanging by n hands, shallow of them shallow; lean: any on an overhang.
+  const drain=({n,shallow=0,lean=false})=>n<=0?0:((n>1?TWO:ONE)+SHALLOW*shallow)*(lean?LEAN:1)*up('pick','drain',1);
+  const saveCost=v=>max(0,v-FREE)*COST;
+  // A strike while falling at v m/s (down is positive) with stamina left: 'catch' (stops at once), 'save'
+  // (stops after SAVE_SLIDE) or 'scrape' (cannot stop).
+  const caught=(stam,v)=>stam<=0?'scrape':v<=FREE?'catch':saveCost(v)>=stam?'scrape':'save';
+  // The saving scrape from fall speed v: metres slid at t, and whether it has stopped.
+  function saveAt(v,t){
+    const v0=min(v,SAVE_V),T=2*SAVE_SLIDE/v0,k=min(1,t/T);
+    return {d:SAVE_SLIDE*k*(2-k),v:v0*(1-k),done:t>=T};
+  }
+  // The scrape without stamina: the next speed. n: picks in the wall.
+  const scrape=(v,n,dt)=>{const to=n>1?SCRAPE2:SCRAPE1;return to+(v-to)*exp(-dt/SETTLE);};
+
+  // Crumbling stone. A tile: state 'whole', 'crack' or 'gone', t: seconds in it.
+  const tile=(o={})=>Object.assign({state:'whole',t:0},o);
+  const crack=q=>{if(q.state==='whole'){q.state='crack';q.t=0;return true;}return false;};
+  function tileTick(q,dt){
+    if(q.state==='whole')return null;
+    q.t+=dt;
+    if(q.state==='crack'&&q.t>=BREAK-1e-9){q.state='gone';q.t=0;return 'break';}
+    if(q.state==='gone'&&q.t>=REGROW-1e-9){q.state='whole';q.t=0;return 'regrow';}
+    return null;
+  }
+  // What a strike on a surface does: 'stick', 'bounce' or 'none' (a hole where crumbling stone was).
+  const strikes=kind=>kind==='bronze'?'bounce':kind==='gone'||!kind?'none':'stick';
+  const target=h=>!!h&&h.dist<=REACH+1e-9&&Math.abs(h.ny)<FLAT;
+  return {REACH,FLAT,WINDUP,CHARGE,SNAP,RECOVER,BOUNCE_REST,STOP,SWIPE,SWIPE_REST,OFF,ARM,PARK,EYE,UP,DOWN,ACROSS,ACC,BRAKE,JUMP,JUMP_UP,JUMP_SIDE,JUMP_COST,JUMP_ONE,HOP_UP,HOP_SIDE,TIRED_UP,TIRED_SIDE,FULL,TWO,ONE,SHALLOW,LEAN,REFILL,WARN,
+    SLIP,FREE,COST,SAVE_V,SAVE_SLIDE,SCRAPE1,SCRAPE2,SETTLE,STEER,BREAK,CRACK_WARN,REGROW,KNOCK,MANTLE,GRAVITY,
+    GUN,mag,gun,draws,gunLoad,gunTick,gunFire,jarHit,hand,press,lift,tick,rest,leap,hop,tiredHop,jumpCost,canJump,rise,drain,saveCost,caught,saveAt,scrape,tile,crack,tileTick,strikes,target};
+})();
+
+// ---------- the climbing (no drawing; runs in Node with a level's collision) ----------
+// p: the player's body as game.js keeps it. o: {space: the level's collision (stoneKit: slideCircle, pushOut,
+// pos, insideBody, floorAt, STEP), rayHit(ray,out): rock along a ray and its normal, surface(point,normal):
+// {kind: 'stone', 'bronze', 'crumble' or 'gone', tile: its index or -1, lean: on an overhang}, tiles: the
+// crumbling tiles, keys(): the held keys (a Set), on(event,data): sounds and effects, beside(p,n): on curved
+// rock, the wall next to the body (caveKit), which it then follows; without it the wall is the pick's plane; bubble(): the
+// crystal's bubble that holds the body (bubbleHold, crystal.js), or null}.
+// The game's step calls body(dt) first; when it answers true the system has the body and hold(dt) moves it.
+function climbSystem(p,o){
+  const R=climbRules,{min,max,abs,hypot,ceil,exp,sin,cos}=Math,V=THREE.Vector3,K=o.space,H=1.8;
+  const tiles=o.tiles||[],emit=(e,d)=>{if(o.on)o.on(e,d||{});},keys=()=>(o.keys&&o.keys())||new Set();
+  // mode: 'free' (the game moves the body), 'hang', 'save' (scraping to a stop), 'scrape' (no stamina) or
+  // 'mantle' (climbing onto a ledge). hands: left, right. footed: hanging with the feet on something. v: the
+  // hanging body's speed. limit: null, or {hand, t}: the keys have pushed against the arms' reach for t s; hand:
+  // the one that holds back (-1: both picks are too low). used: stamina spent since the reset.
+  // ledge: the ledge in reach that Space climbs onto, or null; look: s to the next look for one.
+  // nojump: null, or why the last jump was only a small one ('one', 'tired'), t: s it is still told.
+  // n: on curved rock, the normal of the wall at the body.
+  // gun: hand: the one that holds it (-1: put away), held: switched to (key 2), t: seconds in it, load: reload left (s), want: fire once ready.
+  const S={mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,
+    v:{x:0,y:0,z:0},save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0};
+  const eye=new V(),dir=new V(),ray=new THREE.Ray(),euler=new THREE.Euler(0,0,0,'YXZ'),hit={},moved={x:0,z:0},pt=new V();
+  const stuck=()=>S.hands.filter(h=>h.st==='stuck');
+  const bubble=()=>o.bubble&&o.bubble()||null;
+  const spend=x=>{const u=min(S.stam,x);S.stam-=u;S.used+=u;};
+
+  // The view's ray, from the eye.
+  function sight(){
+    eye.set(p.x,p.y+(p.eye||R.EYE)+sin(p.step||0)*(p.bob||0)*.004-(p.kick||0),p.z);
+    dir.set(0,0,-1).applyEuler(euler.set(p.pitch,p.yaw,0));
+    ray.origin.copy(eye);ray.direction.copy(dir);
+  }
+  // Where the view points: {ok, act: 'stick', 'bounce' or 'none', kind, dist, point, normal, tile, lean}; near: {at, n}: stone an
+  // attack reaches though no pick holds there (too far off, a floor, a ceiling).
+  function aim(){
+    sight();o.rayHit(ray,hit);
+    if(!R.target(hit))return {ok:false,act:'none',kind:'',dist:hit.dist,near:hit.dist<=R.SWIPE?{at:eye.clone().addScaledVector(dir,hit.dist),n:new V(hit.nx,hit.ny,hit.nz)}:null};
+    const point=eye.clone().addScaledVector(dir,hit.dist),normal=new V(hit.nx,hit.ny,hit.nz),s=o.surface(point,normal);
+    const act=R.strikes(s.kind);
+    return {ok:act!=='none',act,kind:s.kind,dist:hit.dist,point,normal,tile:s.tile,lean:!!s.lean};
+  }
+
+  // ---------- the body against the rock ----------
+  // Moves the body by (dx,dy,dz) in short steps, never into rock. {up: stopped by rock overhead, down: came
+  // to a floor}. In the bubble its inside is the limit, all round.
+  function shift(dx,dy,dz){
+    const n=max(1,ceil(max(abs(dx),abs(dy),abs(dz))/.08)),r={up:false,down:false},B=bubble();
+    for(let i=0;i<n;i++){
+      if(dx||dz){
+        K.slideCircle(p.x,p.z,p.x+dx/n,p.z+dz/n,p.y,H,moved);if(B)B.wall(moved,p.y);
+        const y=B?max(p.y,B.low(moved.x,moved.z)):p.y;if(!K.insideBody(moved.x,y,moved.z,H)){p.x=moved.x;p.y=y;p.z=moved.z;}
+      }
+      if(dy>0){
+        const y=p.y+dy/n;
+        if(B&&y>B.high(p.x,p.z)){r.up=true;dy=0;}
+        else if(!K.insideBody(p.x,y,p.z,H))p.y=y;
+        else{
+          // Only under a rim (the overhang's next course): out from under it, and on up.
+          const d=K.pushOut(p.x,p.z,y+K.STEP,y+H,K.R||.35),x=K.pos[0],z=K.pos[1];
+          if(d<=.3&&!K.insideBody(x,y,z,H)&&(!B||B.fits(x,y,z))){p.x=x;p.z=z;p.y=y;}else{r.up=true;dy=0;}
+        }
+      }else if(dy<0){
+        const y=p.y+dy/n,f=under(B);
+        if(y<=f){p.y=max(f,min(p.y,f));if(!K.insideBody(p.x,f,p.z,H))p.y=f;r.down=true;break;}
+        // Rock that bulges out below: round it.
+        if(o.beside&&K.insideBody(p.x,y,p.z,H)){
+          const d=K.pushOut(p.x,p.z,y+K.STEP,y+H,K.R),x=K.pos[0],z=K.pos[1];
+          if(d>.3||K.insideBody(x,y,z,H)||B&&!B.fits(x,y,z)){r.down=true;break;}
+          p.x=x;p.z=z;
+        }
+        p.y=y;
+      }
+    }
+    return r;
+  }
+  // The ground under the feet, the bubble's inside too (it curves away under them: a hand over it still counts).
+  const under=B=>{const f=K.floorAt(p.x,p.z,p.y);return B?max(f,B.low(p.x,p.z)):f;};
+  const onFloor=()=>{const B=bubble();return p.y<=under(B)+.02||!!B&&p.y<=B.low(p.x,p.z)+.1;};
+
+  // ---------- hands ----------
+  function out(h,s=R.RECOVER){R.rest(h,s);}
+  function allOut(){for(const h of S.hands)if(h.st==='stuck')out(h);S.save=null;S.limit=S.n=null;}
+  // The body is the game's again, with velocity v.
+  function free(v){
+    allOut();S.mode='free';S.footed=false;
+    p.vx=v.x;p.vy=v.y;p.vz=v.z;p.ground=false;p.grace=0;p.jumpWait=0;
+    // As a fling: momentum carries and the keys steer; ropeFling: no pull-up onto far ledges (temple.js).
+    p.fling=p.ropeFling=true;p.skid=p.sliding=false;p.boost=0;
+  }
+  function land(){
+    allOut();S.mode='free';S.footed=false;
+    p.vx=p.vy=p.vz=0;p.ground=true;p.fling=p.ropeFling=false;p.grace=.1;emit('land');
+  }
+  // The strike's impact: what the view points at now. A quick one is an attack, unless the body is falling.
+  function strike(h,i){
+    const a=aim(),falling=S.mode==='free'?!p.ground:S.mode!=='hang';
+    if(!h.deep&&!falling){
+      R.rest(h,R.SWIPE_REST);S.attacks++;
+      emit('attack',{i,ray,ok:a.ok,at:a.point,n:a.normal,kind:a.kind,dist:a.dist,near:a.near});
+      if(a.ok&&a.tile>=0&&R.crack(tiles[a.tile]))emit('crack',{tile:a.tile});
+      return;
+    }
+    if(a.act==='none'){R.rest(h,R.RECOVER);emit('whiff',{i,at:a.point,near:a.near&&abs(a.near.n.y)>=R.FLAT?a.near:null});return;}
+    if(a.act==='bounce'){
+      R.rest(h,R.BOUNCE_REST);S.bounces++;
+      if(S.mode==='free'&&!p.ground){p.vx+=a.normal.x*R.KNOCK;p.vz+=a.normal.z*R.KNOCK;p.fling=p.ropeFling=true;}
+      emit('bounce',{i,at:a.point,n:a.normal});return;
+    }
+    const l=hypot(a.normal.x,a.normal.z)||1,deep=h.deep;
+    R.rest(h,0);
+    Object.assign(h,{st:'stuck',deep,at:{x:a.point.x,y:a.point.y,z:a.point.z},n:{x:a.normal.x/l,z:a.normal.z/l},ny:a.normal.y,lean:a.lean,tile:a.tile});
+    S.bites++;S.stop=R.STOP;
+    const v=-p.vy;
+    emit('bite',{i,deep,at:a.point,n:a.normal,kind:a.kind,v:S.mode==='free'?v:0});
+    if(a.tile>=0&&R.crack(tiles[a.tile]))emit('crack',{tile:a.tile});
+    if(S.mode!=='free')return;
+    S.v.x=p.vx;S.v.y=p.vy;S.v.z=p.vz;
+    p.fling=p.ropeFling=p.skid=p.sliding=false;p.boost=0;
+    const c=p.ground?'catch':R.caught(S.stam,v);
+    S.footed=!!p.ground;
+    if(c==='catch')S.mode='hang';
+    else if(c==='save'){spend(R.saveCost(v));S.mode='save';S.save={v,t:0,d:0};S.saves++;S.v.y=0;emit('save',{v});}
+    else{spend(S.stam);S.mode='scrape';S.sv=max(0,v);S.scrapes++;S.v.y=0;emit('slip',{v});}
+  }
+  // button: 0 left hand, 1 right hand. With the last pick out the body falls (or stands, if it can).
+  function press(i){
+    // The hand with the handgun: it fires, if switched to; else the pickaxe comes back.
+    if(i===S.gun.hand&&S.hands[i].st==='gun')return S.gun.held?trigger():holster();
+    const r=R.press(S.hands[i]);
+    if(r!=='out')return r;
+    S.limit=null;emit('out',{i});
+    if(!stuck().length&&S.mode!=='free'&&S.mode!=='mantle'){
+      if(S.footed)land();else free({x:S.v.x,y:S.mode==='hang'?S.v.y:S.mode==='scrape'?-S.sv:0,z:S.v.z});
+    }
+    return r;
+  }
+  const lift=i=>R.lift(S.hands[i]);
+  // The handgun away, the pickaxe back in that hand.
+  function holster(){
+    const g=S.gun,i=g.hand;if(i<0)return null;
+    R.press(S.hands[i]);Object.assign(g,{hand:-1,held:false,want:false});emit('holster',{i});return 'holster';
+  }
+  // Key 2: the handgun in hand, to stay there until key 1 (holster).
+  function wield(){const r=S.gun.hand<0?draw():null;if(S.gun.hand>=0)S.gun.held=true;return r;}
+  // F: fires the handgun; without it in hand draws it and fires as soon as it is up. What it did: 'draw', 'shot',
+  // 'early', 'dry' or null.
+  function trigger(){
+    const g=S.gun;
+    if(g.hand>=0){const r=R.gunFire(g);if(r==='shot')shot();else if(r==='dry')emit('dry');return r;}
+    const r=draw();if(r)g.want=!g.load;return r;
+  }
+  // (R.draws: the last pick is never taken out; a hand with a bomb or a rope keeps it.)
+  function draw(){
+    const g=S.gun,i=R.draws(S.hands),h=S.hands[i];if(h.st==='bomb'||h.st==='rope')return null;
+    if(h.st==='stuck'){S.limit=null;emit('out',{i});}
+    R.rest(h,0);h.st='gun';Object.assign(g,{hand:i,held:false,t:0,cool:R.GUN.DRAW,want:false});emit('draw',{i});
+    return 'draw';
+  }
+  const reload=()=>{const r=R.gunLoad(S.gun);if(r)emit('load');return r;};
+  function shot(){sight();emit('shot',{i:S.gun.hand,ray});if(S.gun.load>0)emit('load');}
+  // Space while on the wall: onto the ledge in reach (S.ledge), if there is one; else the jump, if a pick
+  // holds still; without the stamina for it a small one that takes all that is left (S.nojump: why).
+  // True if the key was the wall's, so it does not also jump.
+  function jump(){
+    if(S.mode==='free'||S.mode==='mantle')return S.mode==='mantle';
+    if(S.ledge&&(S.ledge=ledge()))return climbOn(S.ledge);
+    if(S.footed){land();return false;}
+    const why=R.canJump(S.mode,S.hands,S.stam);
+    const n=S.n||stuck()[0].n,rx=n.z,rz=-n.x;
+    if(why==='tired'||why==='one'){
+      const h=R.tiredHop(sideways(n));S.hops++;S.nojump={why,t:1.6};spend(S.stam);
+      free({x:rx*h[0],y:h[1],z:rz*h[0]});for(const q of S.hands)q.cool=0;emit('hop',{tired:true});return true;
+    }
+    // Sliding: a small hop; a fall it is braking goes on.
+    if(why==='slides'){
+      const h=R.hop(sideways(n));S.hops++;
+      free({x:rx*h[0],y:S.mode==='hang'?h[1]:S.mode==='scrape'?-S.sv:0,z:rz*h[0]});for(const q of S.hands)q.cool=0;emit('hop');return true;
+    }
+    const q=R.leap(sideways(n));
+    spend(R.jumpCost(S.hands));S.launches++;
+    free({x:rx*q[0],y:q[1],z:rz*q[0]});for(const h of S.hands)h.cool=0;// both can catch the wall at once
+    emit('launch',{v:hypot(...q)});
+    return true;
+  }
+
+  // ---------- ledges ----------
+  // The nearest ledge whose top is in reach over the feet (up: m), with a clear way up beside it: {x,y,z,r} or null.
+  // (Of the rock only, and none that the bubble keeps you from. at(x,z): false where none counts, if given.)
+  function ledge(up=R.MANTLE,at=null){
+    const B=bubble();let best=null;
+    for(let k=0;k<16;k++)for(const r of [.5,.7,.9,1.1]){
+      const a=k/16*Math.PI*2,x=p.x+cos(a)*r,z=p.z+sin(a)*r;if(at&&!at(x,z))continue;const f=K.floorAt(x,z,p.y+up,0);
+      if(f<p.y+.3||K.insideBody(x,f,z,H)||best&&best.r<=r||B&&!(B.fits(x,f,z)&&B.fits(p.x,f,p.z)))continue;
+      // The whole footprint on it, so the body does not teeter on the edge.
+      if(K.floorAt(x+cos(a)*.15,z+sin(a)*.15,f)<f-(o.beside?.14:.01))continue;
+      let clear=true;
+      for(let y=p.y;y<f&&clear;y+=.12)clear=!K.insideBody(p.x,y,p.z,H);
+      // Nor may rock stand in the way over the edge.
+      for(let q=0;q<r&&clear;q+=.12)clear=!K.insideBody(p.x+cos(a)*q,f,p.z+sin(a)*q,H);
+      if(clear)best={x,y:f,z,r};
+    }
+    return best;
+  }
+  // S.ledge: kept up to date while on the wall (for the mark on it and for Space).
+  function lookout(dt){
+    if(S.mode==='free'||S.mode==='mantle'){S.ledge=null;S.look=0;return;}
+    if((S.look-=dt)<=0){S.look=.12;S.ledge=ledge();}
+  }
+  function climbOn(q){allOut();S.mode='mantle';S.ledge=null;S.mantle={...q,t:0};emit('mantle');return true;}
+  function mantling(dt){
+    const m=S.mantle;m.t+=dt;
+    if(p.y<m.y-.01)shift(0,min(m.y-p.y,3.6*dt),0);
+    if(p.y>m.y-.3){
+      const dx=m.x-p.x,dz=m.z-p.z,l=hypot(dx,dz),s=min(l,3.2*dt);
+      if(l>1e-6)shift(dx/l*s,0,dz/l*s);
+      if(l<.03&&p.y>=m.y-.01){S.mantle=null;p.y=m.y;land();return;}
+    }
+    if(m.t>1.4){S.mantle=null;if(onFloor())land();else free({x:0,y:0,z:0});}
+  }
+
+  // ---------- on the wall ----------
+  // Follows a pick that has slid with the body: back onto the wall's face. False if it has run off it.
+  function trace(h){
+    ray.origin.set(h.at.x+h.n.x*.4,h.at.y,h.at.z+h.n.z*.4);ray.direction.set(-h.n.x,0,-h.n.z);
+    o.rayHit(ray,hit);
+    if(!(hit.dist<.9)||abs(hit.ny)>=R.FLAT||hit.nx*h.n.x+hit.nz*h.n.z<.7)return false;
+    pt.copy(ray.origin).addScaledVector(ray.direction,hit.dist);
+    const s=o.surface(pt,{x:hit.nx,y:hit.ny,z:hit.nz});
+    if(R.strikes(s.kind)!=='stick')return false;
+    if(o.beside){const l=hypot(hit.nx,hit.nz);h.n.x=hit.nx/l;h.n.z=hit.nz/l;}
+    h.at.x=pt.x;h.at.z=pt.z;h.ny=hit.ny;h.lean=!!s.lean;h.tile=s.tile;
+    return true;
+  }
+  // The body and every pick go down d metres (and across by dx, dz) together, scratching the stone.
+  // True if the feet came to a floor.
+  function slideDown(d,dx=0,dz=0){
+    const x=p.x,y=p.y,z=p.z,r=shift(dx,-d,dz);
+    for(const [i,h] of S.hands.entries()){
+      if(h.st!=='stuck')continue;
+      const from={x:h.at.x,y:h.at.y,z:h.at.z};
+      h.at.x+=p.x-x;h.at.y-=max(0,y-p.y);h.at.z+=p.z-z;
+      if(!trace(h)){out(h);emit('out',{i,torn:true,at:from});}
+      else emit('scratch',{i,from,to:h.at,n:h.n,ny:h.ny});
+    }
+    return r.down;
+  }
+  function lost(){if(stuck().length)return false;free({x:S.v.x*.5,y:S.mode==='scrape'?-S.sv:min(0,S.v.y),z:S.v.z*.5});return true;}
+  // D is the view's right, along the wall; looking straight along the wall it keeps the side it had.
+  let sideSign=1;
+  function sideways(n){
+    const k=keys(),d=cos(p.yaw)*n.z+sin(p.yaw)*n.x;
+    if(abs(d)>.2)sideSign=Math.sign(d);
+    return (+k.has('KeyD')-k.has('KeyA'))*sideSign;
+  }
+  // Hanging: W S A D move the body up, down and along the wall, as far as the arms of all stuck picks reach.
+  function hanging(dt){
+    const list=stuck();
+    if(!list.length)return;
+    // On curved rock the body keeps to the wall beside it, not to the plane of its picks, and turns with it.
+    const was=S.n||list[0].n,by=o.beside?o.beside(p,was):null;
+    if(o.beside){
+      const to=by?by.n:list[0].n,q=1-exp(-dt*9),x=was.x+(to.x-was.x)*q,z=was.z+(to.z-was.z)*q,l=hypot(x,z)||1;
+      S.n={x:x/l,z:z/l};
+    }
+    const n=S.n||list[0].n,rx=n.z,rz=-n.x,k=keys();
+    let up=+k.has('KeyW')-k.has('KeyS'),side=sideways(n);
+    if(S.footed&&up<0)up=0;
+    const push=up||side,l=hypot(up,side)||1;
+    // In to the wall without a bounce.
+    const flat=list.filter(h=>h.n.x*n.x+h.n.z*n.z>.9);
+    let on=0;for(const h of flat)on+=((h.at.x+h.n.x*R.OFF-p.x)*n.x+(h.at.z+h.n.z*R.OFF-p.z)*n.z)/flat.length;
+    if(o.beside){
+      // At OFF from the rock; under a brow no further in than half a metre past the picks.
+      const at=list.reduce((a,h)=>a+(h.at.x-p.x)*n.x+(h.at.z-p.z)*n.z,0)/list.length+R.OFF;
+      on=max(by?R.OFF-by.gap:-1,at-.5,-.4);
+    }
+    let vn=S.v.x*n.x+S.v.z*n.z,vt=S.v.x*rx+S.v.z*rz,vy=S.v.y;
+    vn+=(130*on-22*vn)*dt;
+    // Along it: the keys speed the body up; without them it swings out and stops.
+    const toward=(v,to,calm)=>to&&v*to>=0&&abs(v)<=abs(to)?v+Math.sign(to-v)*min(abs(to-v),R.ACC*dt):to+(v-to)*exp(-dt/calm);
+    vt=toward(vt,side/l*R.ACROSS,side?.06:.15);vy=toward(vy,up/l*(up>0?R.UP:R.DOWN),.06);
+    if(!side&&abs(vt)<.01)vt=0;if(!up&&abs(vy)<.01)vy=0;
+    // The arms' reach: slower toward the limit, along it at the limit, drawn back in beyond it.
+    const e=p.y+R.EYE;let top=-Infinity,far=-1,most=R.ARM-.04;
+    const cap=room=>room>0?Math.sqrt(2*R.BRAKE*room):max(-3,room*20);
+    for(let pass=0;pass<2;pass++)for(const h of list){
+      const da=(p.x-h.at.x)*rx+(p.z-h.at.z)*rz,dy=e-h.at.y,l=hypot(da,dy)||1e-6;
+      // Round a bend the pick is also further off along the normal than the body stands from the wall.
+      const deep=o.beside?max(0,abs((p.x-h.at.x)*n.x+(p.z-h.at.z)*n.z)-R.OFF):0,r=hypot(l,deep),v=(vt*da+vy*dy)/l,c=cap(R.ARM-r);
+      top=max(top,h.at.y);
+      if(v>c){vt-=(v-c)*da/l;vy-=(v-c)*dy/l;}
+      if(r>most&&(side*da+up*dy)>0){most=r;far=S.hands.indexOf(h);}
+    }
+    const room=top+R.PARK-e;vy=min(vy,cap(room));
+    if(S.footed&&vy<0)vy=0;
+    S.v.x=n.x*vn+rx*vt;S.v.z=n.z*vn+rz*vt;S.v.y=vy;
+    const x=p.x,y=p.y,z=p.z;
+    shift(S.v.x*dt,vy*dt,S.v.z*dt);
+    if(hypot(p.x-x,p.z-z)<hypot(S.v.x,S.v.z)*dt*.5){S.v.x*=.5;S.v.z*=.5;}
+    // Rock overhead stops the body.
+    if(vy>.05&&p.y-y<vy*dt*.3)S.v.y=0;
+    S.footed=onFloor();
+    const stopped=(((p.x-x)*rx+(p.z-z)*rz)*side+(p.y-y)*up)/l<.12*dt;
+    if(push&&!S.footed&&stopped){const hand=far>=0?far:up>0&&room<.05?-1:-2;S.limit=hand>-2?{hand,t:(S.limit?S.limit.t:0)+dt}:null;}
+    else S.limit=null;
+    // Shallow picks alone: they creep down the stone.
+    if(!S.footed&&list.every(h=>!h.deep)){if(slideDown(R.SLIP*dt))S.footed=true;lost();}
+  }
+  function steer(dt){
+    const h=stuck()[0];if(!h)return [0,0];
+    const n=S.n||h.n,s=sideways(n);
+    return [n.z*s*R.STEER*dt,-n.x*s*R.STEER*dt];
+  }
+
+  // The rock under some picks is gone: those that lost(hand) names come out; with none left the body falls.
+  function loosen(lost){
+    const had=stuck().length;
+    for(const h of S.hands)if(h.st==='stuck'&&lost(h))out(h);
+    if(had&&!stuck().length&&S.mode!=='free'&&S.mode!=='mantle'){
+      if(S.footed)land();else free({x:S.v.x,y:S.mode==='scrape'?-S.sv:S.v.y,z:S.v.z});
+    }
+  }
+  // Before the game's own step: timers, strikes, stamina. True: the system moves the body (hold).
+  function body(dt){
+    S.frozen=false;if(S.nojump&&(S.nojump.t-=dt)<=0)S.nojump=null;
+    // (A bomb took its hand.)
+    if(S.gun.hand>=0&&S.hands[S.gun.hand].st!=='gun')Object.assign(S.gun,{hand:-1,held:false,want:false});
+    const g=R.gunTick(S.gun,dt);if(g==='shot')shot();else if(g)emit(g);
+    if(S.stop>0){S.stop=max(0,S.stop-dt);S.frozen=true;return S.mode!=='free';}
+    tiles.forEach((q,i)=>{
+      const e=R.tileTick(q,dt);
+      if(e)emit(e,{tile:i});
+      if(e==='break'){S.breaks++;loosen(h=>h.tile===i);}
+    });
+    S.hands.forEach((h,i)=>{const e=R.tick(h,dt);if(e==='charged')emit('charged',{i});if(e==='strike'){if(S.mode==='mantle')R.rest(h,0);else strike(h,i);}});
+    if(S.stop>0)S.frozen=true;
+    // Stamina.
+    const list=stuck();
+    if(S.mode==='free'?p.ground:S.footed)S.stam=min(R.FULL,S.stam+R.REFILL*dt);
+    else if(S.mode==='hang'){
+      spend(R.drain({n:list.length,shallow:list.filter(h=>!h.deep).length,lean:list.some(h=>h.lean)})*dt);
+      if(S.stam<=1e-9){S.stam=0;S.limit=null;S.mode='scrape';S.sv=.2;S.scrapes++;emit('slip',{v:0});}
+    }
+    lookout(dt);
+    // About to slip: the last of the stamina, or crumbling stone about to go.
+    S.warn=(S.mode==='hang'&&!S.footed&&S.stam<R.WARN)||list.some(h=>h.tile>=0&&tiles[h.tile].state==='crack'&&tiles[h.tile].t>R.CRACK_WARN);
+    if(S.warn){if((S.creak-=dt)<=0){S.creak=.45;const h=list[list.length-1];emit('creak',{at:h&&h.at,n:h&&h.n});}}else S.creak=0;
+    return S.mode!=='free';
+  }
+  // The movement step while the system has the body.
+  function hold(dt){
+    p.vx=p.vy=p.vz=0;p.ground=false;
+    if(S.frozen||S.mode==='free')return;
+    if(S.mode==='mantle')return mantling(dt);
+    if(S.mode==='save'){
+      const q=S.save;q.t+=dt;
+      const a=R.saveAt(q.v,q.t),d=a.d-q.d;q.d=a.d;
+      const s=exp(-dt/.1);S.v.x*=s;S.v.z*=s;
+      if(slideDown(d,S.v.x*dt,S.v.z*dt))return land();
+      if(lost())return;
+      if(a.done){S.mode='hang';S.save=null;S.v.y=0;}
+      return;
+    }
+    if(S.mode==='scrape'){
+      S.sv=R.scrape(S.sv,stuck().length,dt);
+      const [x,z]=steer(dt),h=stuck()[0];
+      // Drawn in to the wall as well, if it was struck from further out.
+      let ix=0,iz=0;
+      if(h){const off=(h.at.x-p.x)*h.n.x+(h.at.z-p.z)*h.n.z+R.OFF,k=1-exp(-dt*10);ix=h.n.x*off*k;iz=h.n.z*off*k;}
+      if(slideDown(S.sv*dt,x+ix,z+iz))return land();
+      lost();return;
+    }
+    hanging(dt);
+    if(S.mode!=='hang')return;
+    p.ground=S.footed;
+    // A pick left out of reach of its hand comes out by itself.
+    const all=stuck();
+    if(all.length>1){
+      const e=p.y+R.EYE,far=all.map(h=>hypot(h.at.x-p.x,h.at.y-e,h.at.z-p.z)),w=far[0]>far[1]?0:1,i=S.hands.indexOf(all[w]);
+      if(far[w]>R.REACH+.2){out(all[w],0);emit('out',{i});}
+    }
+  }
+  // The buttons let go with nothing happening (pause): no strike.
+  function halt(){for(const h of S.hands){h.down=h.want=false;if(h.st==='wind')R.rest(h,0);}}
+  function reset(){
+    Object.assign(S,{mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,v:{x:0,y:0,z:0},
+      save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0});
+    for(const q of tiles){q.state='whole';q.t=0;}
+    p.ropeFling=false;
+  }
+  // fling(v): off the wall or the ground at once, with velocity v (a blast).
+  return {state:S,aim,press,lift,trigger,wield,holster,reload,jump,body,hold,halt,reset,shift,loosen,ledge,climbOn,bubble,fling(v){S.mantle=null;free(v);},get active(){return S.mode!=='free';},get stuck(){return stuck().length;}};
+}
+
+// ---------- chips, dust and scratches (browser only) ----------
+// look: the level's shader chunks and uniforms (stoneScene). chips(at,n,count,o), dust(at,n,count),
+// scratch(from,to,n,ny), update(dt), draw(), clear().
+function climbFx(scene,look){
+  const {random,min,max,hypot}=Math,N=260,M=600;
+  const pos=new Float32Array(N*3),col=new Float32Array(N*4),size=new Float32Array(N),vel=new Float32Array(N*3),life=new Float32Array(N),age=new Float32Array(N).fill(9),soft=new Uint8Array(N);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('tint',new THREE.BufferAttribute(col,4));geo.setAttribute('size',new THREE.BufferAttribute(size,1));
+  const mat=new THREE.ShaderMaterial({uniforms:{scale:{value:270}},transparent:true,depthWrite:false,
+    vertexShader:`attribute vec4 tint;attribute float size;varying vec4 c;uniform float scale;
+      void main(){c=tint;vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp(scale*size/max(.1,-v.z),1.,9.);}`,
+    fragmentShader:`varying vec4 c;void main(){if(c.a<=.01)discard;gl_FragColor=c;}`});
+  const points=new THREE.Points(geo,mat);points.frustumCulled=false;scene.add(points);
+  let next=0;
+  function add(at,n,o){
+    const i=next++%N,k=i*3,s=o.speed||2.4;
+    pos[k]=at.x+(n.x||0)*.04;pos[k+1]=at.y;pos[k+2]=at.z+(n.z||0)*.04;
+    vel[k]=(n.x||0)*s*(.3+random()*.7)+(random()-.5)*s;vel[k+1]=(random()-.25)*s+(o.up||0);vel[k+2]=(n.z||0)*s*(.3+random()*.7)+(random()-.5)*s;
+    life[i]=o.life*(.6+random()*.6);age[i]=0;soft[i]=o.soft?1:0;size[i]=o.size*(.6+random()*.8);
+    const b=.75+random()*.4,c=o.tint;col[i*4]=c[0]*b;col[i*4+1]=c[1]*b;col[i*4+2]=c[2]*b;col[i*4+3]=1;
+  }
+  const chips=(at,n,count,o={})=>{for(let i=0;i<count;i++)add(at,n,{life:.7,size:.035,tint:random()<.3?[.86,.83,.72]:[.5,.5,.42],...o});};
+  const dust=(at,n,count,o={})=>{for(let i=0;i<count;i++)add(at,n,{life:.8,size:.1,speed:.8,soft:true,tint:[.66,.63,.54],...o});};
+  // Scratches: a ring of thin pale strips on the stone that fade after a while.
+  const sp=new Float32Array(M*12),sa=new Float32Array(M*4),born=new Float32Array(M).fill(-99),idx=[];
+  for(let i=0;i<M;i++)idx.push(i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2);
+  const sg=new THREE.BufferGeometry();
+  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));sg.setAttribute('a',new THREE.BufferAttribute(sa,1));sg.setIndex(idx);
+  const lines=new THREE.Mesh(sg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,
+    vertexShader:`attribute float a;varying float k;void main(){k=a;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying float k;void main(){if(k<=.01)discard;gl_FragColor=vec4(.93,.9,.8,k);}`}));
+  lines.frustumCulled=false;scene.add(lines);
+  let cur=0,clock=0;const open=[null,null];
+  // A scratch by hand i from from to to; short moves extend the strip going on, up to 0.12 m a strip.
+  function scratch(i,from,to,n){
+    let q=open[i];
+    if(!q||clock-q.last>.05||hypot(q.from.x-to.x,q.from.y-to.y,q.from.z-to.z)>.12){q=open[i]={k:(cur=(cur+3)%M),from:{...from},last:clock};}
+    q.last=clock;
+    const dx=to.x-q.from.x,dy=to.y-q.from.y,dz=to.z-q.from.z,l=hypot(dx,dy,dz);
+    if(l<1e-5)return;
+    // Across the strip: along the wall, square to the way it runs.
+    const sx=n.z,sz=-n.x,dt=(dx*sx+dz*sz)/l,dn=dy/l,o=.014,f=q.from;
+    // The blade's own groove, and a thin line from its teeth on either side.
+    for(const [m,w,side] of [[0,.016,0],[1,.007,.06],[2,.007,-.075]]){
+    const ux=-sx*dn,uy=dt,uz=-sz*dn,ax=ux*w,ay=uy*w,az=uz*w,b=(q.k+m)*12;
+    const P=[f.x+ax,f.y+ay,f.z+az,f.x-ax,f.y-ay,f.z-az,to.x+ax,to.y+ay,to.z+az,to.x-ax,to.y-ay,to.z-az];
+    for(let j=0;j<12;j++)sp[b+j]=P[j]+[ux,uy,uz][j%3]*side+(j%3===0?n.x*o:j%3===2?n.z*o:0);
+    born[q.k+m]=clock;}
+  }
+  function update(dt){
+    clock+=dt;
+    for(let i=0;i<N;i++){
+      if(age[i]>=life[i])continue;
+      age[i]+=dt;const k=i*3,s=soft[i];
+      vel[k+1]-=(s?.6:12)*dt;if(s){vel[k]*=1-2.5*dt;vel[k+1]*=1-1.5*dt;vel[k+2]*=1-2.5*dt;}
+      pos[k]+=vel[k]*dt;pos[k+1]+=vel[k+1]*dt;pos[k+2]+=vel[k+2]*dt;
+    }
+  }
+  function draw(){
+    for(let i=0;i<N;i++){const t=age[i]/(life[i]||1);col[i*4+3]=t>=1?0:soft[i]?.38*(1-t):1;}
+    for(let i=0;i<M;i++){const t=clock-born[i],a=t>25?0:.75*min(1,(25-t)/6);for(let j=0;j<4;j++)sa[i*4+j]=a;}
+    geo.attributes.position.needsUpdate=geo.attributes.tint.needsUpdate=geo.attributes.size.needsUpdate=true;
+    sg.attributes.position.needsUpdate=sg.attributes.a.needsUpdate=true;
+  }
+  function clear(){age.fill(9);life.fill(1);born.fill(-99);open[0]=open[1]=null;}
+  clear();
+  return {chips,dust,scratch,update,draw,clear,get scratches(){let n=0;for(let i=0;i<M;i++)if(clock-born[i]<25)n++;return n;}};
+}
+
+// ---------- the landing mark (browser only) ----------
+// Flat on the wall where the view points, by what the strike would do: stick: an amber diamond ring with a
+// dot; bounce: a red cross; crumble: a pale diamond in four broken pieces. Nothing where nothing would bite.
+function climbMark(scene){
+  const toward=new THREE.Vector3();
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(.24,.24),new THREE.ShaderMaterial({
+    uniforms:{t:shaders.uniforms.t,kind:{value:0}},polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
+    vertexShader:`varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float t,kind;varying vec2 u;
+      void main(){
+        vec2 a=abs(u);float d=a.x+a.y,on=0.,edge=0.;vec3 c;
+        if(kind<.5){c=vec3(1.,.78,.36);
+          on=max(step(d,.2),step(.5,d)*step(d,.76));edge=max(step(d,.34),step(.36,d)*step(d,.94));}
+        else if(kind<1.5){c=vec3(1.,.2,.12);
+          float x=abs(a.x-a.y);on=step(x,.17)*step(max(a.x,a.y),.8);edge=step(x,.36)*step(max(a.x,a.y),.95);}
+        else{c=vec3(.97,.95,.86);
+          float gap=min(a.x,a.y);
+          on=step(.46,d)*step(d,.8)*step(.17,gap);edge=step(.3,d)*step(d,.96)*step(.06,gap);
+          float z=abs(u.x+.16*sign(sin(u.y*9.)));on=max(on,step(z,.09)*step(a.y,.34));edge=max(edge,step(z,.2)*step(a.y,.42));}
+        if(on>.5)gl_FragColor=vec4(c*(.92+.12*sin(t*9.)),1.);
+        else if(edge>.5)gl_FragColor=vec4(.05,.03,.02,1.);
+        else discard;
+      }`}));
+  m.visible=false;m.frustumCulled=false;scene.add(m);
+  const KIND={stone:0,bronze:1,crumble:2};
+  return {mesh:m,show(a){
+    m.visible=!!(a&&a.ok);
+    if(!m.visible)return;
+    m.material.uniforms.kind.value=KIND[a.kind]||0;
+    m.scale.setScalar(Math.min(1,Math.max(.5,a.dist/1.3)));
+    m.position.copy(a.point).addScaledVector(a.normal,.02);
+    m.lookAt(toward.copy(m.position).add(a.normal));
+  }};
+}
+
+// ---------- the two arms (browser only) ----------
+// Two of the first-person pickaxes (weapon.js) in the view layer, the left one mirrored. A stuck pick's tip is
+// put on its bite. step(S,i,dt): the motion; pose(S,camera): places both for this frame.
+function climbArms(layer){
+  const {sin,cos,min,max,tanh,random,ceil,hypot,PI}=Math,V=THREE.Vector3,{spring}=handgun;
+  const FOV=Math.tan(35*PI/180)/Math.tan(27.5*PI/180);
+  // Poses [x,y,z,pitch,yaw,roll] of the right hand: carried, holding a pick out of view, raised, raised
+  // high for the deep strike, struck.
+  const CARRY=[.34,-.45,-.52,-.12,.7,.02],LOW=[.31,-.4,-.44,-.75,.45,.12],RAISE=[.25,-.13,-.42,.55,.6,.2],HIGH=[.24,-.05,-.4,.8,.5,.32],HIT=[.13,-.13,-.62,-1.2,.25,.05];
+  // The elbow of a stuck arm, metres from the eye: to its side, down, and out from the wall.
+  const ELBOW={side:.32,down:.5,out:.1};
+  const camQ=new THREE.Quaternion(),lag={yaw:{x:0,v:0},pitch:{x:0,v:0},land:{x:0,v:0}};
+  const arms=[0,1].map(i=>{
+    const root=new THREE.Group(),axe=pickaxe.build(buildPart);
+    root.add(axe.group);layer.add(root);
+    return {i,root,axe,pose:CARRY.map(x=>({x,v:0})),hang:{x:0,v:0},plant:{x:0,v:0},shake:[0,0,0],hit:0,at:{at:new V(),n:new V(),up:new V(),elbow:new V(),size:FOV},bite:{at:new V(),n:new V(0,0,1)},was:'free'};
+  });
+  function step(S,i,dt){
+    lag.yaw.v+=1.3*tanh(i.dx*.0037);lag.pitch.v+=1.3*tanh(i.dy*.0037);
+    if(i.landed)lag.land.v-=min(9,i.landed)*.05;
+    const n=max(1,ceil(dt*120-1e-6)),h=dt/n,walk=i.ground?min(1.6,i.speed/4.65):0,s=i.stride;
+    for(const a of arms){
+      const k=S.hands[a.i];
+      if(a.was==='wind'&&k.st!=='wind')a.hit=.1;
+      if(a.was!=='stuck'&&k.st==='stuck')a.plant.v-=1.6;
+      // The pick is lowered out of view before the handgun comes up, and comes back after it.
+      a.busy=k.st==='bomb'||k.st==='rope'?(a.busy||0)+dt:0;a.root.visible=!(k.st==='gun'&&S.gun.t>.1||a.busy>.1);
+      a.was=k.st;
+    }
+    for(let m=0;m<n;m++){
+      for(const a of arms){
+        const k=S.hands[a.i],sg=a.i?1:-1;a.hit=max(0,a.hit-h);
+        const strike=a.hit>0||k.st==='wind'&&k.hit>=0&&k.hit-k.t<R_SNAP;
+        const to=strike?HIT:k.st==='wind'?(k.t>.2?HIGH:RAISE):k.st==='stuck'||k.st==='gun'||k.st==='bomb'||k.st==='rope'?LOW:CARRY,fast=strike||k.st==='wind';
+        const jolt=S.warn&&k.st==='stuck'?1:k.charged&&k.st==='wind'?.25:0;
+        for(let j=0;j<6;j++){
+          const bob=k.st==='free'?[sin(s)*.009*walk*sg,(sin(s+(a.i?0:1.2))**2-.5)*.012*walk,0,cos(2*s)*.012*walk,0,0][j]+(j===1?sin(i.clock*1.8+a.i)*.0015:0):0;
+          spring(a.pose[j],to[j]+bob,strike?4200:fast?1500:420,strike?110:fast?64:36,h);
+        }
+        for(let j=0;j<3;j++)a.shake[j]+=(((random()-.5)*.03*jolt)-a.shake[j])*min(1,h*70);
+        spring(a.hang,k.st==='stuck'?1:0,k.st==='stuck'?4200:900,k.st==='stuck'?130:60,h);spring(a.plant,0,700,26,h);
+      }
+      spring(lag.yaw,0,144,10.8,h);spring(lag.pitch,0,144,10.8,h);spring(lag.land,0,900,15,h);
+    }
+  }
+  const R_SNAP=climbRules.SNAP+.02;
+  // A stuck pick is part of the world: its bite, its turn and the arm's elbow (at the body's side, by the wall, not
+  // by the view) are worked out in the camera's own space, so looking around never moves it on the wall. The
+  // layer's narrower field of view is undone by the root's scale; `size` keeps the model as large as when carried.
+  function pose(S,camera){
+    const soft=x=>.075*tanh(x/.075),ly=soft(lag.yaw.x),lp=soft(lag.pitch.x);
+    camera.updateMatrixWorld();camera.getWorldQuaternion(camQ).invert();
+    for(const a of arms){
+      const k=S.hands[a.i],q=a.pose.map(c=>c.x),m=a.i?1:-1,P=a.at,B=a.bite,hang=min(1,max(0,a.hang.x));
+      if(k.st==='stuck'){B.at.set(k.at.x-k.n.x*.02,k.at.y,k.at.z-k.n.z*.02);B.n.set(k.n.x,0,k.n.z).normalize();}
+      if(hang>.001){
+        // The left arm is worked out mirrored, then flipped by its root.
+        camera.worldToLocal(P.at.copy(B.at));P.n.copy(B.n).applyQuaternion(camQ);P.up.set(0,1,0).applyQuaternion(camQ);
+        P.elbow.set(B.n.z*m*ELBOW.side+B.n.x*ELBOW.out,-ELBOW.down,-B.n.x*m*ELBOW.side+B.n.z*ELBOW.out).applyQuaternion(camQ);
+        P.at.x*=m;P.n.x*=m;P.up.x*=m;P.elbow.x*=m;
+      }
+      a.root.scale.set(1,1,1);a.root.updateMatrixWorld(true);
+      a.axe.apply({pos:[q[0]-ly*.06*m,q[1]+lag.land.x*.6+lp*.05,q[2]],rot:[q[3]+lp,q[4]+ly*m,q[5]+ly*.4*m],hang,plant:a.plant.x,shake:a.shake},
+        hang>.001?P:null,-1);
+      const f=1+(1/FOV-1)*hang;
+      a.root.scale.set(m*f,f,1);a.root.updateMatrixWorld(true);
+    }
+  }
+  // For checks: a planted pick's tip and its bite in the layer's view space.
+  const check=i=>({tip:arms[i].axe.group.localToWorld(pickaxe.TIP.clone()).toArray(),at:[arms[i].at.at.x*(i?1:-1)/FOV,arms[i].at.at.y/FOV,arms[i].at.at.z]});
+  return {step,pose,arms,check};
+}
+
+// ---------- the handgun in one hand (browser only) ----------
+// The game's handgun (weapon.js) without its supporting hand, mirrored for the left. It comes up from below when
+// drawn, goes back down when put away or reloaded. step(S,i,dt): the motion, placed for this frame. cam: its kick.
+function climbGun(layer){
+  const {min,max,random,cos,sin,PI}=Math,V=THREE.Vector3,flash={value:0};
+  const root=new THREE.Group(),model=handgun.build(buildPart,flash),motion=handgun.motion(),flame=new THREE.Group();
+  root.add(model.group);layer.add(root);root.visible=false;
+  model.group.add(flame);flame.position.fromArray(model.muzzle);
+  for(let i=0;i<8;i++){
+    const m=new THREE.Mesh(new THREE.ConeGeometry(i?.018:.035,i?.14:.24,6),
+      new THREE.MeshBasicMaterial({color:i?0xff8220:0xffefd0,transparent:true,opacity:i?.72:1,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const a=i*PI*2/7,d=new V(i?cos(a):0,i?sin(a):0,-1.2).normalize();
+    m.quaternion.setFromUnitVectors(new V(0,1,0),d);m.position.copy(d).multiplyScalar(i?.066:.10);flame.add(m);
+  }
+  // side: the hand drawn with; up: 0 out of view .. 1 in hand; shots: seen so far.
+  let side=1,up=0,shots=0;const cam={pitch:0,roll:0,y:0},ease=x=>x*x*(3-2*x);
+  function step(S,i,dt){
+    const g=S.gun,G=climbRules.GUN;
+    if(g.hand>=0&&g.hand!==side){side=g.hand;up=0;motion.reset();}
+    up=g.hand>=0?min(1,max(0,(g.t-.1)/(G.DRAW-.1))):max(0,up-dt/.12);
+    const fired=g.shots>shots;shots=g.shots;
+    flash.value=fired?1:max(0,flash.value-dt*19);if(fired)flame.rotation.z=random()*PI;
+    const m=side?1:-1,o=motion.step({dx:i.dx*m,dy:i.dy,speed:i.speed,sprint:false,ground:i.ground,vy:0,landed:i.landed,stride:i.stride,clock:i.clock,
+      slide:0,crouch:0,fired,reload:-1,empty:g.load>0},dt);
+    root.visible=up>0;
+    const u=1-g.load/G.LOAD,dip=g.load>0?ease(max(0,min(1,(u-.12)/.2,(1-u)/.2))):0,low=max(1-ease(up),dip);
+    o.offHand=0;o.pos[0]+=.045;o.pos[1]-=.34*low;o.rot[0]-=.9*low;
+    root.scale.set(1,1,1);root.updateMatrixWorld(true);model.apply(o);root.scale.set(m,1,1);root.updateMatrixWorld(true);
+    flame.visible=flash.value>0;flame.scale.setScalar(.6+flash.value*.65);
+    cam.pitch=root.visible?o.cam.pitch:0;
+  }
+  return {root,model,step,cam,get up(){return up;}};
+}
