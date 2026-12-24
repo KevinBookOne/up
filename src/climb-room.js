@@ -110,7 +110,7 @@ function climbRoom(scene,p,fight,level){
   }
   const nav=document.createElement('nav');nav.className='climb';
   nav.innerHTML='<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move, also on the wall</span><span><kbd>Shift</kbd> Run (tap)</span><span><kbd>Mouse</kbd> Look / aim</span><span><kbd>LMB</kbd> Left pick</span><span><kbd>RMB</kbd> Right pick</span>'+
-    '<span>Hold ½ s: grip the wall</span><span>Quick click: attack · in the air: catch the wall</span><span>Click a stuck pick: let go</span>'+
+    '<span>Hold ½ s: grip the wall</span><span>Quick click: attack · in the air: catch the wall</span><span>Stuck pick: hold to move it, click to let go</span>'+
     '<span><kbd>Space</kbd> At a glowing edge: climb onto it</span><span><kbd>Space</kbd> Jump · on the wall: a firm grip jumps far for a third of your energy, by one pick far more; sliding, only a small hop</span><span><kbd>F</kbd> Shoot the handgun</span><span><kbd>2</kbd> Handgun in hand, its mouse button shoots too · <kbd>1</kbd> pickaxe back</span><span><kbd>R</kbd> Reload the handgun</span><span><kbd>-</kbd> Restart</span><span><kbd>T</kbd> Last ledge</span><span><kbd>[</kbd><kbd>]</kbd> Ledge down / up</span><span><kbd>K</kbd> Empty stamina</span><span><kbd>M</kbd> Audio</span><span><kbd>Esc</kbd> Pause</span>';
   const foot=document.querySelector('footer');if(foot)foot.appendChild(nav);
   const GUN_HELD=['LMB','RMB'].map(k=>`<kbd>${k}</kbd> or <kbd>F</kbd> shoot · <kbd>1</kbd> pickaxe back`);

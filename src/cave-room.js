@@ -142,7 +142,7 @@ function climbLevel(){
     hazard:()=>false,height:(x,z)=>max(0,kit.floorAt(x,z,1)),walkable:()=>false,
     move:M.move,floor:M.floor,rise:M.rise,cap:M.cap,slope:M.slope,settle:M.settle,
     isHazard:()=>false,hazardTop:()=>-Infinity,groundBelow:(x,y,z)=>kit.floorAt(x,z,y,0),placeAt:()=>null,
-    hints:[K[0]+K[1]+' hold ½ s: grip the wall, click again: let go · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move on the wall',
+    hints:[K[0]+K[1]+' hold ½ s: grip the wall, hold again: the next grip · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move on the wall',
       'The arch is broken: run and <kbd>Space</kbd> over the gap · or climb straight up from here (harder)',
       'Gold bounces: strike the stone between · round to the left','Pale cracked stones break in 2 s: strike the grey stone, or keep moving',
       'Cross the rope bridge','The brow leans out: it tires you twice as fast','Last wall: pick your line','The top',

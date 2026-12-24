@@ -3,7 +3,7 @@
 // every other level keeps the single pickaxe, pickaxe.js).
 // Left button: left hand, right button: right hand. A free hand held CHARGE s grips the wall firmly; a quick click
 // is an attack, except in the air, where it catches the wall with a light grip that slides. A stuck hand's
-// press takes its pick out. While hanging, W A S D move the body within the arms' reach and Space jumps off the
+// press takes its pick out; held on, the same press grips anew as you let go. While hanging, W A S D move the body within the arms' reach and Space jumps off the
 // wall, up or the way the keys push, for a lot of stamina and much more by one pick, and only from a firm grip;
 // from a sliding one it is a small free hop. F, anywhere, draws a handgun (hanging: with the free or the lower hand) and fires it, then
 // fires it; that hand's button puts it away.
@@ -82,24 +82,26 @@ const climbRules = (() => {
   }
 
   // A hand. st: 'free', 'wind' (raised, striking), 'stuck', 'gun' (it holds the handgun), 'bomb' (bomb.js) or 'rope' (rope-stick.js). t: since the press (s); down: its button is
-  // held; charged; hit: impact time once let go; cool: rest left (s); deep, at, n, ny, lean, tile: the bite's.
-  const hand=()=>({st:'free',t:0,down:false,want:false,charged:false,hit:-1,cool:0,deep:false,at:{x:0,y:0,z:0},n:{x:0,z:1},ny:0,lean:false,tile:-1});
-  // A press: 'wind' (the strike begins), 'out' (a stuck pick comes out, however long the click), 'holster' (the
+  // held; charged; out: this press took the pick out of the wall; hit: impact time once let go; cool: rest left (s); deep, at, n, ny, lean, tile: the bite's.
+  const hand=()=>({st:'free',t:0,down:false,want:false,charged:false,out:false,hit:-1,cool:0,deep:false,at:{x:0,y:0,z:0},n:{x:0,z:1},ny:0,lean:false,tile:-1});
+  // A press: 'wind' (the strike begins), 'out' (a stuck pick comes out; held on, it is raised for the next grip), 'holster' (the
   // handgun goes away) or null.
   function press(h){
     if(h.st==='gun'){rest(h,RECOVER);return 'holster';}
-    if(h.st==='stuck'){rest(h,RECOVER);return 'out';}
+    if(h.st==='stuck'){rest(h,0);wind(h);h.out=true;return 'out';}
     if(h.st!=='free')return null;
     // Still resting: a button kept down winds up as soon as the hand can.
     if(h.cool>1e-9){h.want=true;return null;}
     return wind(h);
   }
-  const wind=h=>{Object.assign(h,{st:'wind',t:0,down:true,charged:false,hit:-1,want:false});return 'wind';};
-  // Letting go. A raised hand strikes: at the end of the wind-up, or SNAP later if that is over.
+  const wind=h=>{Object.assign(h,{st:'wind',t:0,down:true,charged:false,out:false,hit:-1,want:false});return 'wind';};
+  // Letting go. A raised hand strikes: at the end of the wind-up, or SNAP later if that is over. (One that has only taken its
+  // pick out does not, before it is charged.)
   function lift(h){
     h.want=false;
     if(!h.down)return null;
     h.down=false;
+    if(h.st==='wind'&&h.out&&!h.charged){rest(h,max(0,RECOVER-h.t));return null;}
     if(h.st==='wind'){h.deep=h.charged;h.hit=h.t>=WINDUP-1e-9?h.t+SNAP:WINDUP;return 'strike';}
     return null;
   }
@@ -113,7 +115,7 @@ const climbRules = (() => {
     if(!h.charged&&h.t>=CHARGE-1e-9){h.charged=true;return 'charged';}
     return null;
   }
-  const rest=(h,s)=>Object.assign(h,{st:'free',t:0,charged:false,hit:-1,cool:s,down:false,want:false,tile:-1});
+  const rest=(h,s)=>Object.assign(h,{st:'free',t:0,charged:false,out:false,hit:-1,cool:s,down:false,want:false,tile:-1});
 
   // The jump's speed along the wall [across, up]; side: -1, 0 or 1.
   const leap=side=>side?[side*JUMP_SIDE,JUMP_UP]:[0,JUMP];
@@ -683,7 +685,7 @@ function climbArms(layer){
       if(a.was!=='stuck'&&k.st==='stuck')a.plant.v-=1.6;
       // The pick is lowered out of view before the handgun comes up, and comes back after it.
       a.busy=k.st==='bomb'||k.st==='rope'?(a.busy||0)+dt:0;a.root.visible=!(k.st==='gun'&&S.gun.t>.1||a.busy>.1);
-      a.was=k.st;
+      a.was=k.out&&!k.charged?'out':k.st;
     }
     for(let m=0;m<n;m++){
       for(const a of arms){

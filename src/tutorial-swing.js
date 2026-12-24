@@ -107,7 +107,7 @@ function swingPart(o){
       },
       hands(){
         const l=climb.state.hands.map((h,i)=>h.st==='stuck'?i:-1).filter(i=>i>=0);
-        if(held>=0&&state.inside&&!climb.active){const h=climb.state.hands[held];if(h.st!=='rope'){h.cool=max(h.cool,ONE);h.want=false;}told('one');}
+        if(held>=0&&state.inside&&!climb.active){const h=climb.state.hands[held];if(h.st!=='rope'){if(h.st==='wind')climbRules.rest(h,0);h.cool=max(h.cool,ONE);h.want=false;}told('one');}
         held=climb.active&&l.length===1?l[0]:-1;
       },
       // The bubble (a crystal's) would be a step over any gap: here it only forms on the wall.

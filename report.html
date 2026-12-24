@@ -298,7 +298,7 @@
       <div><h3>How long 100 energy holds you</h3><div class="meters" id="hold"></div><p class="hint" style="margin-top:18px">On a ledge it is full again in 2 s.</p></div>
       <div><h3>What a jump off the wall costs</h3><div class="meters" id="jump"></div><p class="hint" style="margin-top:18px">Of 100 energy.</p></div>
     </div>
-    <div class="block"><h3>First comes the tutorial</h3><p class="hint">One journey in five parts, being built.</p><ol class="journey"></ol></div>
+    <div class="block"><h3>First comes the tutorial</h3><p class="hint">One walk in five parts.</p><ol class="journey"></ol></div>
     <div class="block" id="choices"><h3>Choices</h3><ul class="choices"></ul></div>
     <div class="block"><h3>Ideas, not built yet</h3><ul class="ideas"></ul></div>
   </div>
@@ -340,7 +340,7 @@
 
 // The buttons at the top: [name, link].
 const PLAY = [['Tutorial', 'index.html?level=tutorial']];
-const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope']];
+const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope'], ['Worm', 'index.html?level=worm']];
 
 const KINDS = {climbing: 'Climbing', weapons: 'Weapons', gadgets: 'Gadgets', creatures: 'Creatures', rooms: 'Rooms and stages', tutorial: 'Tutorial', aside: 'Set aside', game: 'Game'};
 const CHIPS = {game: 'In the game', test: 'Test room', build: 'Being built', later: 'Set aside for now', backup: 'Backup'};
@@ -482,9 +482,9 @@ const CARDS = [
     q: ['add one room that enemies will climb onto you and cover up the camera, and kind of like tickles you', 'wiggle the mouse to shake it off', 'tapping space also works', 'one must be on top of another', 'it is also applied to the weird walk enemies'],
     media: ['before-after/crawled-on.mp4', still('crawled-on-stills.png')], open: [['Open backup', ROOMS + '?level=latch']],
     more: ['8 cover about 87 % of the view, 10 at most. No damage. <kbd>B</kbd>: small, big, mixed.']},
-  {kind: 'creatures', name: 'Shoot it apart', chip: 'backup', line: 'Legs come off one by one; a hit in the core kills.',
+  {kind: 'creatures', name: 'Shoot it apart', chip: 'game', line: 'Legs come off one by one; a hit in the core kills.',
     q: ['if you shoot off one leg, it will craw like a earthworm', 'if you shoot off two, it will still try and crawl with one leg', 'if you shoot the core, it\'s dead', 'only creatures with full legs can climb onto the bubble'],
-    media: ['before-after/leg-shooting.mp4', still('leg-shooting-crawls.png', 'The two crawls')], open: [['Open backup', ROOMS + '?level=legs']]},
+    media: ['tutorial/legs.mp4', 'before-after/leg-shooting.mp4', still('leg-shooting-crawls.png', 'The two crawls')], open: [['Open backup', ROOMS + '?level=legs']]},
   {kind: 'creatures', name: 'The Pillar', chip: 'backup', line: 'You stand on top, they climb at you. A bar sets their speed.',
     q: ['the creatures needs to be able to climb wall, and I am on top … I want to see swarm of enemies climbing toward me, add a bar for me to adjust their speed', 'give me infinite crystals in that room'],
     media: ['before-after/pillar-swarm.mp4', drawing('climb-swarm-pillar.png'), still('pillar-from-pit.png', 'From the pit'), still('pillar-top-crowd.png', 'On top')], open: [['Open backup', ROOMS + '?level=pillar']],
@@ -498,7 +498,16 @@ const CARDS = [
     media: ['before-after/alien-lasso.mp4', 'before-after/gliding-alien.mp4', drawing('gliding-alien.jpg'), still('alien-lasso-ride.png', 'The ride')], open: [['Open backup', ROOMS + '?level=sky']],
     more: ['Rope: key <kbd>2</kbd>. <kbd>Space</kbd> lets go. A new one comes 10 s later.']},
 
+  {kind: 'creatures', name: 'The worm', chip: 'game', line: 'It digs in the wall. Hit it as it jumps out, mouth open.',
+    q: ['a warm that dig in wall, you can see the trail, and hear the digging', 'you can only kill it if you time the attack at the right moement'],
+    media: ['worm-room.mp4', 'tutorial/worm.mp4', {img: 'docs/concepts/worm/story3.jpg', label: 'The rock swells'}], open: [['Open', 'index.html?level=worm'], ['The looks', 'docs/concepts/worm/index.html']],
+    more: ['Three looks, at random: pale, a hundred legs, a round mouth. Too early: it bounces off. Too late: it bites. <kbd>G</kbd> calls one more.']},
+
   // ---------- rooms and stages ----------
+  {kind: 'rooms', name: 'The last stage', chip: 'game', line: 'A shaft, a bridge, the drill\'s tunnel. They come over the bridge.',
+    q: ['they only come from the start of the stage, and there will be a lot more but a lot slower', 'if the user is smart enough to break the bridge, the creatures will try and form a bridge by itself, the creature that forms a bridge can\'t be killed', 'one drill is drilling the tunnel, so you needs to wait for it while fighting the swarm'],
+    media: ['drill-tunnel.mp4', 'living-bridge.mp4', 'before-after/last-stage.mp4', {img: 'docs/concepts/ideas-2026-12-24/bridge-shaft.png', label: 'Your drawing'}, {img: 'docs/concepts/ideas-2026-12-24/shaft-side-as-drawn.jpg', label: 'The same in the game'}, {img: 'docs/concepts/ideas-2026-12-23/drill-tunnel.png', label: 'The first drawing'}], open: [['Open', 'index.html?level=part5']],
+    more: ['Nothing comes until the drill\'s first restart. Then the swarm, 10 s later the big ones, from the second restart the worm.', 'Two knots hold the bridge at the tunnel: 5 shots or 2 pickaxe hits each.']},
   {kind: 'rooms', name: 'Safe Room', chip: 'test', line: 'A shield for 60 s, weapons on the rack, three offers on the screens.',
     q: ['you can only buy one'],
     media: ['safe-room.mp4', 'before-after/safe-room-new.mp4', 'before-after/safe-room-picks.mp4', 'before-after/safe-crystals.mp4'], open: [['Open', 'index.html?level=safe']],
@@ -569,6 +578,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-24', 'climbing', 'One hold moves a hand: the pickaxe comes out as you press and grips again as you let go. No click first.', 'before-after/one-hold.mp4', ['Open', 'index.html?level=climb']],
   ['2026-12-24', 'tutorial', 'The last stage, as you drew it: a shaft, a bridge, the drill\'s tunnel. Slow and many, they come over the bridge. Break it, and they make one of their own bodies.', 'drill-tunnel.mp4', ['Open', 'index.html?level=part5']],
   ['2026-12-24', 'creatures', 'A new enemy: the worm that digs in the wall. Hit it as it jumps out, mouth open.', 'worm-room.mp4', ['Open', 'index.html?level=worm']],
   ['2026-12-24', 'tutorial', 'Your bag holds one thing. <kbd>E</kbd> takes the sticks, the bombs or the rifle and leaves the old one on the ground.', 'before-after/one-item.mp4', ['Open', 'index.html?level=tutorial']],
