@@ -151,9 +151,24 @@ body:not(.no-rope) #ropeHud{display:block}
 #gliderText{margin-left:auto;color:#fff1df;font-variant-numeric:tabular-nums}
 #gliderHud.open #gliderText{color:#ffe6c2;text-shadow:0 0 8px #ff982a8c}
 #gliderHint{min-height:13px;margin-top:3px;text-align:right;color:#fff1df;font-size:10px;white-space:nowrap}
+/* The loading bar (src/loading.js), over all else until the game is there; not seen in the first moments, so that a quick
+   start does not flash. Its letters: those of assets/pixel-font.js it needs, inside, as that file is not here yet. */
+@font-face{font-family:Load;src:url(data:font/woff2;base64,d09GMgABAAAAAAKYAAoAAAAAB1AAAAJPAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgRoKiQSGTgE2AiQDVAssAAQgBQYHIBs7BVGUzME4xJcFNhhLg/wED0E8AyiUzT5thu0L/4Wbid0j+YAuF9zR4yG6N9/MXm/4+VJAOwahVIrFNJwQpguug8kK1CvQcb9hjY5PqPQabh7xkx22HluX7RJSvr5KcxOI0zM1U2F//nLa08PGtEC2QJpHcHfNd785aFMWpVlWZAGPRWMCrUH5WrrJ/oFQRDz06u8K6BmV+AjaWg7DACe/QeMmW08h3xWNajROFKwUYS6q5QU7M0VP49iVrpWDk4cvP/7rEoQObIVX7/nr5/7t276hDmqLAH0TLOycS9tQx0jP2MTUzFwfrMEepxCXENcAWgBCV2hJKSxaOtomJNsV0fmekr+eu+1AwerAlAR1RlkFkn3aq+JUkDc+Fhr9AQNsj9GWYQTRFyepIhaKVsnoND7rB4j9YdDCYTdabBgKisbFNFhxoqHJpbQhBsxAIOQbozAIZyzBIK5BRR7LJNgLQ99fIrgJ0WR0eBcBsC5uQiInOrutCAzL3pWK6WayMhZ0sWsSbhGHhKaiew6Bw8G711Tf4ZgIEttvig4JpDYr7lUXZKuovFikguqo6M3MmoxZkU1jnWSCHEbfqoigkqQQBkHnO9VipMLpkQ2D2R1Xq1gJ1FTME1bH60sJQPlQkhzKXYPXad7GLKHhDLNfgLb5UM2sojCOyyWThy3ie+Vmfk+/j5BneBI4svyMQ7M+LQECwV3T72L6Xy/lGf5bXuG/fYwqTUGRIPiBqOI5RdCadRRxCkklTsGdeoZJTBnYVQWJ0mHwX4G1RheEx/SOAg==)}
+@font-face{font-family:'Load Title';src:url(data:font/woff2;base64,d09GMgABAAAAAAFAAAoAAAAAArgAAAD4AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAqBOIEuATYCJAMMCwgABCAFBgcgG/UBAJ4Htq1i/QLFMpKPNsVgsXk7gmguZ3P555YlSpSVT74IFoVnoUgZQP1xrkam6v8bCOALcJXiPj2tgIKgJbFEEp9uB7wecz3yQU9+8IPbkKFHeFV4o5Su4lVFbjyA/aNix2FFiYoAAFgAGRKmJYFpuUVU5UJmx2GZ/5nyq3wTAEigijbWMADkgIpaPadca2fNWiuD4zLVpmacRct5Z+fRMo9rrerN6c1W4HBtDcvBCxn9LMOhfb/vA8O+Bo/9MpVWg9XUQI9fCwSC9fzvZWMd9VQF/7uewv/e2ZAVOSQZCCpKpIKQFQIAkBLSgFQgkMyogbDiVQk=)}
+#loading{--u:max(1px,round(100vh/360,1px));position:fixed;inset:0;z-index:99;background:#100808;color:#cbb294;cursor:default;font:400 calc(var(--u)*14)/calc(var(--u)*16) Load,Arial,sans-serif;transition:opacity .35s}
+#loading>div{position:absolute;left:round(50vw - var(--u)*88,1px);top:round(50vh - var(--u)*52,1px);width:calc(var(--u)*176);animation:loadIn .4s .3s backwards}
+@keyframes loadIn{from{opacity:0}}
+#loading strong{display:block;font:400 calc(var(--u)*48)/calc(var(--u)*50) 'Load Title',Arial,sans-serif;color:#ffe8c8}
+#loading .rail{height:calc(var(--u)*8);margin:calc(var(--u)*8) 0;overflow:hidden;background:#241612;border:solid #0b0705;border-width:var(--u) 0;box-shadow:0 calc(var(--u)*-1) #7a5733,0 var(--u) #7a5733,calc(var(--u)*-1) 0 #7a5733,var(--u) 0 #7a5733}
+#loading .rail div{height:100%;transform:translateX(-100%);will-change:transform;background:#f0a04c;box-shadow:inset calc(var(--u)*-1) var(--u) #ffe0a0,inset 0 calc(var(--u)*-1) #8a5222}
+#loading p{margin:0}#loading button{display:none;margin:calc(var(--u)*8) 0 0;padding:0 calc(var(--u)*8);background:#2a120c;color:#fff3e0;font:inherit;line-height:calc(var(--u)*18);letter-spacing:0;text-transform:none;text-shadow:none;box-shadow:0 calc(var(--u)*-1) #b98a5e,0 var(--u) #b98a5e,calc(var(--u)*-1) 0 #b98a5e,var(--u) 0 #b98a5e}
+#loading button:before,#loading button:after{display:none}#loading button:hover,#loading button:focus-visible{background:#5a2a16;outline:none}
+#loading.stuck button{display:block}#loading.stuck .rail div{filter:grayscale(.8)}#loading.gone{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#loading,#loading>div{transition:none;animation:none}}
 </style>
 </head>
 <body>
+<div id="loading"><div><strong>UP</strong><div class="rail" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p role="status">Loading</p><button>Try again</button></div></div>
 <canvas aria-label="First-person volcanic cavern"></canvas>
 <aside>
   <div id="goal"><span id="goalText">Destroy the brood egg</span><div class="bar"><div id="shell"></div></div></div>
@@ -205,90 +220,99 @@ body:not(.no-rope) #ropeHud{display:block}
 </footer>
 </main>
 <div id="heat"></div><div id="notice" role="status"></div>
-<script src="vendor/three.min.js"></script>
-<script src="src/level.js"></script>
-<script src="src/upgrades.js"></script>
-<script src="src/loot.js"></script>
-<script src="src/temple.js"></script>
-<script src="src/pegs.js"></script>
-<script src="src/sinkwall.js"></script>
-<script src="src/climb.js"></script>
-<script src="src/hud.js"></script>
-<script src="src/climb-room.js"></script>
-<script src="src/cave.js"></script>
-<script src="src/cave-room.js"></script>
-<script src="src/climb-foes.js"></script>
-<script src="src/worm.js"></script>
-<script src="src/worm-art.js"></script>
-<script src="src/worm-room.js"></script>
-<script src="src/spikes.js"></script>
-<script src="src/spikes-art.js"></script>
-<script src="src/spike-room.js"></script>
-<script src="src/remains.js"></script>
-<script src="src/health.js"></script>
-<script src="src/teach.js"></script>
-<script src="src/bomb.js"></script>
-<script src="src/bomb-room.js"></script>
-<script src="src/turret-room.js"></script>
-<script src="src/rope-stick.js"></script>
-<script src="src/rope-stick-room.js"></script>
-<script src="src/latch.js"></script>
-<script src="src/pillar.js"></script>
-<script src="src/safe.js"></script>
-<script src="src/safe-decor.js"></script>
-<script src="src/safe-screen.js"></script>
-<script src="src/safe-room.js"></script>
-<script src="src/stone-room.js"></script>
-<script src="src/throat.js"></script>
-<script src="src/throat-room.js"></script>
-<script src="src/throat-gate.js"></script>
-<script src="src/throat-play.js"></script>
-<script src="src/stage.js"></script>
-<script src="src/stage-ocean.js"></script>
-<script src="src/stage-room.js"></script>
-<script src="assets/pixel-font.js"></script>
-<script src="src/tutorial-swing.js"></script>
-<script src="src/bag.js"></script>
-<script src="src/drill-place.js"></script>
-<script src="src/drill-bridge.js"></script>
-<script src="src/dynamo.js"></script>
-<script src="src/drill-art.js"></script>
-<script src="src/drill-swarm.js"></script>
-<script src="src/drill-worm.js"></script>
-<script src="src/drill-legs.js"></script>
-<script src="src/tutorial-drill.js"></script>
-<script src="src/tutorial-rooms.js"></script>
-<script src="src/tutorial.js"></script>
-<script src="src/world.js"></script>
-<script src="src/nav.js"></script>
-<script src="assets/rock.js"></script>
-<script src="src/picture.js"></script>
-<script src="src/shaders.js"></script>
-<script src="assets/egg.js"></script>
-<script src="assets/swarm-sound.js"></script>
-<script src="src/creature-sounds.js"></script>
-<script src="src/turret-sound.js"></script>
-<script src="src/audio.js"></script>
-<script src="src/creature.js"></script>
-<script src="src/limbs.js"></script>
-<script src="src/weapon.js"></script>
-<script src="src/rifle.js"></script>
-<script src="src/combat.js"></script>
-<script src="src/grenade.js"></script>
-<script src="src/turret.js"></script>
-<script src="src/turret-art.js"></script>
-<script src="src/flamethrower.js"></script>
-<script src="src/grapple.js"></script>
-<script src="src/rocket.js"></script>
-<script src="src/slide.js"></script>
-<script src="src/pickaxe.js"></script>
-<script src="src/skimmer.js"></script>
-<script src="src/ride.js"></script>
-<script src="src/rope.js"></script>
-<script src="src/glider.js"></script>
-<script src="src/sack.js"></script>
-<script src="src/chalk.js"></script>
-<script src="src/crystal.js"></script>
-<script src="src/game.js"></script>
+<!-- The game's scripts, in the order in which they run. -->
+<template id="scripts">
+<script src="vendor/three.min.js" data-size="669884"></script>
+<script src="src/level.js" data-size="2962"></script>
+<script src="src/upgrades.js" data-size="1755"></script>
+<script src="src/loot.js" data-size="42578"></script>
+<script src="src/temple.js" data-size="60219"></script>
+<script src="src/pegs.js" data-size="3632"></script>
+<script src="src/sinkwall.js" data-size="15666"></script>
+<script src="src/climb.js" data-size="47960"></script>
+<script src="src/hud.js" data-size="17155"></script>
+<script src="src/climb-room.js" data-size="20393"></script>
+<script src="src/cave.js" data-size="16946"></script>
+<script src="src/cave-room.js" data-size="38551"></script>
+<script src="src/climb-foes.js" data-size="44179"></script>
+<script src="src/worm.js" data-size="42376"></script>
+<script src="src/worm-art.js" data-size="37395"></script>
+<script src="src/worm-room.js" data-size="14046"></script>
+<script src="src/spikes.js" data-size="7398"></script>
+<script src="src/spikes-art.js" data-size="12385"></script>
+<script src="src/spike-room.js" data-size="3945"></script>
+<script src="src/remains.js" data-size="49994"></script>
+<script src="src/health.js" data-size="7773"></script>
+<script src="src/teach.js" data-size="17511"></script>
+<script src="src/bomb.js" data-size="18206"></script>
+<script src="src/bomb-room.js" data-size="34458"></script>
+<script src="src/turret-room.js" data-size="3249"></script>
+<script src="src/rope-stick.js" data-size="40843"></script>
+<script src="src/rope-stick-room.js" data-size="8760"></script>
+<script src="src/latch.js" data-size="32473"></script>
+<script src="src/pillar.js" data-size="6773"></script>
+<script src="src/safe.js" data-size="54633"></script>
+<script src="src/safe-decor.js" data-size="22986"></script>
+<script src="src/safe-screen.js" data-size="22881"></script>
+<script src="src/safe-room.js" data-size="28978"></script>
+<script src="src/stone-room.js" data-size="5803"></script>
+<script src="src/throat.js" data-size="17773"></script>
+<script src="src/throat-room.js" data-size="13383"></script>
+<script src="src/throat-gate.js" data-size="12941"></script>
+<script src="src/throat-play.js" data-size="26451"></script>
+<script src="src/stage.js" data-size="11334"></script>
+<script src="src/stage-ocean.js" data-size="27789"></script>
+<script src="src/stage-room.js" data-size="33060"></script>
+<script src="assets/pixel-font.js" data-size="6829"></script>
+<script src="src/tutorial-swing.js" data-size="20933"></script>
+<script src="src/bag.js" data-size="16194"></script>
+<script src="src/drill-place.js" data-size="8248"></script>
+<script src="src/drill-bridge.js" data-size="34690"></script>
+<script src="src/dynamo.js" data-size="13870"></script>
+<script src="src/drill-art.js" data-size="33480"></script>
+<script src="src/drill-swarm.js" data-size="21869"></script>
+<script src="src/drill-worm.js" data-size="10452"></script>
+<script src="src/drill-legs.js" data-size="25617"></script>
+<script src="src/tutorial-drill.js" data-size="28737"></script>
+<script src="src/tutorial-rooms.js" data-size="63250"></script>
+<script src="src/tutorial.js" data-size="28065"></script>
+<script src="src/world.js" data-size="18295"></script>
+<script src="src/nav.js" data-size="2689"></script>
+<script src="assets/rock.js" data-size="11629341"></script>
+<script src="src/picture.js" data-size="1744"></script>
+<script src="src/shaders.js" data-size="11318"></script>
+<script src="assets/egg.js" data-size="897073"></script>
+<script src="assets/swarm-sound.js" data-size="172485"></script>
+<script src="src/creature-sounds.js" data-size="4452"></script>
+<script src="src/turret-sound.js" data-size="4581"></script>
+<script src="src/audio.js" data-size="66654"></script>
+<script src="src/creature.js" data-size="27906"></script>
+<script src="src/limbs.js" data-size="20704"></script>
+<script src="src/weapon.js" data-size="69424"></script>
+<script src="src/rifle.js" data-size="26091"></script>
+<script src="src/combat.js" data-size="32583"></script>
+<script src="src/grenade.js" data-size="3286"></script>
+<script src="src/turret.js" data-size="35569"></script>
+<script src="src/turret-art.js" data-size="30865"></script>
+<script src="src/flamethrower.js" data-size="8334"></script>
+<script src="src/grapple.js" data-size="9593"></script>
+<script src="src/rocket.js" data-size="18998"></script>
+<script src="src/slide.js" data-size="4488"></script>
+<script src="src/pickaxe.js" data-size="14583"></script>
+<script src="src/skimmer.js" data-size="32394"></script>
+<script src="src/ride.js" data-size="14708"></script>
+<script src="src/rope.js" data-size="72349"></script>
+<script src="src/glider.js" data-size="9551"></script>
+<script src="src/sack.js" data-size="18644"></script>
+<script src="src/chalk.js" data-size="11964"></script>
+<script src="src/crystal.js" data-size="83268"></script>
+<script src="src/game.js" data-size="28196"></script>
+</template>
+<script src="src/loading.js" data-size="8864"></script>
+<script>
+// On the web the loading bar brings them; from the disk, or if it cannot, they run as plain tags.
+{let brings=false;try{brings=loading.start();}catch(e){console.warn(e);}
+if(!brings){document.getElementById('loading')?.remove();document.write(document.getElementById('scripts').innerHTML);}}
+</script>
 </body>
 </html>
