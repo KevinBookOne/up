@@ -278,14 +278,14 @@ function drillSwarm(scene,p,fight,o){
   function view(camera){const t0=performance.now();draw(camera);stats.draw=performance.now()-t0;}
   function reset(){swarm.reset();if(cover)cover.clear();if(own)own.hush();bubbles=null;stats.most=0;}
   function flee(){for(const c of clinging())letGo(c,.1);if(cover)cover.throwOff();swarm.flee();}
-  // A round, a pick: one in the living bridge only rings.
+  // A round, a pick: one in the living bridge only rings, in many sparks, and the crosshair shows no hit (plain).
   function shoot(h){
     if(!h.hard)return pack.kill(h.foe,[-sin(p.yaw)*2,1,-cos(p.yaw)*2]);
-    const q=pack.pose(h.foe).hub;fight.spark(new V(...q),'rock',5);if(clock-ring>.07){ring=clock;say('stickKnock',.9);}return false;
+    const q=pack.pose(h.foe).hub;fight.spark(new V(...q),'rock',16);if(clock-ring>.07){ring=clock;say('stickKnock',.9);}return false;
   }
   // halt(): the game stands still.
   return {pack,swarm,bodies,update,view,reset,flee,look(){},halt(){if(own)own.hush();},blast:swarm.blast,shed:pack.shed,stats,
-    foes:{rayHit(a,d){const h=pack.rayHit(a,d);return h&&{...h,swarm:true,shut:!!h.hard};},shoot},
+    foes:{rayHit(a,d){const h=pack.rayHit(a,d);return h&&{...h,swarm:true,shut:!!h.hard,plain:!!h.hard};},shoot},
     walkers:swarm.walkers,deckAt:swarm.deckAt,get links(){return swarm.links;},
     get on(){return pack.on();},get dead(){return S.dead(pack.on());},get alive(){return swarm.alive();}};
 }

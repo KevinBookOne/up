@@ -1,5 +1,12 @@
 // Made by posters.sh, do not edit. video: [date and time of the file, width, height]
 const DATES = {
+  'tutorial/worm.mp4': ['2026-12-24 13:25:42', 1280, 720],
+  'tutorial/legs.mp4': ['2026-12-24 13:25:42', 1280, 720],
+  'tutorial/drill.mp4': ['2026-12-24 13:25:42', 1280, 720],
+  'tutorial/battle.mp4': ['2026-12-24 13:25:42', 1280, 720],
+  'living-bridge.mp4': ['2026-12-24 13:25:42', 1440, 810],
+  'drill-tunnel.mp4': ['2026-12-24 13:25:42', 1440, 810],
+  'before-after/last-stage.mp4': ['2026-12-24 13:25:42', 1920, 540],
   'before-after/worm-dies.mp4': ['2026-12-24 13:06:01', 1920, 1080],
   'tutorial/upgrade.mp4': ['2026-12-24 13:03:45', 1280, 720],
   'tutorial/swing.mp4': ['2026-12-24 13:03:45', 1280, 720],
@@ -27,7 +34,6 @@ const DATES = {
   'tutorial/health.mp4': ['2026-12-24 11:13:11', 1280, 720],
   'before-after/one-item.mp4': ['2026-12-24 11:12:54', 1920, 540],
   'before-after/health.mp4': ['2026-12-24 11:12:54', 1920, 540],
-  'tutorial/drill.mp4': ['2026-12-24 10:25:17', 1280, 720],
   'before-after/quiet-creatures.mp4': ['2026-12-24 09:57:09', 1280, 720],
   'before-after/new-screen.mp4': ['2026-12-24 09:29:19', 1280, 1440],
   'before-after/rope-control.mp4': ['2026-12-24 08:34:08', 1920, 540],
