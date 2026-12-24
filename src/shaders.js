@@ -206,7 +206,7 @@ const shaders = (() => {
       c*=1.-.21*dot(r,r);
       c=(c-.055)*1.075+.047;
       c=mix(c,vec3(dot(c,vec3(.30,.58,.12))),.069);
-      float grain=fract(52.982*fract(dot(floor(gl_FragCoord.xy/fine),vec2(.06711056,.00583715))));
+      float grain=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
       c+=(grain-.5)*.024;
       gl_FragColor=vec4(c,1.);
     }

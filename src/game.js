@@ -17,8 +17,9 @@ const game = (() => {
   let redraw=true;
   function resize(){
     redraw=true;
-    fine=Math.max(1,pictureRules.fine(innerHeight*(devicePixelRatio||1))-coarser);pace.calm();
-    const rows=pictureRules.ROWS,cols=Math.round(rows*innerWidth/Math.max(1,innerHeight)),h=rows*fine,w=cols*fine;
+    const dpr=devicePixelRatio||1,{k,cols,rows,big}=pictureRules.grid(Math.round(innerWidth*dpr),Math.round(innerHeight*dpr),coarser);
+    fine=k;pace.calm();const h=rows*fine,w=cols*fine;
+    canvas.style.width=cols*big/dpr+'px';canvas.style.height=rows*big/dpr+'px';
     renderer.setSize(w,h,false);
     frame.setSize(w,h);front.setSize(cols,rows);shaders.uniforms.fine.value=fine;
     camera.aspect=w/h;
