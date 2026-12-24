@@ -437,7 +437,7 @@ function bombRoom(scene,p,fight,level){
   // ---------- HUD ----------
   const css=document.createElement('style');
   css.textContent=`/* (Over the cards: teach.js.) */
-#bombWave{position:fixed;left:calc(var(--u,2px)*14);bottom:calc(var(--bars) + var(--u,2px)*34);font:400 calc(var(--u,2px)*14)/calc(var(--u,2px)*16) Thin,Arial,sans-serif;color:#ffd08a;text-shadow:0 0 2px #000,0 0 5px #000}.play #bombWave{opacity:1}#bombWave{opacity:0}
+#bombWave{position:fixed;left:calc(var(--u,2px)*14);bottom:calc(var(--bars) + var(--u,2px)*34);font:400 calc(var(--u,2px)*14)/calc(var(--u,2px)*16) Thin,Arial,sans-serif;color:#ffd08a;text-shadow:0 0 2px #000,0 0 5px #000}.play #bombWave{opacity:1}#bombWave{opacity:0}#bombWave kbd{font:inherit;letter-spacing:0;padding:0 calc(var(--u,2px)*3) 0 calc(var(--u,2px)*4);border:var(--u,2px) solid #ffd08a88;border-radius:0;background:#0b0705d8;color:#fff3e0}
 #boom{position:fixed;inset:0;pointer-events:none;background:#fff1cf;opacity:0}`;
   document.head.appendChild(css);
   const waveEl=base?null:document.createElement('aside');if(waveEl){waveEl.id='bombWave';document.body.appendChild(waveEl);}

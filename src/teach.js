@@ -16,9 +16,9 @@ const teachRules=(()=>{
       creature:{0:'Come close and it wakes, <em>jumps on you and drains your energy.</em>'}},
     bomb:{
       bomb:{line:`${k('B')}: a bomb in hand. Click: light, then throw.`,0:'Lit, it ticks, then breaks metal, rock and creatures.',1:`${k('B')}: in hand. Click: light, then throw.`,2:'It bounces off walls. Here you never run out.'},
-      creature:{0:'They come out of holes in the walls, <em>many at once.</em>',2:`A bomb kills many. All dead? ${k('G')}: more.`}},
+      creature:{0:'They come out of holes in the walls, <em>many at once.</em>',2:`A bomb kills many. All dead? ${k('G')}: more.`,clip:'room-creatures'}},
     safe:{
-      shield:{2:'After a minute it breaks. <em>Get out before they come in.</em>'},
+      shield:{2:'After a minute it breaks. <em>Get out before they come in.</em>',clip:'room-shield'},
       rifle:{0:'It lies on the rack, with other weapons.',2:`${k('R')}: reload. ${k('1')}: pickaxes. ${k('2 3 4')}: what you took.`}},
     rope:{
       stick:{line:`${k('3')}: a rope stick in hand. Click: throw it.`,1:`${k('3')}: one in hand. Click: throw it.`,2:'Here you never run out. <em>Fall, and you start over.</em>'}},

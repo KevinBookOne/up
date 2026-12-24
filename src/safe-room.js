@@ -376,7 +376,7 @@ function safeRoom(scene,p,fight,level){
 
   // ---------- the page ----------
   const css=document.createElement('style');
-  css.textContent=`.level-safe #climbHint{top:calc(4.5vh + 58px)}.level-safe #safePrompt{bottom:calc(var(--bars) + var(--u,2px)*38)}.level-safe #nade{bottom:var(--bars)}.level-safe #turret{bottom:calc(var(--bars) + 42px)}`;
+  css.textContent=`.level-safe #climbHint{top:calc(4.5vh + var(--u,2px)*46)}.level-safe #safePrompt{bottom:calc(var(--bars) + var(--u,2px)*38)}.level-safe #nade{bottom:var(--bars)}.level-safe #turret{bottom:calc(var(--bars) + 42px)}`;
   document.head.appendChild(css);
   // The Climbing Room's keys, without its two for testing, and this room's own.
   const nav=document.querySelector('nav.climb');

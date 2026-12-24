@@ -81,7 +81,8 @@ function healthRoom(p,fight,level,room){
     const i=room.part||0,closed=!!room.shelter&&room.shelter.phase==='closed';
     if(!met.has(i)){met.add(i);health.heal();}
     if(closed&&!shut)health.heal();shut=closed;
-    health.bitten(cover?cover.onYou():0,dt);health.step(dt);
+    // (One bites as soon as you see it on you, not on its way up.)
+    health.bitten(cover?(cover.seen||cover.onYou)():0,dt);health.step(dt);
   }
 
   // ---------- what is seen ----------

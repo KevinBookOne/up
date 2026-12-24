@@ -584,7 +584,8 @@ const pickaxe = (() => {
   // {at, n, up} in the layer's view space: the bite, the wall's outward normal and the world's up. The
   // blade goes into the wall along -n with its tip on the bite, the shaft hangs down the wall leaning
   // out to the right, so the fist is below and right of the bite. With plant.elbow (climb.js) the pick never
-  // leaves the bite, whatever the view does: the arm runs to that elbow and the model is plant.size times larger.
+  // leaves the bite, whatever the view does: the arm runs to that elbow, the upper arm from there to plant.shoulder (behind
+  // the view, so that its end is never seen), and the model is plant.size times larger.
   function build(buildPart){
     const V=THREE.Vector3;
     const part=(name,geos,color,metalness,roughness,emissive)=>{
@@ -622,7 +623,8 @@ const pickaxe = (() => {
       part('pickFingers',[...[0,1,2,3].map(i=>box(.05,.017,.016,.002,-.012-.019*i,-.026)),box(.014,.04,.016,-.024,-.02,-.016)],KNUCKLE,.05,.85));
     const cuff=new THREE.Group();cuff.add(part('cuff',[tube(.0235,.025,.032,-.004)],GLOVE,.05,.9),part('hem',[tube(.0245,.025,.008,.028)],HEM,.05,.9));
     const sleeve=part('sleeveR',[tube(.021,.032,1,0)],SLEEVE,.05,.9);
-    group.add(sleeve,cuff);
+    const upper=part('upperArm',[tube(.032,.036,1,0),new THREE.SphereGeometry(.0325,8,6)],SLEEVE,.05,.9);upper.visible=false;
+    group.add(sleeve,cuff,upper);
     const WRIST=new V(.012,-.1,.03),ELBOW=new V(.32,-.52,-.08),ELBOW_UP=new V(.3,-.36,.06);
     const q=new THREE.Quaternion(),up=new V(0,1,0),w=new V(),d=new V(),elbow=new V(),hand=new V();
     const free=new THREE.Quaternion(),planted=new THREE.Quaternion(),hangQ=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ');
@@ -681,6 +683,11 @@ const pickaxe = (() => {
       group.getWorldQuaternion(q).invert();
       sleeve.quaternion.setFromUnitVectors(up,d.applyQuaternion(q).normalize());
       cuff.quaternion.copy(sleeve.quaternion);
+      upper.visible=!!(fixed&&plant.shoulder&&k>.5);
+      if(upper.visible){
+        upper.position.copy(group.worldToLocal(w.copy(elbow)));d.copy(plant.shoulder).sub(elbow);const l=d.length()/size;
+        upper.quaternion.setFromUnitVectors(up,d.applyQuaternion(q).normalize());upper.scale.set(1,l,1);
+      }
       clapAt(clap);
     }
     return {group,left,apply,TIP};

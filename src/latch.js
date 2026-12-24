@@ -382,6 +382,8 @@ function latchCover(o={}){
   }
   const side=u=>max(-1,min(1,u/b.U));
   const onYou=()=>list.reduce((n,c)=>n+!c.off,0);
+  // Those that have come up onto your view: you see them.
+  const seen=()=>list.reduce((n,c)=>n+(!c.off&&(c.phase!=='climb'||c.kind!=='big'&&c.w.y>-b.V)),0);
   function tap(u,v,m){
     taps++;
     const n=onYou();R.kick(shiv,R.tapImpulse(u,v,b,m*(.55+.45*rand())/(1+.12*n)));
@@ -533,7 +535,7 @@ function latchCover(o={}){
     return n/(sz.x*sz.y);
   }
   function clear(){eat(0);for(const c of list)pool[c.kind].push(c.body);list.length=0;sh=R.shake();shiv=R.shiver();disturb=[0,0,0];peak=0;taps=sheds=latches=0;lookAcc=0;}
-  return {jumpOn,update,space,throwOff,look:dx=>{lookAcc+=dx;},render,view,coverage,clear,quiet:()=>eat(0),list,onYou,canBig,
+  return {jumpOn,update,space,throwOff,look:dx=>{lookAcc+=dx;},render,view,coverage,clear,quiet:()=>eat(0),list,onYou,seen,canBig,
     get shake(){return sh;},get disturb(){return disturb;},
     resetPeak(){peak=0;},
     stats:()=>({onYou:onYou(),big:list.filter(c=>c.kind==='big'&&!c.off).length,peakDeg:peak,disturbDeg:hypot(...disturb)*180/PI,taps,sheds,latches,shake:sh.value,lookV:sh.v,

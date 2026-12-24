@@ -629,7 +629,7 @@ function climbFx(scene,look){
 function climbMark(scene){
   const toward=new THREE.Vector3();
   const m=new THREE.Mesh(new THREE.PlaneGeometry(.24,.24),new THREE.ShaderMaterial({
-    uniforms:{t:shaders.uniforms.t,kind:{value:0}},polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
+    uniforms:{t:shaders.uniforms.t,kind:{value:0}},transparent:true,depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform float t,kind;varying vec2 u;
       void main(){
@@ -646,7 +646,8 @@ function climbMark(scene){
         else if(edge>.5)gl_FragColor=vec4(.05,.03,.02,1.);
         else discard;
       }`}));
-  m.visible=false;m.frustumCulled=false;scene.add(m);
+  // (Over the rock: where that is curved, half of it would lie inside.)
+  m.visible=false;m.frustumCulled=false;m.renderOrder=9;scene.add(m);
   const KIND={stone:0,bronze:1,crumble:2};
   return {mesh:m,show(a){
     m.visible=!!(a&&a.ok);
@@ -668,12 +669,12 @@ function climbArms(layer){
   // high for the deep strike, struck.
   const CARRY=[.34,-.45,-.52,-.12,.7,.02],LOW=[.31,-.4,-.44,-.75,.45,.12],RAISE=[.25,-.13,-.42,.55,.6,.2],HIGH=[.24,-.05,-.4,.8,.5,.32],HIT=[.13,-.13,-.62,-1.2,.25,.05];
   // The elbow of a stuck arm, metres from the eye: to its side, down, and out from the wall.
-  const ELBOW={side:.32,down:.5,out:.1};
+  const ELBOW={side:.32,down:.5,out:.1},SHOULDER=new V(.22,-.42,.32);// The shoulder: behind and under the view, wherever you look.
   const camQ=new THREE.Quaternion(),lag={yaw:{x:0,v:0},pitch:{x:0,v:0},land:{x:0,v:0}};
   const arms=[0,1].map(i=>{
     const root=new THREE.Group(),axe=pickaxe.build(buildPart);
     root.add(axe.group);layer.add(root);
-    return {i,root,axe,pose:CARRY.map(x=>({x,v:0})),hang:{x:0,v:0},plant:{x:0,v:0},shake:[0,0,0],hit:0,at:{at:new V(),n:new V(),up:new V(),elbow:new V(),size:FOV},bite:{at:new V(),n:new V(0,0,1)},was:'free'};
+    return {i,root,axe,pose:CARRY.map(x=>({x,v:0})),hang:{x:0,v:0},plant:{x:0,v:0},shake:[0,0,0],hit:0,at:{at:new V(),n:new V(),up:new V(),elbow:new V(),shoulder:SHOULDER,size:FOV},bite:{at:new V(),n:new V(0,0,1)},was:'free'};
   });
   function step(S,i,dt){
     lag.yaw.v+=1.3*tanh(i.dx*.0037);lag.pitch.v+=1.3*tanh(i.dy*.0037);

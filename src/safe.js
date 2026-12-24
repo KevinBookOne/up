@@ -464,10 +464,10 @@ function safeSystem(scene,p,fight,level){
   const css=document.createElement('style');
   css.textContent=`#safeHud,#safePrompt,#safeMenu,#safeItems,#safeEaten{position:fixed;pointer-events:none;font:600 11px Arial,sans-serif;letter-spacing:.14em;color:#ffe6c2;text-shadow:0 2px 5px #000;z-index:5;white-space:nowrap}
     body:not(.play) #safeHud,body:not(.play) #safePrompt,body:not(.play) #safeMenu,body:not(.play) #safeItems,body:not(.play) #safeEaten{display:none}
-    #safeHud{top:4.5vh;left:50%;transform:translateX(-50%);text-align:center}
-    #safeHud .bar{width:220px;height:7px;margin:5px auto 0;border:1px solid #bfe9ffaa;background:#0008}#safeHud .bar div{height:100%;background:linear-gradient(90deg,#7cc8f2,#d7f3ff)}
+    #safeHud{top:4.5vh;left:50%;transform:translateX(-50%);text-align:center;font:400 calc(var(--u,2px)*14)/calc(var(--u,2px)*16) Thin,Arial,sans-serif;letter-spacing:0;text-shadow:0 0 2px #000,0 0 5px #000,0 0 5px #000}
+    #safeHud .bar{width:calc(var(--u,2px)*120);height:calc(var(--u,2px)*4);margin:calc(var(--u,2px)*3) auto 0;border:1px solid #bfe9ffaa;background:#0008}#safeHud .bar div{height:100%;background:linear-gradient(90deg,#7cc8f2,#d7f3ff)}
     #safeHud.warn{color:#ffd0a0}#safeHud.warn .bar div{background:linear-gradient(90deg,#f2a07c,#ffe0c8)}#safeHud.go{color:#c8ffd0}#safeHud.go .bar div{background:linear-gradient(90deg,#7cf29a,#d7ffe0)}
-    #safeHud.bad{color:#ff9a8a}#safeHud .hint{font-size:9px;opacity:.75;margin-top:5px}
+    #safeHud.bad{color:#ff9a8a}#safeHud .hint{opacity:.75;margin-top:calc(var(--u,2px)*2)}
     #safePrompt{bottom:22vh;left:50%;transform:translateX(-50%);font-size:12px}
     #safeItems{right:2.2vw;top:4.5vh;text-align:right;line-height:1.7;font-size:10px}
     #safeMenu{top:50%;left:50%;transform:translate(-50%,-50%);background:#0a0c10d8;border:1px solid #9fe4ff88;padding:14px 18px;line-height:1.9;font-size:11px;display:none}
