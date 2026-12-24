@@ -1,6 +1,6 @@
 'use strict';
-// THE SCREEN (look C of docs/concepts/hud, "Ten blocks"): health and energy in ten blocks each, bottom left; the bag with
-// what you carry and your crystals, bottom right. For every level made of climbRoom (climb-room.js), which gives it the
+// THE SCREEN (docs/concepts/hud: the look of B, "Belt", in the places of C): health and energy, two bars on a leather
+// strap, bottom left; what you carry in a buckle, the places you do not have yet and your crystals, bottom right. For every level made of climbRoom (climb-room.js), which gives it the
 // body's numbers and draws it once a frame. Each tool tells of itself:
 //   screenHud.item(id, read): read() -> {n, max: how many are left (max: of how many; none: just n), hand: in the hand now,
 //     load: 0..1 while it reloads} or null while you do not have it;
@@ -11,8 +11,8 @@ const hudRules = (() => {
   // SLOTS: the places in the bag; ROOM: how many of them are yours. FULL: a whole bar. LOW: health that blinks, TIRED:
   // energy too low for a jump off the wall. TRAIL: s the health just lost stays white, then it goes in FALL a second.
   const SLOTS=3,ROOM=1,FULL=100,LOW=30,TRAIL=.45,FALL=60;
-  // How full block i of ten is, 0..1.
-  const block=(v,i)=>max(0,min(1,v/10-i));
+  // How much of a bar w pixels long is full: at least one while there is some left.
+  const fill=(v,w)=>v<=0?0:max(1,min(w,Math.round(w*v/FULL)));
   // What the number says: never 0 while there is some left.
   const shows=v=>max(0,min(999,ceil(v-1e-6)));
   // The bag: [the one in the big place, the ones in the small places]. big: the one in hand, else the last that was (last).
@@ -27,13 +27,14 @@ const hudRules = (() => {
     s.hp=hp;s.wait-=dt;if(s.wait<=0)s.seen=max(hp,s.seen-FALL*dt);
     return s;
   }
-  return {SLOTS,ROOM,FULL,LOW,TRAIL,FALL,block,shows,bag,trail};
+  return {SLOTS,ROOM,FULL,LOW,TRAIL,FALL,fill,shows,bag,trail};
 })();
 
 const screenHud = (() => {
   const R=hudRules,{min,max,round,floor,sin,cos,hypot,PI}=Math;
-  const C={dark:'#0b0705',hole:'#241612',bone:'#fff3e0',gold:'#ffd08a',rim:'#b98a5e',shut:'#5b4634',lock:'#6d5540',ice:'#e6faff'};
-  // Block colours: middle, light edge, dark edge.
+  const C={dark:'#0b0705',hole:'#241612',bone:'#fff3e0',gold:'#ffd08a',brass:'#c9a06a',brass2:'#7a5733',lit:'#ffd99a',shut:'#5b4634',lock:'#7d6248',ice:'#e6faff'};
+  const HIDE={skin:'#1f120b',worn:'#291910',top:'#6b4427',foot:'#3a2213',thread:'#96683f'};
+  // Bar colours: middle, light edge, dark edge.
   const RED=['#d6402f','#ff8a68','#7c1f19'],HOT=['#ff8a68','#fff3e0','#d6402f'],AMBER=['#f0a04c','#ffe0a0','#8a5222'],TIRED=['#d9622a','#ffa36a','#7a2f12'],BLUE=['#8fd6fb','#e6faff','#3f86b8'];
   const box=(g,x,y,w,h,c,a=1)=>{if(w<=0||h<=0)return;g.globalAlpha=a;g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h));g.globalAlpha=1;};
   const plate=(g,x,y,w,h,a)=>{box(g,x+1,y,w-2,h,C.dark,a);box(g,x,y+1,1,h-2,C.dark,a);box(g,x+w-1,y+1,1,h-2,C.dark,a);};
@@ -109,41 +110,44 @@ const screenHud = (() => {
     const [a,left]=of('barsLeft',LEFT,'Health and energy'),[b,right]=of('barsRight',RIGHT,'What you carry');document.body.append(a,b);
     return {left,right,l:'',r:''};
   }
-  function row(g,x,y,h,v,c,white=0){
-    for(let i=0;i<10;i++){
-      const X=x+i*11,w=round(9*R.block(v,i)),W=round(9*R.block(white,i));plate(g,X-1,y-1,11,h+2,.88);box(g,X,y,9,h,C.hole);
-      if(W>w)box(g,X+w,y,W-w,h,C.bone,.9);
-      if(w){box(g,X,y,w,h,c[0]);box(g,X,y+h-1,w,1,c[2]);box(g,X,y,w,1,c[1]);box(g,X,y,1,h,c[1]);}
-    }
+  // A leather strap that comes in from the screen's edge (way 1: from the left, -1: from the right) and ends l further.
+  function strap(g,x,y,l,h,way){
+    const X=i=>way>0?x+i:x-1-i;
+    for(let i=0;i<l;i++){const e=l-i,c=e<4?4-e:0;box(g,X(i),y+c,1,h-2*c,HIDE.skin,.95);if((i*7+3)%11<2)box(g,X(i),y+3+(i*5)%(h-6),1,2,HIDE.worn);box(g,X(i),y+c,1,1,HIDE.top);box(g,X(i),y+h-1-c,1,1,HIDE.foot);if(i%5<2&&e>5){box(g,X(i),y+2,1,1,HIDE.thread,.8);box(g,X(i),y+h-3,1,1,HIDE.thread,.8);}}
+    box(g,X(l-1),y+3,1,h-6,HIDE.top);
+  }
+  // A bar let into it: smooth, a light line on top, its end bright; what was just lost is white a moment.
+  function bar(g,x,y,w,h,v,c,white=0){
+    const n=R.fill(v,w),m=R.fill(white,w);plate(g,x-2,y-2,w+4,h+4,1);box(g,x,y,w,h,C.hole);
+    if(m>n)box(g,x+n,y,m-n,h,C.bone,.9);
+    if(n){box(g,x,y,n,h,c[0]);box(g,x,y+h-1,n,1,c[2]);box(g,x,y,n,1,c[1]);box(g,x+n-1,y,1,h,c[1]);}
   }
   // s: {hp, white, hot, en, tired, warn, bubble: 0..1 or -1, left: s}
+  const LONG=112;
   function drawLeft(g,s){
-    const x=14,y=LEFT[1]-42;g.clearRect(0,0,...LEFT);
-    sprite(g,HEART,{k:C.dark,r:s.hot?HOT[0]:RED[0],l:s.hot?C.bone:RED[1]},x,y+1);row(g,x+11,y,9,s.hp,s.hot?HOT:RED,s.white);num(g,R.shows(s.hp),x+127,y-2,s.hot?HOT[0]:C.bone,2);
-    sprite(g,BOLT,{k:C.dark,a:(s.tired?TIRED:AMBER)[0],l:(s.tired?TIRED:AMBER)[1]},x+1,y+17);row(g,x+11,y+18,6,s.en,s.warn?HOT:s.tired?TIRED:AMBER);num(g,R.shows(s.en),x+127,y+18,s.warn?HOT[0]:'#ffe0a0');
+    const y=LEFT[1]-45,X=20;g.clearRect(0,0,...LEFT);strap(g,0,y,X+LONG+8,33,1);
+    sprite(g,HEART,{k:C.dark,r:s.hot?HOT[0]:RED[0],l:s.hot?C.bone:RED[1]},X-13,y+7);bar(g,X,y+6,LONG,8,s.hp,s.hot?HOT:RED,s.white);num(g,R.shows(s.hp),X+LONG+13,y+4,s.hot?HOT[0]:C.bone,2);
+    sprite(g,BOLT,{k:C.dark,a:(s.tired?TIRED:AMBER)[0],l:(s.tired?TIRED:AMBER)[1]},X-12,y+19);bar(g,X,y+21,LONG,5,s.en,s.warn?HOT:s.tired?TIRED:AMBER);num(g,R.shows(s.en),X+LONG+13,y+21,s.warn?HOT[0]:'#ffe0a0');
     // Your bubble, while there is one: how long it still holds.
-    if(s.bubble>=0){gem(g,x+1,y+28);plate(g,x+10,y+29,110,5,.88);box(g,x+11,y+30,108,3,'#12222c');const w=108*s.bubble;box(g,x+11,y+30,w,3,BLUE[0]);box(g,x+11,y+30,w,1,BLUE[1]);num(g,s.left,x+127,y+28,C.ice);}
+    if(s.bubble>=0){gem(g,X-12,y+35);bar(g,X,y+37,LONG,3,100*s.bubble,BLUE);num(g,s.left,X+LONG+13,y+35,C.ice);}
   }
   const count=q=>q.n===Infinity?'∞':q.per?q.n+'%':q.max?q.n+'/'+q.max:'x'+q.n;
-  // One place: the thing in it, how many, a line while it reloads.
+  // One buckle: the thing in it, how many, a line while it reloads. Bright: it is in your hand.
   function place(g,q,x,y,w,h,ix,iy,big){
-    plate(g,x,y,w,h,big?.82:.62);frame(g,x,y,w,h,big&&q.on.hand?C.gold:big?C.rim:C.shut);
-    if(!big||q.on.n===0)g.globalAlpha=1;
-    ICONS[q.id](g,ix,iy);if(q.on.n===0)box(g,x+1,y+1,w-2,h-2,C.dark,.55);
-    if(q.on.load>0){box(g,x+3,y+h-5,w-6,3,C.hole);box(g,x+3,y+h-5,(w-6)*min(1,q.on.load),3,AMBER[0]);}
-    else num(g,count(q.on),x+w-2,y+h-9,q.on.n===0?RED[1]:C.bone,1,1);
+    plate(g,x,y,w,h,1);frame(g,x,y,w,h,!big?C.brass2:q.on.hand?C.lit:C.brass);if(big)frame(g,x+1,y+1,w-2,h-2,C.brass2);
+    ICONS[q.id](g,ix,iy);if(q.on.n===0)box(g,x+2,y+2,w-4,h-4,C.dark,.55);
+    if(q.on.load>0){box(g,x+4,y+h-7,w-8,3,C.hole);box(g,x+4,y+h-7,(w-8)*min(1,q.on.load),3,AMBER[0]);}
+    else num(g,count(q.on),x+w-(big?3:2),y+h-(big?10:9),q.on.n===0?RED[1]:C.bone,1,1);
   }
+  function lock(g,x,y){plate(g,x,y,20,20,1);frame(g,x,y,20,20,C.shut);box(g,x+8,y+5,4,1,C.lock);box(g,x+7,y+6,1,3,C.lock);box(g,x+12,y+6,1,3,C.lock);box(g,x+6,y+9,8,6,C.lock);box(g,x+9,y+11,2,2,C.dark);}
+  // The strap runs behind the buckle and the small places; your crystals are on its end.
   function drawRight(g,s){
-    const [W,H]=RIGHT,X=W-14-34,Y=H-48;g.clearRect(0,0,W,H);
-    if(s.main)place(g,s.main,X,Y,34,34,X+5,Y+4,true);else{plate(g,X,Y,34,34,.5);frame(g,X,Y,34,34,C.shut);}
-    const n=max(R.SLOTS-1,s.rest.length);
-    for(let i=1;i<=n;i++){
-      const q=s.rest[i-1],w=q?28:22,x=X-(s.rest.length?i*31:i*25),y=Y+12;
-      if(q)place(g,q,x,y,w,22,x+2,y+1,false);
-      else if(!s.rest.length||i<=R.SLOTS-1){const o=s.rest.length?x+6:x;plate(g,o,y,22,22,.5);frame(g,o,y,22,22,C.shut);box(g,o+9,y+7,4,1,C.lock);box(g,o+8,y+8,1,3,C.lock);box(g,o+13,y+8,1,3,C.lock);box(g,o+7,y+11,8,5,C.lock);}
-    }
-    if(s.main)name(g,NAMES[s.main.id],X-3,Y+8,C.gold);
-    if(s.crystals>=0){const x=X-(s.rest.length?n*31:n*25)-10;gem(g,x,Y+25,s.got);num(g,s.crystals===Infinity?'∞':s.crystals,x-2,Y+25,C.ice,1,1);}
+    const [W,H]=RIGHT,X=W-14-36,Y=H-48,n=max(R.SLOTS-1,s.rest.length),step=s.rest.length?31:24,end=X-n*step-(s.crystals>=0?27:5);
+    g.clearRect(0,0,W,H);strap(g,W,Y+15,W-end,17,-1);
+    if(s.main)place(g,s.main,X,Y,36,36,X+6,Y+4,true);else{plate(g,X,Y,36,36,1);frame(g,X,Y,36,36,C.brass2);}
+    for(let i=1;i<=n;i++){const q=s.rest[i-1],x=X-i*step;if(q)place(g,q,x,Y+13,28,22,x+2,Y+14,false);else lock(g,x+(s.rest.length?4:0),Y+14);}
+    if(s.main)name(g,NAMES[s.main.id],X-3,Y+9,C.gold);
+    if(s.crystals>=0){gem(g,X-n*step-10,Y+20,s.got);num(g,s.crystals===Infinity?'∞':s.crystals,X-n*step-12,Y+20,C.ice,1,1);}
   }
 
   const items=[],off=new Set(),white={seen:R.FULL,hp:R.FULL,wait:0};let last='',clock=0;
@@ -160,7 +164,7 @@ const screenHud = (() => {
       const {main,rest}=R.bag(items,last);if(main&&main.on.hand)last=main.id;
       R.trail(white,b.hp,dt);
       const s=page.s=Object.assign({white:white.seen,hot:b.hp<=R.LOW&&sin(clock*9)>0,main,rest},b);s.warn=b.warn&&sin(clock*20)>0;
-      const l=[R.shows(s.hp),round(s.hp*.9),round(s.white*.9),s.hot,round(s.en*.9),R.shows(s.en),s.tired,s.warn,s.bubble<0?'':round(s.bubble*108)+' '+s.left].join('|');
+      const l=[R.shows(s.hp),R.fill(s.hp,LONG),R.fill(s.white,LONG),s.hot,R.fill(s.en,LONG),R.shows(s.en),s.tired,s.warn,s.bubble<0?'':R.fill(100*s.bubble,LONG)+' '+s.left].join('|');
       if(l!==page.l){page.l=l;drawLeft(page.left,s);}
       const r=[main?main.id:'',...[main,...rest].filter(Boolean).map(q=>q.id+q.on.n+'/'+(q.on.max||'')+(q.on.hand?'h':'')+(q.on.load>0?floor(q.on.load*28):'')),s.crystals,s.got,!document.fonts||document.fonts.check(FONT)].join('|');
       if(r!==page.r){page.r=r;drawRight(page.right,s);}

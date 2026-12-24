@@ -26,7 +26,7 @@ const game = (() => {
 
   const p={}, keys=new Set();
   // The level's name in the title and menu, its objective in the HUD and the two-way level choice.
-  document.title='Name Still Pending • '+world.title.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+  document.title='Up • '+world.title.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
   document.body.classList.add('level-'+world.name);
   document.querySelector('.sub').textContent=world.title;
   document.querySelector('#goalText').textContent=world.goal;

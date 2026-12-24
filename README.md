@@ -1,8 +1,8 @@
-# Name Still Pending
+# Up
 
 A first-person climbing game in the browser: two pickaxes, a rope, bombs, and things that wake up when you come close.
 
-**[Play](https://kevinbookone.github.io/name-still-pending/)**: a computer with a mouse, Chrome or Edge.
+**[Play](https://kevinbookone.github.io/up/)**: a computer with a mouse, Chrome or Edge.
 
 | Key | |
 |---|---|
