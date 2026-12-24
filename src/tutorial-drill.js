@@ -291,7 +291,7 @@ function drillPlay(scene,p,fight,level,o){
   // It stands on the tunnel's floor or the entry's lip, no foot of it on the bridge.
   level.turretMay=(x,y,z)=>!(z<journeyRules.SEAMS[2]&&x>P.BRIDGE.A[0]-.4&&x<P.BRIDGE.B[0]+.4);
   const css=document.createElement('style');
-  css.textContent=`#drillPrompt{position:fixed;left:round(50vw,1px);bottom:round(max(24vh,var(--bars) + var(--u)*43),1px);width:max-content;transform:translateX(round(-50%,1px));pointer-events:none}body:not(.play) #drillPrompt,.reading #drillPrompt,#drillPrompt:empty{display:none}`;
+  css.textContent=`#drillPrompt{position:fixed;left:round(50vw,1px);bottom:round(max(24vh,var(--bars) + var(--u)*35),1px);width:max-content;transform:translateX(round(-50%,1px));pointer-events:none}body:not(.play) #drillPrompt,.reading #drillPrompt,#drillPrompt:empty{display:none}`;
   document.head.appendChild(css);
   const add=(id,text)=>{const e=document.createElement('div');e.id=id;e.textContent=text;document.body.insertBefore(e,document.getElementById('showcase')||document.querySelector('main'));return e;},prompt=add('drillPrompt','');
   let said='';const tell=s=>{if(s!==said)prompt.innerHTML=said=s;};

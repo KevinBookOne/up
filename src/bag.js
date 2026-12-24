@@ -157,7 +157,7 @@ function bagPlay(scene,p,fight,level,{inner,shelter,note,busy}){
 
   // ---------- the word ----------
   const css=document.createElement('style');
-  css.textContent=`#bagPrompt{position:fixed;left:round(50vw,1px);bottom:round(max(24vh,var(--bars) + var(--u)*43),1px);width:max-content;transform:translateX(round(-50%,1px));padding:calc(var(--u)*8) 0;background:#0b0705d8;pointer-events:none;font:400 calc(var(--u)*14)/calc(var(--u)*16) Thin,Arial,sans-serif;letter-spacing:0;color:#f6ead6}
+  css.textContent=`#bagPrompt{position:fixed;left:round(50vw,1px);bottom:round(max(24vh,var(--bars) + var(--u)*35),1px);width:max-content;transform:translateX(round(-50%,1px));padding:calc(var(--u)*8) 0;background:#0b0705d8;pointer-events:none;font:400 calc(var(--u)*14)/calc(var(--u)*16) Thin,Arial,sans-serif;letter-spacing:0;color:#f6ead6}
 #bagPrompt kbd{display:inline-block;box-sizing:border-box;height:calc(var(--u)*13);min-width:0;margin:0 calc(var(--u)*2);padding:var(--u) calc(var(--u)*3) 0 calc(var(--u)*5);border:0;border-radius:0;background:none;color:#fff3e0;font:inherit;line-height:calc(var(--u)*12);box-shadow:0 calc(var(--u)*-1) #b98a5e,calc(var(--u)*-1) 0 #b98a5e,var(--u) 0 #b98a5e,0 var(--u) #b98a5e}
 #bagPrompt:before,#bagPrompt:after{content:'';position:absolute;top:0;bottom:0;right:100%;width:calc(var(--u)*64);background:url(assets/thin-left.png) 0 0/calc(var(--u)*64) calc(var(--u)*8) repeat-y;image-rendering:pixelated}
 #bagPrompt:after{right:auto;left:100%;background-image:url(assets/thin-right.png)}

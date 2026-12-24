@@ -615,7 +615,7 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
   css.textContent=`.level-tutorial #safeHud,.level-tutorial #safeItems{display:none!important}
 .reading #safePrompt{visibility:hidden}
 /* (Its letters, and the note's: with the cards', tutorial.js.) */
-.level-tutorial #safePrompt{left:round(50vw,1px);bottom:round(max(24vh,var(--bars) + var(--u)*43),1px);transform:translateX(round(-50%,1px))}.level-tutorial #safePrompt:empty{display:none}`;
+.level-tutorial #safePrompt{left:round(50vw,1px);bottom:round(max(24vh,var(--bars) + var(--u)*35),1px);transform:translateX(round(-50%,1px))}.level-tutorial #safePrompt:empty{display:none}`;
   document.head.appendChild(css);
   // For the cards: where to look, or false.
   const DESK=[Q.x,Q.y+1.9,Q.z+S.W+Z.DESK.z-Z.DESK.r0],RACK=[Q.x+Z.RACK.x+.5,Q.y-S.CH+Z.RACK.y,Q.z+S.W+Z.RACK.slots[0]],EYE=()=>[p.x,p.y+(p.eye||1.68),p.z];
