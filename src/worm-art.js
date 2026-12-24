@@ -230,6 +230,21 @@ function wormArt(scene,look,pack){
     const b=bits[nb++%BITS];b.p.copy(p);b.v.copy(v);b.n.copy(n);b.o=p.dot(n)-.12;b.w.set(random()-.5,random()-.5,random()-.5).multiplyScalar(20);b.q.set(random()-.5,random()-.5,random()-.5,random()-.5).normalize();
     b.x=s*R(.8,1.3);b.y=s*R(.7,1);b.z=s*R(.5,.8);b.t=0;b.life=life;b.c=c;b.rest=false;return b;
   }
+  // Where you see from; none: from straight before the rock.
+  const eye=new V(),sight=new V(),away=new V(),wide=new V();let sees=false;
+  // How the stone at `at` leaves the hole at p, n (in vel): away from the line from your eye to the hole, to the sides and down, never
+  // at you, and out of the way (CLEAR m) by the time the mouth opens. s: its own speed on top.
+  const CLEAR=.62;
+  function aside(p,n,s){
+    if(sees)sight.copy(eye).sub(p).normalize();else sight.copy(n);
+    away.copy(at).sub(p);away.addScaledVector(sight,-away.dot(sight));const far=away.length();if(far<.04)away.set(random()-.5,random()-.5,random()-.5).cross(sight);away.normalize();
+    // Not up: it would come down before the mouth.
+    if(away.y>0){wide.set(-sight.z,0,sight.x);if(wide.lengthSq()>1e-3){wide.normalize();away.addScaledVector(wide,(away.dot(wide)<0?-1:1)*away.y);}away.y*=.2;}
+    const k=away.dot(n);if(k<0)away.addScaledVector(n,-k);if(away.lengthSq()<1e-4)away.copy(wide);
+    return vel.copy(away.normalize()).multiplyScalar(s+max(0,CLEAR-far)/.11).addScaledVector(sight,-R(0,.5));
+  }
+  // Smaller pieces the nearer to you they break out.
+  const near=p=>sees?min(1,max(.45,eye.distanceTo(p)/2.8)):1;
   function fly(dt){
     for(const b of bits){
       if(b.t>=b.life)continue;b.t+=dt;
@@ -241,7 +256,8 @@ function wormArt(scene,look,pack){
           b.p.addScaledVector(ax,min(.3,r-d));const k=b.v.dot(ax);if(k<0){b.v.addScaledVector(ax,-1.3*k).multiplyScalar(.6);b.w.multiplyScalar(.5);}if(ax.y>.6&&b.v.lengthSq()<.4)b.rest=true;
         }
       }
-      const k=min(1,(b.life-b.t)/.35);if(k>0)put(b.p,b.q,b.x*k,b.y*k,b.z*k,b.c);
+      // (One that comes near your eye all the same is gone before it fills your sight.)
+      const k=min(1,(b.life-b.t)/.35,sees?(b.p.distanceTo(eye)-.5)/.8:1);if(k>0)put(b.p,b.q,b.x*k,b.y*k,b.z*k,b.c);
     }
   }
 
@@ -284,8 +300,8 @@ function wormArt(scene,look,pack){
   }
   const ax2=new V(),dir=new V(),vel=new V();
   function burst(p,n){
-    axes(n);for(let i=0;i<30;i++){const a=random()*2*PI,r=HOLE*sqrt(random());dir.copy(U1).multiplyScalar(cos(a)).addScaledVector(U2,sin(a));at.copy(p).addScaledVector(dir,r).addScaledVector(n,R(.08,.2));vel.copy(n).multiplyScalar(R(1.5,5.5)).addScaledVector(dir,R(.3,2.4));vel.y+=R(0,1.4);bit(at,vel,n,.02+random()**2*.07,R(1.4,3.2));}
-    for(let i=0;i<12;i++){const a=random()*2*PI;dir.copy(U1).multiplyScalar(cos(a)).addScaledVector(U2,sin(a));at.copy(p).addScaledVector(dir,R(.05,.35)).addScaledVector(n,.12);vel.copy(n).multiplyScalar(R(.4,2.4)).addScaledVector(dir,R(.2,1.4));puff(at,vel,R(.35,.7),R(.7,1.3),.42);}
+    const g=near(p);axes(n);for(let i=0;i<30;i++){const a=random()*2*PI,r=HOLE*sqrt(random());dir.copy(U1).multiplyScalar(cos(a)).addScaledVector(U2,sin(a));at.copy(p).addScaledVector(dir,r).addScaledVector(n,R(.05,.12));bit(at,aside(p,n,R(.4,2.6)),n,(.02+random()**2*.05)*g,R(1.4,3.2));}
+    for(let i=0;i<12;i++){const a=random()*2*PI;dir.copy(U1).multiplyScalar(cos(a)).addScaledVector(U2,sin(a));at.copy(p).addScaledVector(dir,R(.25,.5)).addScaledVector(n,.08);aside(p,n,R(.6,1.8));puff(at,vel,R(.25,.5)*g,R(.7,1.3),.32);}
   }
 
   // ----- dust: lit by the lamps -----
@@ -323,11 +339,12 @@ function wormArt(scene,look,pack){
   }
   // The dome. fling: its slabs fly.
   function dome(s,fling){
-    const h=s.dome,r=L.DOME,j=.013*h*h;L.slabs.forEach((b,i)=>{
+    const h=s.dome,r=L.DOME,j=.013*h*h,g=near(s.p);L.slabs.forEach((b,i)=>{
       const out=.72+.28*h;at.copy(b.d);at.x*=out;at.y*=out;at.z=at.z*(.25+.85*h)-(1-h)*.45;at.multiplyScalar(r*.86);at.z-=r*.1;at.applyQuaternion(s.dq).add(s.p);
       at.x+=j*sin(s.clock*61+i*2.1);at.y+=j*sin(s.clock*73+i*1.3);at.z+=j*sin(s.clock*67+i*3.7);
       dir.copy(b.d).applyQuaternion(s.dq);
-      if(fling){vel.copy(dir).multiplyScalar(R(1.6,4.6)).addScaledVector(s.n,R(.4,2.6));vel.y+=R(0,1);const q=bit(at,vel,s.n,b.s*.85,R(1.3,2.8),b.c);q.x=b.s*1.05;q.y=b.s*.9;q.z=b.s*.42;return;}
+      // (Each breaks into a larger and a smaller piece.)
+      if(fling){for(const u of [.52,.3]){const k=u*g,q=bit(at,aside(s.p,s.n,R(1.2,3)),s.n,b.s*k,R(1.3,2.8),b.c);q.x=b.s*k*1.15;q.y=b.s*k;q.z=b.s*k*.5;}return;}
       q1.setFromUnitVectors(OUT,dir);q2.setFromAxisAngle(ax.set(dir.y,dir.z,dir.x).normalize(),(b.w-.5)*.5*h);put(at,q2.multiply(q1),b.s*1.15,b.s,b.s*.42,b.c);
     });
   }
@@ -374,7 +391,7 @@ function wormArt(scene,look,pack){
   }
   const stats={calls:0,triangles:0,stones:0,pieces:0,ms:0,most:0};let made=0;
   function view(camera,dt=1/60){
-    const t0=performance.now();ns=0;trails(dt);worms(dt);pits(dt);fly(dt);drift(dt);
+    const t0=performance.now();ns=0;sees=!!camera;if(camera)eye.setFromMatrixPosition(camera.matrixWorld);trails(dt);worms(dt);pits(dt);fly(dt);drift(dt);
     stones.count=ns;stones.visible=ns>0;if(ns){fresh(stones.instanceMatrix,ns);fresh(sTint,ns);}
     marks.visible=looks.some(m=>m.z>0);
     // The first frame: all of it, once.

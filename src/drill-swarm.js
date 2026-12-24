@@ -1,129 +1,223 @@
 'use strict';
-// The creatures of the drill's tunnel (drill-place.js): they break out of the rock round the drill and come for you.
-// They are the Climbing Room's, by its own code (climb-foes.js, latch.js); here none sleeps and none gives up.
-// swarmRules: when, where and how many (pure); swarmPack: the burrows and the creatures (pure, Node-tested);
-// drillSwarm: the browser side: bodies, holes, crumbs, sounds, your view.
+// The small creatures of the drill's tunnel (drill-place.js). They come out of the dark above and below on the wall round the entry,
+// to its lip, over the bridge and into the tunnel, and by no other way; whoever falls into the shaft is gone. With the bridge
+// broken they make one of their own bodies (st 'link'): nothing hurts those, and the others come over them.
+// They are the Climbing Room's, by its own code (climb-foes.js, latch.js), slower and many; here none sleeps and none gives up.
+// swarmRules: when, where and how many (pure); swarmPack: the creatures and their bridge (pure, Node-tested);
+// drillSwarm: the browser side: bodies, sounds, your view.
 const swarmRules=(()=>{
-  const {hypot,sin,cos,PI}=Math,D=drillPlace;
-  // ON: this many on your view at the same time: dead. BY: the most alive after each start, STANDS: while the drill stands,
-  // but no new ones in the first REST s of that. GAP: s from one burrow to the next after each start, WAIT: while it stands.
-  // EASE: they come so much slower with one, with two on your view. PAIR: how often two come out of one burrow.
-  // BODIES: made at load (the dead need theirs for two seconds).
-  const ON=3,BY=[4,7,9,12],STANDS=4,REST=2.5,GAP=[2,1.5,1.2,1.08],WAIT=3.8,EASE=[1,.45,.25],PAIR=[.15,.3,.4,.45],BODIES=16;
-  // OPEN: a burrow opens with the tip this far past it (m); NEAR, FAR: this far from your eyes; BACK: how often behind you.
-  // CLOSED: the creatures keep this far behind the tip, KEEP: this far off the machine.
-  const OPEN=[3.5,14],NEAR=2.6,FAR=10.5,BACK=.2,CLOSED=3,KEEP=.3;
-  // CRACK: s from the first crack to the hole; SECOND: to the next one out of it; GROW: until one is all out; AGAIN: until
-  // more come out of an old hole. HOLE: its radius (m). FLED: at the end all are gone or dead within this (s).
-  const CRACK=.8,SECOND=.5,GROW=.5,AGAIN=5,HOLE=.33,FLED=1.8;
-  // How many starts the drill has had, by its tip.
-  const leg=front=>D.STOPS.filter(s=>front>s+1e-3).length;
-  // The most alive now. since: s it has stood.
-  function most(phase,front,since){
-    const l=leg(front);if(!l)return 0;
-    return phase==='runs'?BY[l-1]:phase==='still'&&since>=REST?STANDS:0;
-  }
+  const D=drillPlace,{max,min}=Math;
+  // ON: this many on your view at the same time: dead. By reboot (a start after a stop): BY: the most alive, GAP: s from one to the
+  // next, until there are so many.
+  const ON=3,BY=[30,42,44],GAP=[.4,.35,.3];
+  // TIME: the gait's times by this (about SPEED m/s); APART: between two (m), in the throng on the wall and the bridge, in the
+  // tunnel; BODIES: made at load, those in the bridge and the dead too. HIGH: they start this far below, above the lip (m), SIDE: this
+  // far to either side at the most; NIGH: nearer, while you are past SAFE (x) and see nothing of it.
+  const TIME=1.03,SPEED=1.3,APART=[.34,.6],BODIES=80,HIGH=[[9.5,13],[9.5,13]],NIGH=[[4.5,8],[8,10.5]],SAFE=39,SIDE=8;
+  // They come as a wall: until there are FULL of them (by reboot) the foremost, within DEEP m, go at SLOW of their pace and those
+  // behind catch up at HASTE; CHARGE m from you each goes as it can.
+  const DEEP=3.5,FULL=[12,15,18],SLOW=.8,HASTE=1.2,CHARGE=7;
+  // ROUND: this many come near you, the others wait HOLD m off; one less for each on you.
+  const ROUND=5,HOLD=3.3;
+  // CLOSED: they keep this far behind the drill's tip, KEEP: this far off the machine. GROW: s until one is as big as it gets.
+  // FLED: at the end all are gone or dead within this (s).
+  const CLOSED=3,KEEP=.3,GROW=.6,FLED=1.8;
+  // The living bridge: LINKS bodies, left and right in turn (SPAN off the middle), one sent out every NEXT s, EAGER times as fast as
+  // they walk; SET: s from the last one's hold until it bears; DROOP: how far its end hangs before that (m); MAKERS: so many more may
+  // come until it bears; BEARS: this many on it at a time; HALF: half as wide as they can walk on it.
+  const LINKS=20,SPAN=.36,NEXT=.4,EAGER=1.6,SET=1,DROOP=2.2,MAKERS=14,BEARS=6,HALF=.75;
+  // How many starts the drill has had, by its tip; how many of them after a stop.
+  const leg=front=>D.STOPS.filter(s=>front>s+1e-3).length,reboot=front=>max(0,leg(front)-1);
+  // The most alive now, those in the bridge not counted.
+  const most=(phase,front)=>phase==='runs'||phase==='still'?BY[reboot(front)-1]||0:0;
   const dead=on=>on>=ON;
-  // The burrows: places all along the finished tunnel, low on both walls, high on them and in the vault: {x,y,z,n: out of the rock}.
-  const TURNS=[-14,192,72,14,150,104,-6,172,38,186,88,2,132,60,178,118,-10,160,50,24];
-  function burrows(F=(x,y,z)=>D.open(x,y,z,D.END)){
-    const l=[],e=.12;
-    for(let i=0,x=20.8;x<D.END-OPEN[0]-.4;i++,x+=.58){
-      const a=TURNS[i%TURNS.length]*PI/180,u=sin(a),v=cos(a),y0=D.Y+1.5;let t=.3,d;
-      while((d=F(x,y0+u*t,D.Z+v*t))>.004&&t<8)t+=Math.max(.006,d*.8);
-      const y=y0+u*t,z=D.Z+v*t,n=[F(x+e,y,z)-F(x-e,y,z),F(x,y+e,z)-F(x,y-e,z),F(x,y,z+e)-F(x,y,z-e)],k=hypot(...n)||1;
-      l.push({i:l.length,x,y,z,n:n.map(c=>c/k)});
-    }
-    return l;
-  }
-  // Which one is next: ahead of you and beside you, now and then behind you; new ones before old holes. b.rest: s until it may.
-  // Nobody hides from them far back: then it is the nearest to you. p: {x,y,z: your eyes, yaw}; back: none behind you now.
-  function choose(list,front,p,rand,back=true){
-    const ahead=[],behind=[];let far=null,m=Infinity;
-    for(const b of list){
-      if(b.rest>0||b.left||b.x>front-OPEN[0]||b.x<front-OPEN[1])continue;
-      const x=b.x-p.x,z=b.z-p.z,d=hypot(x,b.y-p.y,z);if(d<NEAR||D.machine(b.x,b.y,b.z,front)<.75)continue;
-      if(d>FAR){if(d<m){m=d;far=b;}continue;}
-      (-sin(p.yaw)*x-cos(p.yaw)*z<-.25*hypot(x,z)?behind:ahead).push(b);
-    }
-    const l=behind.length&&back&&(!ahead.length||rand()<BACK)?behind:ahead,fresh=l.filter(b=>!b.open),q=fresh.length&&rand()<.8?fresh:l;
-    return q[rand()*q.length|0]||(behind.length?null:far);
-  }
-  return {ON,BY,STANDS,REST,GAP,WAIT,EASE,PAIR,BODIES,OPEN,NEAR,FAR,BACK,CLOSED,KEEP,CRACK,SECOND,GROW,AGAIN,HOLE,FLED,leg,most,dead,burrows,choose};
+  // Where body i of the living bridge is: [x, z].
+  const A=D.BRIDGE.A[0]+.35,L=D.BRIDGE.B[0]-.3-A,slot=i=>[A+L*(i+.5)/LINKS,D.Z+(i%2?SPAN:-SPAN)];
+  return {ON,BY,GAP,TIME,SPEED,APART,BODIES,HIGH,NIGH,SAFE,SIDE,DEEP,FULL,SLOW,HASTE,CHARGE,ROUND,HOLD,CLOSED,KEEP,GROW,FLED,LINKS,SPAN,NEXT,EAGER,SET,DROOP,MAKERS,BEARS,HALF,leg,reboot,most,dead,slot};
 })();
 
-// cfg: {F: metres to what is solid now, also the machine or not, rand}. Points are [x,y,z].
-// update(dt,env,{phase,front,live}): env: foePack's, with yaw; live false: no new ones. foes: the foePack; holes: the burrows,
-// k: 0..1 how far it is cracked, open: 0..1. events: {type: 'crack','crumb','break','flee', b}; the creatures' own: foes.events.
+// cfg: {F: metres to the rock as it is now, bridge(): 'whole' or 'broken', sway(x,z): metres its planks are off their place there,
+// rand}. Points are [x,y,z].
+// update(dt,env,{phase,front,live}): env: foePack's; live false: no new ones. foes: the foePack; links: 0..1, how far the living
+// bridge is, 1: it bears; walkers(): [x,z,weight] of those on either bridge; events: {type: 'hook','whole','flee', c}.
 function swarmPack(cfg){
-  const S=swarmRules,D=drillPlace,{hypot,max,min}=Math,rand=cfg.rand||Math.random;
+  const S=swarmRules,D=drillPlace,B=D.BRIDGE,{hypot,max,min,abs,sin,cos,exp,atan2,PI}=Math,rand=cfg.rand||Math.random;
+  const Z=D.Z,LIP=D.ENTRY.y,[X0,X1]=[B.A[0],B.B[0]],OVER=X0+.6,LANE=.3,top=D.bridgeAt,ease=k=>k*k*(3-2*k),mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+  let front=D.END,making=true,clock=0,whole=true;
+  // The living bridge: n bodies hold, set: 0..1 how far the whole of it has drawn tight; on: who walks on it or on the planks,
+  // busy: how many do or are about to.
+  const chain={n:0,set:0,next:0,on:[],busy:0},bears=()=>whole||chain.set>=1;
+  // The way over the shaft, as a slab under their feet: the bridge, or as far as the living one is.
+  function deck(x,y,z){
+    if(x<X0-1||x>X1+1||abs(z-Z)>3||abs(y-LIP)>4)return 9;
+    const end=bears()?X1:chain.n?S.slot(chain.n-1)[0]+.35:X0;if(end<=X0)return 9;
+    const t=top(x),a=max(X0-x,x-end,abs(z-Z)-(whole?B.W/2:S.HALF)),b=max(y-t,t-.6-y),o=hypot(max(a,0),max(b,0));return o>0?o:max(a,b);
+  }
   // The net over the rock is made once, on the finished tunnel; what is closed yet and the machine's place are barred.
-  // TRUE: the tunnel's field gives about two thirds of the real distance at its walls; foePack wants to know if there is room.
-  const TRUE=1.35;let front=D.END,making=true;
-  const F=(x,y,z)=>{if(making)return TRUE*D.open(x,y,z,D.END);const d=TRUE*cfg.F(x,y,z);return x>front-D.LONG-2?min(d,D.machine(x,y,z,front)):d;};
-  const holes=S.burrows().map(b=>({...b,k:0,open:0,t:0,rest:0,left:0,next:0}));
-  const foes=foePack({F,rand,box:{x0:D.SHUT-1,x1:D.END-2,y0:D.Y-.8,y1:D.Y+6.4,z0:D.Z-5.4,z1:D.Z+5.4},
-    barred:(q,n)=>!making&&(q[0]>front-S.CLOSED||D.machine(q[0],q[1],q[2],front)<S.KEEP),spots:Array.from({length:S.BODIES},(_,i)=>holes[i])});
+  // TRUE: the field gives about two thirds of the real distance at the walls; foePack wants to know if there is room.
+  const TRUE=1.35,rock=(x,y,z)=>TRUE*(making?D.open(x,y,z,D.END):cfg.F(x,y,z));
+  function F(x,y,z){
+    const d=rock(x,y,z);if(x<X1+1)return min(d,deck(x,y,z));
+    return !making&&x>front-D.LONG-2?min(d,D.machine(x,y,z,front)):d;
+  }
+  const over=q=>q[0]>OVER&&q[0]<X1&&abs(q[2]-Z)<1.2&&q[1]<top(q[0])+.45&&q[1]>top(q[0])-1.2;
+  // Where none of them ever walks: all of the shaft but the wall round the entry; the tunnel's mouth but its floor.
+  function astray(q,n){
+    const [x,y,z]=q,w=abs(z-Z);
+    if(x<D.SHUT+.5)return true;
+    if(over(q)&&x<X1-.6)return n[1]<.35;
+    // (Not right under the bridge: from below they come up beside it.)
+    if(x<D.SHAFT.x0+4)return w>S.SIDE+.4||n[0]<-.5||w<1.3&&y<LIP-.25&&y>LIP-3;
+    return x<D.SHAFT.x1-.2||x<D.SHAFT.x1+1.2&&(y>D.Y+.8||w>2.6);
+  }
+  // Where there can be any way for them at all (quick: the net needs to be looked for there only).
+  const only=([x,y,z])=>x<D.SHAFT.x0+4.4?x>D.SHUT+.3:x<D.SHAFT.x1-.6?abs(z-Z)<1.4&&abs(y-top(x))<.8:y>D.Y-.8&&y<D.Y+6.6&&abs(z-Z)<5.8;
+  const barred=(q,n,c)=>astray(q,n)||!making&&(q[0]>front-S.CLOSED||D.machine(q[0],q[1],q[2],front)<S.KEEP||!c.linker&&over(q)&&q[0]<D.SHAFT.x1-.2&&(!bears()||!whole&&chain.busy>=S.BEARS&&!over(c.pos)));
+
+  // ---------- the way ----------
+  // Far from you each keeps to its own place round the tunnel (c.lane: 0 the floor's middle, +-1.6 the walls, +-3 the vault): so they
+  // fill it. Near you: the shortest way, along the net; only the nearest come close.
+  function way(c,env){
+    const [x,y,z]=c.pos,at=env.at,d=hypot(x-at[0],y-at[1],z-at[2]),to=[at[0]-x,at[1]-y,at[2]-z];
+    if(!c.near&&d<S.HOLD)return null;
+    if(d<1.5)return to;
+    if(x>D.SHAFT.x1+2&&at[0]-x>5.5){const a=atan2(z-Z,D.Y+1.8-y),k=max(-1.3,min(1.3,(c.lane-a)*1.1));return [1,sin(a)*k,cos(a)*k];}
+    // Over the bridge side by side, straight on from the lip.
+    const w=abs(z-Z);
+    if(at[0]>X1&&x>D.SHUT+.8&&x<X1&&y>LIP-1.6&&y<LIP+.8&&w<3&&c.n[1]>.6&&(x<OVER||over(c.pos))){const s=z<Z?w-LANE:LANE-w;return x<OVER&&w>.9?[X0-.6-x,0,s]:[1,0,w>LANE?s*2.2:0];}
+    const h=foes.down(c)||to;
+    // No nearer for a while: a step aside.
+    if(d<c.best-.25||c.t<c.bestAt){c.best=d;c.bestAt=c.t;}else if(c.t-c.bestAt>1.5){if(c.t-c.bestAt>3){c.best=d;c.bestAt=c.t;}return h.map(v=>v+(rand()-.5)*1.6);}
+    return h;
+  }
+  const spots=Array.from({length:S.BODIES},()=>({x:X0-.6,y:LIP,z:Z}));
+  const foes=foePack({F,rand,barred,spots,only,cell:.5,time:S.TIME,give:Infinity,reach:95,again:1,turns:2,way,pace,link,shift:q=>shift(q),
+    apart:c=>c.linker?0:S.APART[c.pos[0]<X1?0:1],
+    // (Quick to try again near you and in the throng at the lip.)
+    rest:c=>c.near||c.linker||c.pos[0]<X1&&c.pos[1]>LIP-1.6&&c.pos[1]<LIP+.8?.06+.08*rand():.25+.3*rand(),
+    box:{x0:D.SHUT,x1:D.END-2,y0:LIP-S.HIGH[0][1]-1,y1:LIP+S.HIGH[1][1]+1,z0:Z-S.SIDE-1,z1:Z+S.SIDE+1}});
   const list=foes.list,events=[],stats={out:0,most:0};
-  let since=0,wait=0,ran=false,fled=-1;
-  const lives=c=>c.st!=='off'&&c.st!=='dead',alive=()=>list.reduce((n,c)=>n+lives(c),0)+holes.reduce((n,b)=>n+b.left,0);
+  // The places on the wall where they start, above and below, nearer and farther.
+  const place=([a,b],s)=>foes.nodes.filter(({p})=>p[0]<D.SHAFT.x0+4&&(p[1]-LIP)*s>=a&&(p[1]-LIP)*s<=b);
+  const starts=[S.HIGH,S.NIGH].map(h=>[place(h[0],-1),place(h[1],1)]);
+  let wait=0,fled=-1;
+  // (lost: falling into the shaft.)
+  const lives=c=>c.st!=='off'&&c.st!=='dead'&&c.st!=='link'&&!c.lost,alive=()=>list.reduce((n,c)=>n+lives(c),0);
   function reset(){
-    making=true;foes.reset();making=false;foes.events.length=events.length=0;for(const c of list)c.st='off';
-    for(const b of holes)b.k=b.open=b.t=b.rest=b.left=b.next=0;
-    since=0;wait=.6;ran=false;fled=-1;stats.out=stats.most=0;
+    whole=true;making=true;foes.reset();making=false;foes.events.length=events.length=0;for(const c of list)Object.assign(c,{st:'off',lost:false,linker:false,near:false});
+    Object.assign(chain,{n:0,set:0,next:0,on:[],busy:0});wait=0;fled=-1;stats.out=stats.most=0;
   }
-  // One comes out of a hole: small and curled up, it grows and spreads as it crawls (it lands there as one that falls does).
-  function out(b){
+  // One comes out of the dark: small and curled up, it grows as it crawls.
+  function out(x){
     const c=list.find(c=>c.st==='off');if(!c)return false;
-    const p=[b.x,b.y,b.z],n=b.n.slice(),a=Math.abs(n[1])<.9?[0,1,0]:[1,0,0],k=a[0]*n[0]+a[1]*n[1],dir=a.map((v,i)=>v-n[i]*k),l=hypot(...dir);
-    Object.assign(c,{st:'fall',t:1,curl:1,back:0,rear:0,zig:rand()<.5?1:-1,glow:[0,0,0],steps:0,s:0,step:null,wait:0,shockIn:null,struck:false,over:false,
-      air:true,grips:true,size:.15,age:0,p,v:[0,0,0],turn:[0,0,0],n,up:n,dir:dir.map(v=>v/l),best:Infinity,bestAt:0,end:0,fell:false});
-    stats.out++;return true;
+    const l=starts[x>S.SAFE?1:0][rand()<.5?0:1];let q=null;
+    for(let i=0;i<8&&!q;i++){const o=l[rand()*l.length|0];if(!list.some(k=>k!==c&&lives(k)&&hypot(k.pos[0]-o.p[0],k.pos[1]-o.p[1],k.pos[2]-o.p[2])<.8))q=o;}
+    if(!q)return false;
+    Object.assign(c,{st:'aggro',t:0,curl:1,back:0,rear:0,zig:rand()<.5?1:-1,glow:[0,0,0],steps:0,s:0,step:null,wait:0,shockIn:null,struck:false,over:false,air:false,
+      size:.1,age:0,p:q.p.slice(),v:[0,0,0],turn:[0,0,0],n:q.n,up:q.n,dir:[0,q.p[1]>LIP?-1:1,.2*(rand()-.5)],best:Infinity,bestAt:0,end:0,fell:false,lost:false,linker:false,near:false,slot:-1,
+      lane:(k=>(k<.5?1.8*k-.45:k<.88?(k<.69?-1:1)*(1+rand()*.9):(k<.94?-1:1)*(2.2+rand()*.8)))(rand())});
+    foes.stand(c,c.p,c.dir);stats.out++;return true;
   }
-  function dig(dt,env,st){
-    const m=fled<0&&st.live!==false?S.most(st.phase,front,since):0,l=S.leg(front),runs=st.phase==='runs';
-    if(runs&&!ran)wait=min(wait,1);ran=runs;since=runs?0:since+dt;wait-=dt*S.EASE[min(2,foes.on())];
-    for(const b of holes){
-      if(b.rest>0)b.rest-=dt;
-      if(!b.left){if(b.k>0&&!b.open)b.k=max(0,b.k-dt);continue;}
-      b.t+=dt;
-      if(b.t<S.CRACK){const u=b.t/S.CRACK;if(((u*4)|0)>(((b.t-dt)/S.CRACK*4)|0))events.push({type:'crumb',b});b.k=max(b.k,u);continue;}
-      if(!b.broken){b.broken=true;b.k=1;b.next=0;events.push({type:'break',b});}
-      if((b.next-=dt)<=0&&out(b)){b.left--;b.next=S.SECOND;if(!b.left)b.rest=S.AGAIN;}
+  function come(dt,st,x){
+    const r=S.reboot(front);let m=fled<0&&st.live!==false?S.most(st.phase,front):0;
+    if(!m)return;if(!bears())m+=S.MAKERS;
+    const n=alive();stats.most=max(stats.most,n);wait-=dt;
+    if(wait>0||n>=m)return;
+    wait=out(x)?S.GAP[r-1]*(.6+.8*rand()):.1;
+  }
+  // Where the wall of them is: its foremost (x), how many are in it.
+  const wall={x:-9,n:0};
+  function pace(c){
+    if(c.linker)return S.EAGER;if(c.far<S.CHARGE)return 1;
+    return wall.n>=S.FULL[max(0,S.reboot(front)-1)]?1:c.pos[0]<wall.x-S.DEEP?S.HASTE:S.SLOW;
+  }
+  // The nearest few may come close.
+  function round(at){
+    const l=[];let on=0;for(const c of list){if(c.st==='on')on++;c.far=lives(c)&&c.st!=='on'?hypot(c.pos[0]-at[0],c.pos[1]-at[1],c.pos[2]-at[2])-(c.near?.5:0):Infinity;c.near=false;if(c.far<9)l.push(c);}
+    wall.x=-9;wall.n=0;const up=c=>c.far<99&&!c.air&&c.pos[0]>X1&&c.pos[0]<at[0]+2;for(const c of list)if(up(c))wall.x=max(wall.x,c.pos[0]);for(const c of list)if(up(c)&&c.pos[0]>wall.x-S.DEEP)wall.n++;
+    l.sort((a,b)=>a.far-b.far);for(let i=0,n=max(1,S.ROUND-on);i<n&&i<l.length;i++)l[i].near=true;
+  }
+
+  // ---------- the living bridge ----------
+  // How far off its place (m, up) what they stand on is at q: the planks' sway; of the living one: its loose end hangs, it dips
+  // under those who walk on it, it trembles.
+  const sag=(x,z)=>{
+    if(whole)return cfg.sway?cfg.sway(x,z):0;
+    const u=max(0,(x-X0)/(X1-X0)),e=min(1,(x-X0)*1.2,chain.n<S.LINKS?9:(X1-x)*1.2),loose=1-ease(chain.set);if(e<=0)return 0;
+    let d=-S.DROOP*loose*u*u*(1+.12*sin(clock*1.9))+.05*sin(clock*2.6+x*.8)*loose*u;
+    for(const w of chain.on)d-=.09*w[2]*exp(-(((x-w[0])/.9)**2));
+    return (d+.012*sin(clock*23+x*7)*sin(clock*5.1+z*3))*e;
+  };
+  const shift=q=>q[0]>X0&&q[0]<X1&&abs(q[2]-Z)<1.4&&abs(q[1]-top(q[0]))<1.7?sag(q[0],q[2]):0;
+  const hub=i=>{const [x,z]=S.slot(i);return [x,top(x)-.12+sag(x,z),z];};
+  // The pose of one in it: a leg to the one before, one to the next, one along its own side, each hooked over the other's; the last
+  // of an unfinished one feels for hold.
+  function link(c){
+    const i=c.slot,h=c.pos=hub(i),N=S.LINKS,side=i%2?1:-1,t=clock*2.3+i*1.7;
+    const leg=(j,k)=>{
+      // (Round the feet of the posts: drill-bridge.js.)
+      if(j<0)return [X0-.24,LIP+.14,Z+.95*side];
+      if(j>=N)return [X1+.26,D.Y+.14,Z+.95*(j>N?-side:side)];
+      if(j>=chain.n)return [h[0]+.62+.1*sin(t*1.3),h[1]+.12+.16*sin(t),h[2]+(j-i>1?.34:-.3)*side+.12*cos(t*.8)];
+      const o=hub(j),q=mix(h,o,k);q[1]+=.05;return q;
+    };
+    const feet=[leg(i-1,.62),leg(i+1,.62),leg(i+2,.93)].map((q,l)=>l<2?q:[q[0],q[1]-.02,q[2]+.1*side]);
+    const k=ease(min(1,c.t/.5)),f=c.from,g=[0,1,2].map(l=>.35*max(0,sin(t*.7+l*2))**6);
+    // (Its legs change places on the way in: each goes to the hold nearest to it.)
+    return {hub:k<1?mix(f.hub,h,k):h,up:k<1?mix(f.up,[0,1,0],k):[0,1,0],f:[1,0,0],feet:k<1?f.feet.map((q,l)=>mix(q,feet[c.legs[l]],k)):feet.map((_,l)=>feet[c.legs[l]]),air:-1,s:0,glow:g,h:.16,taut:1};
+  }
+  function hook(c){
+    const from=foes.pose(c),i=chain.n++;Object.assign(c,{st:'link',slot:i,from,linker:false,near:false,step:null,t:0,legs:[0,1,2]});
+    // Rear leg to the one before, the foremost to the next.
+    const o=[0,1,2].sort((a,b)=>from.feet[a][0]-from.feet[b][0]);c.legs[o[0]]=0;c.legs[o[1]]=2;c.legs[o[2]]=1;
+    events.push({type:'hook',c});
+  }
+  function bind(dt){
+    const now=cfg.bridge?cfg.bridge()!=='broken':true;
+    if(now!==whole){whole=now;chain.next=0;if(whole)loosen();}
+    chain.on=[];chain.busy=0;for(const c of list)if((lives(c)&&c.st!=='on'||c.st==='dead')&&!c.air){const o=over(c.pos);if(o)chain.on.push([c.pos[0],c.pos[2],1]);if(o||c.step&&over(c.step.Z))chain.busy++;}
+    if(whole||fled>=0)return;
+    if(chain.n>=S.LINKS){if(chain.set<1&&(chain.set=min(1,chain.set+dt/S.SET))>=1)events.push({type:'whole'});return;}
+    const end=chain.n?S.slot(chain.n-1)[0]:X0-.35;let out=0,best=null,m=2.6;chain.next-=dt;
+    for(const c of list){
+      if(c.st!=='aggro'||c.air)continue;
+      if(c.linker){if(c.pos[0]>end-.5&&abs(c.pos[2]-Z)<1&&abs(c.pos[1]-top(c.pos[0]))<.5){hook(c);return;}out++;continue;}
+      const d=hypot(c.pos[0]-X0,c.pos[1]-LIP,c.pos[2]-Z);if(d<m){m=d;best=c;}
     }
-    for(const b of holes)if(b.k>=1&&b.open<1)b.open=min(1,b.open+dt/.12);
-    if(!m||wait>0)return;
-    const n=alive();stats.most=max(stats.most,n);if(n>=m)return;
-    const e=env.eye,b=S.choose(holes,front,{x:e[0],y:e[1],z:e[2],yaw:env.yaw||0},rand,!holes.some(b=>b.left&&b.back));
-    if(!b){wait=.2;return;}
-    b.left=n+1<m&&rand()<S.PAIR[l-1]?2:1;b.t=0;b.broken=false;b.back=-Math.sin(env.yaw||0)*(b.x-e[0])-Math.cos(env.yaw||0)*(b.z-e[2])<0;
-    wait=(runs?S.GAP[l-1]:S.WAIT)*(.7+.6*rand());events.push({type:'crack',b});
+    if(best&&chain.next<=0&&out<S.LINKS-chain.n){best.linker=true;best.t=0;chain.next=S.NEXT;}
   }
+  // It lets go: all of it falls.
+  function loosen(){
+    for(const c of list){if(c.st==='link'){const q=foes.pose(c);c.lost=true;foes.drop(c,q.hub,[(rand()-.5)*1.2,-rand(),(rand()-.5)*1.2],9,false);}c.linker=false;}
+    chain.n=chain.set=0;
+  }
+
   function update(dt,env,st){
-    front=st.front;dig(dt,env,st);
+    clock+=dt;front=st.front;bind(dt);come(dt,st,env.at[0]);round(env.at);
     if(fled>=0){
-      // Away from the light, down the tunnel; one by one they drop or are gone into a hole.
-      fled+=dt;const x=max(D.SHUT+3,env.at[0]-16),at=[x,D.Y+.6,D.Z];env={...env,at,eye:at,y:D.Y,v:[0,0,0]};
-      for(const c of list)if(lives(c)&&fled>=c.end){
-        if(!c.air&&holes.some(b=>b.open&&hypot(b.x-c.pos[0],b.y-c.pos[1],b.z-c.pos[2])<.8)){c.size-=dt*5;if(c.size<=.05)c.st='off';}
-        else{c.fell=true;foes.kill(c,[rand()-.5,1,rand()-.5]);}
-      }
+      // Away from the light, down the tunnel; one by one they drop. (To a place under the floor: there is nothing to jump at.)
+      fled+=dt;const at=[max(D.SHAFT.x1+3,env.at[0]-16),D.Y-4,Z];env={...env,at,eye:at,y:D.Y,v:[0,0,0]};
+      for(const c of list)if(lives(c)&&fled>=c.end){c.fell=true;foes.kill(c,[rand()-.5,1,rand()-.5]);}
     }
     foes.update(dt,env);
     for(const c of list){
-      if(!lives(c)||c.st==='on')continue;
-      c.age+=dt;if(fled<0)c.size=min(1,.15+.85*c.age/S.GROW);
-      if(c.st==='sleep'){c.st='aggro';continue;}// (None sleeps here, however far you are.)
-      if(c.air)continue;
-      // On the machine, which moves: it hops off. Its rock gone from under it: it falls.
+      if(c.st==='off'||c.st==='on'||c.st==='link')continue;
+      c.age+=dt;if(c.st!=='dead'&&fled<0)c.size=min(1,.1+.9*c.age/S.GROW);
+      if(c.air){
+        // Below the lip in the shaft: gone. It holds onto no wall there.
+        const q=c.p;if(q[0]<D.SHAFT.x1&&q[0]>D.SHUT){if(c.st==='fall')c.grips=false;if(q[1]<D.Y-1.2)c.lost=true;}
+        if(c.lost&&q[1]<LIP-S.HIGH[0][1])c.st='off';
+        continue;
+      }
+      if(c.lost||c.st==='lie'&&astray(c.pos,c.n)){c.lost=false;c.fell=true;if(c.st!=='dead')foes.kill(c);continue;}
+      // On the machine, which moves: it hops off. What it stands on is gone from under it: it falls.
       const m=D.machine(c.pos[0],c.pos[1],c.pos[2],front)<.12;
-      if(m||F(...c.pos)>.15)Object.assign(c,{st:'fall',t:0,step:null,air:true,grips:true,wait:0,over:false,p:c.pos.map((v,i)=>v+c.n[i]*.2),v:m?[-3,1.5,c.pos[2]<D.Z?-1.5:1.5]:[0,0,0],turn:[0,0,0]});
+      if(m||F(...c.pos)>.15)Object.assign(c,{st:c.st==='dead'?'dead':'fall',t:0,step:null,air:true,grips:true,wait:0,over:false,linker:false,p:c.pos.map((v,i)=>v+c.n[i]*.2),v:m?[-3,1.5,c.pos[2]<Z?-1.5:1.5]:[0,0,0],turn:[rand()-.5,0,rand()-.5]});
     }
-    for(let i=foes.events.length-1;i>=0;i--)if(foes.events[i].type==='sleep')foes.events.splice(i,1);
   }
-  // The end: no more come; those alive run off or drop dead. (Yours to take off your view first: foes.shed.)
+  // The end: no more come; those alive run off or drop dead, the living bridge falls. (Yours to take off your view first: foes.shed.)
   function flee(){
-    if(fled>=0)return;fled=0;for(const b of holes)b.left=0;
+    if(fled>=0)return;fled=0;loosen();
     for(const c of list)c.end=.25+rand()*(S.FLED-.35);
     events.push({type:'flee'});
   }
@@ -133,74 +227,29 @@ function swarmPack(cfg){
     return n;
   }
   reset();
-  return {foes,holes,events,stats,F,update,reset,flee,blast,alive,get fled(){return fled>=0;}};
+  return {foes,events,stats,F,update,reset,flee,blast,alive,astray,lives,get fled(){return fled>=0;},
+    get links(){return chain.set>=1?1:min(.99,chain.n/S.LINKS);},walkers:()=>chain.on,
+    // The living bridge's top at (x,z) now, or null: for others who cross on it.
+    deckAt:(x,z)=>!whole&&chain.n&&x>X0&&x<=(chain.set>=1?X1:S.slot(chain.n-1)[0]+.35)&&abs(z-Z)<=S.HALF+.1?top(x)+sag(x,z):null};
 }
 
 // ---------- the browser side ----------
-// The holes: cracks that run out over the rock, then a dark hole with a broken edge. One mesh, made at load; draw() only sets
-// how far each one is. Dark lines on the rock, laid over it (4 cm nearer to you), so they fit whatever draws the rock.
-function swarmHoles(scene,holes){
-  const {sin,cos,PI}=Math,D=drillPlace,S=swarmRules,RINGS=[0,.14,.24,.33,.42,.54,.7,.9],N=18;
-  const pos=[],at=[],idx=[],F=(x,y,z)=>D.open(x,y,z,D.END),n4=Math.ceil(holes.length/4);
-  for(const b of holes){
-    // Two ways along the rock, the second one as far up as it goes.
-    const n=b.n,up=Math.abs(n[1])<.9?[0,1,0]:[1,0,0],k=up[0]*n[0]+up[1]*n[1]+up[2]*n[2];let v=up.map((c,i)=>c-n[i]*k);const l=Math.hypot(...v);v=v.map(c=>c/l);
-    const u=[v[1]*n[2]-v[2]*n[1],v[2]*n[0]-v[0]*n[2],v[0]*n[1]-v[1]*n[0]],o=pos.length/3;
-    RINGS.forEach((r,j)=>{for(let i=0;i<N;i++){
-      const a=i/N*2*PI,p=cos(a)*r,q=sin(a)*r,x=b.x+u[0]*p+v[0]*q,y=b.y+u[1]*p+v[1]*q,z=b.z+u[2]*p+v[2]*q;let s=.25;
-      for(let m=0;m<14;m++)s-=F(x+n[0]*s,y+n[1]*s,z+n[2]*s)*1.2;s=Math.max(-.25,s)+.012;
-      pos.push(x+n[0]*s,y+n[1]*s,z+n[2]*s);at.push(p,q,b.i);
-      if(j<RINGS.length-1){const c=o+j*N+i,d=o+j*N+(i+1)%N;idx.push(c,d,c+N,d,d+N,c+N);}
-    }});
-  }
-  const g=new THREE.BufferGeometry(),K=Array.from({length:n4},()=>new THREE.Vector4()),O=Array.from({length:n4},()=>new THREE.Vector4());
-  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('at',new THREE.Float32BufferAttribute(at,3));g.setIndex(idx);
-  const mesh=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{K:{value:K},O:{value:O}},
-    vertexShader:`attribute vec3 at;uniform vec4 K[${n4}],O[${n4}];varying vec4 q;varying float seed;
-      void main(){int i=int(at.z+.5);vec4 a=K[i/4],b=O[i/4];int j=i-i/4*4;q=vec4(at.xy,j==0?a.x:j==1?a.y:j==2?a.z:a.w,j==0?b.x:j==1?b.y:j==2?b.z:b.w);seed=at.z*1.7;
-        vec4 e=viewMatrix*vec4(position,1.);e.xyz*=1.-.04/length(e.xyz);gl_Position=q.z>0.?projectionMatrix*e:vec4(0.,0.,9.,1.);}`,
-    fragmentShader:`varying vec4 q;varying float seed;
-      float h(float n){return fract(sin(n*91.3+seed*7.7)*4375.5);}
-      void main(){
-        float r=length(q.xy),a=atan(q.y,q.x),R=${S.HOLE.toFixed(2)}*(1.+.16*sin(a*3.+seed*3.)+.13*sin(a*5.-seed)+.07*sin(a*11.+seed*5.)),c=0.;
-        // The cracks: seven crooked rays, and round the piece that will fall out.
-        for(int i=0;i<7;i++){float f=float(i),w=(f+.7*h(f))*.8976+.3*sin(r*13.+f*2.4+seed)*smoothstep(.03,.2,r),l=(.5+.4*h(f+9.))*q.z,d=a-w;
-          if(cos(d)>0.&&r<l)c=max(c,1.-smoothstep(.55,1.,r*abs(sin(d))/(.01+.022*(1.-r/l))));}
-        c=max(c,smoothstep(.45,.8,q.z)*(1.-smoothstep(.5,1.,abs(r-R)/.017)));
-        float o=R*(.35+.65*q.w),in_=q.w>0.?1.-smoothstep(o-.03,o,r):0.;
-        // Its inside: a little of the broken edge can be seen, below more than above.
-        vec3 k=vec3(.014,.012,.012)+vec3(.15,.125,.1)*smoothstep(o-.1,o-.02,r)*(.3+.7*max(0.,-q.y/max(r,.01)));
-        float f=max(in_,c*.88);if(f<.02)discard;gl_FragColor=vec4(mix(vec3(.02,.017,.015),k,in_),f);
-      }`}));
-  mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;scene.add(mesh);
-  return {mesh,draw(){let any=false;for(const b of holes){if(b.k>0)any=true;K[b.i>>2].setComponent(b.i&3,b.k);O[b.i>>2].setComponent(b.i&3,b.open);}mesh.visible=any;}};
-}
-
-// o: {F: metres to what is solid now (level.F), front(): the tip's x, inner: the play under this, with the Climbing Room's cover}.
+// o: {F: metres to what is solid now (level.F), front(): the tip's x, inner: the play under this, with the Climbing Room's cover,
+// bridge(): 'whole' or 'broken', sway(x,z): metres its planks are off their place}.
 // update(dt,{phase,front,live}) each step, view(camera) each frame, reset() with the part, flee() as the last rock falls,
-// blast(at) for each bomb that goes off. on: how many on your view; dead: too many. foes: as level.foes.
+// blast(at) for each bomb that goes off. on: how many on your view; dead: too many. foes: as level.foes. links, walkers(), deckAt():
+// swarmPack's.
 function drillSwarm(scene,p,fight,o){
-  const S=swarmRules,V=THREE.Vector3,{sin,cos,min,max,hypot,random}=Math,inner=o.inner||{},cover=inner.cover;
+  const S=swarmRules,D=drillPlace,V=THREE.Vector3,{sin,cos,min,max,hypot,random}=Math,inner=o.inner||{},cover=inner.cover;
   const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},voice=(k,...a)=>{if(typeof audio!=='undefined'&&audio.latch)audio.latch[k](...a);};
-  const swarm=swarmPack({F:o.F}),pack=swarm.foes,holes=swarmHoles(scene,swarm.holes),{bodies,draw}=foeBodies(scene,pack);
+  // (Out of the dark: as light as the shaft is there, and none sees the first of them.)
+  const shade=(q,c)=>q[0]>D.SHAFT.x1?1:D.light(q[1])*min(1,c.age/2.5);
+  const swarm=swarmPack({F:o.F,bridge:o.bridge,sway:o.sway}),pack=swarm.foes,{bodies,draw}=foeCrowd(scene,pack,{shade});
   // (The climb's own ear for their feet: two of them would silence each other.)
   const own=!inner.feet&&typeof audio!=='undefined'&&audio.creatureFeet?audio.creatureFeet():null,heard=foeHeard({pack,p,fight,cover,feet:inner.feet||own});
   const crystal=()=>typeof game!=='undefined'&&game?game.crystal:null,eyeY=()=>p.y+(p.eye||1.68);
-  // Stones and dust: bombRoom's (bomb.js); without them, none.
-  const fx=[inner.blasts,inner.fx].find(f=>f&&f.rubble),ROCK=[.36,.32,.25];
-  const stones=(b,n,k)=>{if(fx)fx.rubble({x:b.x+b.n[0]*.1,y:b.y+b.n[1]*.1,z:b.z+b.n[2]*.1},n,{tint:ROCK,n:new V(...b.n),spread:.2,life:3,...k});};
-  const dust=(b,n,k)=>{if(fx)fx.dust({x:b.x+b.n[0]*.15,y:b.y+b.n[1]*.15,z:b.z+b.n[2]*.15},n,{tint:[.36,.32,.26],n:new V(...b.n),spread:.2,...k});};
-  const stats={step:0,draw:0,most:0,steps:0};let bubbles=null;
+  const stats={step:0,draw:0,most:0,steps:0};let bubbles=null,ring=0,clock=0;
 
-  // What the burrows do: ticks and crumbs where one will open, then the rock breaks out.
-  function dug(at){
-    for(const {type,b} of swarm.events.splice(0)){
-      if(type==='flee'){voice('chitter',0,3);continue;}
-      const x=b.x-at[0],z=b.z-at[2],d=hypot(x,b.y-at[1],z),loud=min(1,1.6/(1+d*.3)),pan=max(-1,min(1,(x*cos(p.yaw)-z*sin(p.yaw))/(d+.5)));
-      if(type==='break'){say('bombSmash',.6*loud);say('stickKnock',loud);voice('chitter',pan,3*loud);stones(b,14,{size:.075,speed:3.4});dust(b,6,{size:.8,speed:2.2,alpha:.5});}
-      else{if(type==='crack')say('climbCrumble',0);for(let i=0;i<2;i++)voice('tap',pan+random()*.2-.1,(4+3*random())*loud);say('stickKnock',.5*loud);stones(b,type==='crack'?3:4,{size:.05,speed:1.1});dust(b,1,{size:.5,speed:.8,alpha:.3});}
-    }
-  }
   // Off your view, to a side of where you look; wait: s until it comes again.
   function letGo(c,wait=null){
     const a=p.yaw+(random()<.5?1.3:-1.3),k=1.6+random();pack.shed(c,[p.x,eyeY()-.15,p.z],[-sin(a)*k,.4,-cos(a)*k]);if(wait!==null){c.wait=wait;c.grips=false;}
@@ -215,19 +264,28 @@ function drillSwarm(scene,p,fight,o){
   addEventListener('crystal-shock',e=>{const l=clinging();for(const c of l)letGo(c,crystalRules.PARALYSE);if(l.length&&cover)cover.clear();pack.shock(e.detail.c);});
 
   function update(dt,st){
-    const t0=performance.now(),at=[p.x,p.y+.95,p.z],b=bubble();
-    swarm.update(dt,{at,y:p.y,v:[p.vx,p.vy,p.vz],eye:[p.x,eyeY(),p.z],yaw:p.yaw,bubble:b},{live:true,...st,front:st.front??o.front()});
-    dug(at);
-    // (Those that drop dead at the end were not hit by you.)
-    if(swarm.fled)pack.events.splice(0,1e9,...pack.events.filter(e=>e.type!=='kill'||!e.c.fell||voice('thud')));
+    const t0=performance.now(),at=[p.x,p.y+.95,p.z],b=bubble();clock+=dt;
+    swarm.update(dt,{at,y:p.y,v:[p.vx,p.vy,p.vz],eye:[p.x,eyeY(),p.z],bubble:b},{live:true,...st,front:st.front??o.front()});
+    for(const {type,c} of swarm.events.splice(0)){
+      if(type==='flee')voice('chitter',0,3);
+      else if(type==='hook'){const x=c.pos[0]-p.x,z=c.pos[2]-p.z,d=hypot(x,z);voice('tap',(x*cos(p.yaw)-z*sin(p.yaw))/(d+.5),6/(1+d*.2));}
+    }
+    // (Those that drop dead by themselves were not hit by you; far off, none is heard to come.)
+    for(let i=pack.events.length;i-->0;){const {type,c}=pack.events[i];if(type==='kill'&&c.fell||type==='aggro'&&hypot(c.pos[0]-p.x,c.pos[2]-p.z)>7)pack.events.splice(i,1);}
     heard(at);if(own)own.hear(dt);
     stats.step=performance.now()-t0;stats.steps++;stats.most=max(stats.most,stats.step);
   }
-  function view(camera){const t0=performance.now();draw(camera);holes.draw();stats.draw=performance.now()-t0;}
+  function view(camera){const t0=performance.now();draw(camera);stats.draw=performance.now()-t0;}
   function reset(){swarm.reset();if(cover)cover.clear();if(own)own.hush();bubbles=null;stats.most=0;}
   function flee(){for(const c of clinging())letGo(c,.1);if(cover)cover.throwOff();swarm.flee();}
+  // A round, a pick: one in the living bridge only rings.
+  function shoot(h){
+    if(!h.hard)return pack.kill(h.foe,[-sin(p.yaw)*2,1,-cos(p.yaw)*2]);
+    const q=pack.pose(h.foe).hub;fight.spark(new V(...q),'rock',5);if(clock-ring>.07){ring=clock;say('stickKnock',.9);}return false;
+  }
   // halt(): the game stands still.
-  return {pack,swarm,bodies,holes,update,view,reset,flee,look(){},halt(){if(own)own.hush();},blast:swarm.blast,shed:pack.shed,stats,
-    foes:{rayHit(a,d){const h=pack.rayHit(a,d);return h&&{...h,swarm:true};},shoot(h){return pack.kill(h.foe,[-sin(p.yaw)*2,1,-cos(p.yaw)*2]);}},
+  return {pack,swarm,bodies,update,view,reset,flee,look(){},halt(){if(own)own.hush();},blast:swarm.blast,shed:pack.shed,stats,
+    foes:{rayHit(a,d){const h=pack.rayHit(a,d);return h&&{...h,swarm:true,shut:!!h.hard};},shoot},
+    walkers:swarm.walkers,deckAt:swarm.deckAt,get links(){return swarm.links;},
     get on(){return pack.on();},get dead(){return S.dead(pack.on());},get alive(){return swarm.alive();}};
 }

@@ -72,6 +72,8 @@ function healthRoom(p,fight,level,room){
   function body(dt){if(!health.dead)return room.body(dt);fight.trigger(false);return true;}
   function hold(dt){
     if(!health.dead)return room.hold(dt);
+    // (Into the drill's shaft: down and down.)
+    if(room.drill&&room.drill.course.fell)return room.drill.lie(dt);
     p.vy=max(-30,p.vy-R.GRAVITY*dt);if(climb.shift(p.vx*dt,p.vy*dt,p.vz*dt).down)p.vx=p.vy=p.vz=0;
   }
   function update(dt){

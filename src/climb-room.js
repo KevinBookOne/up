@@ -24,7 +24,7 @@ function climbRoom(scene,p,fight,level){
       const j=targets.rayHit(d.ray.origin.toArray(),d.ray.direction.toArray());
       // (level.struck: a room's crystals, climb-foes.js.)
       if(level.struck&&level.struck(d.ray,j?j.dist:Infinity))shake.k=max(shake.k,.8);
-      else if(j&&j.dist<=R.SWIPE&&j.dist<level.rayDistance(d.ray)){shake.k=max(shake.k,.8);if(j.foe&&!j.shut)play('pickFlesh');targets.shoot(j);}
+      else if(j&&j.dist<=R.SWIPE&&j.dist<level.rayDistance(d.ray)){shake.k=max(shake.k,.8);if(j.foe&&!j.shut)play('pickFlesh');targets.shoot(j,'pick');}
       else if(d.ok&&d.kind==='bronze'){shake.k=max(shake.k,.6);play('climbBounce');fight.spark(at.copy(d.at).addScaledVector(d.n,.05),'rock',12);}
       else if(d.ok)stone(d.at,d.n);
       else if(d.near)stone(d.near.at,d.near.n);
@@ -55,11 +55,11 @@ function climbRoom(scene,p,fight,level){
   function eyeRay(){eyed.origin.set(p.x,p.y+(p.eye||1.68),p.z);eyed.direction.set(-Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),-Math.cos(p.yaw)*Math.cos(p.pitch));return eyed;}
   // ---------- shooting: the jars ----------
   const marker=document.getElementById('marker');
-  // (level.foes: a room's creatures, bomb-room.js: rayHit(o,d) -> {dist, foe, shut: a pick bounces off it} or null, shoot(hit).)
+  // (level.foes: a room's creatures, bomb-room.js: rayHit(o,d) -> {dist, foe, shut: a pick bounces off it} or null, shoot(hit, 'pick' or nothing).)
   const targets={
     rayHit(o,d){let b=level.foes?level.foes.rayHit(o,d):null;for(const j of level.jars){const t=!j.whole?Infinity:j.hit?j.hit(o,d):R.jarHit(o,d,j);if(t<(b?b.dist:Infinity))b={dist:t,jar:j};}return b;},
-    shoot(h){
-      if(h.foe)return level.foes.shoot(h);
+    shoot(h,how){
+      if(h.foe)return level.foes.shoot(h,how);
       const j=h.jar;j.whole=false;if(j.smash)return j.smash();// (one on the ground, or a skeleton: remains.js)
       play('bottleSmash',level.jars.indexOf(j)%2);
       if(fx){const n={x:0,z:0},c=level.jarTint(j);for(let i=0;i<30;i++){const q={x:j.x+(Math.random()-.5)*j.r*1.6,y:j.y+(Math.random()-.5)*j.h*.8,z:j.z+(Math.random()-.5)*j.r*1.6};

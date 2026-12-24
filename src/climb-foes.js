@@ -56,9 +56,15 @@ function foeSpots(level){
 // 'dead' or 'off'; pos: the rock under its body, n: the way out of the rock there, dir: its heading along the rock;
 // feet: where they stand on the rock; curl: 0 spread .. 1 asleep; back: 1 on its back.
 // events: {type: 'warn','aggro','sleep','step','leap','grab','land','stun','kill', c}.
+// More in cfg, for a crowd elsewhere (drill-swarm.js); all of it left out in the climb. time: the gait's times by this; give: past this
+// far they give up; only(q): where the net is made, cell: how wide its meshes are; reach: how far along the rock the way to you is
+// worked out, again: how far you move (m) until it is anew; turns: at most so many plan their next step at a time. way(c,env): the
+// heading, or null to stand (else its own way()); pace(c): so much quicker it walks; rest(c): s until one that cannot step tries
+// again; apart(c): between it and another (m), 0: it climbs over them; barred's third: which creature. shift(q): how far (m, up) what
+// they stand on is off its place now; link(c): the pose of one in st 'link', which nothing hurts or moves.
 function foePack(cfg){
-  const R=foeRules,F=cfg.F,rand=cfg.rand||Math.random,{min,max,abs,hypot,sin,cos,ceil,round,PI,exp,sqrt}=Math;
-  const G=flipperKind({scale:R.SIZE,time:R.TIME}),STEP=G.STEP,WIDE=G.WIDE;
+  const R=foeRules,GIVE=cfg.give??R.GIVE,F=cfg.F,rand=cfg.rand||Math.random,{min,max,abs,hypot,sin,cos,ceil,round,PI,exp,sqrt}=Math;
+  const G=flipperKind({scale:R.SIZE,time:cfg.time??R.TIME}),STEP=G.STEP,WIDE=G.WIDE;
   const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const len=a=>hypot(a[0],a[1],a[2]),dist=(a,b)=>hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
@@ -87,9 +93,9 @@ function foePack(cfg){
   const beside=(o,s)=>s?glide({p:o.p,n:o.n,f:cross(o.n,o.f)},s).p:o.p;
 
   // ---------- the way to you: a net over the rock's face ----------
-  const C=.4,B=cfg.box,NX=ceil((B.x1-B.x0)/C),NY=ceil((min(B.y1,cfg.top||1e3)-B.y0)/C),NZ=ceil((B.z1-B.z0)/C),nodes=[],cell=new Int32Array(NX*NY*NZ).fill(-1);
+  const C=cfg.cell??.4,B=cfg.box,NX=ceil((B.x1-B.x0)/C),NY=ceil((min(B.y1,cfg.top||1e3)-B.y0)/C),NZ=ceil((B.z1-B.z0)/C),nodes=[],cell=new Int32Array(NX*NY*NZ).fill(-1);
   for(let j=0;j<NY;j++)for(let k=0;k<NZ;k++)for(let l=0;l<NX;l++){
-    const q=[B.x0+(l+.5)*C,B.y0+(j+.5)*C,B.z0+(k+.5)*C];if(abs(f3(q))>C*.8)continue;
+    const q=[B.x0+(l+.5)*C,B.y0+(j+.5)*C,B.z0+(k+.5)*C];if(cfg.only&&!cfg.only(q)||abs(f3(q))>C*.8)continue;
     const s=snap(q);if(dist(s,q)>C*.85||abs(f3(s))>.02)continue;
     const n=normal(s);if(f3(add(s,n,.3))<.12||cfg.barred&&cfg.barred(s,n))continue;
     cell[(j*NZ+k)*NX+l]=nodes.length;nodes.push({p:s,n,l,j,k});
@@ -104,7 +110,7 @@ function foePack(cfg){
   const LINK=Int32Array.from(link),OFF=Float32Array.from(off);
   // Metres along the rock to where you are, for every node within FAR (road). Worked out a part at a time (WORK nodes
   // a step), so no frame waits for it; until it is done the last one stands.
-  const FAR=20,BUCKET=.1,WORK=350;let road=new Float32Array(nodes.length).fill(Infinity),next=new Float32Array(nodes.length),job=null,goal=null;
+  const FAR=cfg.reach??20,BUCKET=.1,WORK=350;let road=new Float32Array(nodes.length).fill(Infinity),next=new Float32Array(nodes.length),job=null,goal=null;
   function survey(at){
     goal=at.slice();next.fill(Infinity);job={b:0,i:0,q:[]};
     const push=(i,d)=>{next[i]=d;const b=(d/BUCKET)|0;(job.q[b]||(job.q[b]=[])).push(i);};
@@ -122,6 +128,12 @@ function foePack(cfg){
   }
   // Metres along the rock to where you are from the place {p,n} on it.
   function left(o){let m=Infinity;near(o.p,1,(q,i)=>{if(dot(q.n,o.n)>.1){const d=road[i]+dist(q.p,o.p);if(d<m)m=d;}});return m;}
+  // The heading down the net to where far(i) gets less, about s metres on; null off the net or where it ends. Quick: no look at the rock.
+  function down(c,s=1,far=i=>road[i]){
+    let b=-1,m=Infinity;near(c.pos,1,(q,i)=>{if(dot(q.n,c.n)>.1){const d=far(i)+dist(q.p,c.pos);if(d<m){m=d;b=i;}}});if(b<0)return null;
+    for(let k=0,l=0;k<8&&l<s;k++){let j=-1,v=far(b);for(let e=first[b];e<first[b+1];e++){const w=far(LINK[e])+OFF[e]*.5;if(w<v){v=w;j=e;}}if(j<0)break;l+=OFF[j];b=LINK[j];}
+    return flat(sub(nodes[b].p,c.pos),c.n);
+  }
   // The heading that brings c nearest to you, tried a good step ahead round every bend.
   function way(c,env){
     const n=c.n,to=flat(sub(env.at,c.pos),n)||c.dir;let b=to,m=Infinity;
@@ -135,6 +147,8 @@ function foePack(cfg){
     return b;
   }
 
+  const heading=cfg.way||way;
+
   // ---------- the vaulting walk, on the rock ----------
   // Lets it stand at p (n: the way out there), feet spread as the gait's.
   function stand(c,p,f){
@@ -143,10 +157,11 @@ function foePack(cfg){
     c.feet=[put(-STEP*.8,WIDE*1.6),put(STEP*.8,WIDE*1.6),put(0,-WIDE*3)];
   }
   function free(c,q,n,env){
-    if(q[1]>(cfg.top||1e3)-1||f3(add(q,n,.3))<.14||cfg.barred&&cfg.barred(q,n))return false;
+    if(q[1]>(cfg.top||1e3)-1||f3(add(q,n,.3))<.14||cfg.barred&&cfg.barred(q,n,c))return false;
     const b=env.bubble;if(b&&dist(q,b.c)<b.r+.25&&dist(q,b.c)<dist(c.pos,b.c))return false;
     if(hypot(q[0]-env.at[0],q[2]-env.at[2])<.45&&abs(q[1]-env.at[1])<1)return false;
-    for(const o of list)if(o!==c&&['sleep','warn','aggro','crouch','lie'].includes(o.st)){const d=dist(q,o.pos);if(d<R.APART&&d<dist(c.pos,o.pos))return false;}
+    const apart=cfg.apart?cfg.apart(c):R.APART;if(!apart)return true;
+    for(const o of list)if(o!==c&&['sleep','warn','aggro','crouch','lie'].includes(o.st)){const d=dist(q,o.pos);if(d<apart&&d<dist(c.pos,o.pos))return false;}
     return true;
   }
   // A place u along and v left of a step's line: {p,n,f}.
@@ -183,8 +198,9 @@ function foePack(cfg){
         events.push({type:'step',c});
       }else{
         if(c.rest>dt){c.rest-=dt;return true;}
-        dt-=c.rest;c.rest=0;const w=t&&t(),S=w&&plan(c,w,env);
-        if(!S){c.rest=.08;return true;}
+        if(turns<=0){c.rest=1e-3;return true;}
+        dt-=c.rest;c.rest=0;turns--;const w=t&&t(),S=w&&plan(c,w,env);
+        if(!S){c.rest=cfg.rest?cfg.rest(c):.08;return true;}
         c.step=S;c.s=0;c.zig=S.zig;c.glow[S.leg]=1;
       }
     }
@@ -196,7 +212,12 @@ function foePack(cfg){
     c.up=unit(mix(c.up,to,1-exp(-dt*20)));
   }
   // How it looks now: {hub, up, f, feet, air, s, glow, tall}. The body stands LOW, or CURLED asleep, over the rock.
-  function pose(c){
+  const pose=!cfg.shift?still:c=>{
+    const q=still(c);if(c.st==='link'||c.air)return q;
+    const up=w=>[w[0],w[1]+cfg.shift(w),w[2]];return {...q,hub:up(q.hub),feet:q.feet.map(up)};
+  };
+  function still(c){
+    if(c.st==='link')return cfg.link(c);
     const glow=c.glow,base=R.LOW+(R.CURLED-R.LOW)*c.curl;
     if(c.st==='fall'||c.st==='leap'||c.st==='dead'&&c.air){
       // In the air: legs spread to jump, drawn in to fall.
@@ -225,7 +246,7 @@ function foePack(cfg){
   }
 
   // ---------- the creatures ----------
-  const events=[];let clock=0;
+  const events=[];let clock=0,turns=0;
   const list=cfg.spots.map((q,id)=>({id,home:q}));
   function wake(c){
     Object.assign(c,{st:'sleep',t:0,curl:1,back:0,rear:0,zig:c.id%2?1:-1,glow:[0,0,0],steps:0,s:0,wait:0,shockIn:null,struck:false,air:false,size:1,p:[0,0,0],v:[0,0,0],dir:null,best:Infinity,bestAt:0});
@@ -254,7 +275,7 @@ function foePack(cfg){
     return false;
   }
   function kill(c,push=null){
-    if(!c||c.st==='off'||c.st==='dead'||c.st==='on')return false;
+    if(!c||c.st==='off'||c.st==='dead'||c.st==='on'||c.st==='link')return false;
     const from=where(c),q=pose(c).hub;events.push({type:'kill',c,at:q});c.st='dead';
     drop(c,c.air?from:add(c.pos,c.n,.16),add(mul(c.n,1.6),push||[0,1,0]),0,false);
     return true;
@@ -278,7 +299,7 @@ function foePack(cfg){
     return l.length;
   }
   // The crystal's shock wave from c0: each in its reach is struck when the front gets there.
-  function shock(c0){let n=0;for(const c of list){if(c.st==='off'||c.st==='dead'||c.st==='on')continue;const t=crystalRules.shockReach(dist(where(c),c0));if(t!==null){c.shockIn=t;n++;}}return n;}
+  function shock(c0){let n=0;for(const c of list){if(c.st==='off'||c.st==='dead'||c.st==='on'||c.st==='link')continue;const t=crystalRules.shockReach(dist(where(c),c0));if(t!==null){c.shockIn=t;n++;}}return n;}
   function strike(c){
     const w=crystalRules.PARALYSE;c.shockIn=null;events.push({type:'stun',c});
     if(c.st==='leap'||c.st==='fall'){c.st='fall';c.wait=max(c.wait,w);c.grips=false;c.turn=c.turn||[1,0,0];}
@@ -288,11 +309,12 @@ function foePack(cfg){
   }
   const toward=(x,to,s)=>x<to?min(to,x+s):max(to,x-s);
   function update(dt,env){
-    clock+=dt;work();
+    clock+=dt;turns=cfg.turns??Infinity;work();
     const b=env.bubble,far=c=>dist(where(c),env.at);
-    if(list.some(c=>c.st==='aggro')&&!job&&(!goal||dist(goal,env.at)>.4))survey(env.at);
+    if(list.some(c=>c.st==='aggro')&&!job&&(!goal||dist(goal,env.at)>(cfg.again??.4)))survey(env.at);
     for(const c of list){
       if(c.st==='off'||c.st==='on')continue;
+      if(c.st==='link'){c.t+=dt;continue;}
       c.t+=dt;for(let i=0;i<3;i++)if(!c.step||c.step.leg!==i)c.glow[i]=max(0,c.glow[i]-dt/.12);
       if(c.shockIn!==null&&(c.shockIn-=dt)<=0)strike(c);
       // The bubble throws out what is in it.
@@ -304,8 +326,8 @@ function foePack(cfg){
       c.back=toward(c.back,c.over&&(c.st==='lie'||c.st==='dead')?1:0,dt/.22);
       if(c.st==='sleep'||c.st==='warn'){const s=R.next(c.st,c.t,far(c));if(s!==c.st)go(c,s);}
       else if(c.st==='aggro'){
-        const still=walk(c,dt,c.curl<.2?()=>way(c,env):null,env),d=dist(add(c.pos,c.n,.15),env.at);
-        if(still&&R.next('aggro',c.t,far(c))==='sleep'){go(c,'sleep');continue;}
+        const still=walk(c,cfg.pace?dt*cfg.pace(c):dt,c.curl<.2?()=>heading(c,env):null,env),d=dist(add(c.pos,c.n,.15),env.at);
+        if(still&&far(c)>GIVE){go(c,'sleep');continue;}
         if(still&&c.t>.3&&d<R.LEAP&&!(b&&dist(env.at,b.c)<b.r+.4)){
           // At your head, or your chest if an edge is before the head.
           const o=add(c.pos,c.n,.3),head=clear(o,env.eye);if(head||clear(o,env.at)){c.low=!head;go(c,'crouch');}
@@ -325,7 +347,7 @@ function foePack(cfg){
       }else if(c.st==='fall'){
         c.wait-=dt;if(fly(c,dt)||c.t>9){if(c.air){stand(c,c.p);c.air=false;}c.over=c.n[1]>.45;go(c,'lie');}
       }else if(c.st==='lie'){
-        c.wait-=dt;if(c.wait<=.25)c.over=false;if(c.wait<=0){c.struck=false;go(c,far(c)<=R.GIVE?'aggro':'sleep');}
+        c.wait-=dt;if(c.wait<=.25)c.over=false;if(c.wait<=0){c.struck=false;go(c,far(c)<=GIVE?'aggro':'sleep');}
       }else if(c.st==='dead'){
         if(c.air&&fly(c,dt)){c.over=true;c.t=0;}
         if(!c.air&&c.t>1.2||c.t>6){c.size=max(0,c.size-dt*2.5);if(!c.size)c.st='off';}
@@ -337,11 +359,11 @@ function foePack(cfg){
   // The nearest creature along a ray: {dist, foe} or null.
   function rayHit(o,d){
     let b=null;
-    for(const c of list){if(c.st==='dead')continue;const m=middle(c);if(!m)continue;const q=sub(m,o),t=dot(q,d),k=dot(q,q)-t*t;if(t<0||k>R.HIT*R.HIT)continue;const s=max(0,t-sqrt(R.HIT*R.HIT-k));if(!b||s<b.dist)b={dist:s,foe:c};}
+    for(const c of list){if(c.st==='dead')continue;const m=middle(c);if(!m)continue;const q=sub(m,o),t=dot(q,d),k=dot(q,q)-t*t;if(t<0||k>R.HIT*R.HIT)continue;const s=max(0,t-sqrt(R.HIT*R.HIT-k));if(!b||s<b.dist)b=c.st==='link'?{dist:s,foe:c,hard:true}:{dist:s,foe:c};}
     return b;
   }
   reset();
-  return {list,events,update,left,reset,pose,kill,shed,cast,shock,rayHit,middle,where,survey,work,nodes,snap,normal,gait:G,on:()=>list.filter(c=>c.st==='on').length};
+  return {list,events,update,left,down,stand,drop,reset,pose,kill,shed,cast,shock,rayHit,middle,where,survey,work,nodes,snap,normal,gait:G,on:()=>list.filter(c=>c.st==='on').length};
 }
 
 // ---------- the browser side of a pack: its bodies, and what is heard and seen of what they do ----------
@@ -381,6 +403,87 @@ function foeBodies(scene,pack){
     });
   }
   return {bodies,draw};
+}
+// As foeBodies, for many at once: the same model, but bent into its pose on the graphics card, all of a kind in one draw: eight draws
+// however many there are. shade(q,c): 0..1, how much light c has at q. (In GLSL here what creature.js does in tube() and web().)
+function foeCrowd(scene,pack,{shade=()=>1}={}){
+  const V=THREE.Vector3,{sin,min,max,abs,hypot}=Math,G=pack.gait,LIFT=G.LIFT-.006,WIDE=1.1,SIZE=44,f1=v=>v.toFixed(5);
+  const model=G.build(buildPart,{flash:{value:0},frost:{value:0}}),own=model.legs[0].mat,frame=new THREE.Group();
+  // What each body is, 11 times 4 numbers: hub, size; for each leg: knee, glow, foot, light; up, the hub's swell; back; the ground
+  // under it, how wide its shadow is; the ground's normal.
+  const data=new Float32Array(pack.list.length*SIZE),buf=new THREE.InstancedInterleavedBuffer(data,SIZE,1).setUsage(THREE.DynamicDrawUsage),meshes=[];
+  const at=(k,n=4)=>new THREE.InterleavedBufferAttribute(buf,n,k*4);
+  const head=`varying vec3 n,v,col0,mk;varying float flushA,flushB,dim;attribute vec3 skin,mark;attribute vec4 hub;
+    const float S=${f1(G.SCALE)};
+    vec3 bend(vec3 a,vec3 b,vec3 c,float t){vec3 k=b-(a+c)*.5;float l=length(k),q=1.-t,u=(t-.47)/.11;if(l>1e-5)k/=l;return a*q*q+b*2.*t*q+c*t*t+k*.035*S*hub.w*exp(-u*u);}
+    void show(vec3 p,vec3 m,float a,float b,float light){vec4 e=viewMatrix*vec4(p,1.);v=-e.xyz;n=mat3(viewMatrix)*m;col0=skin;mk=mark;flushA=a;flushB=b;dim=light;gl_Position=projectionMatrix*e;}`;
+  const fragment=own.fragmentShader.replace('flushA,flushB,fade','fade').replace('uniform vec3 bounce','varying float flushA,flushB,dim;uniform vec3 bounce').replace('vec4(c,fade)','vec4(c*dim,fade)');
+  function add(from,attributes,main,thin=0){
+    const g=new THREE.InstancedBufferGeometry();g.setIndex(from.index);g.instanceCount=1;
+    // Paler than elsewhere, as foeBodies.
+    const pale=from.attributes.skin.clone();for(let i=0;i<pale.array.length;i++)pale.array[i]=min(1.5,pale.array[i]*1.42);
+    for(const [k,a] of Object.entries({position:from.attributes.position,normal:from.attributes.normal,skin:pale,mark:from.attributes.mark,hub:at(0),...attributes}))g.setAttribute(k,a);
+    const {flash,frost,bounce,haze}=own.uniforms,m=new THREE.Mesh(g,new THREE.ShaderMaterial({side:thin?THREE.DoubleSide:THREE.FrontSide,vertexShader:head+main,fragmentShader:fragment,uniforms:{flash,frost,bounce,haze,fade:{value:1},thin:{value:thin}}}));
+    m.frustumCulled=false;frame.add(m);meshes.push(m);
+  }
+  // A leg: rings round the bent line (ring: how far along, cos, sin, radius).
+  const {SEG,RING}=model;
+  model.legs.forEach((l,i)=>{
+    const ring=new Float32Array((SEG+1)*(RING+1)*4);for(let a=0,k=0;a<=SEG;a++)for(let j=0;j<=RING;j++,k++)ring.set([a/SEG,Math.cos(j/RING*Math.PI*2),sin(j/RING*Math.PI*2),l.rad[k]],k*4);
+    add(l.mesh.geometry,{ring:new THREE.BufferAttribute(ring,4),knee:at(1+i*2),foot:at(2+i*2),up:at(7)},`attribute vec4 ring,knee,foot,up;
+      void main(){float t=ring.x;vec3 a=hub.xyz,b=knee.xyz,c=foot.xyz,s=cross(c-a,b-a);if(dot(s,s)<1e-10)s=cross(c-a,up.xyz);if(dot(s,s)<1e-10)s=vec3(1.,0.,0.);s=normalize(s);
+        vec3 d=normalize((b-a)*(1.-t)+(c-b)*t+1e-7),m=normalize(cross(s,d)),o=m*ring.y+s*ring.z;show(bend(a,b,c,t)+o*ring.w*hub.w,o,knee.w,knee.w,foot.w);}`);
+  });
+  // A web: a sheet between two legs (at: from leg to leg, out from the crotch), its normal from the points beside.
+  model.webs.forEach(({a,b,mesh},i)=>{
+    const g=mesh.geometry,NV=8,NU=g.attributes.position.count/(NV+1)-1,sheet=new Float32Array(g.attributes.position.count*2);for(let u=0,k=0;u<=NU;u++)for(let w=0;w<=NV;w++,k++)sheet.set([u/NU,w/NV],k*2);
+    add(g,{sheet:new THREE.BufferAttribute(sheet,2),kneeA:at(1+a*2),footA:at(2+a*2),kneeB:at(1+b*2),footB:at(2+b*2),up:at(7)},`attribute vec2 sheet;attribute vec4 kneeA,footA,kneeB,footB,up;
+      vec3 web(float u,float w){
+        float k=max(0.,sin(3.14159*u)),v=w*(.56-.14*pow(k,1.5)),s=S*hub.w;vec3 a=bend(hub.xyz,kneeA.xyz,footA.xyz,v),b=bend(hub.xyz,kneeB.xyz,footB.xyz,v),d=b-a,m=cross(d,bend(hub.xyz,kneeA.xyz,footA.xyz,min(1.,v+.02))-a);
+        float l=length(m);m=l>1e-9?m/l:up.xyz;if(dot(m,up.xyz)<0.)m=-m;
+        float slack=1.-smoothstep(.25,.9,length(d)/max(v*${f1(G.REACH/G.SCALE)}*s,.05*s));return a+d*u+m*s*(.004+.016*slack)*sin(u*21.9911)*k*w-up.xyz*s*.015*k*w;}
+      void main(){float u=sheet.x,w=max(.03,sheet.y);vec3 m=cross(web(u+.03,w)-web(u-.03,w),web(u,w+.06)-web(u,w-.03));show(web(u,sheet.y),m/max(length(m),1e-9),kneeA.w,kneeB.w,footA.w);}`,1);
+  });
+  // Where the legs meet.
+  add(model.hub.geometry,{up:at(7),back:at(8),foot:at(2)},'attribute vec4 up,back,foot;void main(){vec3 x=cross(up.xyz,back.xyz);show(hub.xyz+(x*position.x+up.xyz*position.y+back.xyz*position.z)*hub.w*up.w,x*normal.x+up.xyz*normal.y+back.xyz*normal.z,0.,0.,foot.w);}');
+  {
+    const g=new THREE.InstancedBufferGeometry(),q=new THREE.PlaneGeometry(1,1);g.setIndex(q.index);g.setAttribute('position',q.attributes.position);g.setAttribute('ground',at(9));g.setAttribute('up',at(10));g.instanceCount=1;
+    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
+      vertexShader:`attribute vec4 ground,up;varying vec2 u;void main(){u=position.xy*2.;vec3 a=normalize(cross(up.xyz,abs(up.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(up.xyz,a);
+        gl_Position=projectionMatrix*viewMatrix*vec4(ground.xyz+up.xyz*.025+(a*position.x+b*position.y)*ground.w,1.);gl_Position.z-=.004*gl_Position.w;}`,
+      fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(.03,.03,.03,.55*(1.-smoothstep(.1,1.,length(u))));}'}));
+    m.frustumCulled=false;frame.add(m);meshes.push(m);
+  }
+  scene.add(frame);
+
+  const X=new V(),Y=new V(),Z=new V(),E=new V(),RISE=G.TALL-G.LOW;
+  function seen(c,camera){
+    const k=camera.projectionMatrix.elements,x=1/k[0],y=1/k[5];E.fromArray(pack.where(c)).applyMatrix4(camera.matrixWorldInverse);
+    return E.z<WIDE&&abs(E.x)<-E.z*x+WIDE*hypot(1,x)&&abs(E.y)<-E.z*y+WIDE*hypot(1,y);
+  }
+  let shown=0;
+  function draw(camera=null){
+    if(camera){camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();}
+    let o=0;
+    for(const c of pack.list){
+      if(c.st==='off'||c.st==='on'||camera&&!seen(c,camera))continue;
+      const q=pack.pose(c),size=max(.02,c.size),light=shade(q.hub,c);
+      Y.fromArray(q.up).normalize();Z.fromArray(q.f).multiplyScalar(-1);Z.addScaledVector(Y,-Z.dot(Y)).normalize();X.crossVectors(Y,Z);
+      const O=[0,1,2].map(i=>q.hub[i]-Y.getComponent(i)*q.h),h=[0,LIFT+(q.h-LIFT)*size,0],tall=q.taut??min(1,max(0,(q.h-LIFT-G.LOW)/RISE));
+      const put=(k,a,w)=>{const [x,y,z]=a;data[k]=O[0]+X.x*x+Y.x*y+Z.x*z;data[k+1]=O[1]+X.y*x+Y.y*y+Z.y*z;data[k+2]=O[2]+X.z*x+Y.z*y+Z.z*z;data[k+3]=w;};
+      put(o,h,size);
+      for(let i=0;i<3;i++){
+        const [a,b,d]=[0,1,2].map(j=>q.feet[i][j]-O[j]),foot=[(a*X.x+b*X.y+d*X.z)*size,LIFT+(a*Y.x+b*Y.y+d*Y.z-LIFT)*size,(a*Z.x+b*Z.y+d*Z.z)*size],l=G.legCurve(h,foot,[0,-1],q.air===i,q.s,tall);
+        put(o+4+i*8,l[1],q.glow[i]||0);put(o+8+i*8,l[2],light);
+      }
+      const s=c.air||c.st==='link'?0:(1.15-.35*c.curl)*c.size;
+      data.set([Y.x,Y.y,Y.z,1.25*(c.st==='sleep'?1+.05*sin(performance.now()*.0017+c.id*2):1),Z.x,Z.y,Z.z,0,c.pos[0],c.pos[1],c.pos[2],s,c.n[0],c.n[1],c.n[2],0],o+28);o+=SIZE;
+    }
+    // (One of no size at the least: the first picture makes the shaders ready.)
+    shown=o/SIZE;if(!shown)data.fill(0,0,SIZE);for(const m of meshes)m.geometry.instanceCount=max(1,shown);
+    buf.clearUpdateRanges();buf.addUpdateRange(0,max(SIZE,o));buf.needsUpdate=true;
+  }
+  return {bodies:[{frame}],draw,get shown(){return shown;}};
 }
 // heard(at): the pack's events since the last call, at: your middle. feet: audio.creatureFeet's. Those that grab get on the cover.
 function foeHeard({pack,p,fight,cover,feet}){
@@ -483,6 +586,6 @@ function climbFoes(scene,p,fight,level){
     look(dx,dy){room.look(dx,dy);cover.look(dx);},
     // The game stands still: nobody walks or eats.
     halt(){room.halt();if(feet)feet.hush();cover.quiet();},
-    view(camera){room.view(camera);draw();cover.view(camera);},
+    view(camera){room.view(camera);draw(camera);cover.view(camera);},
     render(renderer,camera){cover.render(renderer,camera);}});
 }

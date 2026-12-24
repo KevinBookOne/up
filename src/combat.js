@@ -395,7 +395,7 @@ function combatSystem(scene,camera,player,resetPlayer){
     const h=hitScan(ray),{dist,what,part}=h;
     const n=what==='enemy'||what==='target'||what==='egg'?upgrades.hits(item):0;
     if(what==='enemy'){damageEnemy(ray.at(dist,new V()),false,part);again(n-1,ray.at(dist,new V()));}
-    else if(what==='target'){const dead=targets.shoot(part,ray.at(dist,new V()));state.hit=.18;$('marker').style.color=dead?'#ff7144':'#e6ffcc';again(n-1,ray.at(dist,new V()),part);}
+    else if(what==='target'){const dead=targets.shoot(part,ray.at(dist,new V()));state.hit=part.plain?0:.18;$('marker').style.color=dead?'#ff7144':'#e6ffcc';again(n-1,ray.at(dist,new V()),part);}
     else if(what==='egg')for(let i=0;i<n;i++)damageEgg(ray.at(dist,new V()));
     else if(what==='rock')spark(ray.at(max(0,dist-.045),new V()),'rock',sparks);
     return h;

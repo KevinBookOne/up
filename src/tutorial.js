@@ -10,7 +10,7 @@ const tutorialRules=(()=>{
   // A card comes at the bottom centre for MID s, takes GLIDE s to the bottom right and stays there SIDE s: SHOW in all;
   // it fades for FADE s; GAP: from its going to the next (s). LOW: the energy card comes under this. LOOK: "roughly in view":
   // the cosine off the view's middle. NEAR: how close a thing's card comes (m).
-  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5,drill:7,battle:1};
+  const MID=3,GLIDE=.55,SIDE=5,SHOW=MID+GLIDE+SIDE,FADE=.6,GAP=2,LOW=40,LOOK=.8,NEAR={jump:3.8,gold:3.2,crack:3.2,jar:5,bones:5,crystal:5,creature:9,bomb:6,bars:7,shield:13,upgrade:6,rifle:4.5,drill:7,battle:1,legs:22,worm:12};
 
   // ---------- the topics ----------
   // first: 2: its card pushes another aside, 1: goes before those that wait, 0: in the order they came near.
@@ -112,14 +112,21 @@ const tutorialRules=(()=>{
         'It digs the way out. Now and then it stops.',
         `*${k('E')} at its back. Then ${k('E')} each time the spark is on the lit part.`,
         'Three hits start it. Follow it.']],
-      ['battle','The fight',2,'Shoot them. Three on you: dead.',[
-        'Creatures break out of the rock. <em>Three on you: dead.</em>',
+      ['battle','The fight',2,'They come over the bridge. Three on you: dead.',[
+        'Creatures come over the bridge, slow and many. <em>Three on you: dead.</em>',
         `*Hold the left button: fire. ${k('R')}: reload.`,
         `On you: shake the mouse or tap ${k('Space')}.`]],
+      ['legs','The big one',2,'The big one: shoot its legs off.',[
+        'Slow, and it bites hard. <em>A red leg goes up: step back.</em>',
+        '*A leg off: it crawls. Its middle: dead.']],
+      ['worm','The worm',2,'Worm: shoot it as it jumps out.',[
+        'It digs through the rock to you. In there nothing hurts it.',
+        '*The rock swells: wait. It jumps out with its mouth open: shoot.',
+        '<em>Too early or too late: it bites.</em>']],
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','jar','bones','crystal','bubble','creature','stick','swing','runjump','bomb','bars','shield','upgrade','rifle','drill','battle'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','jar','bones','crystal','bubble','creature','stick','swing','runjump','bomb','bars','shield','upgrade','rifle','drill','battle','legs','worm'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it
@@ -227,7 +234,7 @@ const tutorialRules=(()=>{
 const SPANS={
   part3:{span:[2,2],title:'TUTORIAL · PART 3',end:'Part 3 complete',goal:'Blow the bars open',note:'Bars that only bombs break. Crystals behind them.',cards:['bomb','bars']},
   part4:{span:[3,3],title:'TUTORIAL · PART 4',end:'Part 4 complete',goal:'Get to the safe room',note:'Rest, buy an upgrade, take the rifle.',cards:['shield','upgrade','rifle']},
-  part5:{span:[4,4],title:'TUTORIAL · PART 5',end:'Part 5 complete',goal:'Follow the drill out',note:'One way out. Creatures come, the drill stops.',cards:['drill','battle']}};
+  part5:{span:[4,4],title:'TUTORIAL · PART 5',end:'Part 5 complete',goal:'Follow the drill out',note:'One way out. The drill stops, and they come over the bridge.',cards:['drill','battle','legs','worm']}};
 function tutorialLevel(name=typeof LEVEL==='undefined'?'tutorial':LEVEL){
   const level=climbLevel(),n=level.hints.length-5,only=SPANS[name];
   if(typeof journeyLevel!=='undefined')journeyLevel(level,only?only.span:undefined);

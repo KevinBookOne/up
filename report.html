@@ -354,7 +354,7 @@ const JOURNEY = [
   {name: 'Swing', state: 'done', q: 'a room that can only be passed with swinging'},
   {name: 'Blast', state: 'done', q: 'indestructable bars that needs bombs to break through and will have resources inside'},
   {name: 'Rest', state: 'done', q: 'gives the player a assault rifle in the safe room'},
-  {name: 'Fight', state: 'build', q: 'one drill is drilling the tunnel, so you needs to wait for it while fighting the swarm'},
+  {name: 'Fight', state: 'done', q: 'one drill is drilling the tunnel, so you needs to wait for it while fighting the swarm'},
 ];
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
@@ -379,10 +379,7 @@ const CHOICES = [
 
 // Ideas that are not built. note: what is open.
 const PLANNED = [
-  {name: 'The worm in the wall', q: 'you can see the trail, and hear the digging', q2: 'you can only kill it if you time the attack at the right moment', img: 'docs/concepts/worm/story2.jpg', note: 'With a test room of its own, once you have picked its look.'},
   {name: 'A turret for the last stage', q: 'you should get the turret in stage 4, and a tutorial too', q2: 'the placement and animation of the turrents both needs to be renew', img: 'docs/concepts/turret/step3.jpg', note: 'Five looks are drawn; you choose one. The way it is put down and moves is new too.'},
-  {name: 'The last stage: who comes, from where', q: 'they only come from the start of the stage, and there will be a lot more but a lot slower', q2: 'the creatures will try and form a bridge by itself', img: 'docs/concepts/ideas-2026-12-24/bridge-shaft.png', note: 'Being built: a shaft with a bridge before the tunnel. Break the bridge, and the creatures make one of their own bodies; those cannot be killed. The big one with legs to shoot off and the worm join in.'},
-  {name: 'Drill tunnel: the tutorial\'s last part', q: 'it\'s a one way tunnel', q2: 'you needs to reactivate the drill by playing the dynamotor game', img: 'docs/concepts/ideas-2026-12-23/drill-tunnel.png', note: 'The drill stops now and then: three well-timed pulls start it again. You said yes: it is being built.'},
   {name: 'The last 30 seconds', q: 'alien bugs will start coming from below, and climbs after you', q2: 'not a lot, only some of them, to give you some pressure', note: 'For stages with the 3-minute clock, before the ocean rises.'},
   {name: 'Tower from chunks', q: 'my plan is to make spelunky like stages', note: 'Hand-made pieces on a dice-rolled route, going up.', open: ['How it works, and does it fit', 'docs/spelunky-chunks.html']},
   {name: 'Resources behind a wall', q: 'now that bombs are available, maybe I\'ll hide resources behind a wall', note: 'Open: how do you notice the wall? Cracks, a glow, a hollow sound?'},
@@ -572,6 +569,8 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-24', 'tutorial', 'The last stage, as you drew it: a shaft, a bridge, the drill\'s tunnel. Slow and many, they come over the bridge. Break it, and they make one of their own bodies.', 'drill-tunnel.mp4', ['Open', 'index.html?level=part5']],
+  ['2026-12-24', 'creatures', 'A new enemy: the worm that digs in the wall. Hit it as it jumps out, mouth open.', 'worm-room.mp4', ['Open', 'index.html?level=worm']],
   ['2026-12-24', 'tutorial', 'Your bag holds one thing. <kbd>E</kbd> takes the sticks, the bombs or the rifle and leaves the old one on the ground.', 'before-after/one-item.mp4', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'tutorial', 'Health is real: bites, deep falls and your own bombs cost health. At zero the part starts over; a safe room heals you.', 'before-after/health.mp4', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'tutorial', 'All five parts are one walk: climb, swing, bombs, safe room, drill tunnel.', '', ['Open', 'index.html?level=tutorial']],
