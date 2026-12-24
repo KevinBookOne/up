@@ -172,12 +172,19 @@ const shaders = (() => {
     varying vec2 vUv;
     // Metres to what is seen there.
     float away(ivec2 q){float z=texelFetch(depth,q,0).r*2.-1.;return 2.*range.x*range.y/(range.y+range.x-z*(range.y-range.x));}
+    // A big pixel, n small ones wide from a on: what its middle one shows, evened out over all of them that lie as far off, so that
+    // a thin crack is a fainter line and not dashes; what lies before or behind it does not mix in.
+    vec3 block(ivec2 a,int n,float d){
+      vec3 c=vec3(0.);float w=0.;
+      for(int y=0;y<n;y++)for(int x=0;x<n;x++){ivec2 q=a+ivec2(x,y);if(abs(away(q)-d)<.05+.04*d){c+=texelFetch(frame,q,0).rgb;w++;}}
+      return w>0.?c/w:texelFetch(frame,a+n/2,0).rgb;
+    }
     // The world: big pixels near, finer ones farther off (picture.js).
     vec3 world(ivec2 q){
       int k=int(fine+.5);if(k<2)return texelFetch(frame,q,0).rgb;
-      ivec2 a=q/k*k+k/2;float d=away(a);
-      if(d<(k>3?${pictureRules.NEAR.toFixed(1)}:${pictureRules.STEP.toFixed(1)}))return texelFetch(frame,a,0).rgb;
-      if(k>3){a=q/(k/2)*(k/2)+k/4;if(away(a)<${pictureRules.MID.toFixed(1)})return texelFetch(frame,a,0).rgb;}
+      ivec2 a=q/k*k;float d=away(a+k/2);
+      if(d<(k>3?${pictureRules.NEAR.toFixed(1)}:${pictureRules.STEP.toFixed(1)}))return block(a,k,d);
+      if(k>3){a=q/(k/2)*(k/2);d=away(a+k/4);if(d<${pictureRules.MID.toFixed(1)})return block(a,k/2,d);}
       return texelFetch(frame,q,0).rgb;
     }
     vec3 glow(vec2 uv,float level){

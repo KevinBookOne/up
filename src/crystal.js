@@ -821,10 +821,13 @@ function pixelLines(ends,color){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('to',new THREE.Float32BufferAttribute(q,3));g.setAttribute('side',new THREE.Float32BufferAttribute(s,1));g.setIndex(ix);
   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(color)},fine},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 to;attribute float side;uniform float fine;void main(){
-      vec4 v=modelViewMatrix*vec4(position,1.),a=projectionMatrix*v,b=projectionMatrix*modelViewMatrix*vec4(to,1.);
-      vec2 big=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.)*270.,d=(b.xy/max(b.w,.01)-a.xy/max(a.w,.01))*big;d/=max(length(d),1e-6);
+      vec4 v=modelViewMatrix*vec4(position,1.),b=projectionMatrix*modelViewMatrix*vec4(to,1.);
       float w=-v.z<5.?1.:-v.z<11.?max(.5,1./fine):max(.4,1./fine);
-      gl_Position=a;gl_Position.xy+=vec2(-d.y,d.x)*side*w/big*a.w;gl_Position.z-=.0004*a.w;}`,
+      // Toward you by a little more than half its width there: over the facets it lies on, never through the rock before it.
+      v.xyz-=normalize(v.xyz)*(.003+1.2*w*-v.z/(270.*projectionMatrix[1][1]));
+      vec4 a=projectionMatrix*v;
+      vec2 big=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.)*270.,d=(b.xy/max(b.w,.01)-a.xy/max(a.w,.01))*big;d/=max(length(d),1e-6);
+      gl_Position=a;gl_Position.xy+=vec2(-d.y,d.x)*side*w/big*a.w;}`,
     fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'}));
   return m;
 }
