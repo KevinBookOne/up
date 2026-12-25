@@ -6,6 +6,7 @@
 //   screenHud.item(id, read): read() -> {n, max: how many are left (max: of how many; none: just n), hand: in the hand now,
 //     load: 0..1 while it reloads, fills: it fills up in the bag, stands: somewhere outside} or null while you do not have it;
 //   screenHud.places(read): read() -> [id or null, id or null]: what keys 2 and 3 are for (game.js);
+//   screenHud.tags({key: what its tag says} or null): for a controller (gamepad.js);
 //   screenHud.have(id, on): off: not in the bag, whatever it says (a tutorial that has not given it to you yet);
 // All in the letters' pixels (--u, assets/pixel-font.js). A canvas is drawn again only when something on it has changed.
 const hudRules = (() => {
@@ -48,7 +49,9 @@ const screenHud = (() => {
   // Digits of blocks, 5 x 7 (the endless sign 9 wide).
   const DIGITS={0:'01110110111101111011110111101101110',1:'00110011100011000110001100011001111',2:'11110000110001101110110001100011111',3:'11110000110001101110000110001111110',
     4:'11011110111101111111000110001100011',5:'11111110001100011110000110001111110',6:'01110110001100011110110111101101110',7:'11111000110001100110001100110001100',
-    8:'01110110111101101110110111101101110',9:'01110110111101101111000110001101110',x:'00000000001000101010001000101010001',B:'11110110111101111110110111101111110',X:'11011110110111000100011101101111011','/':'00001000110001000110011000100011000','%':'11001110010001000100010001001110011'};
+    8:'01110110111101101110110111101101110',9:'01110110111101101111000110001101110',x:'00000000001000101010001000101010001',B:'11110110111101111110110111101111110',X:'11011110110111000100011101101111011','/':'00001000110001000110011000100011000','%':'11001110010001000100010001001110011',
+    // (A controller's buttons.)
+    '↑':'00100011101111110101001000010000100','↓':'00100001000010010101111110111000100','←':'00000001000110011111011000010000000','→':'00000001000011011111001100010000000',R:'11110110111101111110110101101111011'};
   const END=['.##...##.','#..#.#..#','#...#...#','#..#.#..#','.##...##.'];
   // way: 0 from x on, 1 up to it.
   function num(g,s,x,y,c,k=1,way=0){
@@ -105,7 +108,8 @@ const screenHud = (() => {
   // ---------- the two canvases ----------
   // Sizes in letter pixels. TOP: how high above the screen's foot all of it ends (--bars, for what stands over it).
   const LEFT=[200,52],RIGHT=[248,70],TOP=68;
-  let page=null;
+  // named: what stands on the tags in place of the keys (a controller, gamepad.js), or null.
+  let page=null,named=null;
   function make(){
     const css=document.createElement('style');
     css.textContent=`:root{--bars:calc(var(--u,2px)*${TOP})}
@@ -153,7 +157,7 @@ const screenHud = (() => {
       else{if(on.fills&&on.n<on.max){const l=round((h-4)*on.n/on.max);box(g,x+2,y+2,2,h-4,C.hole);box(g,x+2,foot-2-l,2,l,AMBER[0]);}
         if(on.n!==undefined)num(g,count(hand||on.n===Infinity?on:{...on,max:0}).replace(/^x/,''),x+w-3,foot-10,on.n===0?RED[1]:C.bone,1,1);}
     }else box(g,x+3,y+3,w-6,h-6,C.hole);
-    plate(g,x-1,y-4,9,11,1);frame(g,x-1,y-4,9,11,hand?C.lit:C.brass2);num(g,q.key,x+1,y-2,hand?C.bone:C.gold);
+    const tag=named?named[q.key]:q.key,t=6*tag.length+3;plate(g,x-1,y-4,t,11,1);frame(g,x-1,y-4,t,11,hand?C.lit:C.brass2);num(g,tag,x+1,y-2,hand?C.bone:C.gold);
   }
   // The strap runs behind them; your crystals are on its end.
   function drawRight(g,s){
@@ -168,6 +172,7 @@ const screenHud = (() => {
   return {rules:R,NAMES,
     item(id,read){const q=items.find(o=>o.id===id);if(q)q.read=read;else items.push({id,read,on:null});},
     places(read){places=read;},
+    tags(l){named=l;if(page)page.r='';},
     have(id,on){if(on)off.delete(id);else off.add(id);},
     has(id){return !off.has(id);},
     // Whether there is something on the belt for that key.

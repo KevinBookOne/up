@@ -429,7 +429,8 @@ const audio = (() => {
       drillStop(d=0){const v=.8*near(d);[0,.24,.55,.95].forEach((t,i)=>{sound(420-50*i,(.5-.09*i)*v,.13,t);sound(150-10*i,(.36-.06*i)*v,.15,t,70);});sound(4200,.1*v,1.1,1.1);sound(1150,.22*v,.3,1.45,900);sound(2100,.2*v,.05,1.45);},
       drillThrough(d=0){const v=.85*near(d);sound(3400,.6*v,.12);sound(480,.9*v,.9);sound(105,.8*v,1.2,.02,36);sound(1300,.5*v,1.1,.12);sound(260,.7*v,1.8,.25);for(let i=0;i<9;i++)sound(1500+(i*733)%2300,.2*v,.07,.3+i*.13);sound(700,.24*v,2.6,.7);}};
   })();
-  return {start,enabled,toggle,sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
+  // waits: started, but the browser holds the sound back until a key or a click.
+  return {start,enabled,toggle,get waits(){return !!ctx&&ctx.state==='suspended';},sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
     // For checks: how many eat you, steps sounding.
     creatures:()=>({eaters,steps:ctx?busy.filter(t=>t>ctx.currentTime).length:0}),
     // ---------- the worm in the rock (worm.js) ----------

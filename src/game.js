@@ -53,9 +53,9 @@ const game = (() => {
   const fight=combatSystem(scene,camera,p,reset);
   const nade=grenadeSystem(scene,p,fight);
   let noticeTimer;
-  function notify(text){
+  function notify(text,ms=1200){
     notice.textContent=text;clearTimeout(noticeTimer);
-    noticeTimer=setTimeout(()=>notice.textContent='',1200);
+    noticeTimer=setTimeout(()=>notice.textContent='',ms);
   }
   const turret=turretSystem(scene,p,fight,notify);
   const flame=flameSystem(scene,p,fight);
@@ -332,12 +332,18 @@ const game = (() => {
     enterScreen();
     try{await mouse;}catch{fallback();}
   };
+  // The start by a controller (gamepad.js): the mouse is not asked for; the full screen where its press counts as a click.
+  function padStart(){
+    audio.start();
+    if(navigator.userActivation&&navigator.userActivation.isActive)enterScreen();
+    engage(true);
+  }
   document.addEventListener('pointerlockchange',()=>engage(document.pointerLockElement===canvas));
   document.addEventListener('pointerlockerror',fallback);
   canvas.onmousedown=e=>{
     if(!active||!fight.state.eggHP)return;
-    // Playing without the mouse caught (refused before): every click asks again.
-    if(!document.pointerLockElement)try{const r=canvas.requestPointerLock();if(r)r.catch(()=>{});}catch{}
+    // Playing without the mouse caught (refused before): every click asks again. (Not a controller's.)
+    if(!document.pointerLockElement&&e.isTrusted!==false)try{const r=canvas.requestPointerLock();if(r)r.catch(()=>{});}catch{}
     // A level's demo may take the buttons (CLIMBING ROOM: one hand each).
     // (The turret in hand goes first: put down.)
     if(e.button===0&&!(demo&&demo.frozen)&&turret.click())return;
@@ -444,7 +450,11 @@ const game = (() => {
   addEventListener('focus',()=>{focused=true;lastTime=performance.now();});
   addEventListener('blur',()=>{focused=false;redraw=true;});
   addEventListener('load',()=>{redraw=true;});
+  // The controller presses the same keys and buttons as you do.
+  const pad=typeof padPlay!=='undefined'?padPlay({canvas,demo,fight,turret,keys,start:padStart,pause,note:notify,active:()=>active,begun:()=>!opening&&!finished,
+    look(dx,dy){if(active&&fight.state.eggHP)look(dx,dy);}}):null;
   function tick(now){
+    if(pad)pad.poll(now);
     // A level's demo may stop the clock (TUTORIAL's showcase): the last frame stays on the screen.
     const still=!!(demo&&demo.frozen);
     if(!redraw&&(still||!focused&&!active&&(finished||fight.state.eggHP))){
@@ -496,7 +506,7 @@ const game = (() => {
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
-  return {p,keys,step,reset,draw,pause,fight,nade,turret,flame,grapple,rocket,rifle,pick,rope,glider,sack,chalk,loot,sink,demo,crystal,burst,renderer,scene,camera,WEAPONS,has,
+  return {p,keys,step,reset,draw,pause,fight,nade,turret,flame,grapple,rocket,rifle,pick,rope,glider,sack,chalk,loot,sink,demo,crystal,burst,pad,renderer,scene,camera,WEAPONS,has,
     // Slide state for checks.
     get slide(){return {sliding:p.sliding,crouch:p.crouch,skid:p.skid,held:slideHeld(),eye:p.eye,speed:hypot(p.vx,p.vz),
       kickCooldown:p.cool,boost:p.boost,slideAmt:p.slideAmt,crouchAmt:p.crouchAmt,lean:p.lean};},
