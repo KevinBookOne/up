@@ -572,7 +572,7 @@ function journeyShelter(scene,p,fight,level,inner,note,opened){
   // The creatures on the shield, as the weapons and bombs meet them; others climb into the gaps.
   function gore(at){
     // (They swell, then burst: stage-ocean.js, burst.js.)
-    say('hit');at.forEach((q,i)=>popFoe({at:[q.x,q.y,q.z],feet:[0,1,2].map(k=>[q.x+.4*Math.cos(k*2.1+i),q.y+.1,q.z+.4*Math.sin(k*2.1+i)]),size:.8,wait:burstRules.SWELL+i*.015}));
+    say('hit');at.forEach((q,i)=>swellFoe({at:[q.x,q.y,q.z],until:burstRules.SWELL+i*.015}));at.forEach((q,i)=>popFoe({at:[q.x,q.y,q.z],feet:[0,1,2].map(k=>[q.x+.4*Math.cos(k*2.1+i),q.y+.1,q.z+.4*Math.sin(k*2.1+i)]),size:.8,wait:burstRules.SWELL+i*.015}));
   }
   function rayHit(o,d){const t=R.phase==='closed'?cover.meets(o,d):null;return t===null?null:{dist:t,foe:{cover:true},at:[0,1,2].map(i=>o[i]+d[i]*t)};}
   function shot(h){const l=cover.knock(h.at);if(l.length)gore(l);return l.length>0;}

@@ -282,7 +282,7 @@ function drillSwarm(scene,p,fight,o){
       else if(type==='hook'){const x=c.pos[0]-p.x,z=c.pos[2]-p.z,d=hypot(x,z);voice('tap',(x*cos(p.yaw)-z*sin(p.yaw))/(d+.5),6/(1+d*.2));}
     }
     // (Those that drop dead by themselves were not hit by you; far off, none is heard to come.)
-    for(let i=pack.events.length;i-->0;){const {type,c}=pack.events[i];if(type==='kill'&&c.fell||type==='aggro'&&hypot(c.pos[0]-p.x,c.pos[2]-p.z)>7)pack.events.splice(i,1);}
+    for(let i=pack.events.length;i-->0;){const e=pack.events[i],{type,c}=e;if(type==='kill'&&c.fell)e.quiet=true;else if(type==='aggro'&&hypot(c.pos[0]-p.x,c.pos[2]-p.z)>7)pack.events.splice(i,1);}
     heard(at);if(own)own.hear(dt);
     stats.step=performance.now()-t0;stats.steps++;stats.most=max(stats.most,stats.step);
   }

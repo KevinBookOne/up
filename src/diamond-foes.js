@@ -289,7 +289,7 @@ function holeBigs(scene,p,fight,level,{big,room,shade}){
       else if(type==='bite'){say('bite');jolt=1;const s=room.climb&&room.climb.state;if(s)s.stam=max(0,s.stam-B.DRAIN);if(level.hurt)level.hurt(G.BITE,'legs');}
       else if(type==='leg'){draw(c);shed(b.model,leg);b.wound.value=1;say('legSnap');say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);rubble(q,6,{size:.05,speed:3,spread:.15,tint:BLOOD,life:2});}
       else if(type==='dead'){
-        if(quiet)voice('thud');else{say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);}
+        swellFoe({at:q,size:K,until:burstRules.BIG.SWELL});if(!quiet){say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);}
       }else if(type==='burst')popFoe({at,feet,size:K});
     }
   }

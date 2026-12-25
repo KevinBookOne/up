@@ -524,9 +524,9 @@ function crystalSwarm(cfg){
     const a=unit([rand()-.5,rand()-.5,rand()-.5]);
     Object.assign(c,{mode:'fly',layer:-1,surf:null,p:body,v:v.slice(),axis:a,spin:R.TUMBLE[0]+rand()*(R.TUMBLE[1]-R.TUMBLE[0]),ang:0,basis,recover,since:clock,ch:null});
   }
-  // One that was killed: whoever took it out of the list gives it here. It stays as it is, swells and bursts (burst.js): event 'burst' {at, feet, n, size}.
+  // One that was killed: whoever took it out of the list gives it here. It stays as it is, swells and bursts (burst.js): events 'swell' {at, until}, 'burst' {at, feet, n, size}.
   const dying=[];
-  function die(c){const B=burstRules;c.pop=B.SWELL+(dying.length?rand()*B.CROWD:0);c.was=c.size;c.para=null;c.popT=0;if(dying.length<90)dying.push(c);}
+  function die(c){const B=burstRules;c.pop=B.SWELL+(dying.length?rand()*B.CROWD:0);c.was=c.size;c.para=null;c.popT=0;if(dying.length<90){dying.push(c);events.push({type:'swell',at:hub(c),until:c.pop});}}
   const out=(c,q)=>c.mode==='climb'?R.toWorld(c.ch,q[0],q[2]):c.mode==='scale'?sworld(c,q[0],q[2]):[q[0],c.fy+q[1],q[2]];
   function swell(dt){
     for(let i=dying.length;i-->0;){
@@ -1241,6 +1241,7 @@ function crystalSystem(scene,p,fight,pick=null){
       // Sounds for the flood, thinned: an emerge at most every 0.2 s, a landing every 0.03 s.
       for(const e of swarm.events.splice(0)){
         if(e.type==='burst')popFoe(e);
+        else if(e.type==='swell')swellFoe(e);
         else if(e.type==='spawn'&&audio.emerge&&state.clock-state.emergeAt>.2){audio.emerge();state.emergeAt=state.clock;}
         else if((e.type==='land'||e.type==='thud')&&state.clock-state.thudAt>.03){audio.foot(.25+.5*(e.v||0));state.thudAt=state.clock;}
       }

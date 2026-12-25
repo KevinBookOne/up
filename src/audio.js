@@ -337,11 +337,13 @@ const audio = (() => {
   }
   // A gun's shot, of: turretSound, gunSound.gun or gunSound.rifle; v: how near. One buffer each kind, made for this card when it is first played.
   const barks=new Map();
-  function bark(of,v=1){
+  // pan: -1 left .. 1 right; wait: s until then, less than 0: it is on already, so far into it.
+  function bark(of,v=1,pan=0,wait=0){
     if(!ctx||!playing||muted||v<.01)return;
-    const x=of.shot(of.next(creatureMade.random())),s=ctx.createBufferSource(),g=ctx.createGain();
+    const x=of.shot(of.next(creatureMade.random())),s=ctx.createBufferSource(),g=ctx.createGain();let to=g;
     if(!barks.has(x)){const b=ctx.createBuffer(1,x.length,of.RATE);b.getChannelData(0).set(x);barks.set(x,b);}
-    s.buffer=barks.get(x);g.gain.value=v;s.connect(g).connect(bus);s.start();
+    s.buffer=barks.get(x);g.gain.value=v;s.connect(g);if(pan){to=ctx.createStereoPanner();to.pan.value=pan;g.connect(to);}to.connect(bus);
+    if(wait)s.start(ctx.currentTime+Math.max(0,wait),Math.max(0,-wait));else s.start();
   }
   // The swarm's wet feet, level 0..1; muffle 0..1: far off, or heard through a shield. stageSea: STAGE 1's ocean (stage.js);
   // stageCrawl: the bugs on a safe room; crowd: those walking near you.
@@ -485,8 +487,8 @@ const audio = (() => {
         bite:[.4,2,.115,o=>{crack(o,.001,640,1);crack(o,.05,540,.8);knock(o,.004,165,.7,.09,.006);rub(o,.05,330,260,.8,.03,.14,.6);}],
         miss:[.4,2,.075,o=>{rub(o,0,400,760,1,.11,.17,.15,40);}],
         dive:[1.1,3,.1,o=>{rub(o,0,500,270,1.1,.01,.15,.7);crack(o,.004,430,.7);for(let i=0;i<3;i++)rub(o,.13+.13*i,380,480,.6-.15*i,.04,.09,.85);stones(o,.1,9,.7,.6);}],
-        // It drops, its skin rubs over the stone, slower and slower; then it crumbles.
-        die:[2.6,2,.1,o=>{knock(o,.002,175,.8,.1,.006);rub(o,0,340,240,.9,.006,.09);for(let t=.16,v=.75;t<1.1;t+=R(.14,.2)+.14*t,v*=.78)rub(o,t,620,900,v,.05,.1,.85,300);stones(o,.95,17,1.45,.5);}],
+        // It drops; what bursts then is the pop (burst.js).
+        die:[.5,2,.1,o=>{knock(o,.002,175,.8,.1,.006);rub(o,0,340,240,.9,.006,.09);rub(o,.12,620,900,.6,.05,.1,.85,300);}],
         come:[1,2,.12,o=>{crack(o,.002,430,.7);crack(o,.17,480,.8);crack(o,.28,540,1);rub(o,.26,420,300,.8,.01,.15,.7);stones(o,.32,8,.55,.7);}]
       };
       // Nothing under 110 Hz; the level; in a loop no stone far louder than the rest. Round twice: a loop has no seam.
@@ -683,7 +685,7 @@ const audio = (() => {
     climbPeak(){sound(1400,.12,.09,0,2100);sound(3800,.1,.05);},
     climbLaunch(k){sound(900+900*k,.14+.26*k,.26);sound(210,.16+.14*k,.12,0,130);},
     // The bomb (bomb.js): out of the bag; the fuse caught; a tick (k: 0..1 of the fuse, higher and harder toward the
-    // end; v: 0..1, near or far); knocking on rock; the explosion; wood smashed; creatures torn; a mass of rock landing.
+    // end; v: 0..1, near or far); knocking on rock; the explosion; wood smashed; a mass of rock landing.
     stickTake(){sound(900,.16,.06);sound(300,.14,.09,.03,220);},
     stickThrow(){sound(2100,.26,.2,0,700);sound(170,.24,.12,0,90);},
     stickHit(k){sound(1700,.35*k+.08,.05);sound(240,.5*k+.12,.14,0,110);sound(3100,.16*k,.05,.01);},
@@ -694,7 +696,6 @@ const audio = (() => {
     bombBounce(v){sound(2100,.45*v,.06);sound(640,.4*v,.14,0,410);sound(3100,.14*v,.2,0,2900);},
     bombBoom(v){sound(95,1.7*v,1.5,0,21);sound(170,1.2*v,.5,0,34);sound(420,1.8*v,.55);sound(5200,1.1*v,.09);sound(160,1.5*v,2.4,.04);sound(900,.6*v,1.2,.1);sound(2600,.3*v,.8,.35);},
     bombSmash(v){sound(1700,.7*v,.14);sound(320,.4*v,.12,0,140);sound(3600,.35*v,.2,.05);sound(1100,.3*v,.25,.12);},
-    bombSplat(v){sound(900,.6*v,.12);sound(1900,.35*v,.3,.02,320);sound(480,.5*v,.22,.05);},
     bombFall(v){sound(75,1.5*v,.8,0,26);sound(300,1.6*v,.9);sound(1100,.8*v,.7,.05);sound(2600,.35*v,.6,.2);},
     // A pick coming out: a dry click of grit.
     climbOut(){sound(5200,.7,.05);sound(2300,.5,.07,.012);sound(900,.3,.07,0,480);},
@@ -747,6 +748,8 @@ const audio = (() => {
     turretEye(v){sound(1250,.1*v,.05,0,1500);},
     turretTurn(v){sound(1700+Math.random()*250,.17*v,.035);sound(420,.12*v,.04,.03,300);},
     turretShot(v){bark(turretSound,v);},
+    // An enemy swells and bursts, `until` s from now (burst.js); v: how near.
+    pop(v,big,pan,until){bark(big?popSound.big:popSound.small,v,pan,until-popSound.SWELL);},
     turretEmpty(v){sound(3200,.3*v,.03);sound(2700,.24*v,.03,.13);sound(900,.16*v,.05,.13,600);},
     turretSag(v){sound(520,.34*v,.08);sound(210,.3*v,.12,0,110);},
     turretFold(v){sound(135,.6*v,.12,0,55);sound(900,.42*v,.08);sound(1700,.26*v,.05,.05);},

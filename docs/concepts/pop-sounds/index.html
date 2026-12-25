@@ -19,8 +19,10 @@
   .film i { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px; background: var(--ember); clip-path: polygon(20% 8%, 92% 50%, 20% 92%); }
   .playing i { display: none; }
   .mark { position: absolute; left: 0; top: 0; padding: 8px 18px 10px; background: var(--rock); color: var(--ember); font: 800 40px/1.05 var(--font); pointer-events: none; }
-  figure:first-child .mark { color: var(--bone); }
+  .mark.now { color: var(--bone); }
   figcaption { margin-top: 12px; color: var(--dim); }
+  h3 { margin-top: 44px; font-size: 30px; line-height: 1.2; }
+  h3 + .looks { margin-top: 16px; }
   h2 { font-size: 24px; line-height: 1.2; color: var(--bone); }
   @media (max-width: 760px) { main { width: calc(100% - 32px); } }
 </style>
@@ -28,15 +30,22 @@
 <body>
 <main>
   <h1>The pop's sound</h1>
-  <p>Click one to hear it: one, another, a big one, then eight. As loud as in the game.</p>
+  <p>Click one to hear it: one, another, a big one, then eight. The first two groups are cut from sounds an AI made.</p>
+  <h3>Wetter</h3>
+  <div class="looks"></div>
+  <h3>Real-sounding</h3>
+  <div class="looks"></div>
+  <h3>Computed</h3>
   <div class="looks"></div>
 </main>
 <script>
-  const L = [['now', 'Now', 'As it is', 'A puff of noise and a falling whistle.'], ['A', 'A', 'Dry balloon', 'The skin creaks, then one short, dry snap. My pick.'], ['B', 'B', 'Ripe fruit', 'A dull, wet burst, and bits slap down.'],
-    ['C', 'C', 'Hollow cork', 'A short, hollow knock.'], ['D', 'D', 'Soft puff', 'A small tick, and the air goes out.'], ['E', 'E', 'Dry shell', 'A few quick cracks, with a soft wet end.']];
-  const box = document.querySelector('.looks');
-  box.innerHTML = L.map(([id, k, name, line]) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video src="${id}.mp4" poster="shot.jpg" preload="auto" playsinline></video><i></i></button><span class="mark">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
-  const films = [...box.querySelectorAll('.film')], stop = b => { const v = b.firstChild; v.pause(); b.classList.remove('playing'); };
+  const L = [[['L', 'L', 'Ripe tomato', 'It bursts, and juice squirts out.'], ['M', 'M', 'Slime', 'A soft, deep plop, and thick drips.'], ['N', 'N', 'Wet mud', 'A heavy, sloppy burst, and water runs off. My pick.']],
+    [['F', 'F', 'Water balloon', 'A slap and a splash.'], ['G', 'G', 'Melon', 'A short, dull crack, a little wet.'], ['H', 'H', 'Skin sac', 'A deep, muffled burst, and skin tears.'],
+    ['I', 'I', 'Rubber balloon', 'One long, broad bang.'], ['J', 'J', 'Seed pod', 'A dry, woody crack. The brightest.'], ['K', 'K', 'Leather bag', 'A low thump of air, and leather rips.']],
+    [['A', 'A', 'Dry balloon', 'The skin creaks, then one short, dry snap.'], ['B', 'B', 'Ripe fruit', 'A dull, wet burst, and bits slap down.'], ['C', 'C', 'Hollow cork', 'A short, hollow knock.'],
+    ['D', 'D', 'Soft puff', 'A small tick, and the air goes out.'], ['E', 'E', 'Dry shell', 'A few quick cracks, with a soft wet end.'], ['now', 'Now', 'In the game today', 'A puff of noise and a falling whistle.']]];
+  document.querySelectorAll('.looks').forEach((box, n) => box.innerHTML = L[n].map(([id, k, name, line]) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video src="${id}.mp4" poster="shot.jpg" preload="metadata" playsinline></video><i></i></button><span class="mark ${id}">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join(''));
+  const films = [...document.querySelectorAll('.film')], stop = b => { const v = b.firstChild; v.pause(); b.classList.remove('playing'); };
   for (const b of films) {
     const v = b.firstChild;
     b.onclick = () => { const on = b.classList.contains('playing'); films.forEach(stop); if (!on) { v.currentTime = 0; v.play(); b.classList.add('playing'); } };

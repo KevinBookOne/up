@@ -119,6 +119,7 @@ function drillWorm(scene,p,fight,o){
   function heard(live){
     for(const e of worm.events.splice(0)){
       if(e.type==='burst'){popFoe({at:e.line[0],line:e.line,size:1.15,skin:wormSkin[e.kind]});continue;}
+      if(e.type==='die')swellFoe({at:e.at,size:2,until:wormRules.DIE});
       const a=e.at;if(ears&&e.type!=='lose'&&e.type!=='gone')ears.say(e.type,a[0]-p.x,a[1]-p.y-.95,a[2]-p.z,p.yaw);
       if(e.type==='bite'&&live){jolt=1;if(level.hurt)level.hurt(S.BITE,'worm');}
     }

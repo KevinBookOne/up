@@ -523,7 +523,8 @@ function foeHeard({pack,p,fight,cover,feet,shade=()=>1}){
       else if(type==='grab'){cover.jumpOn('small',c);}
       else if(type==='land'){if(c.wait>.6)voice('thud');}
       else if(type==='hurt'){fight.spark(new V(...w),'flesh',12);say('hit');}
-      else if(type==='kill'){fight.spark(new V(...w),'flesh',12);say('hit');}
+      // (quiet: not by you.)
+      else if(type==='kill'){swellFoe({at:w,until:c.pop});if(!e.quiet){fight.spark(new V(...w),'flesh',12);say('hit');}}
     }
   };
 }

@@ -1,7 +1,7 @@
 'use strict';
 // THE POP: how every enemy dies (docs/concepts/burst, A, the owner's pick): it swells like a balloon and bursts; its legs fly off, scraps of
 // skin flutter down. Only to be seen: it hurts nobody, and nothing of it stays.
-// The enemies' own code lets them swell (burstRules.swell) and then calls popFoe(q); game.js makes the one burstFx of a level.
+// The enemies' own code calls swellFoe(q), lets them swell (burstRules.swell) and then calls popFoe(q); game.js makes the one burstFx of a level.
 // burstRules: times, how many pieces; burstPool: the pieces in flight (both pure, Node-tested); burstFx: the browser side.
 const burstRules=(()=>{
   const {min,max,hypot}=Math;
@@ -18,7 +18,10 @@ const burstRules=(()=>{
     if(from&&d<4){const k=v[0]*from[0]+v[1]*from[1]+v[2]*from[2];if(k<.5)for(let i=0;i<3;i++)v[i]+=from[i]*(.5-k);}
     return v;
   }
-  return {SWELL,TO,BIG,CROWD,PIECES,FAR,MANY,LEAST,swell,share,aside};
+  // One more to be heard at t, with those at `times`: how many near it in time already; -1: too many, or one at the very same moment.
+  const TOGETHER=.026,VOICES=9;
+  function voice(times,t){let n=0;for(const s of times){const d=Math.abs(s-t);if(d<TOGETHER)return -1;if(d<.15)n++;}return n<VOICES?n:-1;}
+  return {SWELL,TO,BIG,CROWD,PIECES,FAR,MANY,LEAST,TOGETHER,VOICES,swell,share,aside,voice};
 })();
 
 // max pieces of one shape: none is ever made anew; when all fly, the oldest gives way. add(o): p, v, s (size), c (colour), life; wait: s until it
@@ -95,7 +98,7 @@ function burstOut(pools,q,{floor=()=>null,eye=null,many=1,rand=Math.random}={}){
 // ---------- the browser side ----------
 // One for each level. pop(q): burstOut's q; view(camera, dt) once a frame. level.look: the light of its rock.
 function burstFx(scene,level){
-  const V=THREE.Vector3,MAX={leg:150,scrap:1500,bit:1000,ring:700,flash:40},{hypot,min,max}=Math,look=level.look,pools={},meshes=[],recent=[];let clock=0,made=0,heard=-9;
+  const V=THREE.Vector3,MAX={leg:150,scrap:1500,bit:1000,ring:700,flash:40},{hypot,min,max}=Math,look=level.look,pools={},meshes=[],recent=[],heard=[],right=[1,0,0];let clock=0,made=0;
   const geo={
     leg(){const o=[],S=[[0,0,.13],[.22,.09,.12],[.46,.13,.1],[.7,.05,.065],[1,-.16,.008]],r=(i,k)=>{const [x,y,w]=S[i],a=k/6*2*Math.PI;return [x,y+w*Math.cos(a),w*Math.sin(a)];};
       for(let i=0;i<4;i++)for(let k=0;k<6;k++)o.push(r(i,k),r(i,k+1),r(i+1,k+1),r(i,k),r(i+1,k+1),r(i+1,k));for(let k=0;k<6;k++)o.push([-.02,0,0],r(0,k),r(0,k+1));return o.flatMap(([x,y,z])=>[x-.5,y,z]);},
@@ -114,26 +117,28 @@ function burstFx(scene,level){
   }
   const eye=[0,1e4,0],floor=(x,z,y)=>{const f=level.floorAt(x,z,y);return f>-1e4&&f<1e4?f:null;};
   const near=()=>{while(recent.length&&clock-recent[0]>1)recent.shift();return recent.length;};
-  // What it sounds like: v: how loud there. (Many at once: not one sound each.)
-  function sound(at,size){
-    if(clock-heard<.035||typeof audio==='undefined'||!audio.bombSplat)return;heard=clock;const d=hypot(at[0]-eye[0],at[1]-eye[1],at[2]-eye[2]);audio.bombSplat(min(.75,.5*size**.4)*min(1,2.2/(1+d*.22)));
+  // One is heard from its swelling on (q: {at, size, until: s until it bursts}): how loud and from which side. Of many at once only some.
+  function hear({at,size=1,until=0}){
+    if(typeof audio==='undefined'||!audio.pop)return;const t=clock+until,x=at[0]-eye[0],y=at[1]-eye[1],z=at[2]-eye[2],d=hypot(x,y,z)||1;while(heard.length&&heard[0]<clock-.3)heard.shift();
+    const n=burstRules.voice(heard,t);if(n<0)return;heard.push(t);heard.sort((a,b)=>a-b);
+    audio.pop(min(1,2.2/(1+d*.22))/(1+.06*n),size>1.5,max(-.8,min(.8,.8*(x*right[0]+y*right[1]+z*right[2])/d)),until);
   }
   const later=[];
   function pop(q){
-    if(!q||!q.at)return;if(q.wait>0){later.push({...q,wait:0,when:clock+q.wait});return;}const size=q.size||1;recent.push(clock);const o={floor,eye,many:near()};
+    if(!q||!q.at)return;if(q.wait>0){later.push({...q,wait:0,when:clock+q.wait});return;}recent.push(clock);const o={floor,eye,many:near()};
     // A long body bursts from its head on, one piece of it after another.
     if(q.line){const l=q.line;l.forEach((at,i)=>{burstOut(pools,{...q,line:null,at,feet:[],part:.6,wait:i*.035},o);});}else burstOut(pools,q,o);
-    sound(q.at,size);
   }
   function view(camera,dt=0){
-    clock+=dt;if(camera)camera.getWorldPosition(E).toArray(eye);for(let i=later.length;i-->0;)if(later[i].when<=clock)pop(later.splice(i,1)[0]);
+    clock+=dt;if(camera){camera.getWorldPosition(E).toArray(eye);for(let i=0;i<3;i++)right[i]=camera.matrixWorld.elements[i];}for(let i=later.length;i-->0;)if(later[i].when<=clock)pop(later.splice(i,1)[0]);
     for(let t=min(dt,.1);t>1e-6;t-=1/60)for(const id in pools)pools[id].step(min(t,1/60));
     // (The first pictures have one of each in them, of no size: the graphics card makes its shaders then.)
     if(made<2)made++;
     for(const {id,m,g,b,data} of meshes){const n=pools[id].write(data);if(!n&&made<2)data.fill(0,0,16);g.instanceCount=max(1,n);m.visible=n>0||made<2;if(m.visible){b.clearUpdateRanges();b.addUpdateRange(0,max(1,n)*16);b.needsUpdate=true;}}
   }
   const E=new V();
-  return {pop,view,pools,meshes,clear(){for(const id in pools)pools[id].clear();recent.length=later.length=0;},get count(){return Object.values(pools).reduce((n,q)=>n+q.count,0);}};
+  return {pop,hear,view,pools,meshes,clear(){for(const id in pools)pools[id].clear();recent.length=later.length=heard.length=0;},get count(){return Object.values(pools).reduce((n,q)=>n+q.count,0);}};
 }
-// From wherever an enemy bursts (q: burstOut's).
+// From wherever an enemy starts to swell (q: {at, size, until: s until it bursts}: heard), and as it bursts (q: burstOut's: seen).
+const swellFoe=q=>{if(typeof game!=='undefined'&&game&&game.burst)game.burst.hear(q);};
 const popFoe=q=>{if(typeof game!=='undefined'&&game&&game.burst)game.burst.pop(q);};

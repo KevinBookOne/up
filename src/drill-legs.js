@@ -308,7 +308,7 @@ function drillLegs(scene,p,fight,o){
         shed(B.model,leg);B.wound.value=1;say('legSnap');say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);
         rubble(q,6,{size:.05,speed:3,spread:.15,tint:BLOOD,life:2});
       }else if(type==='dead'){
-        if(quiet)voice('thud');else{say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);}
+        swellFoe({at:q,size:K,until:burstRules.BIG.SWELL});if(!quiet){say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);}
       }else if(type==='burst'){
         popFoe({at,feet,size:K,lit:c.hub[0]<D.JOIN?.06+.94*D.light(c.hub[1]):1});
       }else if(type==='fall')voice('chitter',pan,3);
