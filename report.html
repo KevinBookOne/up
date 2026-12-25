@@ -360,6 +360,10 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
+  {name: 'The core of the stone giant', pick: '', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
+    options: [['A', 'As drawn', 'core-A.jpg'], ['B', 'Rings', 'core-B.jpg'], ['C', 'Shards', 'core-C.jpg'], ['D', 'Crystal', 'core-D.jpg'], ['E', 'Old machine', 'core-E.jpg']]},
+  {name: 'The face of the stone giant', pick: '', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
+    options: [['A', 'Dome', 'head-A.jpg'], ['B', 'Star disc', 'head-B.jpg'], ['C', 'Beacon', 'head-C.jpg'], ['D', 'Open shell', 'head-D.jpg']]},
   {name: 'The stone giant', pick: 'D, the thin one', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
     options: [['A', 'Old mountain', 'old-mountain.jpg'], ['B', 'Standing stones', 'old-stones.jpg'], ['C', 'Old ruin', 'old-ruin.jpg'], ['D', 'The thin one', 'thin.jpg']]},
   {name: 'The sound of the handgun', pick: 'E', page: 'docs/concepts/gun-sounds/index.html', dir: 'docs/concepts/gun-sounds/',
@@ -403,7 +407,7 @@ const PLANNED = [
   {name: 'Stages from chunks: three small levels, then a small boss', q: 'after one stage, (3 small levels) there will be a small boss for us to beat, beating it will enter the next stage', q2: 'For the first stage, the style is the current jungle like one', note: 'Starts when the tutorial is finished. Hand-made pieces on a dice-rolled route, going up.', open: ['How chunks work', 'docs/spelunky-chunks.html']},
   {name: 'How the first two stages end', q: 'At the end of stage one, you climb the wall tree', q2: 'At the end of stage two, you climb a rock giant', note: 'In the actual game, not in the tutorial. Open: are these two the small bosses, beaten by climbing them?'},
   {name: 'The stone giant, end of stage two', q: 'it needs to be very very big, walking on an endless grassland', q2: 'like climbing an actual mountain', note: 'No face, no toenails, moss all over, tall and long. From the ground you see only his leg; the rest is in the clouds. In 3D now, with his walk; not in the game yet.', img: 'docs/concepts/stone-giant/walk.jpg', open: ['His walk and the pictures', 'docs/concepts/stone-giant/index.html']},
-  {name: 'The core of the stone giant', q: 'I want it to have a core in the middle', q2: 'ancient high tech magic style', note: 'The waist is open, a red cracked core floats in it. A face with old technology, and new hands. Being built: versions to choose from.', img: 'docs/concepts/stone-giant/drawing-core.png'},
+  {name: 'The core of the stone giant', q: 'I want it to have a core in the middle', q2: 'ancient high tech magic style', note: 'The waist is open, a red cracked core floats in it. A face with old technology, and new hands. Five cores and four faces to choose from.', img: 'docs/concepts/stone-giant/drawing-core.png'},
   {name: 'More kinds of enemies', q: 'we kind of need more reasonable enemy types', note: 'Each with one job and its own place. There are three: the swarm (floor, walls, roof), the big one (blocks the way), the worm (inside the rock). Missing: one that waits on the roof and drops, one that flies and knocks you off the wall, one that stays put and grabs, one that shoots from afar. You will get pictures to choose from.'},
   {name: 'The last 30 seconds', q: 'alien bugs will start coming from below, and climbs after you', q2: 'not a lot, only some of them, to give you some pressure', note: 'For stages with the 3-minute clock, before the ocean rises.'},
   {name: 'Resources behind a wall', q: 'now that bombs are available, maybe I\'ll hide resources behind a wall', note: 'Open: how do you notice the wall? Cracks, a glow, a hollow sound?'},
@@ -623,6 +627,7 @@ const ASIDE = [
 const LOG = [
   ['2026-12-25', 'creatures', 'The pop sounds like wet mud. Your pick; made by an AI.', 'before-after/pop-sound.mp4', ['Open', 'index.html?level=bomb']],
   ['2026-12-25', 'game', 'Play with a controller, best with a PS5 one. L2 and R2 are your two pickaxes.', ''],
+  ['2026-12-25', 'rooms', 'The stone giant, ten kilometres high: new hands, a red core in his open waist, a face with old technology. To choose: core and face.', '', ['See him', 'docs/concepts/stone-giant/index.html']],
   ['2026-12-25', 'rooms', 'The stone giant in 3D: he walks, heavy and slow. Not in the game yet.', '', ['His walk', 'docs/concepts/stone-giant/index.html']],
   ['2026-12-25', 'rooms', 'The stone giant in three pictures: the leg, the torso, the full body.', '', ['Pictures', 'docs/concepts/stone-giant/index.html']],
   ['2026-12-25', 'creatures', 'Every enemy that dies pops: it swells like a balloon and bursts. Your pick.', 'before-after/pop.mp4', ['Open', 'index.html?level=bomb']],

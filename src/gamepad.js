@@ -71,7 +71,8 @@ const padRules=(()=>{
   // ---- what a button does ----
   // Keys by their codes; M0, M2: the left and the right mouse button; !..: not a key (padPlay). KEYS: which button a key is, for the names.
   const PLAY={A:'Space',B:'ControlLeft',X:'KeyE',Y:'KeyR',LB:'KeyQ',RB:'KeyF',Back:'Tab',Start:'!pause',L3:'ShiftLeft',R3:'KeyX',Up:'Digit1',Down:'KeyB',Left:'Digit2',Right:'Digit3'},
-    PAGE={A:'Space',B:'Space',LB:'KeyA',RB:'KeyD',Left:'KeyA',Right:'KeyD',Back:'Tab',Start:'!pause'},
+    // (On a page, that stops the game, whatever you would press to play on closes it.)
+    PAGE={A:'Space',B:'Space',X:'Space',Y:'Space',LT:'Space',RT:'Space',LB:'KeyA',RB:'KeyD',Left:'KeyA',Right:'KeyD',Back:'Tab',Start:'!pause'},
     MENU={A:'!enter',Start:'!go',Y:'!over',X:'!foes',Up:'!way',Down:'!way',Left:'!way',Right:'!way'},OFF={};
   // c: {mode: 'play', 'page' (Tab), 'menu' or 'off', rope: 0 none, 1 in hand on foot, 2 you hang on it, swap: RT is the left hand's
   // button, as that has something to shoot or throw in it, and you are on foot}.
@@ -127,6 +128,7 @@ const padRules=(()=>{
     if(key==='Mouse')return 'R stick';
     if(key==='LMB'||key==='RMB')return name((key==='LMB')===(swap||/^\s*:?\s*put it down/.test(after))?'RT':'LT',kind);
     if(key==='C')return before==='Ctrl'?'':name('B',kind);
+    if(key==='Tab'&&/^\s*go on\b/.test(after))return name('A',kind);
     if(key==='-'||key==='G')return name('Start',kind)+', '+name(key==='-'?'Y':'X',kind);
     if(key==='Shift'&&/^\s*:?\s*(up|climbs)\b/.test(after))return name('Up',kind);
     if(key==='Ctrl'&&/^\s*:?\s*down\b/.test(after))return name('Down',kind);
@@ -136,7 +138,9 @@ const padRules=(()=>{
   // Words that are about the mouse or a key: [what is said, with {button}s].
   const WORDS=[[/Click to enter/,'Press {A} to enter'],[/Click to resume/,'Press {A} to go on'],[/Click or press a key(?=:)/,'Press {A}'],
     [/Hold the left button/,'Hold {RT}'],[/Hold a mouse button/,'Hold {LT} or {RT}'],[/shake the mouse/,'shake the right stick'],[/whip the mouse/,'whip the right stick'],
-    [/Click(?=: (?:light|throw|put))/,'{RT}'],[/Click(?=: catch| at a wall)/,'{LT} or {RT}'],[/^E(?=  [A-Z])/,'{X}'],[/KEY 1\b/,'KEY {Up}'],[/KEY 2\b/,'KEY {Left}'],[/KEY 3\b/,'KEY {Right}']];
+    [/Click(?=: (?:light|throw|put))/,'{RT}'],[/Click(?=: catch| at a wall)/,'{LT} or {RT}'],
+    [/Quick click(?=:)/,'Tap {LT} or {RT}'],[/(?:three quick clicks|quick click three times to) mine it|quick click it three times/,'tap {LT} or {RT} three times'],[/Click it quickly/,'Tap {LT} or {RT}'],
+    [/a quick click/,'a quick tap'],[/with a click/,'with {LT} or {RT}'],[/click(?=: catch| at a wall| to catch)/,'tap {LT} or {RT}'],[/click(?= to let go| ?$)/,'tap'],[/^E(?=  [A-Z])/,'{X}'],[/KEY 1\b/,'KEY {Up}'],[/KEY 2\b/,'KEY {Left}'],[/KEY 3\b/,'KEY {Right}']];
   // A line in pieces: text that stays, [what it says, what it says for the pad]; null: all of it stays.
   function words(s,kind){
     const l=[];let any=false;
@@ -162,7 +166,7 @@ function padNames(swap){
   const SIGNS='url(data:font/woff2;base64,d09GMgABAAAAAAIsAAoAAAAAB0QAAAHjAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAXAqIfIccATYCJAMWCxQABCAFVAdkG58FAC4K7MbiDENdw8L3HRXtIJoFT++y/UlytXlOOFrfkcjSqmp6V0mwWB466xGGd8Jg5DRQAw/kBoBqhFyT9V1yUsH+/7+f+mJtkYDTZt+559+tsZLWQNXiI6xGqgCbuM3fcp8JN7Tk9+lJQWOPjncqVyAgtB9j0OQrMHwDlxu4nBzPWYoDPNDnEbBPD6wBdco4wpBP334bmPVsiZw3uhxtjOb+TqgjzAqUKFJGUeGvsQv2Qc5BvgBAAABaNGnSoESJCpVw5AtSo6HpM60Fz21lbNPtced5/3Od94jGlOtoYw+oyRekxbPuTJ0ZiB4NbTPO1dluXwcxz7mGOOaBAAN4YHwGgoazAw57IR4pj2aqOpckmi+POVRJ6tOIxzyW+pQATRKoj5EaqCOgs4PbCVuZgKomiOwHC6UhbAwWxxvekzLNJTFoHarEKCv2kgDPeUF5FYuyXYLcCdR4JJuEWMtMwcSTxhTRYp3A8A6QfwcAAggMtr2z1pbFZ4D/re8f2+jUmeZxAAh8URwzoA4iBhBtRa0AFZa1kB2oHJgl+LIHZG0r4fFIqCAUqfo1jibtLq5/5raUdS64ZpMb7njnOTLBCw5xUgXEiZcgBSlKScpSKXzCveMWn+CTfIpP8xk+65kDAA==)';
   css.textContent=`@font-face{font-family:Pad;src:${SIGNS};unicode-range:U+2715,U+25A1,U+25B3,U+25CB}@font-face{font-family:'Pad Small';src:${SIGNS};size-adjust:135%;ascent-override:60%;descent-override:10%}
 body.pad [data-pad]>x-key,body.pad kbd[data-pad=""]{display:none!important}body.pad [data-pad]:after{content:attr(data-pad);font-family:'Pad Small',Arial,sans-serif;font-synthesis:none}body.pad button [data-pad]:after{font-family:Pad,Georgia,serif}
-body.pad :is(.card,#showcase,#tutorialDone,#journeyNote,#drillPrompt,#ledgeMark,.level-tutorial #safePrompt) [data-pad]:after{font-family:Pad,Thin,Arial,sans-serif}body.pad.play{cursor:none}
+body.pad :is(.card,#showcase,#bagPrompt,#tutorialDone,#journeyNote,#drillPrompt,#ledgeMark,.level-tutorial #safePrompt) [data-pad]:after{font-family:Pad,Thin,Arial,sans-serif}body.pad.play{cursor:none}
 body.pad main .at{color:#fff1df;outline:2px solid #ffe6c2;outline-offset:2px;box-shadow:0 0 14px #ff8a3a}body.pad #testLevels .at{outline-offset:0;background:#2a120c}`;
   document.head.append(css);
   function set(e,name){

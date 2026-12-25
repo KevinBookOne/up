@@ -644,8 +644,11 @@ function journeyRoom(scene,p,fight,level){
   const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},crystal=()=>typeof game!=='undefined'&&game?game.crystal:null;
   // bombRoom's hints for a bomb in hand go before the arms' five.
   const own=level.hints.length-5,part0=level.part,K=['LMB','RMB'].map(k=>`<kbd>${k}</kbd>`);
-  level.hints.splice(own,0,...K.flatMap(k=>[k+': light the bomb · it goes off after 3 s · <kbd>B</kbd>: put it away',k+': throw it · it bounces off walls and bars: wait until it ticks fast']),'Get clear! The blast hurts you too',K[0]+': put it down · <kbd>4</kbd>: put it away');
-  level.hint=0;level.part=q=>bag.holding?own+5:level.hint>0&&level.hint<6?own+level.hint-1:part0(q);
+  level.hints.splice(own,0,...K.flatMap(k=>[k+': light the bomb · it goes off after 3 s · <kbd>B</kbd>: put it away',k+': throw it · it bounces off walls and bars: wait until it ticks fast']),'Get clear! The blast hurts you too','');
+  // (The turret in hand: away again by the key of its place in your bag.)
+  level.hint=0;level.part=q=>{
+    if(bag.holding){level.hints[own+5]=K[0]+': put it down · '+(level.bag.S.at[0]==='turret'?'<kbd>2</kbd>':'<kbd>3</kbd>')+': put it away';return own+5;}
+    return level.hint>0&&level.hint<6?own+level.hint-1:part0(q);};
   level.base=S.play?(...a)=>S.play(...a,climbFoes):climbFoes;
   level.bag=bagRules.bag(A,B);
   const inner=bombRoom(scene,p,fight,level),{climb,pouch,pack}=inner,W=fight.state;

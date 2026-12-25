@@ -8,13 +8,14 @@
   :root { color-scheme: dark; --rock: #1f1a13; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
   * { box-sizing: border-box; margin: 0; }
   body { background: var(--rock); color: var(--bone); font: 19px/1.45 var(--font); }
-  main { width: min(1720px, 100% - 64px, (100vh - 230px) * 16 / 9); min-width: min(720px, 100% - 32px); margin: 0 auto; padding: 36px 0 48px; }
+  main { width: min(1900px, 100% - 64px, (100vh - 326px) * 16 / 9); min-width: min(720px, 100% - 32px); margin: 0 auto; padding: 36px 0 48px; }
   h1 { font: 800 40px/1.05 var(--font); }
   h1 + p { margin-top: 12px; color: var(--dim); }
   canvas { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 24px; background: #9db7c9; }
   canvas.turn { cursor: grab; touch-action: none; } canvas.turn:active { cursor: grabbing; }
   .row { display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: center; justify-content: space-between; margin-top: 18px; }
-  .views { display: flex; flex-wrap: wrap; gap: 12px; }
+  .views { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: var(--dim); }
+  #faces, #cores { min-width: 460px; }
   button { padding: 9px 18px; border: 2px solid #5d5140; border-radius: 6px; background: none; color: var(--bone); font: 600 18px/1.2 var(--font); cursor: pointer; }
   button:hover { border-color: var(--dim); }
   button[aria-pressed=true] { border-color: var(--ember); color: var(--ember); }
@@ -27,40 +28,56 @@
 <body>
 <main>
   <h1>The stone giant walks</h1>
-  <p id="say">In 3D, after the picture. Heavy and slow, a normal walk.</p>
+  <p id="say">One moment, he is being built.</p>
   <canvas id="view" role="img" aria-label="A stone giant, as big as a mountain, walks slowly over an endless grassland"></canvas>
   <div class="row">
     <div class="views">
       <button data-view="hill" aria-pressed="true">From the hill</button>
       <button data-view="side" aria-pressed="false">Side</button>
       <button data-view="feet" aria-pressed="false">At his feet</button>
+      <button data-view="face" aria-pressed="false">His face</button>
       <button data-view="turn" aria-pressed="false">Turn him</button>
     </div>
-    <label>slower <input id="speed" type="range" min="0.5" max="1.5" step="0.05" value="1" aria-label="How fast he walks"> faster</label>
+    <label>slower <input id="speed" type="range" min="-1" max="1" step="0.05" value="0" aria-label="How fast he walks: half as fast to twice as fast"> faster</label>
+  </div>
+  <div class="row">
+    <div class="views" id="faces"><span>Face:</span></div>
+    <div class="views" id="cores"><span>Core:</span></div>
   </div>
 </main>
 <script src="../../../vendor/three.min.js"></script>
+<script src="hand.js"></script>
+<script src="head.js"></script>
+<script src="core.js"></script>
 <script src="giant.js"></script>
 <script src="scene.js"></script>
 <script>
   // ?film: the picture alone, drawn only when film.js asks for it.
-  const canvas=document.getElementById('view'),world=giantScene(canvas),film=location.search.includes('film'),say=document.getElementById('say'),first=say.textContent;
-  let view='hill',sharp=1,wide=0;
+  // ?face=D&core=A&view=face: what he wears and where you stand at the start.
+  const $=id=>document.getElementById(id),canvas=$('view'),ask=new URLSearchParams(location.search),film=ask.has('film'),pick=(l,id,first)=>l.some(e=>e.id===id)?id:first,face=pick(giantHeads,ask.get('face'),'D'),core=pick(giantCores,ask.get('core'),'B');
+  let world,sharp=1,wide=0;
   const fit=()=>{const r=canvas.getBoundingClientRect(),k=Math.min(devicePixelRatio,2560/r.width)*sharp,w=Math.round(r.width*k),h=Math.round(r.height*k);if(w!==wide&&w>0){wide=w;world.size(w,h);}};
-  if(film){document.body.className='film';fit();}
-  else{
+  function start(){
+    world=giantScene(canvas,{face,core});fit();if(film)return;
     // Each view has its own clock, so that you find each as you left it.
-    const clock={hill:2.8,side:0,feet:1,turn:0},buttons=[...document.querySelectorAll('button')],speed=document.getElementById('speed'),o=world.orbit;let wind=0,before=0,slow=0;
-    for(const b of buttons)b.onclick=()=>{view=b.dataset.view;for(const c of buttons)c.setAttribute('aria-pressed',c===b);canvas.className=view==='turn'?'turn':'';say.textContent=view==='turn'?'Drag to turn him. Wheel: nearer, farther.':first;};
-    canvas.onpointerdown=e=>{if(view==='turn')canvas.setPointerCapture(e.pointerId);};
-    canvas.onpointermove=e=>{if(view!=='turn'||!(e.buttons&1))return;o.yaw-=e.movementX*.006;o.pitch=Math.max(-.24,Math.min(1.45,o.pitch+e.movementY*.004));};
-    canvas.addEventListener('wheel',e=>{if(view!=='turn')return;e.preventDefault();o.far=Math.max(380,Math.min(5200,o.far*Math.exp(Math.sign(e.deltaY)*.09)));},{passive:false});
-    addEventListener('resize',fit);fit();
-    const tick=now=>{const dt=Math.min(.1,(now-before)/1000);before=now;clock[view]+=dt*speed.value;wind+=dt;world.draw(clock[view],view,wind);
+    const clock={hill:6.2,side:0,feet:9,face:10,turn:6.5},buttons=[...document.querySelectorAll('[data-view]')],speed=$('speed'),SAY='Ten kilometres high. The trees, the clouds and the mountains are as big as real ones.';let view='hill',wind=0,before=0,slow=0;
+    const turns=()=>view==='turn'||view==='face',eyes=()=>view==='face'?world.face:world.orbit,go=v=>{view=v;for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.view===v);canvas.className=turns()?'turn':'';$('say').textContent=turns()?'Drag to turn him. Wheel: nearer, farther.':SAY;};
+    for(const b of buttons)b.onclick=()=>go(b.dataset.view);
+    canvas.onpointerdown=e=>{if(turns())canvas.setPointerCapture(e.pointerId);};
+    canvas.onpointermove=e=>{if(!turns()||!(e.buttons&1))return;const o=eyes(),k=Math.min(1,.25+o.far/12000);o.yaw-=e.movementX*.006*k;o.pitch=Math.max(view==='face'?-1:-.24,Math.min(1.45,o.pitch+e.movementY*.004*k));};
+    canvas.addEventListener('wheel',e=>{if(!turns())return;e.preventDefault();const o=eyes(),[a,b]=view==='face'?[2300,15000]:[1300,52000];o.far=Math.max(a,Math.min(b,o.far*Math.exp(Math.sign(e.deltaY)*.09)));},{passive:false});
+    // His face and his core: a new one is worn as soon as it is made (faces in pieces, so that he never stops walking).
+    const row=(at,list,what,wear)=>{const name=document.createElement('span'),mark=k=>{for(const b of at.querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===k);name.textContent=list.find(e=>e.id===k).name;};
+      for(const e of list){const b=document.createElement('button');b.textContent=e.id;b.title=e.line;b.setAttribute('aria-label',what+' '+e.id+': '+e.name);b.onclick=()=>{wear(e.id);mark(e.id);};at.append(b);}at.append(name);return mark;};
+    row($('faces'),giantHeads,'Face',id=>world.giant.head.ask(id))(face);row($('cores'),giantCores,'Core',id=>world.giant.core.kind(id))(core);
+    // Each view once now, so that none stops him later.
+    for(const v in clock)world.draw(clock[v],v);go(clock[ask.get('view')]===undefined?'hill':ask.get('view'));addEventListener('resize',fit);
+    const tick=now=>{const dt=Math.min(.1,(now-before)/1000);before=now;clock[view]+=dt*2**speed.value;wind+=dt;world.draw(clock[view],view,wind);world.giant.head.work(5);
       // Too much for this graphics card: fewer dots.
       slow=slow*.97+(dt>.03?.03:0);if(slow>.8&&sharp>.4){sharp*=.8;slow=0;fit();}requestAnimationFrame(tick);};
     requestAnimationFrame(now=>{before=now;tick(now);});
   }
+  if(film){document.body.className='film';start();}else requestAnimationFrame(()=>setTimeout(start));   // first the page, then the seconds it takes to build him
 </script>
 </body>
 </html>

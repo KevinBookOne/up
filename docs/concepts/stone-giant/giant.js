@@ -1,6 +1,8 @@
-// The stone giant (about 1000 m high, after thin.jpg) and his walk. Two parts: giantWalk (numbers only, also runs in Node: check.js) and giantModel (his rocks, needs THREE).
+// The stone giant (after thin.jpg) and his walk. Two parts: giantWalk (numbers only, also runs in Node: check.js) and giantModel (his rocks, needs THREE).
 // For the game: stoneGiant({seed}) at the end of this file.
-// He looks along +z, his left is +x, up is y; all lengths in metres, all times in seconds.
+// He looks along +z, his left is +x, up is y. All sizes here are his own: he is 1000 high, one step takes 3 s. giantSized(10) makes that 10,000 m, and slower.
+
+if(typeof module!=='undefined')globalThis.giantHand=require('./hand.js');   // HAND
 
 // ==================== 1. the walk ====================
 const giantWalk=(()=>{
@@ -47,7 +49,8 @@ const giantWalk=(()=>{
   const gone=t=>GO*(t-.045*STEP/TAU*sin(TAU*(t/STEP-.06)));
 
   // ---------- all joints at the time t: {s: metres walked, at: {part: [its joint x, y, z, its turn x, y, z, w]}, knee, reach}, seen from the spot of his way under him ----------
-  const PARTS=['pelvis','waist','chest','head','armL','foreL','handL','armR','foreR','handR','thighL','shinL','footL','toesL','thighR','shinR','footR','toesR'];
+  const PARTS=['pelvis','waist','chest','head','armL','foreL','handL','armR','foreR','handR','thighL','shinL','footL','toesL','thighR','shinR','footR','toesR',
+    ...giantHand.PARTS.flatMap(n=>[n+'L',n+'R'])];   // HAND
   function pose(t,way=straight){
     const s=gone(t),here=way(s),cs=cos(here[2]),sn=sin(here[2]),w=TAU*t/STRIDE,at={},knee={},reach={},put=(n,p,q)=>{at[n]=[...p,...q];return [p,q];};   // w: 0 as the left heel touches
     const hang=(n,[p,q],o,r)=>put(n,add(p,spin(q,o)),mul(q,r));
@@ -61,7 +64,8 @@ const giantWalk=(()=>{
     for(const [L,m] of [['L',1],['R',-1]]){
       // The arms hang and swing against the legs, a little late; the elbows hardly move. Back is +.
       const arm=put('arm'+L,add(chest[0],spin(chest[1],[SIZE.shoulder[0]*m,SIZE.shoulder[1],SIZE.shoulder[2]])),mul(ry(twist*.5),mul(rz(17*D*m),rx((12*cos(w-.42)*m+3)*D))));
-      const fore=hang('fore'+L,arm,[0,-SIZE.arm,0],mul(rz(-6*D*m),rx((-10+3*cos(w-.8)*m)*D)));hang('hand'+L,fore,[0,-SIZE.fore,0],mul(rz(-4*D*m),rx((-4+2*cos(w-1.1)*m)*D)));
+      const fore=hang('fore'+L,arm,[0,-SIZE.arm,0],mul(rz(-6*D*m),rx((-10+3*cos(w-.8)*m)*D)));const hand=hang('hand'+L,fore,[0,-SIZE.fore,0],mul(mul(rz(-4*D*m),rx((-4+2*cos(w-1.1)*m)*D)),giantHand.turn(m)));   // HAND
+      for(const n of giantHand.PARTS)hang(n+L,hand,giantHand.root(n,m),giantHand.flex(n,m,w));   // HAND
       // The legs: the ground holds the foot, the knee follows.
       const c=t/STRIDE+(m>0?0:.5),n=floor(c),f=foot(c-n),far=way((n-(m>0?0:.5))*2*LENGTH+LEAD+f[4]),ex=far[0]-here[0],ez=far[1]-here[1],px=ex*cs-ez*sn,pz=ex*sn+ez*cs,yaw=far[2]-here[2],q=ry(yaw);
       const ankle=add([px,0,pz],spin(q,[SIZE.hip[0]*m,f[1],f[0]-f[4]])),hip=add(hips[0],spin(hips[1],[SIZE.hip[0]*m,SIZE.hip[1],SIZE.hip[2]])),d=mix(ankle,1,hip,-1),l=Math.hypot(...d);
@@ -74,6 +78,12 @@ const giantWalk=(()=>{
   }
   return {pose,straight,gone,foot,spin,SIZE,LEG,PARTS,STEP,LENGTH,LEAD,STANCE,STRIDE,FLAT,LIFT,GO};
 })();
+
+// The same walk for a giant of another size: metres and seconds. Something bigger moves slower: ten times bigger, one step takes a good twice as long.
+// pose(t, way): as giantWalk.pose, but s and way are in metres (the joints stay in his own sizes: his group is scaled).
+const giantSized=(size=1,step=giantWalk.STEP*Math.cbrt(size))=>{const W=giantWalk,slow=W.STEP/step;
+  return {size,slow,STEP:step,STRIDE:2*step,LENGTH:W.LENGTH*size,LEAD:W.LEAD*size,LEG:W.LEG*size,HEIGHT:1000*size,GO:W.LENGTH*size/step,FLAT:W.FLAT,
+    pose:(t,way)=>{const p=W.pose(t*slow,way&&(s=>{const [x,z,a]=way(s*size);return [x/size,z/size,a];}));p.s*=size;return p;}};};
 
 // ==================== 2. the model ====================
 // His shapes: one table, each part seen from its own joint. Change him here; the walk and the code below do not care.
@@ -88,10 +98,8 @@ const giantShapes=(Z,m)=>{   // m: 1 his left side, -1 his right
       {tube:'up',ring:[[160,0,-2,56,50,2.6],[192,0,4,41,41,2.6],[228,0,12,33,35,2.6]],rows:[[200,7,20]]},...both(k=>({rock:[k*60,182,-12],half:[42,21,34],corner:2.5,faces:14})),...both(k=>({rock:[k*98,158,-8],half:[48,25,42],corner:2.6,faces:16}))],
     head:[{tube:'up',ring:[[-4,0,9,27,31,2.7],[14,0,6,35,42,2.9],[44,0,2,40,48,3],[80,0,-1,42,50,3],[102,0,-3,38,44,2.7],[113,0,-4,31,35,2.4],[119,0,-4,21,24,2.2],[122,0,-4,11,13,2]],rows:[[58,1,0]],rough:.7,worn:1.5,even:1,chips:0}],
     arm:[{rock:[-5*m,-6,0],half:[44,42,49],corner:2.5,faces:18},{rock:[7*m,-40,3],half:[37,42,45],corner:3,faces:16},{tube:'down',ring:[[26,0,0,42,48,2.8],[A*.5,1*m,0,42,48,2.8],[A*.85,0,0,39,44,2.8],[A+8,0,0,38,42,2.8]],rows:[[A*.42,5,20],[A*.84,5,60]]}],
-    fore:[{rock:[0,0,-2],half:[37,38,41],corner:2.5,faces:16},{tube:'down',ring:[[8,0,0,39,43,2.8],[F*.3,3*m,-1,47,51,3],[F*.65,1*m,0,42,45,3],[F-8,0,0,33,37,3]],rows:[[F*.28,6,45],[F*.72,5,10]]}],
-    hand:[{rock:[0,-2,0],half:[27,22,31],corner:2.4,faces:14},{tube:'down',ring:[[10,0,0,26,35,3],[44,0,1,28,45,3.2],[84,-2*m,1,22,46,3.2]],rows:[[34,5,30]]},
-      ...[-35,-12,12,36].flatMap((z,i)=>{const l=[.86,1,1.02,.9][i];return [[-3,-86,18,32,13.4],[-12,-86-48*l,15.5,27,12.4]].map(([x,y,a,b,c])=>({block:1,rock:[x*m,y,z*(y<-90?.96:1)],half:[a,b*l,c]}));}),
-      {block:1,rock:[-9*m,-40,50],half:[15,27,15]},{block:1,rock:[-16*m,-82,57],half:[13,22,12.5]}],
+    fore:[{rock:[0,0,-2],half:[37,38,41],corner:2.5,faces:16},{tube:'down',ring:[[8,0,0,39,43,2.8],[F*.3,3*m,-1,47,51,3],[F*.65,1*m,0,42,45,3],[F-8,0,0,23,30,3]],rows:[[F*.28,6,45],[F*.72,5,10]]}],   // HAND: the end of the arm was 33, 37
+    ...giantHand.shapes(m),   // HAND
     thigh:[{rock:[0,4,0],half:[56,54,60],corner:2.5,faces:18},{tube:'down',ring:[[-14,2*m,0,56,62,2.8],[T*.3,3*m,2,60,66,3],[T*.7,0,1,52,56,3],[T-6,0,0,47,51,3]],rows:[[T*.16,6,0],[T*.50,6,28],[T*.84,6,5]]}],
     shin:[{rock:[0,0,6],half:[46,48,50],corner:2.6,faces:18},{rock:[0,6,40],half:[32,40,24],corner:3.2,faces:16},{tube:'down',ring:[[16,0,0,49,51,3],[S*.34,1*m,-5,58,62,3],[S*.72,0,-1,53,56,3],[S-2,0,2,59,64,3]],rows:[[S*.20,7,30],[S*.52,7,0],[S*.84,7,28]]}],
     foot:[{rock:[0,-2,0],half:[53,44,55],corner:2.5,faces:16},{sole,tube:'ahead',ring:[[-70,0,-38,42,26,2.8],[-56,0,-37,49,34,2.8],[-34,0,-34,55,52,3],[16,0,-28,58,58,2.8],[60,0,-42,61,42,2.8],[100,0,-52,62,29,2.8]],rows:[[-44,5,45],[2,6,0],[58,7,26]]}],
@@ -112,8 +120,12 @@ const giantGrain=THREE=>{
   const t=new THREE.Data3DTexture(d,N,N,N);t.format=THREE.RGBAFormat;t.type=THREE.HalfFloatType;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.unpackAlignment=4;t.needsUpdate=true;return t;
 };
 
+// The big one has no vines to be seen, only falls, thin as hairs, from ledges all over him.
+const giantFalls=[['chest',[106,120,58],330,3.2],['chest',[62,128,82],70,2],['armL',[34,-60,48],250,2.2],['shinR',[-34,-30,72],190,2.6],['shinL',[34,-70,70],150,1.8],['thighL',[56,-90,40],240,2],['pelvis',[-101,-14,32],290,2.2],['pelvis',[58,-12,74],240,1.7],['armR',[-40,-70,42],280,2],['chest',[-88,132,74],72,2],['footL',[50,-2,40],62,1.8],['footR',[-52,-4,30],60,1.6],['thighR',[-50,-120,46],220,1.6]].map(([p,o,l,w])=>[p,o,l,w,0]);
+
 // look: {uniforms, glsl}: the light and air of the world he stands in (grain, sunlight, air, show: see giantLook and scene.js).
-const giantModel=(THREE,look,first=20261)=>{
+// size: 1: 1000 m high. Bigger: the same rocks, with cracks, ledges, gullies and trees that stay as big as real ones.
+const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof giantGap!=='undefined';
   const {sin,cos,PI,abs,max,min,exp,log,floor,sign,hypot,round}=Math,W=giantWalk,Z=W.SIZE,PARTS=W.PARTS;
   let seed=first;const rnd=(a=0,b=1)=>{seed=Math.imul(seed^seed>>>15,2246822519)+0x9e3779b9|0;let t=Math.imul(seed^seed>>>13,3266489917);return a+(b-a)*(((t^t>>>16)>>>0)/4294967296);};
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=hypot(...a);return a.map(v=>v/l);},plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
@@ -123,8 +135,8 @@ const giantModel=(THREE,look,first=20261)=>{
     return l(l(l(h(0,0,0),h(1,0,0),u),l(h(0,1,0),h(1,1,0),u),v),l(l(h(0,0,1),h(1,0,1),u),l(h(0,1,1),h(1,1,1),u),v),w);};
   // Where each joint is as he stands still (only for the pattern of the rock and for the shade of one part on another).
   const rest={};{const j=(n,p,o)=>rest[n]=plus(rest[p]||[0,Z.pelvis,0],o);rest.pelvis=[0,Z.pelvis,0];j('waist','pelvis',Z.waist);j('chest','waist',Z.chest);j('head','chest',Z.head);
-    for(const [L,m] of [['L',1],['R',-1]]){j('arm'+L,'chest',[Z.shoulder[0]*m,...Z.shoulder.slice(1)]);j('fore'+L,'arm'+L,[0,-Z.arm,0]);j('hand'+L,'fore'+L,[0,-Z.fore,0]);j('thigh'+L,'pelvis',[Z.hip[0]*m,...Z.hip.slice(1)]);j('shin'+L,'thigh'+L,[0,-Z.thigh,0]);j('foot'+L,'shin'+L,[0,-Z.shin,0]);j('toes'+L,'foot'+L,[0,Z.ball[1],Z.ball[0]]);}}
-  const balls=PARTS.flatMap(n=>{const p=rest[n],r=/arm|fore|hand/.test(n)?46:/pelvis|waist|chest/.test(n)?88:58,k=/thigh|shin/.test(n)?-Z.thigh:/arm|fore/.test(n)?-Z.arm:/hand/.test(n)?-90:/chest/.test(n)?190:0;return [0,.33,.66].map(f=>({n,r,p:[p[0],p[1]+k*f,p[2]]})).concat(/pelvis|waist|chest/.test(n)?[-50,50].map(x=>({n,r:80,p:[x,p[1]+20,p[2]]})):[]);});
+    for(const [L,m] of [['L',1],['R',-1]]){j('arm'+L,'chest',[Z.shoulder[0]*m,...Z.shoulder.slice(1)]);j('fore'+L,'arm'+L,[0,-Z.arm,0]);j('hand'+L,'fore'+L,[0,-Z.fore,0]);for(const n of giantHand.PARTS)j(n+L,'hand'+L,giantHand.root(n,m));/* HAND */j('thigh'+L,'pelvis',[Z.hip[0]*m,...Z.hip.slice(1)]);j('shin'+L,'thigh'+L,[0,-Z.thigh,0]);j('foot'+L,'shin'+L,[0,-Z.shin,0]);j('toes'+L,'foot'+L,[0,Z.ball[1],Z.ball[0]]);}}
+  const balls=PARTS.filter(n=>!giantHand.of[n])/* HAND */.flatMap(n=>{const p=rest[n],r=/arm|fore|hand/.test(n)?46:/pelvis|waist|chest/.test(n)?88:58,k=/thigh|shin/.test(n)?-Z.thigh:/arm|fore/.test(n)?-Z.arm:/hand/.test(n)?-90:/chest/.test(n)?190:0;return [0,.33,.66].map(f=>({n,r,p:[p[0],p[1]+k*f,p[2]]})).concat(/pelvis|waist|chest/.test(n)?[-50,50].map(x=>({n,r:80,p:[x,p[1]+20,p[2]]})):[]);});
 
   const pos=[],nor=[],info=[],idx=[];   // info: which joint, how open (0 deep in a crack .. 1), its slab's own tone, how much sky it sees
   // ---------- one stone: what is left of space behind these planes [normal, distance, 1: weathered outside], its edges worn round ----------
@@ -145,14 +157,14 @@ const giantModel=(THREE,look,first=20261)=>{
     while(todo.length){const [a,b,c]=todo.pop(),x=len(a,b),y=len(b,c),z=len(c,a),l=max(x,y,z);if(deep(P[a])>46&&deep(P[b])>46&&deep(P[c])>46)continue;   // too deep in him to be seen
       if(l<=fine){done.push([a,b,c]);continue;}if(l===x){const m=mid(a,b);todo.push([a,m,c],[m,b,c]);}else if(l===y){const m=mid(b,c);todo.push([a,b,m],[a,m,c]);}else{const m=mid(c,a);todo.push([a,b,m],[m,b,c]);}}
     // Wear: every point sinks to where the planes, melted together, are; then lumps, chips and flat layers.
-    const k=1/worn,at=rest[part],own=rnd(0,900);
-    const Q=P.map(p0=>{let p=p0,g;for(let i=0;i<3;i++){let s=0;g=[0,0,0];const e=planes.map(([n,d])=>exp(min(40,(dot(n,p)-d)*k)));for(const v of e)s+=v;e.forEach((v,j)=>{g=plus(g,planes[j][0],v/s);});const l=dot(g,g);p=plus(p,g,-log(s)/k/max(l,.25));}
-      const q=plus(p,at),b=lump(q[0]/46+own,q[1]/46,q[2]/46)-.5,c=lump(q[0]/17,q[1]/17+own,q[2]/17)-.5,h=(q[1]+14*lump(q[0]/60,q[1]/90,q[2]/60+own))/17,s=h-floor(h),step=(s<.82?s/.82:(1-s)/.18)-.5;
-      return plus(p,unit(g),rough*(4.6*b+1.5*c+1.1*step));});
+    const k=1/worn,at=rest[part],own=rnd(0,900),n=planes.length,F=new Float64Array(n*4),E=new Float64Array(n);planes.forEach(([v,d],i)=>F.set([...v,d],i*4));
+    const Q=P.map(p=>{let [x,y,z]=p,gx=0,gy=0,gz=0;for(let i=0;i<3;i++){let s=0;gx=gy=gz=0;for(let j=0,o=0;j<n;j++,o+=4){const e=(F[o]*x+F[o+1]*y+F[o+2]*z-F[o+3])*k;if(e<-30)continue;const v=exp(e<40?e:40);s+=v;gx+=F[o]*v;gy+=F[o+1]*v;gz+=F[o+2]*v;}gx/=s;gy/=s;gz/=s;const f=-log(s)/k/max(gx*gx+gy*gy+gz*gz,.25);x+=gx*f;y+=gy*f;z+=gz*f;}
+      const X=x+at[0],Y=y+at[1],Zz=z+at[2],b=lump(X/46+own,Y/46,Zz/46)-.5,c=lump(X/17,Y/17+own,Zz/17)-.5,h=(Y+14*lump(X/60,Y/90,Zz/60+own))/17,s=h-floor(h),step=(s<.82?s/.82:(1-s)/.18)-.5,f=rough*(4.6*b+1.5*c+1.1*step)/(hypot(gx,gy,gz)||1);
+      return [x+gx*f,y+gy*f,z+gz*f];});
     const N=Q.map(()=>[0,0,0]);for(const [a,b,c] of done){const u=plus(Q[b],Q[a],-1),v=plus(Q[c],Q[a],-1),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const i of [a,b,c])for(let j=0;j<3;j++)N[i][j]+=n[j];}
     const base=pos.length/3,used=new Map(),bone=PARTS.indexOf(part),tone=part==='head'?.55:rnd();
     for(const f of done)for(const i of f){let j=used.get(i);if(j===undefined){used.set(i,j=base+used.size);const n=unit(N[i].map((v,q)=>v+1e-9*(q+1))),p=Q[i],w=plus(p,at);pos.push(...p);nor.push(...n);
-      let sky=.5+.5*max(-.6,n[1])*.7+.15;for(const b of balls)if(b.n!==part){const d=plus(b.p,w,-1),l=max(hypot(...d),b.r*.8);sky*=1-.75*max(0,dot(d,n)/l+.12)*min(1,(b.r/l)**2);}
+      let sky=.5+.5*max(-.6,n[1])*.7+.15;for(const b of balls)if(b.n!==(giantHand.of[part]||part)/* HAND */){const d=plus(b.p,w,-1),l=max(hypot(...d),b.r*.8);sky*=1-.75*max(0,dot(d,n)/l+.12)*min(1,(b.r/l)**2);}
       info.push(bone,1-min(1,max(0,(deep(Q[i])-2)/26)),tone,max(.12,min(1,sky)));}idx.push(j);}
   }
   // ---------- a stretch of limb: slabs fitted to each other, each cut from the middle between it and its neighbours ----------
@@ -168,11 +180,12 @@ const giantModel=(THREE,look,first=20261)=>{
     for(const s of seeds){const a=flatten(s.p),pl=[];
       for(const t of seeds)if(t!==s){const b=flatten(t.p),n0=plus(b,a,-1),h=(dot(b,b)-dot(a,a)+s.big-t.big)/2,n1=plus(n0,A,dot(n0,A)*(q-1)),l=hypot(...n1);pl.push([n1.map(v=>v/l),h/l-(o.gap??2.1),0]);}
       const push=o.even?0:rnd(-3.5,4);for(const [i,j] of o.even?Array.from({length:14},(_,i)=>i/14).flatMap(i=>[-.45,-.27,-.1,.1,.24,.35,.43,.48].map(j=>[i,j])):[[0,0],[.36,rnd(-.2,.2)],[-.36,rnd(-.2,.2)],[rnd(-.2,.2),.38],[rnd(-.2,.2),-.38]]){const v=max(v0+2,min(v1-2,s.v+j*s.tall)),b=s.a+i*s.wide,n=unit(plus(facing(v,b),[rnd(-1,1),rnd(-1,1),rnd(-1,1)],o.even?.02:.10));pl.push([n,max(dot(n,point(v,b)),dot(n,s.p)-3)+push,1]);}
-      for(const [k,v] of [[-1,v0],[1,v1]]){const n=unit(plus(A.map(t=>t*k),[rnd(-1,1),rnd(-1,1),rnd(-1,1)],.07));pl.push([n,dot(n,A)*v,1]);}
+      for(const [k,v] of [[-1,v0],[1,v1]]){if(o.vault&&k===-o.vault.side){pl.push(...o.vault.planes(s.p,rnd));continue;}   // CORE: this end is hollowed out
+        const n=unit(plus(A.map(t=>t*k),[rnd(-1,1),rnd(-1,1),rnd(-1,1)],.07));pl.push([n,dot(n,A)*v,1]);}
       if(o.sole!==undefined)pl.push([[0,-1,0],-o.sole,1]);stone(part,pl,s.p,o);}
     if(o.even)return;
     // A dark kernel, so that no light comes through the cracks.
-    const n=20,h=10,b0=pos.length/3,bone=PARTS.indexOf(part);for(let i=0;i<=h;i++)for(let j=0;j<n;j++){const v=v0+(v1-v0)*(.04+.92*i/h),c=ring(v),p=point(v,j/n*2*PI),m=[0,1,2].map(t=>A[t]*v+U[t]*c[1]+V[t]*c[2]),d=plus(p,m,-1);const z=plus(m,d,.83+.05*lump(p[0]/14,p[1]/14,p[2]/14));if(o.sole!==undefined)z[1]=max(z[1],o.sole+4);pos.push(...z);nor.push(...unit(d));info.push(bone,.42,.2,.6);}
+    const n=20,h=10,b0=pos.length/3,bone=PARTS.indexOf(part);for(let i=0;i<=h;i++)for(let j=0;j<n;j++){const v=v0+(v1-v0)*(.04+.92*i/h),c=ring(v),p=point(v,j/n*2*PI),m=[0,1,2].map(t=>A[t]*v+U[t]*c[1]+V[t]*c[2]),d=plus(p,m,-1);const z=plus(m,d,(BIG?.78:.83)+.05*lump(p[0]/14,p[1]/14,p[2]/14));if(o.sole!==undefined)z[1]=max(z[1],o.sole+4);if(o.vault)o.vault.bed(z,i===(o.vault.side>0?0:h));/* CORE */pos.push(...z);nor.push(...unit(d));info.push(bone,.42,.2,.6);}
     for(let i=0;i<h;i++)for(let j=0;j<n;j++){const a=b0+i*n+j,b=b0+i*n+(j+1)%n;idx.push(a,b,a+n,b,b+n,a+n,a,a+n,b,b,a+n,b+n);}
   }
   function boulder(part,o){
@@ -183,64 +196,116 @@ const giantModel=(THREE,look,first=20261)=>{
     }else for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,q=Math.sqrt(1-y*y),a=turn+i*2.39996,d=unit([q*cos(a)+rnd(-.16,.16),y+rnd(-.16,.16),q*sin(a)+rnd(-.16,.16)].map((v,j)=>v/h[j]**.7));pl.push([d,d.reduce((s,v,j)=>s+abs(v*h[j])**e,0)**(1/e)*rnd(.94,1.03)+dot(d,o.rock),1]);}
     if(o.sole!==undefined)pl.push([[0,-1,0],-o.sole,1]);stone(part,pl,o.rock,{worn:min(...h)*.035,rough:min(1,min(...h)/34),chips:o.block?1:3,...o});
   }
-  for(const m of [1,-1]){const s=giantShapes(Z,m);for(const n in s){const mid=/pelvis|waist|chest|head/.test(n);if(mid&&m<0)continue;const part=mid?n:n+(m>0?'L':'R');for(const o of s[n])(o.tube?tube:boulder)(part,/foot|toes|shin/.test(n)?{fine:5,...o}:o);}}
+  // HAND: its stones come cut to measure and with their own chance; what the old hand drew of the common chance is still drawn, so that the rest of him stays stone by stone the same.
+  const own=(part,o)=>{for(let i=o.draws;i>0;i--)rnd();const was=seed;seed=first+o.seed;stone(part,o.planes,o.middle,o);seed=was;};
+  for(const m of [1,-1]){let s=giantShapes(Z,m);if(CORE)s=giantGap.shapes(s);/* CORE: the waist opens */for(const n in s){const mid=/pelvis|waist|chest|head/.test(n);if(mid&&m<0)continue;const part=mid?n:n+(m>0?'L':'R'),was=[pos,nor,info,idx].map(a=>a.length);for(const o of s[n])if(o.planes)own(part,o);/* HAND */else (o.tube?tube:boulder)(part,/foot|toes|shin/.test(n)?{fine:5,...o}:o);
+    if(n==='head'&&typeof giantHead!=='undefined')[pos,nor,info,idx].forEach((a,i)=>{a.length=was[i];});}}   // HEAD: head.js makes it. The old one is built and thrown away, so that every other rock stays as it was.
 
-  // Small trees where turf lies flat: they show how big he is.
-  {const spots=[];for(let i=0,n=pos.length/3;i<n;i+=7){const part=PARTS[info[i*4]];if(nor[i*3+1]>.80&&info[i*4+1]>.9&&info[i*4+3]>.62&&/chest|head|pelvis|foot|arm/.test(part)&&!(part==='armL'||part==='armR')&&pos[i*3+1]>(part==='pelvis'?-30:part[0]==='f'?-60:-1e9))spots.push(i);}
-    for(let k=0;k<100&&spots.length;k++){const i=spots[floor(rnd(0,spots.length))],head=info[i*4]===PARTS.indexOf('head');if(head&&rnd()<.75)continue;for(let c=0;c<1+3*rnd();c++){const h=rnd(11,21),x=pos[i*3]+rnd(-9,9)*(c?1:0),y=pos[i*3+1]-2.5,z=pos[i*3+2]+rnd(-9,9)*(c?1:0),b=pos.length/3,t=2+rnd(0,.9);
+  // Every triangle in four: the finer relief is pushed out of the rock on the graphics card (see relief).
+  if(BIG){const n0=pos.length/3,size=1<<Math.ceil(Math.log2(idx.length)),slot=new Int32Array(size).fill(-1),ends=[],m=(a,b)=>{if(a>b){const c=a;a=b;b=c;}let k=(Math.imul(a,0x9E3779B1)^Math.imul(b,0x85EBCA6B))>>>0;k=(k^k>>>15)&size-1;let i;while((i=slot[k])>=0&&!(ends[(i-n0)*2]===a&&ends[(i-n0)*2+1]===b))k=k+1&size-1;if(i<0){slot[k]=i=pos.length/3;ends.push(a,b);let x=nor[a*3]+nor[b*3],y=nor[a*3+1]+nor[b*3+1],z=nor[a*3+2]+nor[b*3+2];const l=hypot(x,y,z)||1;pos.push((pos[a*3]+pos[b*3])/2,(pos[a*3+1]+pos[b*3+1])/2,(pos[a*3+2]+pos[b*3+2])/2);nor.push(x/l,y/l,z/l);info.push(info[a*4],(info[a*4+1]+info[b*4+1])/2,info[a*4+2],(info[a*4+3]+info[b*4+3])/2);}return i;};
+    const n=idx.length;for(let i=0;i<n;i+=3){const a=idx[i],b=idx[i+1],c=idx[i+2],x=m(a,b),y=m(b,c),z=m(c,a);idx[i]=x;idx[i+1]=y;idx[i+2]=z;idx.push(a,x,z,x,b,y,z,y,c);}}
+  // Small trees where turf lies flat: they show how big he is. (The big one has a hundred thousand real-sized ones instead: see woods.)
+  if(!BIG){const spots=[];for(let i=0,n=pos.length/3;i<n;i+=7){const part=PARTS[info[i*4]];if(nor[i*3+1]>.80&&info[i*4+1]>.9&&info[i*4+3]>.62&&/chest|head|pelvis|foot|arm/.test(part)&&!(part==='armL'||part==='armR')&&!(CORE&&giantGap.bare(part,pos[i*3],pos[i*3+1],pos[i*3+2]))/* CORE */&&pos[i*3+1]>(part==='pelvis'?-30:part[0]==='f'?-60:-1e9))spots.push(i);}
+    for(let k=0;k<100&&spots.length;k++){const i=spots[floor(rnd(0,spots.length))],head=info[i*4]===PARTS.indexOf('head');if(head&&rnd()<.75)continue;for(let c=0;c<1+3*rnd();c++){const h=rnd(11,21),x=pos[i*3]+rnd(-9,9)*(c?1:0),y=pos[i*3+1]-2.5,z=pos[i*3+2]+rnd(-9,9)*(c?1:0),t=2+rnd(0,.9);
       for(const [y0,y1,r] of [[.05,.66,.25],[.38,1,.16]])for(let j=0;j<5;j++){const a=j/5*2*PI,e=(j+1)/5*2*PI,o=pos.length/3;pos.push(x+cos(a)*r*h,y+y0*h,z+sin(a)*r*h,x,y+y1*h,z,x+cos(e)*r*h,y+y0*h,z+sin(e)*r*h);nor.push(cos(a),.3,sin(a),0,1,0,cos(e),.3,sin(e));for(let q=0;q<3;q++)info.push(info[i*4],1,t,.85);idx.push(o,o+1,o+2);}}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nor),3));g.setAttribute('info',new THREE.BufferAttribute(new Float32Array(info),4));g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx),1));
 
   // ---------- all parts in one draw: each point knows its joint ----------
-  const joints=PARTS.map(()=>new THREE.Matrix4()),home=PARTS.map(n=>new THREE.Vector3(...rest[n])),group=new THREE.Group(),uniforms={...look.uniforms,joints:{value:joints},home:{value:home},turned:{value:group.matrixWorld}},J=PARTS.length;
-  const mat=new THREE.ShaderMaterial({uniforms,vertexShader:`attribute vec4 info;uniform mat4 joints[${J}];uniform vec3 home[${J}];varying vec3 vW,vN,vL,vP;varying vec4 vI;
-    void main(){int j=int(info.x+.5);mat4 M=modelMatrix*joints[j];vec4 w=M*vec4(position,1.);vW=w.xyz;vN=mat3(M)*normal;vL=normal;vP=position+home[j];vI=info;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:'#define HIM\n'+look.glsl+`uniform mat4 joints[${J}],turned;varying vec3 vW,vN,vL,vP;varying vec4 vI;
+  const joints=PARTS.map(()=>new THREE.Matrix4()),home=PARTS.map(n=>new THREE.Vector3(...rest[n])),group=new THREE.Group(),uniforms={...look.uniforms,joints:{value:joints},home:{value:home},turned:{value:group.matrixWorld}},J=PARTS.length;group.scale.setScalar(size);
+  // The big one's finer relief, in his own sizes: gullies down the faces, ledges across them, lumps. Back: its slope, its height. k: how much finer; tight: for this joint (hands, head).
+  const SOFT=BIG?'precision highp sampler3D;uniform sampler3D grainMap;vec4 grain(vec3 p){return textureLod(grainMap,p/16.,0.);}\n':'',RELIEF=BIG?`float tight(float j){return j>${PARTS.indexOf('indexL')-.5}||abs(j-${PARTS.indexOf('handL')}.)<.5||abs(j-${PARTS.indexOf('handR')}.)<.5?3.:abs(j-${PARTS.indexOf('head')}.)<.5?2.:1.;}
+    vec4 relief(vec3 q,float tone,float k){q*=k;vec4 a=grain(q/vec3(15.,44.,15.)+11.),b=grain(q/6.3+3.),c=grain(q/vec3(3.4,2.2,3.4)+8.),w=grain(q/33.+tone*9.);vec3 dip=vec3(.42*sin(tone*41.),1.,.42*cos(tone*57.));   // each slab's layers lean their own way
+      float r=abs(2.*a.a-1.),e=sign(2.*a.a-1.),h=(dot(q,dip)+15.*w.a+2.5*b.a)/(6.5+4.*fract(tone*7.)),f=fract(h),up=smoothstep(.0,.72,f)-smoothstep(.80,1.,f),led=1.5*smoothstep(.35,.65,grain(q/21.+4.).a);
+      vec3 g=a.xyz/vec3(15.,44.,15.)*2.*e*4.2+b.xyz/6.3*1.9+c.xyz/vec3(3.4,2.2,3.4)*.6+dip*(f<.72?1.1:f>.8?-4.2:0.)/8.5*led;return vec4(g,(4.2*(r-.45)+1.9*(b.a-.5)+.6*(c.a-.5)+led*(up-.5))/k);}\n`:'';
+
+  const mat=new THREE.ShaderMaterial({uniforms,vertexShader:SOFT+RELIEF+`attribute vec4 info;uniform mat4 joints[${J}];uniform vec3 home[${J}];varying vec3 vW,vN,vL,vP;varying vec4 vI;
+    void main(){int j=int(info.x+.5);mat4 M=modelMatrix*joints[j];vec3 p=position;vP=p+home[j];${BIG?'p+=normal*relief(vP,info.z,tight(info.x)).w*mix(.35,1.,info.y);':''}vec4 w=M*vec4(p,1.);vW=w.xyz;vN=mat3(M)*normal;vL=normal;vI=info;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:'#define HIM\n'+look.glsl+RELIEF+`uniform mat4 joints[${J}],turned;varying vec3 vW,vN,vL,vP;varying vec4 vI;
     void main(){
       vec3 q=vP,n=normalize(vL);float open=vI.y,tone=vI.z;
       vec4 a=grain(q/90.),b=grain(q/vec3(26.,38.,26.)+3.),c=grain(q/7.+5.),d=grain(q/1.9+1.),run=grain(q*vec3(1./15.,1./170.,1./15.)+7.);   // big, middle, small, crumbs; streaks where rain runs down
       float layer=q.y+16.*a.a+7.*b.a,ls=fract(layer/13.),line=smoothstep(.0,.07,ls)*(1.-smoothstep(.93,1.,ls));
       vec3 bump=b.xyz*.32+c.xyz*.5+d.xyz*.4+vec3(0.,(1.-line)*(ls>.5?-1.:1.)*.20,0.);bump-=dot(bump,n)*n;vec3 nl=normalize(n-bump*.62);
-      float crack=smoothstep(.055,.0,abs(b.a-.5))*smoothstep(.45,.6,a.a);
+      float crack=${BIG?'0.':'smoothstep(.055,.0,abs(b.a-.5))*smoothstep(.45,.6,a.a)'};
       // Old grey and brown rock, paler where it is worn, dark where rain runs and in the cracks.
       vec3 rock=mix(vec3(.165,.140,.108),vec3(.250,.190,.122),clamp(tone*.8+(a.a-.5)*1.4,0.,1.));rock=mix(rock,vec3(.335,.275,.195),smoothstep(.55,.8,c.a*.4+b.a*.6)*.4);
       rock*=.86+.22*c.a*d.a+.12*(d.a-.5);rock*=mix(1.,.62,smoothstep(.56,.74,run.a)*(1.-smoothstep(.5,.9,n.y)));rock*=.87+.13*line;rock*=1.-.5*crack;
       // Moss: on all that looks up, in the cracks near it, and thinly down the damp streaks.
       vec3 top=normalize(vec3(0.,1.,.30));float up=dot(nl,top)*.75+dot(n,top)*.35,grow=up+.55*(a.a-.5)+.5*(b.a-.5)+.35*(c.a-.5)+.28*(1.-open)*smoothstep(-.3,.2,n.y)+.22*smoothstep(.55,.75,run.a)*open;
+      ${BIG?`// Ten times finer: ledges of 15 to 40 m, cracks of a few metres, stones; all of it melts away with distance (the grain has smaller copies of itself), so that nothing flickers.
+      const mat3 T=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);vec3 qt=T*q;float flat1=smoothstep(.45,.85,n.y);vec4 z0=relief(q,tone,tight(vI.x));
+      #ifdef HEAD
+      z0*=worn;   // HEAD: some are smoother
+      #endif
+      vec4 za=grain(qt/1.5+2.),zb=grain(q.zxy/vec3(1.1,1.1,.62)+4.),z1=vec4(transpose(T)*za.xyz*.6+zb.yzx*.4,za.a*.55+zb.a*.45),z2=grain(qt/.40+6.),z3=grain(qt.zxy/.105+9.),wash=grain(q*vec3(1./2.6,1./38.,1./2.6)+4.);
+      float lay=dot(q,vec3(.42*sin(tone*41.),1.,.42*cos(tone*57.)))+5.*b.a+1.6*c.a+.8*z1.a,l2=fract(lay/2.7),l3=fract(lay/.83+.3*tone),far=fwidth(lay),keep2=(1.-flat1)*(1.-smoothstep(.5,1.6,far))*smoothstep(.38,.62,grain(q/17.+2.).a),keep3=(1.-flat1)*(1.-smoothstep(.14,.5,far))*smoothstep(.40,.60,grain(q/6.+8.).a),led=smoothstep(0.,.16,l2)*(1.-smoothstep(.80,1.,l2)),led3=smoothstep(0.,.2,l3)*(1.-smoothstep(.8,1.,l3));
+      vec4 net=grain(q/vec3(9.,14.,9.)+z1.xyz*.10+c.xyz*.10+5.),net2=grain(q/vec3(3.1,4.6,3.1)+z1.xyz*.16+z2.xyz*.08+1.);vec4 net3=grain(qt/vec3(.95,1.35,.95)+z2.xyz*.10+3.);float w3=fwidth(net3.a)*1.2+.012,w1=fwidth(net.a)*1.2+.012,w2=fwidth(net2.a)*1.2+.012,split=((1.-smoothstep(w1*.4,w1*1.6,abs(net.a-.5)))*min(1.,.03/w1))*smoothstep(.46,.60,b.a)+.7*(1.-smoothstep(w2*.4,w2*1.6,abs(net2.a-.5)))*smoothstep(.50,.62,c.a)*min(1.,.03/w2)*(1.-smoothstep(.06,.2,w2))+.8*(1.-smoothstep(w3*.4,w3*1.6,abs(net3.a-.5)))*min(1.,.03/w3)*(1.-smoothstep(.05,.16,w3))*smoothstep(.42,.58,z1.a);
+      vec3 b2=z0.xyz*mix(.9,.25,flat1)+z1.xyz*.30+z2.xyz*.34+z3.xyz*.36+vec3(0.,((1.-led)*(l2>.5?-1.:1.)*.55*keep2+(1.-led3)*(l3>.5?-1.:1.)*.35*keep3),0.);b2-=dot(b2,n)*n;nl=normalize(nl-b2*.75);
+      rock*=mix(.72,1.12,smoothstep(-2.6,2.2,z0.w));rock*=mix(1.,.80+.20*led,keep2);rock*=mix(1.,.86+.14*led3,keep3);rock*=1.-.55*min(1.,split);rock*=.82+.36*z1.a;rock*=.78+.44*z2.a;rock*=.80+.40*z3.a;rock*=mix(1.,.70,smoothstep(.58,.72,wash.a)*(1.-smoothstep(.4,.8,n.y)));rock=mix(rock,vec3(.36,.31,.24),.35*smoothstep(.45,.85,wash.a*.4+z1.a*.6)*(1.-smoothstep(.5,.9,n.y)));
+      up=dot(nl,top)*.46+dot(n,top)*.62;grow=up+.42*(a.a-.5)+.42*(b.a-.5)+.30*(c.a-.5)+.34*(z1.a-.5)+.22*(z2.a-.5)+.20*(1.-open)*smoothstep(-.3,.2,n.y)+.10*smoothstep(.55,.75,run.a)*open+.10*(1.-led)*keep2;`:''}
       float moss=smoothstep(.44,.62,grow);vec3 green=mix(vec3(.055,.092,.020),vec3(.165,.200,.045),clamp(c.a*.9+b.a*.6-.35,0.,1.))*(.62+.76*d.a);
+      ${BIG?`// What was moss is woods and meadows here: dark, rough tops of trees; light, smooth grass between them.
+      vec4 t1=grain(q/.95+3.),t2=grain(q/5.2+7.);float px=length(fwidth(q)),trees=t2.a*.45+b.a*.30+z1.a*.25+.12*(.8-n.y);trees=mix(smoothstep(.28,.70,trees),smoothstep(-.10,.10,trees-.22-.52*(t1.a*.6+z2.a*.4)),1.-smoothstep(.15,1.2,px));moss=smoothstep(.47,.64,grow);green=mix(vec3(.062,.092,.027),vec3(.100,.116,.040),c.a)*(.8+.4*z1.a);green=mix(green,vec3(.030,.054,.019)*(.45+1.25*t1.a*t1.a+.35*z2.a),trees);vec3 tb=(t1.xyz*.8*trees+z2.xyz*.12);tb-=dot(tb,n)*n;nl=normalize(mix(nl,normalize(n-tb),moss));crack=.8*min(1.,split);`:''}
+      ${CORE?'moss*=1.-.95*coreBare(q,n,vI.x);':''}   // CORE
       vec3 col=mix(rock,green,moss*.93);if(tone>1.5){col=mix(vec3(.045,.085,.03),vec3(.11,.16,.05),fract(tone));nl=normalize(n+vec3(0.,.4,0.));open=1.;}   // the small trees that grow on him
+      #ifdef HEAD   // HEAD: metal, glass and seams, from head.js
+      headSkin(col,nl,n,open);
+      #endif
       // Light: the sun, the sky from above, the grass from below; little of it in the cracks.
       vec3 N=normalize(mat3(turned)*(mat3(joints[int(vI.x+.5)])*nl));float sky=vI.w*mix(.12,1.,open*open);
       vec3 light=sunCol*max(0.,dot(N,sun))*sunlight(vW,normalize(vN))*mix(.18,1.,open)+mix(vec3(.17,.17,.10),skyCol,N.y*.5+.5)*sky;
-      gl_FragColor=vec4(show(air(col*light,vW)),1.);}`});
-  const depth=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,vertexShader:`attribute vec4 info;uniform mat4 joints[${J}];void main(){gl_Position=projectionMatrix*modelViewMatrix*joints[int(info.x+.5)]*vec4(position,1.);}`,fragmentShader:'#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'});
+      vec3 seen=${CORE?'coreOnRock(col*light,col,vW,N,q,vI.x,open,crack,turned)':'col*light'},shines=vec3(0.);${CORE?'{vec3 plain=col*light;shines=max(vec3(0.),seen-plain);seen=min(seen,plain);}':''}   // CORE: coreOnRock. shines: a light of its own, which gets farther through haze than rock does
+      #ifdef HEAD   // HEAD: what shines and mirrors, from head.js
+      headLight(seen,shines,col,N,sky);
+      #endif
+      gl_FragColor=vec4(show(air(seen,vW)+shines*pow(1.-haze(vW),.4)),1.);}`});
+  const depth=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,vertexShader:SOFT+RELIEF+`attribute vec4 info;uniform mat4 joints[${J}];uniform vec3 home[${J}];void main(){int j=int(info.x+.5);vec3 p=position;${BIG?'p+=normal*relief(p+home[j],info.z,tight(info.x)).w*mix(.35,1.,info.y);':''}gl_Position=projectionMatrix*modelViewMatrix*joints[j]*vec4(p,1.);}`,fragmentShader:'#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'});
   const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.customDepthMaterial=depth;group.add(mesh);
 
+  // ---------- the big one's woods: trees as high as real ones, 12 to 24 m, wherever the rock carries green (the graphics card asks the same grain as the colour does) ----------
+  // WOODS: how many places to try on a square of his own size 1; o (for head.js): {bare(a point's number): nothing grows there, bit: which hovering piece each point belongs to, move, glsl, uniforms}.
+  const WOODS=.28;function* wood(pos,nor,info,idx,o={}){const w=new THREE.InstancedBufferGeometry(),v=[],spot=[],up=[],N=idx.length/3;for(const [y0,y1,r] of [[.0,.62,.17],[.34,1,.115]])for(let j=0;j<4;j++){const a=j/4*2*PI,e=(j+1)/4*2*PI;v.push(cos(a)*r,y0,sin(a)*r,0,y1,0,cos(e)*r,y0,sin(e)*r);}
+    for(let q=0;q<N*3;q+=3){if(q%24000===0)yield;const a=idx[q],A=a*3,ny=nor[A+1],nz=nor[A+2];if(ny*.96+nz*.29<.30||info[a*4+1]<.55||o.bare&&o.bare(a))continue;
+      const B=idx[q+1]*3,C=idx[q+2]*3,X=pos[A],Y=pos[A+1],Q=pos[A+2],ux=pos[B]-X,uy=pos[B+1]-Y,uz=pos[B+2]-Q,vx=pos[C]-X,vy=pos[C+1]-Y,vz=pos[C+2]-Q,e=uy*vz-uz*vy,f=uz*vx-ux*vz,g=ux*vy-uy*vx;
+      for(let n=floor(Math.sqrt(e*e+f*f+g*g)*.5*WOODS+rnd());n>0;n--){let x=rnd(),y=rnd();if(x+y>1){x=1-x;y=1-y;}spot.push(X+ux*x+vx*y,Y+uy*x+vy*y,Q+uz*x+vz*y,info[a*4]+(o.bit?64*o.bit(a):0));up.push(nor[A],ny,nz,info[a*4+2]);}}yield;
+    w.setAttribute('position',new THREE.Float32BufferAttribute(v,3));w.setAttribute('spot',new THREE.InstancedBufferAttribute(new Float32Array(spot),4));w.setAttribute('up',new THREE.InstancedBufferAttribute(new Float32Array(up),4));
+    const mesh=new THREE.Mesh(w,o.material||new THREE.ShaderMaterial({uniforms:{...uniforms,...o.uniforms},side:THREE.DoubleSide,vertexShader:SOFT+RELIEF+(o.glsl||'')+`attribute vec4 spot,up;uniform mat4 joints[${J}];uniform vec3 home[${J}];varying vec3 vW,vN;varying float vT;
+      void main(){float bit=floor((spot.w+.5)/64.),f=spot.w-64.*bit;int j=int(f+.5);vec3 q=spot.xyz+home[j];float own=fract(dot(spot.xyz,vec3(7.13,3.71,5.37))),grow=dot(up.xyz,normalize(vec3(0.,1.,.30)))*1.08+.42*(grain(q/90.).a-.5)+.42*(grain(q/vec3(26.,38.,26.)+3.).a-.5)+.30*(grain(q/7.+5.).a-.5),on=step(.57+.10*own,grow);
+        vec3 p=spot.xyz+up.xyz*(relief(q,up.w,tight(f)).w${o.worn||''}-.15);${o.move||''}mat4 M=modelMatrix*joints[j];vec4 w=M*vec4(p,1.);float h=mix(12.,24.,own*own)*on;vN=vec3(position.x*3.,.35,position.z*3.);vT=position.y*.8+.35*own;w.xyz+=position*vec3(1.+.3*own,1.,1.+.3*own)*h;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+      fragmentShader:'#define HIM\n'+look.glsl+'varying vec3 vW,vN;varying float vT;void main(){vec3 n=normalize(vN);gl_FragColor=vec4(show(air(mix(vec3(.016,.032,.012),vec3(.050,.074,.024),vT)*(sunCol*(.25+.75*max(0.,dot(n,sun)))*sunlight(vW,vec3(0.,1.,0.))+skyCol*(.5+.4*n.y)),vW)),1.);}'}));mesh.frustumCulled=false;return mesh;}
+  const woods=(...a)=>{const run=wood(...a);for(;;){const r=run.next();if(r.done)return r.value;}};
+  if(BIG)group.add(woods(pos,nor,info,idx,{bare:CORE&&(a=>giantGap.bare(PARTS[info[a*4]],pos[a*3],pos[a*3+1],pos[a*3+2]))}));
+
   // ---------- what hangs from him: narrow sheets that always face you; the water lags a little behind, the vines sway ----------
-  const f=new THREE.InstancedBufferGeometry(),n=14,fv=[],fi=[];for(let i=0;i<=n;i++)fv.push(-1,i/n,0,1,i/n,0);for(let i=0;i<n;i++)fi.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2);f.setAttribute('position',new THREE.Float32BufferAttribute(fv,3));f.setIndex(fi);
-  f.setAttribute('from',new THREE.InstancedBufferAttribute(new Float32Array(giantHangs.flatMap(([p,o])=>[...o,PARTS.indexOf(p)])),4));f.setAttribute('size',new THREE.InstancedBufferAttribute(new Float32Array(giantHangs.flatMap(([,,l,w,v],i)=>[l,w,i*3.7,v])),4));
+  const HANGS=BIG?giantFalls:CORE?giantGap.hangs(giantHangs):giantHangs,PACE=1/size;
+  const f=new THREE.InstancedBufferGeometry(),n=BIG?40:14,fv=[],fi=[];for(let i=0;i<=n;i++)fv.push(-1,i/n,0,1,i/n,0);for(let i=0;i<n;i++)fi.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2);f.setAttribute('position',new THREE.Float32BufferAttribute(fv,3));f.setIndex(fi);
+  f.setAttribute('from',new THREE.InstancedBufferAttribute(new Float32Array(HANGS.flatMap(([p,o])=>[...o,PARTS.indexOf(p)])),4));f.setAttribute('size',new THREE.InstancedBufferAttribute(new Float32Array(HANGS.flatMap(([,,l,w,v],i)=>[l,w,i*3.7,v])),4));
   const hangs=new THREE.Mesh(f,new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:`attribute vec4 from,size;uniform mat4 joints[${J}];uniform float time;varying vec3 vW;varying vec4 vU;
-    void main(){float u=position.y;mat4 M=modelMatrix;vec3 p=(M*joints[int(from.w+.5)]*vec4(from.xyz,1.)).xyz,back=-normalize(M[2].xyz);p+=vec3(0.,-size.x*u,0.)+back*size.x*(size.w>.5?.05:.13)*u*u+(size.w>.5?vec3(sin(time*.7+size.z),0.,cos(time*.6+size.z))*size.x*.03*u*u:vec3(0.));
-      vec3 s=normalize(cross(vec3(0.,1.,0.),cameraPosition-p));p+=s*position.x*size.y*(size.w>.5?1.2-.5*u:.35+1.1*u);vW=p;vU=vec4(position.x,u*size.x,size.z,size.w>.5?1.+u:-u);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    void main(){float u=position.y;mat4 M=modelMatrix;vec3 p=(M*joints[int(from.w+.5)]*vec4(from.xyz,1.)).xyz,back=-normalize(M[2].xyz);float K=length(M[1].xyz),L=size.x*K;p+=vec3(0.,-L*u,0.)+back*L*(size.w>.5?.05:.13)*u*u+(size.w>.5?vec3(sin(time*.7+size.z),0.,cos(time*.6+size.z))*L*.03*u*u:vec3(0.));
+      vec3 s=normalize(cross(vec3(0.,1.,0.),cameraPosition-p));p+=s*position.x*size.y*K*(size.w>.5?1.2-.5*u:.35+${BIG?'3.4*u*u':'1.1*u'});vW=p;vU=vec4(position.x,u*size.x,size.z,size.w>.5?1.+u:-u);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:look.glsl+`uniform float time;varying vec3 vW;varying vec4 vU;void main(){float u=vU.y,x=abs(vU.x);if(vU.w>.5){float h=vU.w-1.;vec4 q=grain(vec3(vU.x*1.5+vU.z,u/3.2,vU.z)),r=grain(vec3(vU.x*3.4,u/9.,vU.z+4.));float a=smoothstep(.50,.62,q.a*.55+r.a*.45+.20-x*.26-h*h*.22);if(a<.02)discard;
       gl_FragColor=vec4(show(air(mix(vec3(.09,.15,.04),vec3(.26,.32,.09),q.a)*(sunCol*.45*sunlight(vW,sun)+skyCol*.7),vW)),a);return;}
-    float g=grain(vec3(vU.x*1.6+vU.z,u/34.-time*1.5,vU.z)).a*.6+grain(vec3(vU.x*3.1,u/11.-time*3.2,vU.z*2.)).a*.4,a=smoothstep(1.,.15,x)*smoothstep(.32,.60,g)*smoothstep(0.,6.,u)*(1.-smoothstep(.45,1.,-vU.w))*.78;
+    float g=grain(vec3(vU.x*1.6+vU.z,u/34.-time*1.5*${(PACE**.75).toFixed(4)},vU.z)).a*.6+grain(vec3(vU.x*3.1,u/11.-time*3.2*${(PACE**.75).toFixed(4)},vU.z*2.)).a*.4,a=smoothstep(1.,.15,x)*smoothstep(.32,.60,g)*smoothstep(0.,6.,u)*(1.-smoothstep(${BIG?'.25':'.45'},1.,-vU.w))*${BIG?'mix(.95,.30,smoothstep(.1,.7,-vU.w))':'.78'};
     gl_FragColor=vec4(show(air(vec3(.80,.86,.90)*(skyCol*.75+sunCol*.28*sunlight(vW,sun)),vW)),a);}`}));hangs.frustumCulled=false;hangs.renderOrder=20;group.add(hangs);
 
   const q=new THREE.Quaternion(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
-  return {group,mesh,hangs,depth,joints,uniforms,triangles:idx.length/3,set:pose=>PARTS.forEach((n,i)=>{const p=pose.at[n];joints[i].compose(v.set(p[0],p[1],p[2]),q.set(p[3],p[4],p[5],p[6]),one);})};
+  return {group,mesh,hangs,depth,joints,uniforms,big:BIG,soft:SOFT,relief:RELIEF,glsl:look.glsl,wood,woods,triangles:idx.length/3,set:pose=>PARTS.forEach((n,i)=>{const p=pose.at[n];joints[i].compose(v.set(p[0],p[1],p[2]),q.set(p[3],p[4],p[5],p[6]),one);})};
 };
 // A plain light for him where the world has none of its own to give: one sun, a sky, no mist.
 const giantLook=THREE=>({uniforms:{grainMap:{value:giantGrain(THREE)},time:{value:0},sun:{value:new THREE.Vector3(.4,.52,.75).normalize()},sunCol:{value:new THREE.Vector3(2.5,2.1,1.6)},skyCol:{value:new THREE.Vector3(.5,.64,.86)}},
-  glsl:`precision highp sampler3D;uniform sampler3D grainMap;uniform vec3 sun,sunCol,skyCol;vec4 grain(vec3 p){return texture(grainMap,p/16.);}float sunlight(vec3 p,vec3 n){return 1.;}vec3 air(vec3 c,vec3 p){return c;}
+  glsl:`precision highp sampler3D;uniform sampler3D grainMap;uniform vec3 sun,sunCol,skyCol;vec4 grain(vec3 p){return texture(grainMap,p/16.);}float sunlight(vec3 p,vec3 n){return 1.;}float haze(vec3 p){return 0.;}vec3 air(vec3 c,vec3 p){return c;}
     vec3 show(vec3 c){c*=.92;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}\n`});
 
 // ==================== for the game ====================
-// const g=stoneGiant({seed:1}); scene.add(g.group); every picture: const s=g.pose(t).s; and put the group s metres along its way (straight: its own z), at the ground's height: then his feet stand still.
-// joints: {part: Matrix4, seen from the group}. look: the world's own light (see giantLook); without it he has a plain one. way: see giantWalk.pose.
-const stoneGiant=({seed=20261,look}={})=>{
-  const m=giantModel(THREE,look||giantLook(THREE),seed),joints={};giantWalk.PARTS.forEach((n,i)=>joints[n]=m.joints[i]);
-  const pose=(t,way)=>{const p=giantWalk.pose(t,way);m.set(p);if(!look)m.uniforms.time.value=t;return p;};pose(0);
-  return {group:m.group,pose,height:1000,joints,uniforms:m.uniforms,mesh:m.mesh,depth:m.depth,triangles:m.triangles};
+// const g=stoneGiant({seed:1, size:10}); scene.add(g.group); every picture: const s=g.pose(t).s; and put the group s metres along its way (straight: its own z), at the ground's height: then his feet stand still.
+// size: 1 is 1000 m high, 10 is 10,000 m (g.height); step: seconds for one step (left out: 3 s for size 1, 6.5 s for size 10). joints: {part: Matrix4, seen from the group, in his own sizes: the group is scaled}.
+// look: the world's own light (see giantLook); without it he has a plain one. way: see giantWalk.pose, in metres. walk: his step, speed and lengths in metres and seconds.
+// face, core: which one he starts with ('A' ..); later: head.set('B') at once, or head.ask('B') and every picture head.work(ms): then nothing stops while it is made; core.kind('B').
+const stoneGiant=({seed=20261,look,size=1,step,face='A',core:kind='A'}={})=>{
+  const l=look||giantLook(THREE),walk=giantSized(size,step),core=typeof giantCore==='undefined'?null:giantCore(THREE,{kind,look:l,big:size>2});   // CORE
+  const m=giantModel(THREE,core?{uniforms:{...l.uniforms,...core.uniforms},glsl:l.glsl+giantGap.glsl}:l,seed,size),joints={};if(core)m.group.add(core.group);/* CORE */giantWalk.PARTS.forEach((n,i)=>joints[n]=m.joints[i]);
+  const pose=(t,way)=>{const p=walk.pose(t,way);m.set(p);if(core)core.set({...p,s:p.s/size},t*walk.slow);/* CORE */if(!look)m.uniforms.time.value=t;return p;};pose(0);
+  const head=typeof giantHead==='undefined'?null:giantHead(THREE,{kind:face,look:{body:m,joint:joints.head,pace:walk.slow}});   // HEAD: head.set, head.live(t,camera) once a picture
+  return {head,core,group:m.group,pose,height:walk.HEIGHT,size,walk,joints,uniforms:m.uniforms,mesh:m.mesh,depth:m.depth,triangles:m.triangles};
 };
-if(typeof module!=='undefined')module.exports={giantWalk,giantShapes};
+if(typeof module!=='undefined')module.exports={giantWalk,giantSized,giantShapes};
