@@ -3,7 +3,8 @@ const giantScene=canvas=>{
   const {sin,cos,atan2,atan,PI,abs,max,min,floor,exp,hypot,round,sqrt}=Math,W=giantWalk,V3=THREE.Vector3,D=PI/180,TAU=2*PI,cl=(x,a=0,b=1)=>max(a,min(b,x)),ease=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k);};
   let seed=77;const rnd=(a=0,b=1)=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const TILE=8192;   // the plain repeats after so many metres, both ways: it has no end
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});renderer.autoClear=false;renderer.info.autoReset=false;
+  // (No powerPreference: with the start file's flags, on the NVIDIA card through Vulkan, Chrome refuses 3D when asked for 'high-performance'.)
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:false});renderer.autoClear=false;renderer.info.autoReset=false;
   const scene=new THREE.Scene(),over=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,16/9,2,70000);
 
   // ---------- "From the hill": his way is one very wide loop round your hill (two straights, two gentle bends), so he never leaves and nothing has to jump ----------
