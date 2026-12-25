@@ -204,7 +204,7 @@ body.pad main .at{color:#fff1df;outline:2px solid #ffe6c2;outline-offset:2px;box
 function padPlay(o){
   const R=padRules,H=R.hands(),SEEK=500,nav=typeof navigator!=='undefined'?navigator:{};
   // seen: by its place, each pad there is: {id, use}. cur: the one that plays, using: it is what you used last.
-  const seen=new Map();let cur=-1,using=false,called=false,sought=-1e9,then=0,names=null,at=0,swapped=false,heard=-1,told=false,raw=null,stirred=-1e9,ate=false;
+  const seen=new Map();let cur=-1,using=false,called=false,sought=-1e9,then=0,names=null,at=0,swapped=false,heard=-1,told=false,raw=null,stirred=-1e9,ate=false,warned=-1e9;
   const list=()=>{try{return [...nav.getGamepads()].filter(q=>q&&q.connected&&!R.other(q));}catch{return [];}};
   addEventListener('gamepadconnected',()=>{called=true;});
   // Where you are, for padRules.action.
@@ -293,20 +293,22 @@ function padPlay(o){
       seen.delete(i);if(i!==cur){o.note('Controller lost',2500);continue;}
       play(null,{mode:'off',rope:0,swap:false},dt);const was=using;cur=-1;raw=null;used(false);if(was&&o.active())o.pause();o.note('Controller lost',2500);
     }
-    let q=null,fresh=false;
+    let q=null,fresh=false,blind=false;
     for(const g of l){
       let s=seen.get(g.index);if(!s){seen.set(g.index,s={id:g.id,use:R.use()});fresh=true;}
       const r=R.read(g),u=s.use.step(r);
       // (Of several, one takes over by a press, not by a stick or trigger: that may be no more than its way to lie there.)
       if(u>(l.length>1)&&g.index!==cur){if(cur>=0)play(null,{mode:'off',rope:0,swap:false},dt);cur=g.index;q=r;raw=g;if(using)show();}
       else if(g.index===cur){q=q||r;raw=g;}
-      if(u&&g.index===cur){used(true);if(audio.waits&&!(nav.userActivation&&!nav.userActivation.hasBeenActive))audio.start();}
+      if(u&&g.index===cur){used(true);blind=!document.hasFocus()&&!document.hidden;if(audio.waits&&!(nav.userActivation&&!nav.userActivation.hasBeenActive))audio.start();}
     }
     if(q){
       if(q.b.some(v=>v>.35)||Math.hypot(...q.l)>.3||Math.hypot(...q.r)>.3)stirred=now;
       const c=where();if(c.swap!==swapped){swapped=c.swap;names.swapped();}play(q,c,dt);
     }
     if(fresh)o.note('Controller connected',2200);// (after the start, which clears the notes)
+    // (Something else has the focus, maybe only a little window of the browser's own: say so, or it looks like a freeze.)
+    if(blind&&now-warned>3000){warned=now;o.note('Click the game once: another window has the focus',3500);}
     if(heard>=0&&now>heard&&where().mode==='play'){heard=-1;if(audio.waits&&!told){told=true;o.note('Press any key for sound',5000);}}
   }
   return {poll,get using(){return using;},get held(){return [...H.on];}};
