@@ -7,7 +7,7 @@ const drillWormRules=(()=>{
   const {hypot,abs,max,sin,cos}=Math,D=drillPlace;
   // FROM: the reboot it comes with; WAIT: s from that start until the first one, NEXT: from when one is gone to the next.
   // QUIET: s after a stop, in which it only goes round you (as while you work the ring), ROUND: this far off (m). BITE: what it takes.
-  const FROM=2,WAIT=2.5,NEXT=5,QUIET=3,ROUND=3.3,BITE=25;
+  const FROM=2,WAIT=2.5,NEXT=7.2,QUIET=3,ROUND=3.3,BITE=25;
   // ROOM: so much tunnel it needs before you to come up there (m). X0: it never goes nearer to the shaft (x); BACK: nor, digging
   // about, nearer to the machine's back (m); FAR: it stays this near to you, toward the shaft and toward the drill. UNDER: it can dig
   // in the floor below the machine. OFF: the machine throws it back from here (m). GONE: s, once it flees.
@@ -118,6 +118,7 @@ function drillWorm(scene,p,fight,o){
   }
   function heard(live){
     for(const e of worm.events.splice(0)){
+      if(e.type==='burst'){popFoe({at:e.line[0],line:e.line,size:1.15,skin:wormSkin[e.kind]});continue;}
       const a=e.at;if(ears&&e.type!=='lose'&&e.type!=='gone')ears.say(e.type,a[0]-p.x,a[1]-p.y-.95,a[2]-p.z,p.yaw);
       if(e.type==='bite'&&live){jolt=1;if(level.hurt)level.hurt(S.BITE,'worm');}
     }

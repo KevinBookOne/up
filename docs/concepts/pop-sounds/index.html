@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the pop's sound</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 19px/1.45 var(--font); }
+  main { width: min(1720px, 100% - 64px); margin: 0 auto; padding: 36px 0 72px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  h1 + p { margin-top: 12px; color: var(--dim); }
+  .looks { display: grid; gap: 40px 24px; margin-top: 36px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+  figure { position: relative; }
+  .film { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+  .film:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  .film i { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px; background: var(--ember); clip-path: polygon(20% 8%, 92% 50%, 20% 92%); }
+  .playing i { display: none; }
+  .mark { position: absolute; left: 0; top: 0; padding: 8px 18px 10px; background: var(--rock); color: var(--ember); font: 800 40px/1.05 var(--font); pointer-events: none; }
+  figure:first-child .mark { color: var(--bone); }
+  figcaption { margin-top: 12px; color: var(--dim); }
+  h2 { font-size: 24px; line-height: 1.2; color: var(--bone); }
+  @media (max-width: 760px) { main { width: calc(100% - 32px); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The pop's sound</h1>
+  <p>Click one to hear it: one, another, a big one, then eight. As loud as in the game.</p>
+  <div class="looks"></div>
+</main>
+<script>
+  const L = [['now', 'Now', 'As it is', 'A puff of noise and a falling whistle.'], ['A', 'A', 'Dry balloon', 'The skin creaks, then one short, dry snap. My pick.'], ['B', 'B', 'Ripe fruit', 'A dull, wet burst, and bits slap down.'],
+    ['C', 'C', 'Hollow cork', 'A short, hollow knock.'], ['D', 'D', 'Soft puff', 'A small tick, and the air goes out.'], ['E', 'E', 'Dry shell', 'A few quick cracks, with a soft wet end.']];
+  const box = document.querySelector('.looks');
+  box.innerHTML = L.map(([id, k, name, line]) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video src="${id}.mp4" poster="shot.jpg" preload="auto" playsinline></video><i></i></button><span class="mark">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
+  const films = [...box.querySelectorAll('.film')], stop = b => { const v = b.firstChild; v.pause(); b.classList.remove('playing'); };
+  for (const b of films) {
+    const v = b.firstChild;
+    b.onclick = () => { const on = b.classList.contains('playing'); films.forEach(stop); if (!on) { v.currentTime = 0; v.play(); b.classList.add('playing'); } };
+    v.onended = () => b.classList.remove('playing');
+  }
+</script>
+</body>
+</html>

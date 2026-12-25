@@ -306,8 +306,8 @@ function stageCover(scene,o){
   scene.add(rid.mesh);
   const list=[];for(let i=0;i<COUNT;i++){const layer=i%3,x=(random()*2-1)*(half[0]-.2),y=(random()*2-1)*(half[1]-.2);
     list.push({x,y,yaw:random()*2*PI,v:.12+random()*.5,turn:(random()-.5)*2,layer,thr:.8*(y+half[1])/(2*half[1])+.17*random(),size:0,want:.72+random()*.4,off:-1});}
-  // knock: how long one shot off falls, and until another climbs into its place (s).
-  const FALL=.42,BACK=1.3;
+  // knock: how long until another climbs into the place of one shot off (s). (It swells and bursts: burst.js.)
+  const BACK=1.3;
   const state={k:0,full:false,closing:0,gone:-1};
   function crawl(dt){
     const A=rid.at.array,G=rid.go.array,DARK=[.66,.36,.17];
@@ -315,8 +315,8 @@ function stageCover(scene,o){
       c.yaw+=(c.turn+sin(U.uT.value*.8+i))*dt;c.x+=cos(c.yaw)*c.v*dt;c.y+=sin(c.yaw)*c.v*dt;
       if(Math.abs(c.x)>half[0]-.15){c.x=max(.15-half[0],min(half[0]-.15,c.x));c.yaw=PI-c.yaw;}if(Math.abs(c.y)>half[1]-.15){c.y=max(.15-half[1],min(half[1]-.15,c.y));c.yaw=-c.yaw;}
       if(state.gone<0)c.size=max(0,min(1,(state.k-c.thr)/.03*(state.k>=1?9:1)));
-      let fall=0;if(c.off>=0){c.off+=dt;if(c.off<FALL){fall=9*c.off*c.off;c.yaw+=14*dt;}else{c.size*=max(0,(c.off-BACK)/.5);if(c.off>BACK+.5)c.off=-1;}}
-      const k=i*4,e=1-c.size;A[k]=c.x;A[k+1]=c.y-e*.9-fall;A[k+2]=i;A[k+3]=c.size*c.want;G[k]=c.yaw;G[k+1]=c.v;G[k+2]=c.layer*.85;G[k+3]=DARK[c.layer];
+      if(c.off>=0){c.off+=dt;c.size*=c.off<burstRules.SWELL?burstRules.swell(c.off/burstRules.SWELL):max(0,(c.off-BACK)/.5);if(c.off>BACK+.5)c.off=-1;}
+      const k=i*4,e=1-c.size;A[k]=c.x;A[k+1]=c.y-max(0,e)*.9;A[k+2]=i;A[k+3]=c.size*c.want;G[k]=c.yaw;G[k+1]=c.v;G[k+2]=c.layer*.85;G[k+3]=DARK[c.layer];
     });
     rid.geo.instanceCount=COUNT;rid.at.needsUpdate=rid.go.needsUpdate=true;
   }

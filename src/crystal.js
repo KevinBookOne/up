@@ -524,9 +524,20 @@ function crystalSwarm(cfg){
     const a=unit([rand()-.5,rand()-.5,rand()-.5]);
     Object.assign(c,{mode:'fly',layer:-1,surf:null,p:body,v:v.slice(),axis:a,spin:R.TUMBLE[0]+rand()*(R.TUMBLE[1]-R.TUMBLE[0]),ang:0,basis,recover,since:clock,ch:null});
   }
+  // One that was killed: whoever took it out of the list gives it here. It stays as it is, swells and bursts (burst.js): event 'burst' {at, feet, n, size}.
+  const dying=[];
+  function die(c){const B=burstRules;c.pop=B.SWELL+(dying.length?rand()*B.CROWD:0);c.was=c.size;c.para=null;c.popT=0;if(dying.length<90)dying.push(c);}
+  const out=(c,q)=>c.mode==='climb'?R.toWorld(c.ch,q[0],q[2]):c.mode==='scale'?sworld(c,q[0],q[2]):[q[0],c.fy+q[1],q[2]];
+  function swell(dt){
+    for(let i=dying.length;i-->0;){
+      const c=dying[i],B=burstRules;c.popT+=dt;if(c.popT<c.pop){c.size=c.was*B.swell(1-(c.pop-c.popT)/B.SWELL);continue;}
+      c.size=c.was;const at=hub(c),n=c.mode==='climb'?c.ch.Y:c.mode==='scale'?c.fr.Y:null;
+      events.push({type:'burst',at,feet:c.mode==='fly'?[0,1,2].map(k=>[at[0]+.4*cos(k*2.1),at[1],at[2]+.4*sin(k*2.1)]):F.pose(c.w).feet.map(q=>out(c,q)),n,size:.8*c.size});dying.splice(i,1);
+    }
+  }
   // The bubble and player of this update: bubble {c, r, age} or null; player [x, y, z] (the chest).
   function update(dt,env){
-    clock+=dt;
+    clock+=dt;swell(dt);
     const b=env.bubble&&env.bubble.r>0?env.bubble:null,pl=env.player;
     const inBubble=!!b&&R.inside(pl,b.c,b.r);
     const mountable=!!b&&b.age>=R.FORM&&inBubble;
@@ -750,7 +761,7 @@ function crystalSwarm(cfg){
       c.paraLand=true;
     }
   }
-  function reset(){list.length=0;events.length=0;clock=0;due=0;}
+  function reset(){list.length=dying.length=0;events.length=0;clock=0;due=0;}
   // A new cap; past it, the newest go.
   function setCap(n){cap=n;if(list.length>cap)list.length=cap;}
   // Counts for checks: inside the bubble (hub within it, short of tol), on it (and by layer), and the
@@ -773,7 +784,7 @@ function crystalSwarm(cfg){
     for(let i=0;i<out.layers.length;i++)out.layers[i]=out.layers[i]||0;
     return out;
   }
-  return {list,events,update,burst,shock,reset,stats,centroid,hub,setCap,gait:F,surfaces,sworld,toParam,fromParam,groundAt,
+  return {list,dying,die,events,update,burst,shock,reset,stats,centroid,hub,setCap,gait:F,surfaces,sworld,toParam,fromParam,groundAt,
     setSpeed(v){speed=R.speedClamp(v);return speed;},get speed(){return speed;},get cap(){return cap;},get clock(){return clock;}};
 }
 
@@ -1032,8 +1043,9 @@ function crystalSystem(scene,p,fight,pick=null){
     const T=tips.instanceMatrix.array,G=segs.instanceMatrix.array;
     let s=0,n=0,wv=0;
     const vtx=(p,id)=>{webPos[wv*3]=p[0];webPos[wv*3+1]=p[1];webPos[wv*3+2]=p[2];webId[wv++]=id;};
-    for(let i=0;i<swarm.list.length;i++){
-      const c=swarm.list[i],md=frameOf(i);
+    const all=swarm.dying.length?swarm.list.concat(swarm.dying):swarm.list;
+    for(let i=0;i<all.length&&n<MAXN;i++){
+      const c=all[i],md=frameOf(i);
       if(md.id!==c.id){md.id=c.id;md.mode=c.mode;md.blend=1;}
       // A mode change eases the frame over BLEND from where it was drawn.
       // (Floor to wall and back keep every point where it was: no easing. A layer change eases like a mode change.)
@@ -1228,7 +1240,8 @@ function crystalSystem(scene,p,fight,pick=null){
       if(feet)hear(dt);
       // Sounds for the flood, thinned: an emerge at most every 0.2 s, a landing every 0.03 s.
       for(const e of swarm.events.splice(0)){
-        if(e.type==='spawn'&&audio.emerge&&state.clock-state.emergeAt>.2){audio.emerge();state.emergeAt=state.clock;}
+        if(e.type==='burst')popFoe(e);
+        else if(e.type==='spawn'&&audio.emerge&&state.clock-state.emergeAt>.2){audio.emerge();state.emergeAt=state.clock;}
         else if((e.type==='land'||e.type==='thud')&&state.clock-state.thudAt>.03){audio.foot(.25+.5*(e.v||0));state.thudAt=state.clock;}
       }
     }

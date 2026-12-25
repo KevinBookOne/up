@@ -20,7 +20,7 @@ const wormRules=(()=>{
   // The leap: OPEN: from when to when its mouth is open; BITE: its head this near your chest at the end; HURT: how much a bite takes.
   const SWELL=.75,LEAP=.7,OPEN=[.12,.6],WIDE=.12,BITE=.9,HURT=20,REST=[3,5],FLEE=5,STUN=4,GRAVITY=12;
   // AGAIN: from the end of a dead one until the next comes, COME: how far off, m.
-  const DIE=2.5,AGAIN=1.2,COME=[7,12],MOST=3;
+  const DIE=.3,AGAIN=3.4,COME=[7,12],MOST=3;
   // The trail: a piece every GAP m, gone after TRAIL s; PIECES: at most. DEEP: its head under the face as it digs.
   const GAP=.12,TRAIL=25,PIECES=1200,HOLES=8,DEEP=.28,HOLE=.34;
   // It keeps off rock whose way out points further down than STEEP, and never goes past LIMIT (45 degrees).
@@ -484,6 +484,10 @@ function wormPack(cfg){
   function die(w){
     limp(w,.3);w.stun=0;w.spot=-1;w.air=false;ended=clock;go(w,'dead');w.k=0;say('die',w);
   }
+  // It bursts along all of its body that is out of the rock.
+  function burst(w){
+    const l=spine(w,7,Array.from({length:7},v3)).filter(p=>f3(p)>-.05);say('burst',w,{line:l.length?l:[w.at.map((v,i)=>v+w.n[i]*.2)],kind:w.kind});
+  }
   function leave(w,back=R.AGAIN){go(w,'gone');w.back=back;w.k=0;w.open=0;w.v=0;w.stun=0;w.spot=-1;w.air=false;say('gone',w);}
   const from=(cfg.spots||[]).map(q=>Array.isArray(q)?q.slice(0,3):[q.x,q.y,q.z]).map(q=>snap(q.slice(),12,.2)).filter(p=>nearest(p,null,1)>=0);
   // A new one, out of the rock (or at place): of a wall some way off, where you see it, if there is one.
@@ -514,7 +518,7 @@ function wormPack(cfg){
       w.t+=dt;
       if(w.shockIn>=0&&(w.shockIn-=dt)<0)struck(w);
       if(w.st==='dig')dig(w,dt,env);else if(w.st==='hunt')hunt(w,dt,env);else if(w.st==='swell')swell(w,dt,env);else if(w.st==='leap')leap(w,dt,env);else if(w.st==='dive')dive(w,dt,env);
-      else if(w.st==='dead'){w.open=max(.25,w.open-dt/.6);chain(w,dt,max(0,1-w.t/1.1)**.7);set(w.head,w.chain[0].p);set(w.at,w.head);w.v=0;w.k=min(1,w.t/R.DIE);if(w.t>=R.DIE)leave(w);}
+      else if(w.st==='dead'){w.open=max(.25,w.open-dt/.6);chain(w,dt,max(0,1-w.t/1.1)**.7);set(w.head,w.chain[0].p);set(w.at,w.head);w.v=0;w.k=min(1,w.t/R.DIE);if(w.t>=R.DIE){burst(w);leave(w);}}
       else if(w.back!==Infinity&&(w.back-=dt)<=0)come(w,null,env);
     }
   }

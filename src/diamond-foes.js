@@ -124,6 +124,7 @@ function holeBig(cfg){
     return [k==='worm'?(G.HUMP-1)*max(0,p.hub[1]-L.WORM.LOW):0,...p.feet.map((f,i)=>k==='haul'&&b.legs[i]?(G.ARM-1)*f[1]:0)];
   }
   function pose(c){
+    if(c.st==='swell')return c.last.q;
     const b=c.body,p=L.pose(b),up=L.paralysed(b)?NONE:extra(c,p),w=(q,h)=>[q[0],q[1]+h,q[2]],hub=w(p.hub,up[0]),feet=p.feet.map((f,i)=>w(f,up[i+1]));
     if(c.st==='climb'){
       // First its claws over the rim, one after another; then it draws its middle up between them and spreads out.
@@ -145,7 +146,7 @@ function holeBig(cfg){
     for(let i=0;i<3;i++)if(p.gone[i])feet[i]=hub.slice();
     return {...p,hub,feet};
   }
-  const drawn=c=>c.st==='climb'?()=>c.q.y/K:(x,z)=>ground(x*K,z*K,c.y)/K;
+  const drawn=c=>c.st==='swell'?c.last.y:c.st==='climb'?()=>c.q.y/K:(x,z)=>ground(x*K,z*K,c.y)/K;
   function parts(c){
     const P=L.parts(pose(c),drawn(c)),w=q=>q.map(v=>v*K);
     return {core:w(P.core),r:P.r*G.MIDDLE,legs:P.legs.map(l=>l&&l.map(w)),lr:P.lr*K,lrs:P.lrs.map(r=>r*K)};
@@ -185,12 +186,20 @@ function holeBig(cfg){
     if(n&&!stunned)events.push({type:'step',c,leg:b.mode==='walk'?leg||0:b.c.cycles%3});
     place(c);
   }
-  function die(c,quiet=false){c.body.dead=true;events.push({type:'dead',c,quiet,at:c.parts.core.slice()});if(!quiet)stats.kills++;c.st='off';}
+  // Dead it stays as it is, swells and bursts (burst.js); then its place is free.
+  function die(c,quiet=false){
+    const P=c.parts;c.last={q:pose(c),y:drawn(c),at:P.core.slice(),feet:P.legs.filter(Boolean).map(l=>l[l.length-1].slice())};
+    c.body.dead=true;events.push({type:'dead',c,quiet,at:c.last.at});if(!quiet)stats.kills++;c.st='swell';c.pop=0;c.size=1;
+  }
+  function swell(c,dt){
+    const S=burstRules.BIG;c.pop+=dt;c.size=burstRules.swell(c.pop/S.SWELL,S.TO);c.last.q.glow=NONE.slice(1).fill(min(1,c.pop/S.SWELL));
+    if(c.pop>=S.SWELL){c.st='off';events.push({type:'burst',c,at:c.last.at,feet:c.last.feet});}
+  }
   function update(dt,e){
     clock+=dt;env=e;
     for(const c of list){
       if(c.st==='climb'){c.t+=dt;c.hit=null;if(c.t>=B.CLIMB){c.st='go';place(c);events.push({type:'land',c});}}
-      else if(c.st==='go')step(c,dt);
+      else if(c.st==='go')step(c,dt);else if(c.st==='swell')swell(c,dt);
     }
   }
   function reset(){for(const c of list){c.st='off';c.hit=null;}events.length=0;stats.out=stats.legs=stats.kills=stats.bites=0;}
@@ -261,7 +270,7 @@ function holeBigs(scene,p,fight,level,{big,room,shade}){
   let jolt=0,shaken=0,warm=2,t=0;const E=new V(),ROCK=[.36,.32,.25],PALE=[.82,.8,.78],BLOOD=[.42,.05,.07],fx=()=>room.fx;
   const rubble=(at,n,k)=>{if(fx()&&fx().rubble)fx().rubble({x:at[0],y:at[1],z:at[2]},n,k);},dust=(at,n,k)=>{if(fx())fx().dust({x:at[0],y:at[1],z:at[2]},n,k);};
   function draw(c){
-    const b=bodies[c.id],q=big.pose(c),y=big.drawn(c);b.model.place(q,y,1);const h=[c.hub[0],q.hub[1]*K+c.y,c.hub[2]];b.lit.value=c.st==='climb'?shade(h):1;
+    const b=bodies[c.id],q=big.pose(c),y=big.drawn(c);b.model.place(q,y,c.st==='swell'?c.size:1);const h=[c.hub[0],q.hub[1]*K+c.y,c.hub[2]];b.lit.value=c.st==='climb'?shade(h):1;
     const g=y(q.hub[0],q.hub[2]),k=c.st==='climb'?max(0,c.t/B.CLIMB*2-1):1;b.shadow.visible=k>0;
     b.shadow.position.set(q.hub[0],g+.02,q.hub[2]);b.shadow.scale.setScalar(1.8*k*(.4+.2*big.left(c)));
   }
@@ -270,7 +279,7 @@ function holeBigs(scene,p,fight,level,{big,room,shade}){
     const d=debris.detach(model,i),x=d.mesh.position.x*K-p.x,z=d.mesh.position.z*K-p.z,r=hypot(x,z)||1,k=(d.v.x*x+d.v.z*z)/r;if(r<6&&k<.8){d.v.x+=x/r*(.8-k);d.v.z+=z/r*(.8-k);}
   }
   function heard(){
-    for(const {type,c,leg,at,quiet} of events.splice(0)){
+    for(const {type,c,leg,at,quiet,feet} of events.splice(0)){
       const q=at||c.hub,x=q[0]-p.x,z=q[2]-p.z,d=hypot(x,q[1]-p.y-1,z),near=1/(1+d*.09),pan=max(-1,min(1,(x*cos(p.yaw)-z*sin(p.yaw))/(d+.5))),b=bodies[c.id];
       if(type==='step'){if(room.feet)room.feet.step(c,leg,x,q[1]-p.y-1,z,p.yaw);if(d<14)dust([q[0],c.y+.15,q[2]],1,{size:.7,speed:.5,alpha:.22,spread:.4});}
       else if(type==='climb'){say('stickKnock',near);voice('chitter',pan,3);rubble([c.q.x,c.q.y+.1,c.q.z],12,{size:.06,speed:2.4,spread:.4,tall:.05,tint:ROCK,life:3,n:new V(0,.6,0)});}
@@ -280,11 +289,8 @@ function holeBigs(scene,p,fight,level,{big,room,shade}){
       else if(type==='bite'){say('bite');jolt=1;const s=room.climb&&room.climb.state;if(s)s.stam=max(0,s.stam-B.DRAIN);if(level.hurt)level.hurt(G.BITE,'legs');}
       else if(type==='leg'){draw(c);shed(b.model,leg);b.wound.value=1;say('legSnap');say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);rubble(q,6,{size:.05,speed:3,spread:.15,tint:BLOOD,life:2});}
       else if(type==='dead'){
-        // It comes apart: the legs it still had fall away by themselves.
-        for(let i=0;i<3;i++)if(c.body.legs[i])shed(b.model,i);
-        if(quiet)voice('thud');else{say('bombSplat',.6);say('hit');fight.spark(E.fromArray(q).clone(),'flesh',38);}
-        rubble(q,18,{size:.07,speed:4,spread:.2,tint:PALE,life:2.4});rubble(q,8,{size:.06,speed:3.4,spread:.15,tint:BLOOD,life:2.4});
-      }
+        if(quiet)voice('thud');else{say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);}
+      }else if(type==='burst')popFoe({at,feet,size:K});
     }
   }
   // A fallen leg does not stay on its end: it tips over until it lies.

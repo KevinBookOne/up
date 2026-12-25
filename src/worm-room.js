@@ -157,6 +157,7 @@ function wormRoom(scene,p,fight,level){
   function hook(){const c=crystal();if(hooked||!c)return;hooked=true;const r=c.reset;c.reset=()=>{r();reset();};c.reset();}
   function heard(){
     for(const e of pack.events.splice(0)){
+      if(e.type==='burst'){popFoe({at:e.line[0],line:e.line,size:1.15,skin:wormSkin[e.kind]});continue;}
       const a=e.at||e.w.at,x=a[0]-p.x,y=a[1]-p.y-.95,z=a[2]-p.z;
       if(ears&&e.type!=='lose'&&e.type!=='gone')ears.say(e.type,x,y,z,p.yaw);
       if(e.type==='die')dead=3;

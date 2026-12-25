@@ -368,7 +368,9 @@ const CHOICES = [
     options: [['A', 'Heavy machine gun'], ['B', 'Cannon'], ['C', 'Sentry gun'], ['D', 'Iron hammer'], ['E', 'Three at once']]},
   {name: 'The big diamond that plugs a hole', pick: 'all five', page: 'docs/concepts/diamond/index.html', dir: 'docs/concepts/diamond/',
     options: [['A', 'Clear diamond', 'ice.jpg', 'ice.mp4'], ['B', 'Raw stone', 'raw.jpg', 'raw.mp4'], ['C', 'Beating stone', 'heart.jpg', 'heart.mp4'], ['D', 'The seal', 'seal.jpg', 'seal.mp4'], ['E', 'The eye', 'eye.jpg', 'eye.mp4']]},
-  {name: 'How enemies explode', pick: '', page: 'docs/concepts/burst/index.html', dir: 'docs/concepts/burst/',
+  {name: 'The sound of the pop', pick: '', page: 'docs/concepts/pop-sounds/index.html', dir: 'docs/concepts/pop-sounds/',
+    options: [['A', 'Dry balloon'], ['B', 'Ripe fruit'], ['C', 'Hollow cork'], ['D', 'Soft puff'], ['E', 'Dry shell']]},
+  {name: 'How enemies explode', pick: 'A', page: 'docs/concepts/burst/index.html', dir: 'docs/concepts/burst/',
     options: [['A', 'Pop', 'pop.jpg', 'pop.mp4'], ['B', 'Slime', 'splat.jpg', 'splat.mp4'], ['C', 'Little bomb', 'fire.jpg', 'fire.mp4'], ['D', 'Blocks', 'blocks.jpg', 'blocks.mp4'], ['E', 'Spores', 'spores.jpg', 'spores.mp4']]},
   {name: 'The man-eating flower', pick: 'A, B and C', page: 'docs/concepts/flower/index.html', dir: 'docs/concepts/flower/',
     options: [['A', 'Lidded jug', 'jug-sees.jpg', 'jug.mp4'], ['B', 'Lash trap', 'lashes-sees.jpg', 'lashes.mp4'], ['C', 'Toothed bloom', 'bloom-sees.jpg', 'bloom.mp4'], ['D', 'Fat turnip', 'turnip-sees.jpg', 'turnip.mp4'], ['E', 'Hooded neck', 'hood-sees.jpg', 'hood.mp4']]},
@@ -615,6 +617,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-25', 'creatures', 'Every enemy that dies pops: it swells like a balloon and bursts. Your pick.', 'before-after/pop.mp4', ['Open', 'index.html?level=bomb']],
   ['2026-12-25', 'gadgets', 'The bubble (<kbd>Q</kbd>) heals you: half of your health in one bubble.', 'before-after/bubble-heals.mp4', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'creatures', 'The big diamond, all five looks: pull it out, carry it, and two waves come out of the hole.', 'diamond.mp4', ['Open', 'index.html?level=diamond']],
   ['2026-12-24', 'game', 'One key, one thing: <kbd>1</kbd> pickaxes, <kbd>2</kbd> <kbd>3</kbd> your two items, <kbd>X</kbd> rope, <kbd>B</kbd> bombs. The belt shows them, always at the same place.', '', ['Open', 'index.html?level=tutorial']],

@@ -88,6 +88,8 @@ const game = (() => {
   if(crystal)fight.setCrystal(crystal);
   // A level's own demo (CLIMBING ROOM, SAFE ROOM, Level 1): updated each step, offered each key first.
   const demo=world.demo?world.demo(scene,p,fight):null;
+  // How enemies die (burst.js).
+  const burst=world.look&&typeof burstFx!=='undefined'?burstFx(scene,world):null;
   const SL=slideRules,R=typeof ropeRules!=='undefined'?ropeRules:null;
   // skid: easing back to normal control after a fast landing or a slide; sliding: the slide itself;
   // crouch: low (slide key held, or no headroom to stand). eye: eye height above the feet, eyeV its
@@ -95,7 +97,7 @@ const game = (() => {
   // 0..1 amounts and the roll lean (rad) for the camera and the weapon. run: the sprint toggle (a Shift
   // tap), runArmed: a movement key has been held since; sprint: actually sprinting this step.
   function reset(){
-    fight.reset();nade.reset();turret.reset();flame.reset();grapple.reset();rocket.reset();rifle.reset();pick.reset();if(rope)rope.reset();if(glider)glider.reset();if(sack)sack.reset();if(chalk)chalk.reset();if(loot)loot.reset();if(sink)sink.reset();if(crystal)crystal.reset();
+    if(burst)burst.clear();fight.reset();nade.reset();turret.reset();flame.reset();grapple.reset();rocket.reset();rifle.reset();pick.reset();if(rope)rope.reset();if(glider)glider.reset();if(sack)sack.reset();if(chalk)chalk.reset();if(loot)loot.reset();if(sink)sink.reset();if(crystal)crystal.reset();
     const s=world.start;
     Object.assign(p,{x:s.x,y:s.y,z:s.z,vx:0,vy:0,vz:0,yaw:s.yaw,pitch:s.pitch,
       ground:true,grace:.1,jumpWait:0,bob:0,step:0,kick:0,flash:0,sprint:false,run:false,runArmed:false,landed:0,fling:false,skid:false,rock:false,
@@ -423,6 +425,7 @@ const game = (() => {
     if(demo&&demo.view)demo.view(camera);
     turret.view(camera);
     grapple.draw(camera);rifle.draw(camera,dt);pick.draw();if(rope)rope.draw(camera);if(sack)sack.draw();if(chalk)chalk.draw(camera);if(loot)loot.draw(camera);if(sink)sink.draw();if(crystal)crystal.draw(camera,dt);
+    if(burst)burst.view(camera,dt);
     heat.style.opacity=p.flash;
     shaders.uniforms.t.value=time;
     renderer.setRenderTarget(frame);
@@ -493,7 +496,7 @@ const game = (() => {
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
-  return {p,keys,step,reset,draw,pause,fight,nade,turret,flame,grapple,rocket,rifle,pick,rope,glider,sack,chalk,loot,sink,demo,crystal,renderer,scene,camera,WEAPONS,has,
+  return {p,keys,step,reset,draw,pause,fight,nade,turret,flame,grapple,rocket,rifle,pick,rope,glider,sack,chalk,loot,sink,demo,crystal,burst,renderer,scene,camera,WEAPONS,has,
     // Slide state for checks.
     get slide(){return {sliding:p.sliding,crouch:p.crouch,skid:p.skid,held:slideHeld(),eye:p.eye,speed:hypot(p.vx,p.vz),
       kickCooldown:p.cool,boost:p.boost,slideAmt:p.slideAmt,crouchAmt:p.crouchAmt,lean:p.lean};},

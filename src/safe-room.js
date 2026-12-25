@@ -238,7 +238,7 @@ function safeFoes(s,sealed=()=>false,dead=()=>{}){
   let heat=0;
   function kill(list){
     const w=s(),gone=new Set(list),at=[];if(!w||!gone.size)return 0;
-    let n=0;for(const c of w.list)if(gone.has(c))at.push(w.hub(c));else w.list[n++]=c;
+    let n=0;for(const c of w.list)if(gone.has(c)){at.push(w.hub(c));w.die(c);}else w.list[n++]=c;
     w.list.length=n;
     if(sealed())w.setCap(max(0,w.cap-at.length));
     if(at.length)dead(at);
@@ -349,10 +349,8 @@ function safeRoom(scene,p,fight,level){
   const swarm=()=>{const c=crystal();return c&&c.swarm;},fx=bombFx(scene,(x,y,z)=>y-level.floorAt(x,z,y+.3));
   let mess=0,clock=0;
   const foes=level.foes=safeFoes(swarm,()=>safe.state.broken&&!safe.state.released,at=>{
-    mess=4;audio.bombSplat(min(1,.35+at.length*.06));
-    const n=max(2,Math.floor(90/max(10,at.length)));
-    for(const q of at){const a={x:q[0],y:q[1]+.1,z:q[2]};
-      fx.rubble(a,n,{size:.07,speed:6,spread:.15,tint:[.82,.8,.78],life:3});fx.rubble(a,2,{size:.05,speed:5,spread:.1,tint:[.42,.05,.07],life:3});}
+    // (They swell and burst by themselves: burst.js.)
+    mess=4;audio.hit();for(const q of at)fx.rubble({x:q[0],y:q[1]+.1,z:q[2]},3,{size:.05,speed:5,spread:.1,tint:[.42,.05,.07],life:3});
   });
   // The turret and the grenade ask the fight for the Caldera's one creature: here for these (as throat-gate.js does).
   const RANGE=9,MUZZLE=.75,seen=new V(),line=new THREE.Ray();let aim=null,looked=-1;

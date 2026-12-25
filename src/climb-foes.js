@@ -55,7 +55,8 @@ function foeSpots(level){
 // A creature: st: 'sleep', 'warn', 'aggro', 'crouch', 'leap', 'on' (your view), 'fall', 'lie' (stunned or shaken off),
 // 'dead' or 'off'; pos: the rock under its body, n: the way out of the rock there, dir: its heading along the rock;
 // feet: where they stand on the rock; curl: 0 spread .. 1 asleep; back: 1 on its back.
-// events: {type: 'warn','aggro','sleep','step','leap','grab','land','stun','kill', c}.
+// events: {type: 'warn','aggro','sleep','step','leap','grab','land','stun','kill','burst', c}. (A dead one stays where it was hit, swells
+// and bursts, burst.js: 'burst' has {at, feet, n, size}; then it is off.)
 // More in cfg, for a crowd elsewhere (drill-swarm.js); all of it left out in the climb. time: the gait's times by this; give: past this
 // far they give up; only(q): where the net is made, cell: how wide its meshes are; reach: how far along the rock the way to you is
 // worked out, again: how far you move (m) until it is anew; turns: at most so many plan their next step at a time. way(c,env): the
@@ -252,7 +253,7 @@ function foePack(cfg){
   const events=[],LIFE=cfg.life??1,FLINCH=.4,SHAKEN=.35;let clock=0,turns=0;
   const list=cfg.spots.map((q,id)=>({id,home:q}));
   function wake(c){
-    Object.assign(c,{st:'sleep',t:0,curl:1,back:0,rear:0,zig:c.id%2?1:-1,glow:[0,0,0],steps:0,s:0,wait:0,shockIn:null,struck:false,air:false,size:1,p:[0,0,0],v:[0,0,0],dir:null,best:Infinity,bestAt:0,life:LIFE,slow:0});
+    Object.assign(c,{st:'sleep',t:0,curl:1,back:0,rear:0,zig:c.id%2?1:-1,glow:[0,0,0],steps:0,s:0,wait:0,shockIn:null,struck:false,air:false,size:1,p:[0,0,0],v:[0,0,0],dir:null,best:Infinity,bestAt:0,life:LIFE,slow:0,pop:0,was:1});
     stand(c,[c.home.x,c.home.y,c.home.z],spin(anyWay(normal([c.home.x,c.home.y,c.home.z])),normal([c.home.x,c.home.y,c.home.z]),c.id*1.9));
   }
   function reset(){for(const c of list)wake(c);events.length=0;clock=0;goal=job=null;road.fill(Infinity);}
@@ -279,8 +280,9 @@ function foePack(cfg){
   }
   function kill(c,push=null){
     if(!c||c.st==='off'||c.st==='dead'||c.st==='on'||c.st==='link')return false;
-    const from=where(c),q=pose(c).hub;events.push({type:'kill',c,at:q});c.st='dead';
-    drop(c,c.air?from:add(c.pos,c.n,.16),add(mul(c.n,1.6),push||[0,1,0]),0,false);
+    events.push({type:'kill',c,at:pose(c).hub});
+    // (Several at once burst one after another.)
+    const B=burstRules,many=list.some(o=>o.st==='dead');c.st='dead';c.t=0;c.was=c.size;c.pop=B.SWELL+(many?rand()*B.CROWD:0);
     return true;
   }
   // A hit worth n of its life: 'dead', or 'hurt': off the wall or out of its jump, on the floor it is shoved back and flinches. null: nothing.
@@ -366,8 +368,9 @@ function foePack(cfg){
       }else if(c.st==='lie'){
         c.wait-=dt;if(c.wait<=.25)c.over=false;if(c.wait<=0){c.struck=false;go(c,far(c)<=GIVE?'aggro':'sleep');}
       }else if(c.st==='dead'){
-        if(c.air&&fly(c,dt)){c.over=true;c.t=0;}
-        if(!c.air&&c.t>1.2||c.t>6){c.size=max(0,c.size-dt*2.5);if(!c.size)c.st='off';}
+        // It swells, redder and redder, and bursts.
+        const u=min(1,max(0,1-(c.pop-c.t)/burstRules.SWELL));c.size=c.was*burstRules.swell(u);for(let i=0;i<3;i++)c.glow[i]=u;
+        if(c.t>=c.pop){c.size=c.was;const q=pose(c);c.st='off';c.air=false;events.push({type:'burst',c,at:q.hub.slice(),feet:q.feet.map(f=>f.slice()),n:c.air?null:c.n.slice(),size:c.was});}
       }
     }
   }
@@ -506,12 +509,13 @@ function foeCrowd(scene,pack,{shade=()=>1}={}){
   }
   return {bodies:[{frame}],draw,get shown(){return shown;}};
 }
-// heard(at): the pack's events since the last call, at: your middle. feet: audio.creatureFeet's. Those that grab get on the cover.
-function foeHeard({pack,p,fight,cover,feet}){
+// heard(at): the pack's events since the last call, at: your middle. feet: audio.creatureFeet's. shade(q,c): how light it is at q. Those that grab get on the cover.
+function foeHeard({pack,p,fight,cover,feet,shade=()=>1}){
   const V=THREE.Vector3,{sin,cos,min,max,hypot}=Math;
   const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},voice=(k,...a)=>{if(typeof audio!=='undefined'&&audio.latch)audio.latch[k](...a);};
   return at=>{
-    for(const {type,c,at:w} of pack.events.splice(0)){
+    for(const e of pack.events.splice(0)){
+      const {type,c,at:w}=e;if(type==='burst'){popFoe({at:w,feet:e.feet,n:e.n,size:e.size,lit:shade(w,c)});continue;}
       const o=pack.where(c),d=hypot(o[0]-at[0],o[1]-at[1],o[2]-at[2]),loud=min(1,1.6/(1+d*.35)),pan=max(-1,min(1,((o[0]-p.x)*cos(p.yaw)-(o[2]-p.z)*sin(p.yaw))/(d+.5)));
       if(type==='step'){if(feet)feet.step(c,c.steps,o[0]-at[0],o[1]-at[1],o[2]-at[2],p.yaw);}
       else if(type==='warn'||type==='aggro')voice('chitter',pan,loud*(type==='warn'?2:3));
@@ -519,7 +523,7 @@ function foeHeard({pack,p,fight,cover,feet}){
       else if(type==='grab'){cover.jumpOn('small',c);}
       else if(type==='land'){if(c.wait>.6)voice('thud');}
       else if(type==='hurt'){fight.spark(new V(...w),'flesh',12);say('hit');}
-      else if(type==='kill'){fight.spark(new V(...w),'flesh',38);say('bombSplat',.5);say('hit');}
+      else if(type==='kill'){fight.spark(new V(...w),'flesh',12);say('hit');}
     }
   };
 }
@@ -591,7 +595,7 @@ function climbFoes(scene,p,fight,level){
   let hooked=false;
   function hook(){const c=crystal();if(hooked||!c)return;hooked=true;const r=c.reset;c.reset=()=>{r();reset();};c.reset();}
   // Their feet, heard (audio.js).
-  const feet=typeof audio!=='undefined'&&audio.creatureFeet?audio.creatureFeet():null,heard=foeHeard({pack,p,fight,cover,feet});
+  const feet=typeof audio!=='undefined'&&audio.creatureFeet?audio.creatureFeet():null,heard=foeHeard({pack,p,fight,cover,feet,shade:level.shade});
   function update(dt){
     hook();
     const q=crystal()&&crystal().bubble,at=[p.x,p.y+.95,p.z],v=climb.active?climb.state.v:{x:p.vx,y:p.vy,z:p.vz};

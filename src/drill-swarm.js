@@ -192,9 +192,9 @@ function swarmPack(cfg){
     if(best&&chain.next<=0&&out<S.LINKS-chain.n){best.linker=true;best.t=0;chain.next=S.NEXT;}
   }
   // Nothing holds c any more: it falls, with velocity v.
-  const slip=(c,v=[0,0,0])=>Object.assign(c,{st:c.st==='dead'?'dead':'fall',t:0,step:null,air:true,grips:true,wait:0,over:false,linker:false,p:c.pos.map((v,i)=>v+c.n[i]*.2),v,turn:[rand()-.5,0,rand()-.5]});
+  const slip=(c,v=[0,0,0])=>Object.assign(c,{st:'fall',t:0,step:null,air:true,grips:true,wait:0,over:false,linker:false,p:c.pos.map((v,i)=>v+c.n[i]*.2),v,turn:[rand()-.5,0,rand()-.5]});
   // The bridge goes: all on it fall, at once (one whose step ended after that would be put on the nearest rock, metres away).
-  function spill(){for(const c of list)if((lives(c)&&c.st!=='on'||c.st==='dead')&&!c.air&&over(c.pos))slip(c);}
+  function spill(){for(const c of list)if(lives(c)&&c.st!=='on'&&!c.air&&over(c.pos))slip(c);}
   // It lets go: all of it falls.
   function loosen(){
     if(chain.set>=1)spill();
@@ -212,7 +212,8 @@ function swarmPack(cfg){
     foes.update(dt,env);
     for(const c of list){
       if(c.st==='off'||c.st==='on'||c.st==='link')continue;
-      c.age+=dt;if(c.st!=='dead'&&fled<0)c.size=min(1,.1+.9*c.age/S.GROW);
+      if(c.st==='dead')continue;// (It bursts where it is.)
+      c.age+=dt;if(fled<0)c.size=min(1,.1+.9*c.age/S.GROW);
       if(c.air){
         // Below the lip in the shaft: gone. It holds onto no wall there.
         const q=c.p;if(q[0]<D.SHAFT.x1&&q[0]>D.SHUT){if(c.st==='fall')c.grips=false;if(q[1]<D.Y-1.2)c.lost=true;}
@@ -256,7 +257,7 @@ function drillSwarm(scene,p,fight,o){
   const shade=(q,c)=>q[0]>D.SHAFT.x1?1:D.light(q[1])*min(1,c.age/2.5);
   const swarm=swarmPack({F:o.F,bridge:o.bridge,sway:o.sway}),pack=swarm.foes,{bodies,draw}=foeCrowd(scene,pack,{shade});
   // (The climb's own ear for their feet: two of them would silence each other.)
-  const own=!inner.feet&&typeof audio!=='undefined'&&audio.creatureFeet?audio.creatureFeet():null,heard=foeHeard({pack,p,fight,cover,feet:inner.feet||own});
+  const own=!inner.feet&&typeof audio!=='undefined'&&audio.creatureFeet?audio.creatureFeet():null,heard=foeHeard({pack,p,fight,cover,feet:inner.feet||own,shade});
   const crystal=()=>typeof game!=='undefined'&&game?game.crystal:null,eyeY=()=>p.y+(p.eye||1.68);
   const stats={step:0,draw:0,most:0,steps:0};let bubbles=null,ring=0,clock=0;
 

@@ -3,6 +3,8 @@
 // bursts, the holes it leaves. The bodies are those of docs/concepts/worm/draw.js (family, legs, mouth): the owner chose them.
 // wormLooks: the models, a body bent along its spine, how the trail and the swelling move (pure, Node-tested);
 // wormArt: the meshes. Everything is made at load.
+// What flies when one bursts (burst.js).
+const wormSkin={pale:[.86,.8,.75],legs:[.46,.19,.08],mouth:[.62,.33,.29]};
 const wormLooks=(()=>{
   const {sin,cos,min,max,abs,floor,round,exp,hypot,PI}=Math,V=THREE.Vector3;
   // RINGS: of a body, 0 at its neck; the jaws are ahead of it. SEG: from ring to ring as the models are drawn (m); in the game the
@@ -158,28 +160,27 @@ function wormArt(scene,look,pack){
   // ----- the bodies: one mesh for each worm that is out; bent in the shader -----
   const geos={};for(const kind of L.KINDS){const m=L.model(kind),g=geos[kind]=new THREE.BufferGeometry();for(const [k,n,a] of [['position',3,m.pos],['bone',1,m.bone],['tint',3,m.tint],['how',4,m.how],['hinge',4,m.hinge]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));}
   const {jaw,claw}=L.LEAN,lean=(h,a)=>`${h}(${f(a[0])},${f(a[1])},open)`;
-  const vertexShader=`uniform vec3 P[${RINGS}],T[${RINGS}],Y[${RINGS}];uniform float open,clock,thick,crumble;attribute float bone;attribute vec3 tint;attribute vec4 how,hinge;varying vec3 p,q,c,h;
+  const vertexShader=`uniform vec3 P[${RINGS}],T[${RINGS}],Y[${RINGS}];uniform float open,clock,thick;attribute float bone;attribute vec3 tint;attribute vec4 how,hinge;varying vec3 p,q,c,h;
       void main(){
         int i=int(bone+.5);vec3 l=position;c=tint;h=how.xyz;q=vec3(l.xy,l.z-bone*${f(L.SEG)});
         if(hinge.w>2.5){l.xy*=mix(hinge.x,1.,open);l.z+=(1.-open)*hinge.y;}
         else if(hinge.w>.5){float a=hinge.w<1.5?${lean('mix',jaw)}:${lean('mix',claw)},z=l.z-hinge.z;l.xy+=hinge.xy*z*sin(a);l.z=hinge.z+z*cos(a);}
         l.z+=how.w*sin(bone*1.1-clock*19.);
-        l*=thick;l.xy*=(1.+.05*sin(bone*.8+clock*9.)*(1.-crumble))*(1.-.4*crumble);
+        l*=thick;l.xy*=1.+.05*sin(bone*.8+clock*9.);
         p=P[i]+cross(T[i],Y[i])*l.x+Y[i]*l.y+T[i]*l.z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
-  const fragmentShader=look.common+look.lightsGLSL+light+grain+`uniform float open,grey,crumble;varying vec3 p,q,c,h;
+  const fragmentShader=look.common+look.lightsGLSL+light+grain+`uniform float open,red;varying vec3 p,q,c,h;
       void main(){
-        // (Its way first: after a discard the steps from pixel to pixel are not to be had.)
-        ${flat}if(fract(sin(dot(floor(q*24.),vec3(39.3,11.7,71.1)))*4375.5)<crumble)discard;vec3 R=reflect(-E,N),a=c;
+        ${flat}vec3 R=reflect(-E,N),a=c;
         float v=abs(sin(q.x*9.+sin(q.y*13.)*1.7+sin(q.z*11.)*1.4)),w=abs(sin(q.z*8.+sin(q.x*12.+2.)*1.6+sin(q.y*9.)*1.5));a=mix(a,vec3(.27,.33,.58),h.y*.75*(1.-smoothstep(.0,.13,min(v,w))));
-        a*=grain(q);a=mix(a,vec3(.36,.345,.33)*(.55+.9*dot(a,vec3(.333))),grey);
+        a*=grain(q);a=mix(a,vec3(.86,.24,.17)*(.55+.9*dot(a,vec3(.333))),red);
         vec3 s=vec3(0.);for(int i=0;i<NL;i++){vec3 d=lampPos[i]-p;float r=length(d);if(r<lampCol[i].w*1.2)s+=lampCol[i].rgb*(1.-r/(lampCol[i].w*1.2))*pow(max(dot(R,d/r),0.),14.);}
         s+=vec3(.5,.55,.6)*pow(max(dot(R,normalize(vec3(-.3,.9,.2))),0.),10.)*.6;
         // Its throat is lit up as far as it is open.
-        float g=h.z<1.5?h.z*(1.-grey):(h.z-2.)*open*(1.-grey);vec3 k=h.z<1.5?c*1.25:vec3(1.3,.4,.13)*(.8+.2*sin(t*31.))*grain(q);
-        gl_FragColor=vec4(haze(mix(a*1.3*(1.-exp(-lit(p,N))),k,g)+s*h.x*(1.-grey),p),1.);}`;
+        float g=h.z<1.5?h.z:(h.z-2.)*open;vec3 k=h.z<1.5?c*1.25:vec3(1.3,.4,.13)*(.8+.2*sin(t*31.))*grain(q);
+        gl_FragColor=vec4(haze(mix(a*1.3*(1.-exp(-lit(p,N))),k,g)+s*h.x,p),1.);}`;
   const vecs=()=>Array.from({length:RINGS},()=>new V(0,-500,0));
   const slots=Array.from({length:W},(_,i)=>{
-    const own={P:{value:vecs()},T:{value:vecs()},Y:{value:vecs()},open:{value:0},clock:{value:0},thick:{value:1},grey:{value:0},crumble:{value:0}};
+    const own={P:{value:vecs()},T:{value:vecs()},Y:{value:vecs()},open:{value:0},clock:{value:0},thick:{value:1},red:{value:0}};
     const mesh=new THREE.Mesh(geos[L.KINDS[i%3]],new THREE.ShaderMaterial({uniforms:{...look.U,...own},side:THREE.DoubleSide,vertexShader,fragmentShader}));mesh.frustumCulled=false;group.add(mesh);
     return {id:null,here:false,st:'',out:false,mesh,own,l:Array.from({length:RINGS},()=>[0,0,0]),up:new V(0,1,0),open:0,clock:0,owe:0,puff:0,
       // The bump: how big now, its stones. The dome: how high, where.
@@ -355,9 +356,10 @@ function wormArt(scene,look,pack){
     if(dead||w.stun>0)for(let g=0;g<4;g++)for(let j=0;j<3;j++){let was=s.l[0][j];for(let i=1;i<L.LAST;i++){const q=s.l[i],v=q[j];q[j]=v*.5+(was+s.l[i+1][j])*.25;was=v;}}
     const h=s.l[0],i=s.l[1];FF.set(h[0]-i[0],h[1]-i[1],h[2]-i[2]);if(FF.lengthSq()<1e-9)FF.fromArray(w.n);FF.normalize();L.back(s.up,FF,w.f,dead?0:dt,first);
     L.frames(s.l,s.up,o.P.value,o.T.value,o.Y.value);
-    s.open=first?w.open:s.open+(w.open-s.open)*(1-exp(-dt*45));o.open.value=clamp(s.open);o.thick.value=w.r/L.THICK[w.kind];
-    o.clock.value+=dt*(dead?1-ease(clamp(k/.5)):1);o.grey.value=ease(clamp((k-.34)/.28));o.crumble.value=ease(clamp((k-.6)/.38))*1.02;
-    if(k>.58&&k<1){s.owe+=dt*70;while(s.owe>=1){s.owe--;const i=random()*RINGS|0;at.copy(o.P.value[i]);at.x+=R(-.1,.1);at.y+=R(0,.14);at.z+=R(-.1,.1);bit(at,vel.set(R(-.6,.6),R(.1,1),R(-.6,.6)),SKY,R(.02,.055),R(.5,1.2),ASH);if(random()<.22)puff(at,vel.set(R(-.2,.2),R(.1,.4),R(-.2,.2)),R(.25,.5),R(.7,1.2),.34);}}
+    s.open=first?w.open:s.open+(w.open-s.open)*(1-exp(-dt*45));o.open.value=clamp(s.open);
+    // (Dead: it swells, redder and redder, and bursts: burst.js.)
+    o.thick.value=w.r/L.THICK[w.kind]*burstRules.swell(k,1.6);o.red.value=.7*k;
+    o.clock.value+=dt;
     s.mesh.geometry=geos[w.kind];
   }
   const find=w=>{let e=null;for(const s of slots){if(s.id===w.id)return s;if(s.id===null&&!e)e=s;}return e;};

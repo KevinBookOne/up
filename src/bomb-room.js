@@ -160,7 +160,7 @@ function bombLevel(){
   // Takes creatures out: those that hit(their middle) names. Where they were.
   function kill(swarm,hit){
     const at=[];
-    for(let i=swarm.list.length-1;i>=0;i--){const q=swarm.hub(swarm.list[i]);if(hit(q)){at.push(q);swarm.list.splice(i,1);}}
+    for(let i=swarm.list.length-1;i>=0;i--){const q=swarm.hub(swarm.list[i]);if(hit(q)){at.push(q);swarm.die(swarm.list.splice(i,1)[0]);}}
     if(at.length)swarm.setCap(max(0,swarm.cap-at.length));// (no new ones for the dead)
     return at;
   }
@@ -403,10 +403,9 @@ function bombRoom(scene,p,fight,level){
   const smash=q=>{play('bombSmash',near(q));fx.rubble({x:q.x,y:q.y+q.h/2,z:q.z},26,{size:.1,speed:6,spread:q.w*.8,tint:[.55,.37,.2],life:4});};
   function gore(list,at){
     if(!list.length)return;
-    stats.kills+=list.length;play('bombSplat',min(1,.35+list.length*.06));
-    const n=max(2,Math.floor(90/max(10,list.length)));
-    for(const q of list){const a={x:q[0],y:q[1]+.1,z:q[2]},o=at&&new V(a.x-at.x,1.5,a.z-at.z).normalize();
-      fx.rubble(a,n,{size:.07,speed:6,spread:.15,n:o,tint:[.82,.8,.78],life:3});fx.rubble(a,2,{size:.05,speed:5,spread:.1,n:o,tint:[.42,.05,.07],life:3});}
+    // (They swell and burst by themselves: burst.js.)
+    stats.kills+=list.length;play('hit');
+    for(const q of list){const a={x:q[0],y:q[1]+.1,z:q[2]},o=at&&new V(a.x-at.x,1.5,a.z-at.z).normalize();fx.rubble(a,3,{size:.05,speed:5,spread:.1,n:o,tint:[.42,.05,.07],life:3});}
   }
   // ---------- rock cut off ----------
   function fall(q){

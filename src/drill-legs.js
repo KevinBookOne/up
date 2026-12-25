@@ -92,6 +92,7 @@ function legsPack(cfg){
     return [k==='worm'?(R.HUMP-1)*max(0,p.hub[1]-L.WORM.LOW):0,...p.feet.map((f,i)=>k==='haul'&&b.legs[i]?(R.ARM-1)*f[1]:0)];
   }
   function pose(c){
+    if(c.st==='swell')return c.last.q;
     const b=c.body,p=L.pose(b),up=L.paralysed(b)?NONE:extra(c,p),w=(q,h)=>[q[0],q[1]+h,q[2]*narrow(q[0]*K)],hub=w(p.hub,up[0]),feet=p.feet.map((f,i)=>w(f,up[i+1]));
     if(c.st==='drop'){
       // Its legs trail above it, then reach for the lip.
@@ -114,7 +115,7 @@ function legsPack(cfg){
     for(let i=0;i<3;i++)if(p.gone[i])feet[i]=hub.slice();
     return {...p,hub,feet};
   }
-  const drawn=c=>(x,z)=>(ground(x*K,Z+z*K)-D.Y+c.lift)/K;
+  const drawn=c=>c.st==='swell'?c.last.y:(x,z)=>(ground(x*K,Z+z*K)-D.Y+c.lift)/K;
   function parts(c){
     const P=L.parts(pose(c),drawn(c)),w=q=>[q[0]*K,D.Y+q[1]*K,Z+q[2]*K];
     return {core:w(P.core),r:P.r*R.MIDDLE,legs:P.legs.map(l=>l&&l.map(w)),lr:P.lr*K,lrs:P.lrs.map(r=>r*K)};
@@ -187,7 +188,15 @@ function legsPack(cfg){
     if(n&&!stunned)events.push({type:'step',c,leg:b.mode==='walk'?leg||0:b.c.cycles%3});
     place(c);
   }
-  function die(c,quiet=false){c.body.dead=true;events.push({type:'dead',c,quiet,at:c.parts.core.slice()});if(!quiet)stats.kills++;c.st='off';}
+  // Dead it stays as it is, swells and bursts (burst.js); then its place is free.
+  function die(c,quiet=false){
+    const P=c.parts;c.last={q:pose(c),y:drawn(c),at:P.core.slice(),feet:P.legs.filter(Boolean).map(l=>l[l.length-1].slice())};
+    c.body.dead=true;events.push({type:'dead',c,quiet,at:c.last.at});if(!quiet)stats.kills++;c.st='swell';c.pop=0;c.size=1;
+  }
+  function swell(c,dt){
+    const S=burstRules.BIG;c.pop+=dt;c.size=burstRules.swell(c.pop/S.SWELL,S.TO);c.last.q.glow=NONE.slice(1).fill(min(1,c.pop/S.SWELL));
+    if(c.pop>=S.SWELL){c.st='off';events.push({type:'burst',c,at:c.last.at,feet:c.last.feet});}
+  }
 
   function update(dt,e,st){
     clock+=dt;env=e;front=st.front;const r=st.reboot??R.reboot(front);
@@ -197,6 +206,7 @@ function legsPack(cfg){
     if(m&&weight()+1<=m&&(wait-=dt)<=0)wait=drop()?R.gap(r)*(.8+.4*rand()):.5;
     for(const c of list){
       if(c.st==='off')continue;
+      if(c.st==='swell'){swell(c,dt);continue;}
       if(c.st==='drop'){
         c.v+=R.GRAVITY*dt;c.lift-=c.v*dt;if(c.lift<=0){c.lift=0;c.land=R.LAND;c.st='go';events.push({type:'land',c});}
         place(c);
@@ -270,7 +280,7 @@ function drillLegs(scene,p,fight,o){
     return E.z<BALL&&abs(E.x)<-E.z*x+BALL*hypot(1,x)&&abs(E.y)<-E.z*y+BALL*hypot(1,y);
   }
   function draw(c){
-    const B=bodies[c.id],q=pack.pose(c),y=pack.drawn(c);B.model.place(q,y,1);B.lit.value=c.hub[0]<D.JOIN?.06+.94*D.light(c.hub[1]):1;
+    const B=bodies[c.id],q=pack.pose(c),y=pack.drawn(c);B.model.place(q,y,c.st==='swell'?c.size:1);B.lit.value=c.hub[0]<D.JOIN?.06+.94*D.light(c.hub[1]):1;
     const g=y(q.hub[0],q.hub[2])-c.lift/K,k=c.st==='fall'?0:max(0,1-c.lift/6);B.shadow.visible=k>0;
     B.shadow.position.set(q.hub[0],g+.02,q.hub[2]);const n=.4+.2*pack.left(c);B.shadow.scale.set(1.9*k*n,1,(c.hub[0]<D.BRIDGE.B[0]?.7:1.7)*k*n);
   }
@@ -284,7 +294,7 @@ function drillLegs(scene,p,fight,o){
     if(r<6&&k<.8){d.v.x+=x/r*(.8-k);d.v.z+=z/r*(.8-k);}
   }
   function heard(){
-    for(const {type,c,leg,at,quiet} of events.splice(0)){
+    for(const {type,c,leg,at,quiet,feet} of events.splice(0)){
       const q=at||c.hub,x=q[0]-p.x,z=q[2]-p.z,d=hypot(x,q[1]-p.y-1,z),near=1/(1+d*.09),pan=max(-1,min(1,(x*cos(p.yaw)-z*sin(p.yaw))/(d+.5))),B=bodies[c.id];
       if(type==='step'){if(inner.feet)inner.feet.step(c,leg,x,q[1]-p.y-1,z,p.yaw);if(c.st==='go'&&d<14)dust([q[0],c.hub[1]-.1,q[2]],1,{size:.7,speed:.5,alpha:.22,spread:.4});}
       else if(type==='land'){
@@ -298,10 +308,9 @@ function drillLegs(scene,p,fight,o){
         shed(B.model,leg);B.wound.value=1;say('legSnap');say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);
         rubble(q,6,{size:.05,speed:3,spread:.15,tint:BLOOD,life:2});
       }else if(type==='dead'){
-        // It comes apart: the legs it still had fall away by themselves.
-        draw(c);for(let i=0;i<3;i++)if(c.body.legs[i])shed(B.model,i);
-        if(quiet)voice('thud');else{say('bombSplat',.6);say('hit');fight.spark(E.fromArray(q).clone(),'flesh',38);}
-        rubble(q,18,{size:.07,speed:4,spread:.2,tint:PALE,life:2.4});rubble(q,8,{size:.06,speed:3.4,spread:.15,tint:BLOOD,life:2.4});
+        if(quiet)voice('thud');else{say('hit');fight.spark(E.fromArray(q).clone(),'flesh',22);}
+      }else if(type==='burst'){
+        popFoe({at,feet,size:K,lit:c.hub[0]<D.JOIN?.06+.94*D.light(c.hub[1]):1});
       }else if(type==='fall')voice('chitter',pan,3);
     }
   }
