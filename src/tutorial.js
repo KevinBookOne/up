@@ -47,7 +47,7 @@ const tutorialRules=(()=>{
         '*Stand on a ledge: it fills again.']],
       ['health','Health',1,'The red bar is your health. At zero this part starts over.',[
         'Bites, deep falls and your bombs hurt. <em>At zero this part starts over.</em>',
-        '*Go into a safe room: it heals you.',
+        `*${k('Q')}: a bubble heals you. A safe room does too.`,
         'Falling, click at a wall: caught, it costs nothing.']],
       ['gold','Gold rock',0,'Gold rock: pickaxes bounce off.',[
         '<em>No pickaxe holds in gold.</em>',
@@ -84,7 +84,7 @@ const tutorialRules=(()=>{
       ['bubble','The bubble',0,`${k('Q')}: a bubble. Creatures stay out, you stay in.`,[
         'It throws creatures off you and keeps them out, until it bursts.',
         `*${k('Q')}, also on a wall: let go and rest on it.`,
-        'It costs a crystal.']],
+        '<em>Your health comes back.</em> It costs a crystal.']],
       ['creature','Creatures',2,`Creature: hit it with a quick click, or shoot it with ${k('F')}.`,[
         'Come close and it wakes, <em>jumps on you, bites and drains your energy.</em>',
         `*Quick click: hit it. ${k('F')}: shoot it, even from a wall.`,

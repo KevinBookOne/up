@@ -75,7 +75,7 @@ const screenHud = (() => {
   }
 
   // ---------- pictures ----------
-  const HEART=['.kk.kk..','krrkrrk.','krlrrrrk','krrrrrrk','.krrrrk.','..krrk..','...kk...'],BOLT=['...kk.','..kak.','.kaak.','kaaakk','kklaak','.kaak.','.kak..','.kk...'],GEM=['..kk..','.kwik.','kwiidk','kwiidk','kiiddk','.kidk.','..kk..'];
+  const HEART=['.kk.kk..','krrkrrk.','krlrrrrk','krrrrrrk','.krrrrk.','..krrk..','...kk...'],BOLT=['...kk.','..kak.','.kaak.','kaaakk','kklaak','.kaak.','.kak..','.kk...'],PLUS=['...kkkkk...','...kwwik...','...kwiik...','kkkkwiikkkk','kwwwiiiiiik','kwiiiiiiiik','kiiiiiiiidk','kkkkiidkkkk','...kiidk...','...kiddk...','...kkkkk...'],GEM=['..kk..','.kwik.','kwiidk','kwiidk','kiiddk','.kidk.','..kk..'];
   const gem=(g,x,y,hot)=>sprite(g,GEM,{k:C.dark,w:'#e6faff',i:hot?'#fff':'#9fe4ff',d:hot?'#9fe4ff':'#3f86b8'},x,y);
   const IRON={k:'#0b0806',h:'#c9cad6',l:'#8f92a6',d:'#4a4c5e',g:'#62647a',o:'#c8642c',p:'#8e4119',y:'#ffde7a',r:'#d6402f'};
   const GUN=['.kkkkkkkkkkkkkkkkkkkk..','khhhhhhhhhhhhhhhhhhhhk.','klldldldllllllllllllgk.','kgggggggggggkkggggggkk.','kggggggggggggggggggk...','.kkgggggggkkkkkkkkk....','..kooookkgk............','..kopook.kgk...........','.kooook..kgk...........','.kopookkkkk............','.kooook................','kopook.................','kooook.................','kkkkkk.................'];
@@ -129,11 +129,13 @@ const screenHud = (() => {
     if(m>n)box(g,x+n,y,m-n,h,C.bone,.9);
     if(n){box(g,x,y,n,h,c[0]);box(g,x,y+h-1,n,1,c[2]);box(g,x,y,n,1,c[1]);box(g,x+n-1,y,1,h,c[1]);}
   }
-  // s: {hp, white, hot, en, tired, warn, bubble: 0..1 or -1, left: s}
+  // s: {hp, mends: 0 not, 1 or 2 (its plus lower or higher), white, hot, en, tired, warn, bubble: 0..1 or -1, left: s}
   const LONG=112;
   function drawLeft(g,s){
     const y=LEFT[1]-45,X=20;g.clearRect(0,0,...LEFT);strap(g,0,y,X+LONG+8,33,1);
-    sprite(g,HEART,{k:C.dark,r:s.hot?HOT[0]:RED[0],l:s.hot?C.bone:RED[1]},X-13,y+7);bar(g,X,y+6,LONG,8,s.hp,s.hot?HOT:RED,s.white);num(g,R.shows(s.hp),X+LONG+13,y+4,s.hot?HOT[0]:C.bone,2);
+    sprite(g,HEART,{k:C.dark,r:s.hot?HOT[0]:RED[0],l:s.hot?C.bone:RED[1]},X-13,y+7);bar(g,X,y+6,LONG,8,s.hp,s.hot?HOT:RED,s.white);const wide=num(g,R.shows(s.hp),X+LONG+13,y+4,s.hot?HOT[0]:C.bone,2);
+    // It comes back: a light blue plus, that bobs, and the bar's end lit.
+    if(s.mends){sprite(g,PLUS,{k:C.dark,i:BLUE[0],w:C.ice,d:BLUE[2]},X+LONG+17+wide,y+7-s.mends);const n=R.fill(s.hp,LONG);box(g,X+max(0,n-3),y+6,min(3,n),8,C.ice);}
     sprite(g,BOLT,{k:C.dark,a:(s.tired?TIRED:AMBER)[0],l:(s.tired?TIRED:AMBER)[1]},X-12,y+19);bar(g,X,y+21,LONG,5,s.en,s.warn?HOT:s.tired?TIRED:AMBER);num(g,R.shows(s.en),X+LONG+13,y+21,s.warn?HOT[0]:'#ffe0a0');
     // Your bubble, while there is one: how long it still holds.
     if(s.bubble>=0){gem(g,X-12,y+35);bar(g,X,y+37,LONG,3,100*s.bubble,BLUE);num(g,s.left,X+LONG+13,y+35,C.ice);}
@@ -172,13 +174,13 @@ const screenHud = (() => {
     holds(key){return !!page&&!!page.s&&page.s.belt.some(q=>q.key===key&&q.id);},
     // What is on it now, for the tests.
     get now(){return page&&page.s;},
-    // b: {hp, en, tired, warn, full (belt), crystals (-1: none here), got, bubble (0..1, -1: none), left (s)}, once a frame.
+    // b: {hp, mends (it comes back just now), en, tired, warn, full (belt), crystals (-1: none here), got, bubble (0..1, -1: none), left (s)}, once a frame.
     draw(b,dt){
       if(!page)page=make();clock+=dt;
       for(const q of items)q.on=off.has(q.id)?null:q.read();
       R.trail(white,b.hp,dt);
-      const s=page.s=Object.assign({white:white.seen,hot:b.hp<=R.LOW&&sin(clock*9)>0,belt:R.belt(items,places(),b.full)},b);s.warn=b.warn&&sin(clock*20)>0;
-      const l=[R.shows(s.hp),R.fill(s.hp,LONG),R.fill(s.white,LONG),s.hot,R.fill(s.en,LONG),R.shows(s.en),s.tired,s.warn,s.bubble<0?'':R.fill(100*s.bubble,LONG)+' '+s.left].join('|');
+      const s=page.s=Object.assign({white:white.seen,hot:b.hp<=R.LOW&&sin(clock*9)>0,belt:R.belt(items,places(),b.full)},b);s.warn=b.warn&&sin(clock*20)>0;s.mends=b.mends?sin(clock*9)>0?2:1:0;
+      const l=[R.shows(s.hp),R.fill(s.hp,LONG),R.fill(s.white,LONG),s.hot,s.mends,R.fill(s.en,LONG),R.shows(s.en),s.tired,s.warn,s.bubble<0?'':R.fill(100*s.bubble,LONG)+' '+s.left].join('|');
       if(l!==page.l){page.l=l;drawLeft(page.left,s);}
       const r=[...s.belt.map(q=>q.on?q.id+q.on.n+'/'+(q.on.max||'')+(q.on.hand?'h':'')+(q.on.load>0?floor(q.on.load*28):'')+(q.on.stands?'o':''):'-'),s.crystals,s.got,!document.fonts||document.fonts.check(FONT)].join('|');
       if(r!==page.r){page.r=r;drawRight(page.right,s);}

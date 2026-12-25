@@ -1,5 +1,8 @@
 // Made by posters.sh, do not edit. video: [date and time of the file, width, height]
 const DATES = {
+  'tutorial/health.mp4': ['2026-12-25 11:46:26', 1280, 720],
+  'before-after/bubble-heals.mp4': ['2026-12-25 11:46:25', 1920, 540],
+  'tutorial/bubble.mp4': ['2026-12-25 11:46:24', 1280, 720],
   'tutorial/flower.mp4': ['2026-12-24 22:27:37', 1280, 720],
   'tutorial/spikes.mp4': ['2026-12-24 22:25:40', 1280, 720],
   'tutorial/chute.mp4': ['2026-12-24 22:25:40', 1280, 720],
@@ -13,14 +16,12 @@ const DATES = {
   'tutorial/legs.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/ledge.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/jump.mp4': ['2026-12-24 22:22:36', 1280, 720],
-  'tutorial/health.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/grip.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/gold.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/energy.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/drill.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/creature.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/crack.mp4': ['2026-12-24 22:22:36', 1280, 720],
-  'tutorial/bubble.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/bones.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/battle.mp4': ['2026-12-24 22:22:36', 1280, 720],
   'tutorial/bars.mp4': ['2026-12-24 22:22:36', 1280, 720],

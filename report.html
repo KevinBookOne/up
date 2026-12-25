@@ -465,9 +465,9 @@ const CARDS = [
     more: ['36 shots, 13 m far. Pale shape: it fits there; red: it does not. Empty: its eye goes red and it folds up; it fills again in your bag in 14 s. You find it in the safe room, beside the rifle. It cannot stand on the bridge. In its test room it never runs out.']},
 
   // ---------- gadgets ----------
-  {kind: 'gadgets', name: 'Crystal and bubble', chip: 'game', line: 'Three hits mine one. Three buy an upgrade; one makes a bubble (<kbd>Q</kbd>) for 5 s.',
+  {kind: 'gadgets', name: 'Crystal and bubble', chip: 'game', line: 'Three hits mine one. Three buy an upgrade; one makes a bubble (<kbd>Q</kbd>) for 5 s, which heals you.',
     q: ['the main usage of crystal is for upgrade, defense is only the side usage', 'the crystal that forms a bubble can be mined from the wall', 'so you feel like you are swarmed'],
-    media: ['before-after/bubble-stays.mp4', 'before-after/crystal-bubble.mp4', 'crystal.mp4', drawing('crystal.jpg'), drawing('crystal-bubble.jpg', 'Full page')],
+    media: ['before-after/bubble-heals.mp4', 'before-after/bubble-stays.mp4', 'before-after/crystal-bubble.mp4', 'crystal.mp4', drawing('crystal.jpg'), drawing('crystal-bubble.jpg', 'Full page')],
     open: [['Open', 'index.html?level=climb'], ['Open backup', ROOMS + '?level=bubble']],
     more: ['Light blue, turning, symmetric. The bubble stays where you put it; the small ones climb onto it; when time is up it bursts and throws them off.']},
   {kind: 'gadgets', name: 'Rope Stick', chip: 'test', line: 'Throw it, it sticks; climb the rope or swing. Key <kbd>X</kbd>, 3 carried.',
@@ -566,7 +566,7 @@ const CARDS = [
   {kind: 'tutorial', name: 'Cracked rock', line: 'Breaks after 2 seconds.', media: ['tutorial/crack.mp4']},
   {kind: 'tutorial', name: 'Jars', line: '<kbd>F</kbd> or a pickaxe breaks them.', media: ['tutorial/jar.mp4']},
   {kind: 'tutorial', name: 'Blue crystal', line: 'Three quick clicks mine it.', media: ['tutorial/crystal.mp4']},
-  {kind: 'tutorial', name: 'The bubble', line: '<kbd>Q</kbd> keeps creatures out and you in; rest in it, also on a wall.', media: ['tutorial/bubble.mp4']},
+  {kind: 'tutorial', name: 'The bubble', line: '<kbd>Q</kbd> keeps creatures out and you in; it fills your health. Rest in it, also on a wall.', media: ['tutorial/bubble.mp4']},
   {kind: 'tutorial', name: 'Creatures', line: 'Strike it, or shoot it with <kbd>F</kbd>.', media: ['tutorial/creature.mp4']},
   // soon: the card comes when its video is there.
   {kind: 'tutorial', soon: true, name: 'Running', line: 'Tap <kbd>Shift</kbd>: run.', media: ['tutorial/run.mp4']},
@@ -615,6 +615,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-25', 'gadgets', 'The bubble (<kbd>Q</kbd>) heals you: half of your health in one bubble.', 'before-after/bubble-heals.mp4', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'creatures', 'The big diamond, all five looks: pull it out, carry it, and two waves come out of the hole.', 'diamond.mp4', ['Open', 'index.html?level=diamond']],
   ['2026-12-24', 'game', 'One key, one thing: <kbd>1</kbd> pickaxes, <kbd>2</kbd> <kbd>3</kbd> your two items, <kbd>X</kbd> rope, <kbd>B</kbd> bombs. The belt shows them, always at the same place.', '', ['Open', 'index.html?level=tutorial']],
   ['2026-12-24', 'weapons', 'New shots: the handgun is a dry punch, the rifle heavy. Your picks.', 'before-after/gun-sounds.mp4'],

@@ -1,14 +1,14 @@
 'use strict';
 // YOUR HEALTH, where level.rules is true (the tutorial and its parts alone; the test rooms do not hurt you): creatures bite, deep
-// falls and your own bombs hurt. At 0 you are dead: the picture goes dark, YOU DIED, and the part you are in starts over. The three
+// falls and your own bombs hurt; in the crystal's bubble it comes back. At 0 you are dead: the picture goes dark, YOU DIED, and the part you are in starts over. The three
 // creatures of the drill's tunnel and the depth of the swinging place kill the same way (die). The bar itself: hud.js.
 // healthRules: what costs how much; bodyHealth: the health (both pure, Node-tested); healthRoom: the play, over a whole room's
 // (tutorial.js): what hurts, dying, what heals, what is seen and heard of it. Other enemies: level.hurt(n, why).
 const healthRules=(()=>{
   const {min,max,hypot,round}=Math;
   // BITE: what each creature on your view takes a second, NIP: s from one bite to the next. FREE: so deep a fall costs nothing (m),
-  // METRE: each one more; GRAVITY: yours (game.js). BOMB: your own at your feet, FAR: from here on nothing (m). WORM: its bite.
-  const FULL=100,BITE=7,NIP=.5,FREE=5,METRE=9,GRAVITY=20.5,BOMB=80,FAR=5,WORM=25;
+  // METRE: each one more; GRAVITY: yours (game.js). BOMB: your own at your feet, FAR: from here on nothing (m). WORM: its bite. MEND: what comes back a second in the bubble.
+  const FULL=100,BITE=7,NIP=.5,FREE=5,METRE=9,GRAVITY=20.5,BOMB=80,FAR=5,WORM=25,MEND=10;
   // OVER: from death to the new start, DARK, WORDS: until it is dark, until the words come; LIGHT: until it is light again after
   // the start; EDGE: how long the edge is red after a hurt (s). LOW: under this it pulses.
   const OVER=2.4,DARK=.5,WORDS=.4,LIGHT=.6,EDGE=.4,LOW=30;
@@ -18,20 +18,22 @@ const healthRules=(()=>{
   const bomb=(at,p)=>round(BOMB*max(0,1-hypot(at.x-p.x,at.y-max(p.y+.2,min(p.y+1.6,at.y)),at.z-p.z)/FAR));
   // How strongly a hurt of n is seen and heard, 0..1.
   const shows=n=>min(1,.3+n/60);
-  return {FULL,BITE,NIP,FREE,METRE,GRAVITY,BOMB,FAR,WORM,OVER,DARK,WORDS,LIGHT,EDGE,LOW,fall,bomb,shows};
+  return {FULL,BITE,NIP,FREE,METRE,GRAVITY,BOMB,FAR,WORM,MEND,OVER,DARK,WORDS,LIGHT,EDGE,LOW,fall,bomb,shows};
 })();
 
 // on(event,{n,why}): 'hurt', 'dead'; over(): OVER s after death, when things are to start over; then it is full again.
 // t: s since you died, 0: you live.
 function bodyHealth({on=()=>{},over=()=>{}}={}){
-  const R=healthRules;let hp=R.FULL,t=0,held=0,owed=0;
+  const R=healthRules,{min}=Math;let hp=R.FULL,t=0,held=0,owed=0,mends=false;
   function hurt(n,why){
     if(t||!(n>0))return;
     hp=hp-n>.01?hp-n:0;on('hurt',{n,why});if(!hp){t=1e-6;on('dead',{n,why});}
   }
-  function reset(){hp=R.FULL;t=held=owed=0;}
+  function reset(){hp=R.FULL;t=held=owed=0;mends=false;}
   return {full:R.FULL,hurt,reset,get hp(){return hp;},get t(){return t;},get dead(){return t>0;},
     die(why){hurt(hp,why);},heal(){if(!t)hp=R.FULL;},
+    // Each step: on: you are in the bubble. mends: some of it comes back just now.
+    mend(on,dt){mends=!!on&&!t&&hp<R.FULL;if(mends)hp=min(R.FULL,hp+R.MEND*dt);if(hp>=R.FULL)mends=false;},get mends(){return mends;},
     // Each step: n creatures hold you. They bite, all together, every NIP s.
     bitten(n,dt){
       if(!n||t){held=owed=0;return;}
@@ -82,7 +84,9 @@ function healthRoom(p,fight,level,room){
     if(!met.has(i)){met.add(i);health.heal();}
     if(closed&&!shut)health.heal();shut=closed;
     // (One bites as soon as you see it on you, not on its way up.)
-    health.bitten(cover?(cover.seen||cover.onYou)():0,dt);health.step(dt);
+    health.bitten(cover?(cover.seen||cover.onYou)():0,dt);
+    // (The bubble holds you as long as there is one: crystal.js.)
+    health.mend(typeof game!=='undefined'&&game&&game.crystal&&game.crystal.bubble,dt);health.step(dt);
   }
 
   // ---------- what is seen ----------
