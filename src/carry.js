@@ -36,12 +36,13 @@ const carryRules=(()=>{
   const HOLD=[8.2,10,14],RUB=[2.6,3.3,11],COST=[2,6.5,3],FAR=2;
   // The wind of his way forward (blow, 0..1): GLIDE: a slide does not come to rest in it, it goes on so fast (as RUB counts it: FAR times that in m/s), and costs only EASIER of itself. LEAN: how it leans on you, into the wall or out of it (m/s2); STREAM: and behind him it holds you out on your arms (that costs nothing), until it lets go.
   // In the air it takes you along, up to AIR m/s, by GUST m/s2 at most, and carries you (BEAR m/s2, until you no longer fall faster than SINK m/s).
-  const GLIDE=[1.6,1.2,.75],EASIER=.4,LEAN=9,STREAM=17,AIR=13,GUST=30,BEAR=27,SINK=.8;
+  const GLIDE=[1.6,1.2,.75],SLOWLY=[.65,.45,.34],DRAG=[0,9,8],UPWARD=1.9,EASIER=.4,LEAN=9,STREAM=17,AIR=13,GUST=30,BEAR=27,SINK=.8;
   // On your feet, all the while he goes up (heave below 0): you are heavy: your steps die away by CLOG a second, a jump is drawn back by DRAWN m/s2. All the while he goes down (over 0): without a hold you
   // rise from the ground: LOFT m/s up, OUTWARD m/s from the wall, and he still bears you, by FLOAT of a second's fall (m/s2).
   const CLOG=15,DRAWN=13,LOFT=5.6,OUTWARD=2.3,FLOATS=14;
+  // Up and down: as long as he moves you slide the other way too, but slowly: SLOWLY (by no firm pick, one, two), and the tug at the start carries you less far (DRAG: so much more the rock brakes you; not a light grip: it is torn out); UPWARD: on your way up your own weight holds you back.
   const blown=(t,end)=>ramp(max(0,min(1,(t-.1)/.3,(end-t)/.14)));
-  const heavy=(t,end)=>ramp(max(0,min(1,(t+.03)/.12,(end-t)/.14)));// (up: at once)
+  const heavy=(t,end)=>ramp(max(0,min(1,(t+.03)/.12,(end-t)/.14)));// (up and down: at once)
   // One step of a body in the air: v: its speed, b [x,y,z]: the wind, k: how much of it.
   function gust(v,b,k,dt){
     const l=hypot(b[0],b[1],b[2]);if(l<.02)return;const x=b[0]/l,y=b[1]/l,z=b[2]/l,have=v.vx*x+v.vy*y+v.vz*z,add=max(0,min(AIR*l-have,GUST*l*dt))*k;
@@ -63,16 +64,17 @@ const carryRules=(()=>{
   // One step. f: what acts on you, taken apart at the wall: {s: along it, y: up, n: out of it} (m/s2); i: {firm, light: picks, side, up: the
   // keys, stam}. -> {ds, dy: dragged so far, cost: energy, torn: '' or why all comes out ('pull', 'light', 'tired'), light: only the light pick does, bump: m/s back at the wall}.
   function hold(h,f,i,dt){
-    const N=min(2,i.firm),bs=f.bs||0,by=f.by||0,B=hypot(bs,by),fn=f.n+LEAN*(f.bn||0),pull=max(0,fn),press=max(0,-fn);Object.assign(R,{ds:0,dy:0,cost:0,torn:'',light:false,bump:0});h.pull=pull;h.press=press;
+    const N=min(2,i.firm),he=f.he||0,hs=he>0?1:-1,hk=abs(he),hv=SLOWLY[N]*hk*(he>0?UPWARD:1),bs=f.bs||0,by=f.by||0,B=hypot(bs,by),fn=f.n+LEAN*(f.bn||0),pull=max(0,fn),press=max(0,-fn);Object.assign(R,{ds:0,dy:0,cost:0,torn:'',light:false,bump:0});h.pull=pull;h.press=press;
     // Along the wall.
-    const L=max(2,HOLD[N]*(N||i.light<2?1:1.2)+PRESS*press-LOOSE*pull),rub=RUB[N]*(1+press/25),m=hypot(f.s,f.y),v=hypot(h.u,h.w);
-    if(v<1e-4&&m<=L&&(B<.05||(f.bn||0)<=-.5))h.u=h.w=0;
+    const L=max(2,HOLD[N]*(N||i.light<2?1:1.2)+PRESS*press-LOOSE*pull),rub=RUB[N]*(1+press/25)+DRAG[N]*hk,m=hypot(f.s,f.y),v=hypot(h.u,h.w);
+    if(v<1e-4&&m<=L&&hk<.05&&(B<.05||(f.bn||0)<=-.5))h.u=h.w=0;
     else{
-      const x=v<1e-4?(m<=L?bs/B:f.s/m):h.u/v,y=v<1e-4?(m<=L?by/B:f.y/m):h.w/v,k=1/(1+rub*dt);let u=(h.u+(f.s-L*x)*dt)*k,w=(h.w+(f.y-L*y)*dt)*k;
+      const x=v<1e-4?(m<=L?B>=.05?bs/B:0:f.s/m):h.u/v,y=v<1e-4?(m<=L?B>=.05?by/B:hs:f.y/m):h.w/v,k=1/(1+rub*dt);let u=(h.u+(f.s-L*x)*dt)*k,w=(h.w+(f.y-L*y)*dt)*k;
       if(u*x+w*y<=0)u=w=0;// (it has come to rest)
       // (In the wind of his way it does not.)
       if(B>=.05){const q=GLIDE[N]*B-(u*bs+w*by)/B;if(q>0&&(f.bn||0)>-.5){u+=bs/B*q;w+=by/B*q;}}
-      const slow=-(i.side*x+i.up*y)>.35?KEYS:1;R.ds=(h.u+u)/2*dt*slow*FAR;R.dy=(h.w+w)/2*dt*slow*FAR;h.u=u;h.w=w;R.cost+=COST[N]*hypot(R.ds,R.dy)*(1-(1-EASIER)*min(1,B));
+      if(hk>=.05&&w*hs<hv)w=hs*hv;
+      const slow=-(i.side*x+i.up*y)>.35?KEYS:1;R.ds=(h.u+u)/2*dt*slow*FAR;R.dy=(h.w+w)/2*dt*slow*FAR;h.u=u;h.w=w;R.cost+=COST[N]*hypot(R.ds,R.dy)*(1-(1-EASIER)*min(1,max(B,hk)));
     }
     const now=hypot(h.u,h.w);
     if(!N&&now>RIP)R.torn='light';else if(N&&i.light&&now>1)R.light=true;
@@ -133,7 +135,7 @@ const carryRules=(()=>{
     if(o.low&&e>OFF&&q.been>BALANCE&&!o.blocked(x,z)){q.torn=CATCH;q.pull=AWAY;go({vx:x*TOSS,vy:HOP,vz:z*TOSS});return;}
     if(!o.edge(x,z)){const f=(e-FEET)*STAGGER*dt;p.vx+=x*f;p.vz+=z*f;}else{const v=p.vx*x+p.vz*z;if(v>0){p.vx-=x*v;p.vz-=z*v;}}
   }
-  return {HEAVY,WEIGHED,PINNED,SKIM,SKIP,HOPS,afoot,feet,CLOG,DRAWN,LOFT,OUTWARD,FLOATS,GLIDE,EASIER,LEAN,AIR,GUST,BEAR,SINK,blown,heavy,gust,WAYS,START,SHARP,SOFT,WARN,LANDS,THUD,HOLD,RUB,COST,FAR,KEYS,STEEP,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,WITH,THROWS,EASE,SOONER,share,FEET,STAGGER,EDGE,BOB,OFF,TOSS,HOP,AWAY,BALANCE,
+  return {SLOWLY,HEAVY,WEIGHED,PINNED,SKIM,SKIP,HOPS,afoot,feet,CLOG,DRAWN,LOFT,OUTWARD,FLOATS,GLIDE,EASIER,LEAN,AIR,GUST,BEAR,SINK,blown,heavy,gust,WAYS,START,SHARP,SOFT,WARN,LANDS,THUD,HOLD,RUB,COST,FAR,KEYS,STEEP,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,WITH,THROWS,EASE,SOONER,share,FEET,STAGGER,EDGE,BOB,OFF,TOSS,HOP,AWAY,BALANCE,
     grow,speed,way,go,soft,hands,hold,tires,face,does};
 })();
 
@@ -146,7 +148,7 @@ function carryMotion(){
   function step(dt){
     const v=[0,0,0],at=[...S.base];S.t+=dt;
     for(const q of S.moves){sum(q,speed,v);sum(q,way,at);}
-    for(let i=0;i<3;i++){S.drag[i]=S.air[i]=(S.v[i]-v[i])/dt;S.v[i]=v[i];S.at[i]=at[i];S.blow[i]=0;}S.heave=0;for(const q of S.moves)if(q.m.heave)S.heave+=q.m.heave*R[q.m.heave<0?'heavy':'blown'](S.t-q.t0,q.m.lands||q.m.end);
+    for(let i=0;i<3;i++){S.drag[i]=S.air[i]=(S.v[i]-v[i])/dt;S.v[i]=v[i];S.at[i]=at[i];S.blow[i]=0;}S.heave=0;for(const q of S.moves)if(q.m.heave)S.heave+=q.m.heave*R.heavy(S.t-q.t0,q.m.lands||q.m.end);
     for(const q of S.moves)if(q.m.blow){const t=S.t-q.t0,c=q.m.changes[1],a=c.dv,u=(t-c.at)/c.T,g=R.grow(u,c.w)/c.T,k=R.blown(t,q.m.end),d=q.m.changes[0].dv,l=Math.hypot(...d)||1;for(let i=0;i<3;i++){S.air[i]+=a[i]*g;S.blow[i]-=d[i]/l*k;}}
     {const l=Math.hypot(...S.blow);if(l>1)for(let i=0;i<3;i++)S.blow[i]/=l;S.heave=Math.max(-1,Math.min(1,S.heave));}// (Several at once are never more than one.)
     for(const q of S.moves)if(q.m.lands&&S.t-q.t0>=q.m.lands&&S.t-q.t0-dt<q.m.lands)S.landed++;
@@ -356,19 +358,26 @@ function carryPlay(p,o){
 // step(dt, i): i: blow [x,y,z], heave (carryMotion), feet: you stand, held: a firm pick is in the wall, n {x,z}: the wall's way out.
 // He goes up: your knees give, all is heavy. Down: your feet leave the ground. Forward: you stream out behind your hands. With a pick in the wall you stay where you are, and it is only the pick that holds you.
 function carryBody(){
-  const {exp,min,max,hypot,sin}=Math,HARD=5.2,CALM=.42,WIDE=11,S={x:0,y:0,z:0,vx:0,vy:0,vz:0,shake:0,t:0,off:0,wide:0,added:0};
+  // AWAY, ALONG, RISE: how far your eyes go (m): no farther than a straight arm lets them (BONES: forearm, upper arm). What you feel beyond that: the view leans over the way you are drawn (TILT, rad), swings like a flag (SWAY, BEAT a second), widens (WIDE, degrees), and your free hand is blown along.
+  const {exp,min,max,hypot,sin,PI}=Math,HARD=5.2,CALM=.42,WIDE=11,AWAY=.27,ALONG=.07,RISE=.12,TILT=.19,SWAY=.13,BEAT=1.15,BONES=[.44,.40];
+  const S={x:0,y:0,z:0,vx:0,vy:0,vz:0,fx:0,fy:0,fz:0,ax:0,ay:0,az:0,shake:0,t:0,off:0,wide:0,added:0,press:0},wind=new THREE.Vector3();
   function step(dt,i){
-    const b=i.blow,H=i.heave,w=hypot(b[0],b[1],b[2]),f=i.feet?1:.55,n=i.n||{x:0,z:0},firm=i.held?1:.6,down=max(0,H),up=max(0,-H);
-    const tx=(b[0]*.16+n.x*(w*.56+down*.5))*f*firm,tz=(b[2]*.16+n.z*(w*.56+down*.5))*f*firm,ty=(w*.2+down*.5)*f*firm-up*(i.feet?.52:.2);
-    for(let left=dt;left>1e-6;){const q=min(left,1/120);left-=q;for(const [k,v,t] of [['x','vx',tx],['y','vy',ty],['z','vz',tz]]){S[v]+=((t-S[k])*HARD*HARD-2*CALM*HARD*S[v])*q;S[k]+=S[v]*q;}}
-    S.t+=dt;S.shake+=(max(w,down*.7,up*.35)-S.shake)*(1-exp(-dt*6));S.off=hypot(S.x,S.y,S.z);S.wide+=(WIDE*max(w,down*.8)-up*2-S.wide)*(1-exp(-dt*4));return S;
+    const b=i.blow,H=i.heave,w=hypot(b[0],b[1],b[2]),f=i.feet?1:.7,n=i.n||{x:0,z:0},firm=i.held?1:.6,down=max(0,H),up=max(0,-H);
+    // Against which side of the rock the wind goes: along it or off it: you are drawn away from it; onto it (his front): you are pressed flat to it, press 0..1.
+    const to=w>.01?(b[0]*n.x+b[2]*n.z)/w:0,press=S.press=max(0,min(1,-to)),hung=i.feet?1:1-max(0,to)/* (behind him, hanging, you swing out on your arms as it is: carryRules.hold) */,flag=1+SWAY*sin(S.t*2*PI*BEAT)*max(w,down),off=w*(AWAY*hung-(AWAY+.3)*press)+down*AWAY*.9;
+    const tx=(b[0]*ALONG*(1-press)*hung+n.x*off*flag)*f*firm,tz=(b[2]*ALONG*(1-press)*hung+n.z*off*flag)*f*firm,ty=(w*(RISE-(RISE+.16)*press)+down*RISE*2.2*flag)*f*firm-up*(i.feet?.52:.2);
+    const lx=b[0]*(1-press)*flag*f,ly=(down-up*.7+w*.25*(1-press))*f,lz=b[2]*(1-press)*flag*f;
+    for(let left=dt;left>1e-6;){const q=min(left,1/120);left-=q;for(const [k,v,t] of [['x','vx',tx],['y','vy',ty],['z','vz',tz],['fx','ax',lx],['fy','ay',ly],['fz','az',lz]]){S[v]+=((t-S[k])*HARD*HARD-2*CALM*HARD*S[v])*q;S[k]+=S[v]*q;}}
+    S.t+=dt;S.shake+=(max(w,down*.7,up*.35)-S.shake)*(1-exp(-dt*6));S.off=hypot(S.x,S.y,S.z);S.wide+=(WIDE*max(w*(1-1.5*press)*(.5+.5*hung),down*.8)-up*2-S.wide)*(1-exp(-dt*4));return S;
   }
-  // On the camera: yaw: where you look. (Before the arms are placed: they stretch to the picks.)
+  // On the camera: yaw: where you look. (Before the arms are placed: they reach for the picks.)
   function on(camera,yaw){
-    const c=Math.cos(yaw),s=sin(yaw),over=S.x*c-S.z*s,k=S.shake,t=S.t,e=camera.position;
-    e.x+=S.x+sin(t*23)*k*.012;e.y+=S.y+sin(t*29+1)*k*.016;e.z+=S.z+sin(t*19+2)*k*.012;
+    const c=Math.cos(yaw),s=sin(yaw),over=S.fx*c-S.fz*s,ahead=-S.fx*s-S.fz*c,k=S.shake,t=S.t,e=camera.position;
+    e.x+=S.x+sin(t*23)*k*.014;e.y+=S.y+sin(t*29+1)*k*.018;e.z+=S.z+sin(t*19+2)*k*.014;
     const f=Math.abs(S.wide)<.03?0:S.wide;if(f!==S.added){camera.fov+=f-S.added;S.added=f;camera.updateProjectionMatrix();}
-    camera.rotation.z-=over*.95-sin(t*13)*k*.006;camera.rotation.x+=S.y*(S.y<0?.16:-.10)+sin(t*17+1)*k*.005;
+    camera.rotation.z-=over*TILT-sin(t*13)*k*.009;camera.rotation.x+=S.y*(S.y<0?.16:0)-max(0,S.fy)*.09-ahead*.05+sin(t*17+1)*k*.007;
   }
-  return {S,step,on};
+  // On the arms (climb.js, climbArms), before they are placed.
+  function arms(a){a.bones=BONES;a.wind=wind.set(S.fx,S.fy,S.fz);a.beat=S.t;}
+  return {S,step,on,arms,BONES};
 }

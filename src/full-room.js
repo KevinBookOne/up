@@ -266,7 +266,7 @@ function fullPlay(scene,p,fight,level){
   }
   // As in giant-room.js: the view gives way to the pull, and shakes, slow and wide; never into the rock.
   function sway(camera,dt){
-    F.clock+=dt;const [x,y,z]=F.lean,c=Math.cos(p.yaw),s=Math.sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=F.jolt,t=F.clock*31,m=F.hum*.0035,sin=Math.sin,a=ahead>0?.17:.32,e=camera.position;
+    F.clock+=dt;const [x,y,z]=F.lean,c=Math.cos(p.yaw),s=Math.sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=F.jolt,t=F.clock*31,m=F.hum*.0035,sin=Math.sin,a=ahead>0?.17:.12,e=camera.position;
     e.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.022+sin(F.clock*61)*m;e.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.03+sin(F.clock*73+1)*m;e.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.022;
     camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
     const d=level.rock(e.x,e.y,e.z);if(d<.2){const g=level.normal(e.x,e.y,e.z,.1);e.x+=g[0]*(.2-d);e.y+=g[1]*(.2-d);e.z+=g[2]*(.2-d);}
@@ -295,7 +295,7 @@ function fullPlay(scene,p,fight,level){
     key,update(dt){step(dt);vdt+=dt;if(S.here>=0&&!S.wait&&run){total+=dt;run.t+=dt;}room.update(dt);},
     view(camera){
       const dt=min(.1,vdt);vdt=0;camera.rotation.z+=S.roll;camera.position.add(S.off);room.view(camera);sway(camera,dt);
-    {const l=C.hands.filter(h=>h.st==='stuck'),n=C.n||l[0]&&l[0].n,g=n||S.here<0?null:level.normal(p.x,p.y+1,p.z,.4),m=body.jolts.M.S;flesh.step(dt,{blow:m.blow,heave:m.heave,feet:p.ground&&C.mode==='free'||C.footed,held:l.some(h=>h.deep),n:n||(g?{x:g[0],z:g[2]}:null)});flesh.on(camera,p.yaw);}
+    {const l=C.hands.filter(h=>h.st==='stuck'),n=C.n||l[0]&&l[0].n,g=n||S.here<0?null:level.normal(p.x,p.y+1,p.z,.4),m=body.jolts.M.S;flesh.step(dt,{blow:m.blow,heave:m.heave,feet:p.ground&&C.mode==='free'||C.footed,held:l.some(h=>h.deep),n:n||(g?{x:g[0],z:g[2]}:null)});flesh.on(camera,p.yaw);flesh.arms(room.arms);}
       room.arms.pose(C,camera);tellMove(dt);
       dark=S.wait?min(1,dark+dt*8):max(0,dark-dt*2.2);const o=Math.round(dark*40)/40;if(veil.style.opacity!==String(o))veil.style.opacity=o;
       name=max(0,name-dt);const q=PL[at],n=min(1,name*1.5).toFixed(2);if(title.style.opacity!==n){title.style.opacity=n;title.textContent=q.title+' · '+R.many(q.high)+' m';}

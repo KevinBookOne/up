@@ -429,7 +429,7 @@ function climbSystem(p,o){
     if(S.footed){S.carry=null;if(firm||hypot(d[0],d[2])<=carryRules.OFF)return false;for(const [i,q] of S.hands.entries())if(q.st==='stuck'){const at={...q.at};out(q,0);emit('out',{i,torn:true,at});}land();emit('swept',{why:'stand'});return true;}
     // (Sliding down without energy, any pull takes you.)
     if(S.mode==='scrape'){if(d[0]*n.x+d[2]*n.z<carryRules.EASY)return false;free({x:n.x*carryRules.FLY,y:-S.sv,z:n.z*carryRules.FLY});emit('swept',{why:'tired'});return true;}
-    const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z,...(o.blow?blown(o.blow(),rx,rz,n):null)},{firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);
+    const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z,...(o.blow?blown(o.blow(),rx,rz,n):null),he:o.heave?o.heave():0},{firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);
     spend(r.cost);if(r.bump)emit('bump',{v:r.bump});
     const goes=!!(r.ds||r.dy);for(const q of list)if(!goes||!h.on||!q.from)q.from={x:q.n.x,z:q.n.z};h.on=goes;
     if(r.ds||r.dy){
@@ -689,6 +689,8 @@ function climbArms(layer){
   const CARRY=[.34,-.45,-.52,-.12,.7,.02],LOW=[.31,-.4,-.44,-.75,.45,.12],RAISE=[.25,-.13,-.42,.55,.6,.2],HIGH=[.24,-.05,-.4,.8,.5,.32],HIT=[.13,-.13,-.62,-1.2,.25,.05];
   // The elbow of a stuck arm, metres from the eye: to its side, down, and out from the wall.
   const ELBOW={side:.32,down:.5,out:.1},SHOULDER=new V(.22,-.42,.32);// The shoulder: behind and under the view, wherever you look.
+  // out.bones: [forearm, upper arm] (m): an arm goes straight, it does not stretch; out.wind: the wind on your free hand (Vector3 or null), out.beat: its clock. (carry.js, carryBody)
+  const out={bones:null,wind:null,beat:0},flow=new V();
   const camQ=new THREE.Quaternion(),lag={yaw:{x:0,v:0},pitch:{x:0,v:0},land:{x:0,v:0}};
   const arms=[0,1].map(i=>{
     const root=new THREE.Group(),axe=pickaxe.build(buildPart);
@@ -728,8 +730,10 @@ function climbArms(layer){
   // by the view) are worked out in the camera's own space, so looking around never moves it on the wall. The
   // layer's narrower field of view is undone by the root's scale; `size` keeps the model as large as when carried.
   function pose(S,camera){
+    // (How wide you see just now: a pick stays in its hole, however wide.) flow: the wind on your arms (carryBody), told where you look.
+    const wide=Math.tan(camera.fov*PI/360)/Math.tan(27.5*PI/180),W=flow.set(0,0,0);
     const soft=x=>.075*tanh(x/.075),ly=soft(lag.yaw.x),lp=soft(lag.pitch.x);
-    camera.updateMatrixWorld();camera.getWorldQuaternion(camQ).invert();
+    camera.updateMatrixWorld();camera.getWorldQuaternion(camQ).invert();if(out.wind)W.copy(out.wind).applyQuaternion(camQ);const beat=out.wind?out.wind.length()*sin((out.beat||0)*21)*.02:0;
     for(const a of arms){
       const k=S.hands[a.i],q=a.pose.map(c=>c.x),m=a.i?1:-1,P=a.at,B=a.bite,hang=min(1,max(0,a.hang.x));
       if(k.st==='stuck'){B.at.set(k.at.x-k.n.x*.02,k.at.y,k.at.z-k.n.z*.02);B.n.set(k.n.x,0,k.n.z).normalize();}
@@ -739,16 +743,17 @@ function climbArms(layer){
         P.elbow.set(B.n.z*m*ELBOW.side+B.n.x*ELBOW.out,-ELBOW.down,-B.n.x*m*ELBOW.side+B.n.z*ELBOW.out).applyQuaternion(camQ);
         P.at.x*=m;P.n.x*=m;P.up.x*=m;P.elbow.x*=m;
       }
+      P.size=wide;P.bones=out.bones;const loose=1-hang;
       a.root.scale.set(1,1,1);a.root.updateMatrixWorld(true);
-      a.axe.apply({pos:[q[0]-ly*.06*m,q[1]+lag.land.x*.6+lp*.05,q[2]],rot:[q[3]+lp,q[4]+ly*m,q[5]+ly*.4*m],hang,plant:a.plant.x,shake:a.shake},
+      a.axe.apply({pos:[q[0]-ly*.06*m+W.x*m*.13*loose,q[1]+lag.land.x*.6+lp*.05+(W.y*.12+beat)*loose,q[2]+W.z*.08*loose],rot:[q[3]+lp+(W.y*.3+beat*2)*loose,q[4]+ly*m,q[5]+ly*.4*m-W.x*m*.55*loose],hang,plant:a.plant.x,shake:a.shake},
         hang>.001?P:null,-1);
-      const f=1+(1/FOV-1)*hang;
+      const f=1+(1/wide-1)*hang;
       a.root.scale.set(m*f,f,1);a.root.updateMatrixWorld(true);
     }
   }
   // For checks: a planted pick's tip and its bite in the layer's view space.
   const check=i=>({tip:arms[i].axe.group.localToWorld(pickaxe.TIP.clone()).toArray(),at:[arms[i].at.at.x*(i?1:-1)/FOV,arms[i].at.at.y/FOV,arms[i].at.at.z]});
-  return {step,pose,arms,check};
+  return Object.assign(out,{step,pose,arms,check});
 }
 
 // ---------- the handgun in one hand (browser only) ----------

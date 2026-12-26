@@ -629,6 +629,15 @@ const pickaxe = (() => {
     const q=new THREE.Quaternion(),up=new V(0,1,0),w=new V(),d=new V(),elbow=new V(),hand=new V();
     const free=new THREE.Quaternion(),planted=new THREE.Quaternion(),hangQ=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ');
     const pos=new V(),hangPos=new V(),bx=new V(),by=new V(),bz=new V(),basis=new THREE.Matrix4(),tilt=new THREE.Quaternion();
+    // An arm with bones (plant.bones: [forearm, upper arm], m): once the forearm would have to be longer than it is, the arm goes straight, and the shoulder comes along.
+    const sh=new V(),un=new V(),bend=new V();let fore=0;
+    function bones(plant,k){
+      const [F,U]=plant.bones,all=(F+U)*.985,far=elbow.distanceTo(w)-F;sh.copy(plant.shoulder);if(far<=-.04)return;
+      un.copy(sh).sub(w);let D=un.length()||1;un.divideScalar(D);if(D>all){D=all;sh.copy(w).addScaledVector(un,D);}
+      const a=max(-F,min(F,(F*F-U*U+D*D)/(2*D))),h=Math.sqrt(max(0,F*F-a*a));bend.copy(elbow).sub(w);bend.addScaledVector(un,-bend.dot(un)).normalize();
+      const t=ease(clamp((far+.04)/.10))*k;elbow.lerp(bend.multiplyScalar(h).addScaledVector(un,a).add(w),t);if(t>.999)return;
+      sh.lerpVectors(plant.shoulder,sh,t);
+    }
     const LEAN=.45;
     // The left hand, for chalking up (chalk.js): a glove white with chalk and a sleeve, in view space (the
     // layer, beside the group); hidden unless clapping. Its palm faces the right fist.
@@ -678,19 +687,20 @@ const pickaxe = (() => {
       elbow.copy(ELBOW).lerp(fixed?plant.elbow:ELBOW_UP,k);
       sleeve.position.copy(WRIST);cuff.position.copy(WRIST);
       group.localToWorld(w.copy(WRIST));
-      d.copy(elbow).sub(w);
+      if(fixed&&plant.bones&&k>0)bones(plant,k);else if(fixed&&plant.shoulder)sh.copy(plant.shoulder);
+      d.copy(elbow).sub(w);fore=d.length();
       sleeve.scale.set(1,d.length()/size,1);
       group.getWorldQuaternion(q).invert();
       sleeve.quaternion.setFromUnitVectors(up,d.applyQuaternion(q).normalize());
       cuff.quaternion.copy(sleeve.quaternion);
       upper.visible=!!(fixed&&plant.shoulder&&k>.5);
       if(upper.visible){
-        upper.position.copy(group.worldToLocal(w.copy(elbow)));d.copy(plant.shoulder).sub(elbow);const l=d.length()/size;
+        upper.position.copy(group.worldToLocal(w.copy(elbow)));d.copy(sh).sub(elbow);const l=d.length()/size;
         upper.quaternion.setFromUnitVectors(up,d.applyQuaternion(q).normalize());upper.scale.set(1,l,1);
       }
       clapAt(clap);
     }
-    return {group,left,apply,TIP};
+    return {group,left,apply,TIP,get fore(){return fore;}};
   }
   return {CARRY,HANG,SWING,TIP,swingPose,motion,build};
 })();
