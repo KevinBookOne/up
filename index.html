@@ -205,7 +205,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <div id="victory"><h2>Egg destroyed</h2><div id="result"></div></div>
 <footer>
 <div id="levels" role="radiogroup" aria-label="Stages"><b role="radio" tabindex="0" data-level="tutorial">TUTORIAL</b></div>
-<div id="testLevels" role="radiogroup" aria-label="Test stages"><span>TEST</span><b role="radio" tabindex="0" data-level="climb">Climbing</b><b role="radio" tabindex="0" data-level="bomb">Bomb</b><b role="radio" tabindex="0" data-level="safe">Safe Room</b><b role="radio" tabindex="0" data-level="rope">Rope Stick</b><b role="radio" tabindex="0" data-level="worm">Worm</b><b role="radio" tabindex="0" data-level="turret">Turret</b><b role="radio" tabindex="0" data-level="spikes">Spikes</b><b role="radio" tabindex="0" data-level="flower">Flower</b><b role="radio" tabindex="0" data-level="diamond">Diamond</b><b role="radio" tabindex="0" data-level="chute">Parachute</b><b role="radio" tabindex="0" data-level="wind">Wind Wall</b><b role="radio" tabindex="0" data-level="giant">Giant</b><b role="radio" tabindex="0" data-level="full">Giant, full size</b><b role="radio" tabindex="0" data-level="horse">Horse</b><b role="radio" tabindex="0" data-level="ring">Wind ring</b><b role="radio" tabindex="0" data-level="part3">Part 3</b><b role="radio" tabindex="0" data-level="part4">Part 4</b><b role="radio" tabindex="0" data-level="part5">Part 5</b></div>
+<div id="testLevels" role="radiogroup" aria-label="Test stages"><span>TEST</span><b role="radio" tabindex="0" data-level="climb">Climbing</b><b role="radio" tabindex="0" data-level="bomb">Bomb</b><b role="radio" tabindex="0" data-level="safe">Safe Room</b><b role="radio" tabindex="0" data-level="rope">Rope Stick</b><b role="radio" tabindex="0" data-level="worm">Worm</b><b role="radio" tabindex="0" data-level="turret">Turret</b><b role="radio" tabindex="0" data-level="spikes">Spikes</b><b role="radio" tabindex="0" data-level="flower">Flower</b><b role="radio" tabindex="0" data-level="diamond">Diamond</b><b role="radio" tabindex="0" data-level="chute">Parachute</b><b role="radio" tabindex="0" data-level="wind">Wind Wall</b><b role="radio" tabindex="0" data-level="giant">Giant</b><b role="radio" tabindex="0" data-level="full">Giant, full size</b><b role="radio" tabindex="0" data-level="edges">Borders</b><b role="radio" tabindex="0" data-level="horse">Horse</b><b role="radio" tabindex="0" data-level="ring">Wind ring</b><b role="radio" tabindex="0" data-level="part3">Part 3</b><b role="radio" tabindex="0" data-level="part4">Part 4</b><b role="radio" tabindex="0" data-level="part5">Part 5</b></div>
 <div id="levelNote"></div>
 <button><i></i><span id="action">Click to enter</span><i></i></button>
 <nav class="full">
@@ -225,16 +225,16 @@ body:not(.no-rope) #ropeHud{display:block}
 <!-- The game's scripts, in the order in which they run. -->
 <template id="scripts">
 <script src="vendor/three.min.js" data-size="669884"></script>
-<script src="src/level.js" data-size="4232"></script>
+<script src="src/level.js" data-size="4481"></script>
 <script src="src/upgrades.js" data-size="1755"></script>
 <script src="src/loot.js" data-size="42578"></script>
 <script src="src/temple.js" data-size="60219"></script>
 <script src="src/pegs.js" data-size="3632"></script>
 <script src="src/sinkwall.js" data-size="15666"></script>
-<script src="src/climb.js" data-size="49866"></script>
+<script src="src/climb.js" data-size="49962"></script>
 <script src="src/pick-marks.js" data-size="35732"></script>
 <script src="src/hud.js" data-size="18807"></script>
-<script src="src/climb-room.js" data-size="20946"></script>
+<script src="src/climb-room.js" data-size="20983"></script>
 <script src="src/cave.js" data-size="16946"></script>
 <script src="src/cave-room.js" data-size="38741"></script>
 <script src="src/burst.js" data-size="13496"></script>
@@ -270,7 +270,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/giant-grow.js" data-size="20913"></script>
 <script src="src/giant-art.js" data-size="32817"></script>
 <script src="src/giant-gauge.js" data-size="7037"></script>
-<script src="src/auto-climb.js" data-size="24009"></script>
+<script src="src/auto-climb.js" data-size="24018"></script>
 <script src="src/giant-auto.js" data-size="3043"></script>
 <script src="src/giant-room.js" data-size="12974"></script>
 <script src="src/horse-gait.js" data-size="20067"></script>
@@ -285,6 +285,15 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/ring-tower.js" data-size="9585"></script>
 <script src="src/ring-plain.js" data-size="21325"></script>
 <script src="src/ring-room.js" data-size="14229"></script>
+<script src="src/edge.js" data-size="17615"></script>
+<script src="src/edge-rock.js" data-size="4488"></script>
+<script src="src/edge-leg.js" data-size="23311"></script>
+<script src="src/edge-auto.js" data-size="2771"></script>
+<script src="src/edge-iron.js" data-size="19816"></script>
+<script src="src/edge-grow.js" data-size="11767"></script>
+<script src="src/edge-art.js" data-size="8165"></script>
+<script src="src/edge-look.js" data-size="20028"></script>
+<script src="src/edge-room.js" data-size="5230"></script>
 <script src="src/latch.js" data-size="32473"></script>
 <script src="src/pillar.js" data-size="6773"></script>
 <script src="src/safe.js" data-size="55251"></script>
@@ -336,7 +345,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <script data-only="full" src="src/giant/meadow.js" data-size="9942"></script>
 <script data-only="full" src="src/giant/grove.js" data-size="5250"></script>
 <script data-only="full" src="src/full-room.js" data-size="34359"></script>
-<script src="src/world.js" data-size="18823"></script>
+<script src="src/world.js" data-size="18887"></script>
 <script src="src/nav.js" data-size="2689"></script>
 <script src="assets/rock.js" data-size="11629341"></script>
 <script src="src/picture.js" data-size="2885"></script>
@@ -357,7 +366,8 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/horse-sound.js" data-size="4956"></script>
 <script src="assets/slide-loop.js" data-size="179393"></script>
 <script src="src/ring-sound.js" data-size="5859"></script>
-<script src="src/audio.js" data-size="78912"></script>
+<script src="src/edge-sound.js" data-size="5195"></script>
+<script src="src/audio.js" data-size="80645"></script>
 <script src="src/creature.js" data-size="27906"></script>
 <script src="src/limbs.js" data-size="20704"></script>
 <script src="src/weapon.js" data-size="69424"></script>
@@ -378,7 +388,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/sack.js" data-size="18644"></script>
 <script src="src/chalk.js" data-size="11964"></script>
 <script src="src/crystal.js" data-size="84456"></script>
-<script src="src/gamepad.js" data-size="25182"></script>
+<script src="src/gamepad.js" data-size="25294"></script>
 <script src="src/game.js" data-size="31834"></script>
 </template>
 <script src="src/loading.js" data-size="8864"></script>

@@ -74,7 +74,7 @@ function autoClimb(o){
   }
   // A ledge in reach, the one it wants: up onto it.
   const reach=q=>!!s.ledge&&s.ledge.y>q.y-.5&&!q.no&&!(q.only&&s.ledge.y>q.y+.8);
-  function*mount(){C.say='up';const l={...s.ledge};look({x:l.x,y:l.y+.1,z:l.z});still();yield*wait(R1(.14,.24));if(c.ledge())o.key('Space');yield*wait(.12);ahead(0,.05);yield*wait(.3,()=>s.mode!=='mantle');}
+  function*mount(){C.say='up';const l={...s.ledge};look({x:l.x,y:l.y+.1,z:l.z});still();yield*wait(R1(.14,.24));if(s.ledge&&c.ledge())o.key('Space');yield*wait(.12);ahead(0,.05);yield*wait(.3,()=>s.mode!=='mantle');}
 
   function press(i){pressed[i]=true;o.press(i);}
   function lift(i){if(pressed[i]){pressed[i]=false;o.lift(i);}}

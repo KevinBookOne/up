@@ -636,6 +636,20 @@ const audio = (() => {
           air.g.gain.setTargetAtTime(3*level,t,.06);air.s.playbackRate.setTargetAtTime(.8+.5*pitch,t,.08);
         }};
     })(),
+    // ---------- the storm at a climb's borders (edge-sound.js) ----------
+    // edge(what, v, pan): throw, drop, fall, each played as one source; edgeAir(near, k, side, front): the storm itself: how near, how strong on you, from where; 0 ends it.
+    ...(()=>{
+      const kept=new Map(),buffer=what=>{const x=edgeSound.next(what);let b=kept.get(x);if(!b){b=ctx.createBuffer(1,x.length,edgeSound.RATE);b.getChannelData(0).set(x);kept.set(x,b);}return b;};let air=null;
+      return {
+        edge(what,v=1,pan=0){if(!ctx||!playing||muted||!(v>.03)||!edgeSound.KINDS[what])return;const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(what);g.gain.value=3*v;q.pan.value=.7*Math.max(-1,Math.min(1,pan));s.connect(g).connect(q).connect(bus);s.start();},
+        edgeAir(near,k=0,side=0,front=1){
+          const t=ctx?ctx.currentTime:0;
+          if(!(near>.003)||!ctx||!playing||muted){if(air){for(const q of [air.a,air.h]){q.g.gain.setTargetAtTime(0,t,.15);q.s.stop(t+1);}air=null;}return;}
+          const q=edgeSound.heard(near,k,side,front);
+          if(!air){const f=ctx.createBiquadFilter(),p=ctx.createStereoPanner(),one=what=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer(what);s.loop=true;g.gain.setValueAtTime(0,t);s.connect(g).connect(f);s.start();return {s,g};};f.type='lowpass';f.Q.value=.3;f.frequency.value=q.tone;p.pan.value=q.pan;f.connect(p).connect(bus);air={f,p,a:one('air'),h:one('howl')};}
+          air.a.g.gain.setTargetAtTime(3*q.air,t,.12);air.h.g.gain.setTargetAtTime(3*q.howl,t,.12);air.h.s.playbackRate.setTargetAtTime(q.pace,t,.2);air.f.frequency.setTargetAtTime(q.tone,t,.12);air.p.pan.setTargetAtTime(q.pan,t,.1);
+        }};
+    })(),
     // ---------- the wind horse (horse-sound.js) ----------
     // horse(what, v, pan): call, hoof, breath, burst, mount, leap, gone, shade, each played as one source; horseAir(level, pitch 0..1): the wind of its speed, 0 ends it.
     ...(()=>{

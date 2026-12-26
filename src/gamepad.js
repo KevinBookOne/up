@@ -276,6 +276,8 @@ function padPlay(o){
   const KNOCK={climbCrack:deep=>[0,deep?.4:.25,55],bombBoom:(v=1)=>[.6*v,.5*v,260],hurt:(v=0)=>[.25+.3*v,.3,130],windShove:(v=1)=>[.12*v,.34*v,620],
     // (The giant: up: heavy and low, down: light and quick, along: both; his foot lands; he drags you.)
     giant:(what,v=1)=>({lift:[.62*v,.05*v,460],drop:[0,.6*v,300],sweep:[.26*v,.36*v,340],land:[.8*v,.4*v,300],thud:[.18*v,.12*v,150],drag:[.1*v,.38*v,130]}[what]||[0,0,0]),
+    // (The storm at a climb's border takes you.)
+    edge:(what,v=1)=>what==='throw'?[.12*v,.4*v,700]:[0,0,0],
     // (The wind horse: each hoof, the burst.)
     horse:(what,v=1)=>({hoof:[0,.13*v,35],burst:[.12,.4,420],leap:[.1,.25,160]}[what]||[0,0,0]),
     // (The wind ring: it winds up, throws, catches.)

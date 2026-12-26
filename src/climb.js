@@ -169,7 +169,7 @@ const climbRules = (() => {
 // crumbling tiles, keys(): the held keys (a Set), on(event,data): sounds and effects, beside(p,n): on curved
 // rock, the wall next to the body (caveKit), which it then follows; without it the wall is the pick's plane; bubble(): the
 // crystal's bubble that holds the body (bubbleHold, crystal.js), or null; carry(): on a wall that moves, what drags at the body
-// just now ([x,y,z], m/s2; carry.js); share(d): there, how much of its energy a jump the way d costs (0..1)}.
+// just now ([x,y,z], m/s2; carry.js); share(d): there, how much of its energy a jump the way d costs (0..1); tires(hands): how much of what hanging costs it costs there (edge.js)}.
 // The game's step calls body(dt) first; when it answers true the system has the body and hold(dt) moves it.
 function climbSystem(p,o){
   const R=climbRules,{min,max,abs,hypot,ceil,exp,sin,cos}=Math,V=THREE.Vector3,K=o.space,H=1.8;
@@ -539,7 +539,7 @@ function climbSystem(p,o){
     const list=stuck();
     if(S.mode==='free'?p.ground:S.footed)S.stam=min(R.FULL,S.stam+R.REFILL*dt);
     else if(S.mode==='hang'){
-      spend(R.drain({n:list.length,shallow:list.filter(h=>!h.deep).length,lean:list.some(h=>h.lean)})*(o.carry?carryRules.tires(S.carry):1)*dt);
+      spend(R.drain({n:list.length,shallow:list.filter(h=>!h.deep).length,lean:list.some(h=>h.lean)})*(o.tires?o.tires(S.carry):o.carry?carryRules.tires(S.carry):1)*dt);
       if(S.stam<=1e-9){S.stam=0;S.limit=null;S.mode='scrape';S.sv=.2;S.scrapes++;emit('slip',{v:0});}
     }
     lookout(dt);

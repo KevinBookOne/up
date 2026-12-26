@@ -16,6 +16,7 @@ LEVELS.push('wind');// WIND WALL, a circle of wind one cannot walk out of (wind-
 LEVELS.push('giant');// GIANT, a leg of the walking giant: he moves, you slide (giant-leg.js, giant-room.js, giant-art.js, giant-sound.js, carry.js)
 LEVELS.push('horse');// WIND HORSE, a horse of wind to call and ride, and a foot of the giant to catch up with (horse-room.js, horse-ride.js, horse.js, horse-gait.js, horse-plain.js, horse-sound.js)
 LEVELS.push('ring');// WIND RING, a ring of wind that throws you: round a broken tower, down through it, far out and back (ring-room.js, ring-rules.js, ring-play.js, ring-art.js, ring-tower.js, ring-plain.js, ring-sound.js)
+LEVELS.push('edges');// BORDERS, one climb on the giant and what ends it: armour, a storm, one way out, a fall (edge-room.js, edge.js, edge-leg.js, edge-look.js, edge-iron.js, edge-grow.js, edge-art.js, edge-sound.js, edge-auto.js)
 LEVELS.push('full');// GIANT, FULL SIZE, all 10,000 m of him to climb (full-room.js, giant/, docs/concepts/stone-giant)
 LEVELS.push('part3','part4','part5');// The tutorial's bombs, its safe room and its drill, each alone while it is being built (tutorial.js, SPANS)
 LEVELS.push('tutorial');// TUTORIAL, the Climbing Room with a waking up, cards and a showcase on Tab (tutorial.js)
@@ -29,7 +30,7 @@ const LEVEL = (() => {
 })();
 // In the test rooms nothing you carry runs out: bombs, sticks, the bubble, the rack's weapons. (Crystals for upgrades are
 // still mined and spent.) Not in the normal stages.
-const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full';
+const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='edges';
 // Remembers the choice and reloads into it.
 function chooseLevel(name){
   if(!LEVELS.includes(name))return;
