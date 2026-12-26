@@ -1,7 +1,7 @@
 // The world around the stone giant, for walk.html and film.js. All of it is as big as in life (trees 15 to 25 m, clouds at 1700 m, mountains up to 2500 m), only he is not: 10,000 m.
 // Every picture is made from the time alone, so that a clip can be made picture by picture.
 // face, core: which ones he starts with. renderer: the game's own (src/full-room.js: draw(t,'climb',w,o)); without it, one of its own.
-const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMOUR */,renderer:given}={})=>{
+const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMOUR */,renderer:given,night:late=false/* LIGHT: does he start by night? */}={})=>{
   const {sin,cos,atan2,atan,PI,abs,max,min,floor,exp,hypot,round,sqrt}=Math,V3=THREE.Vector3,D=PI/180,TAU=2*PI,cl=(x,a=0,b=1)=>max(a,min(b,x)),ease=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k);},mod=(s,l)=>((s%l)+l)%l;
   let seed=77;const rnd=(a=0,b=1)=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const SIZE=10,W=giantSized(SIZE),TILE=65536;   // how big he is; the land repeats after so many metres, both ways: it has no end
@@ -124,11 +124,12 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
       fragmentShader:'varying vec3 vC,vW;void main(){gl_FragColor=vec4(show(air(vC,vW)),1.);}'}));m.frustumCulled=false;return m;},woodsFar=grove(),woodsNear=grove(2*RIM+100);scene.add(woodsFar);close.add(woodsNear);
 
   // ---------- the giant ----------
-  const giant=stoneGiant({size:SIZE,look:{uniforms:U,glsl},face,core,tech,armour/* ARMOUR */}),shadeScene=new THREE.Scene(),twin=new THREE.Mesh(giant.mesh.geometry,giant.depth);twin.frustumCulled=false;twin.matrixAutoUpdate=false;shadeScene.add(twin);if(giant.head)shadeScene.add(giant.head.shade);/* HEAD */if(giant.core)shadeScene.add(giant.core.shade);/* CORE */if(giant.tech)shadeScene.add(giant.tech.shade);/* TECH */if(giant.armour)shadeScene.add(giant.armour.shade);/* ARMOUR */if(giant.plants)shadeScene.add(...giant.plants.shades);/* PLANTS */scene.add(giant.group);
-  const light0=typeof giantLight==='undefined'?null:giantLight(THREE,{giant,twin,renderer}),fields=light0?[light0.woods(woodsFar,9216),light0.woods(woodsNear,2*RIM+100,4)]:[];   // LIGHT (light.js): only what is seen, only as fine as it is seen
+  const shaders=given||typeof giantLight==='undefined'?null:giantLight.shaders(THREE,renderer,shade,cam),_=shaders&&[late,!late].forEach(night=>shaders.later(scene,{night,scene}));   // LIGHT: the land's shaders, by day and by night, are made while he is being built
+  const giant=stoneGiant({size:SIZE,look:{uniforms:U,glsl,early:shaders&&((q,rocks,not)=>{for(const night of [late,!late])shaders.later(q,{night,scene,rocks,not});})/* LIGHT */},face,core,tech,armour/* ARMOUR */}),shadeScene=new THREE.Scene(),twin=new THREE.Mesh(giant.mesh.geometry,giant.depth);twin.frustumCulled=false;twin.matrixAutoUpdate=false;shadeScene.add(twin);if(giant.head)shadeScene.add(giant.head.shade);/* HEAD */if(giant.core)shadeScene.add(giant.core.shade);/* CORE */if(giant.tech)shadeScene.add(giant.tech.shade);/* TECH */if(giant.armour)shadeScene.add(giant.armour.shade);/* ARMOUR */if(giant.plants)shadeScene.add(...giant.plants.shades);/* PLANTS */scene.add(giant.group);
+  const light0=given||typeof giantLight==='undefined'?null:giantLight(THREE,{giant,twin,renderer}),fields=light0?[light0.woods(woodsFar,9216),light0.woods(woodsNear,2*RIM+100,4)]:[],ground=light0&&light0.land(sheets,{tall,CHUNK,TILE,HILL});   // LIGHT (light.js): only what is seen, only as fine as it is seen
 
   // ---------- NIGHT (night.js): dark.set(0..1), dark.at(height) ----------
-  const dark=giantNight(THREE,{uniforms:U,giant,renderer,scene,close,over,lamp,SIZE});dark.dress(glsl);dark.land({paint,shader,ALL,TILE});renderer.setRenderTarget(null);
+  const dark=giantNight(THREE,{uniforms:U,giant,renderer,scene,close,over,lamp,SIZE});dark.dress(glsl);dark.land({paint,shader,ALL,TILE});renderer.setRenderTarget(null);if(shaders){shaders.later(scene,{night:late,scene});shaders.later(shadeScene,{night:late,scene:shadeScene});giantLight.tick();}/* LIGHT */
 
   // ---------- what is right before you, drawn on its own so that neither the grass nor he flickers: the hilltop or a meadow, grass, stones, a walker with a pack, real trees ----------
   const near=new THREE.Group(),rise=(x,z)=>{const r=hypot(x,z);return TOP-.78*(sqrt(r*r+8100)-90)+(.35*sin(x*.06+1)*sin(z*.05)+.14*sin(x*.19+z*.13))*ease(3,30,r);};close.add(near);
@@ -205,6 +206,7 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
   const room=(pose,x,y,z)=>{let d=1e9;for(const [n,a,b,c,r] of LIMBS){const q=pose.at[n],v=giantWalk.spin(q.slice(3),[a,b,c]);d=min(d,hypot((q[0]+v[0])*K-x,(q[1]+v[1])*K-y,(q[2]+v[2])*K-z)-r);}return d;};
   let flown=null;const gap=(x,y,z)=>flown?room(flown.pose,x,y,z+flown.on):1e9;   // FLY: how far his nearest limb is from a place seen from him
   // 'climb' (o): from the eyes of one who hangs on him. o: {eye(group, joints) -> where the eyes are (Matrix4), asked once he stands as he does at t; fov; near: nothing nearer is drawn (m); target: where to; still: he has not moved since the last picture}.
+  const HEAP=4000,heap=new Float32Array(HEAP*12),rank=new Float64Array(HEAP);let heaps=0;   // LIGHT: this picture's clouds and dust
   function draw(t,view,w=t,o=null){
     if(given)bare();
     const climb=view==='climb',ring=view==='hill',feet=view==='feet',way=ring?s=>loop(s+FIRST):giantWalk.straight,pose=giant.pose(t,way),s=pose.s,[x0,z0,turn]=way(s),mid=W.GO*(floor(t/PASS)+.5)*PASS,X=ring?x0:0,Z=ring?z0:feet?CAMP[1]+s-mid:mod(s,TILE),fx=sin(turn),fz=cos(turn);
@@ -228,16 +230,17 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
     else if(view==='waist'){const c=giant.core.group;const m=waist.part?giant.joints[waist.part]:new THREE.Matrix4().makeTranslation(0,0,(W.GO*t-s)/K),on=p=>new V3(...p).applyMatrix4(m).applyMatrix4(giant.group.matrixWorld);eye.copy(on(waist.at));if(waist.to)aim.copy(on(waist.to));else{aim.setFromMatrixPosition(c.matrixWorld);aim.y+=waist.up*K;}cam.fov=waist.fov;}   // NIGHT
     else{const dz=s-mid,a=atan2(dz*.72,CAMP[0]);eye.set(CAMP[0],1.7,CAMP[1]);cam.fov=52;aim.set(-cos(a),.30+.03*(1-abs(dz)/7000),sin(a)).add(eye);}
     const by1=view==='turn'||view==='face';cam.near=climb?o.near:by1?cl(clear*.25,30,400):view==='fly'?cl(clear*.2,10,400)/* FLY */:view==='waist'?waist.near/* NIGHT */:ring||feet?60:300;cam.far=260000;cam.updateProjectionMatrix();if(!climb){cam.position.copy(eye);cam.lookAt(aim);cam.updateMatrixWorld();}U.him.value.set(X,Z,climb||view==='fly'/* FLY */?.45*ease(2500,9000,hypot(eye.x-X,eye.z-Z)):ring?1:feet?.5:view==='side'?.6:.45*ease(2500,16000,eye.distanceTo(aim)),feet?1:0);
-    sky.material.uniforms.unproj.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);sky.material.uniforms.roof.value=feet?1:0;sky.material.uniforms.side.value.set(X-eye.x,Z-eye.z).normalize();sheets[0].material.uniforms.dent.value=ring?90:0;layLand();
+    sky.material.uniforms.unproj.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);sky.material.uniforms.roof.value=feet?1:0;sky.material.uniforms.side.value.set(X-eye.x,Z-eye.z).normalize();sheets[0].material.uniforms.dent.value=ring?90:0;if(ground)ground(cam,ring,tallPic);else/* LIGHT */layLand();
+    if(light0)cam.userData.coarse=max(1,2/(cam.projectionMatrix.elements[5]*tallPic)/5.055e-4);/* LIGHT */
     earth.update(t,ring?way:q=>[X,Z+q-s,0],ring?{long:LOOP,from:0,loop:true}:feet?{long:2*W.GO*W.STRIDE,from:mid}:null,cam);   // PRINTS
     hill.visible=props.visible=ring;meadow.visible=spruces.visible=feet;near.position.set(eye.x,0,eye.z);blades.material.uniforms.level.value=ring?0:1;woodsNear.visible=feet;woodsNear.material.uniforms.free.value=woodsFar.material.uniforms.free.value=feet?1:0;/* PRINTS */woodsNear.material.uniforms.from.value.set(620,RIM);woodsFar.visible=eye.y<2600;woodsFar.material.uniforms.from.value.set(ring?600:feet?RIM:0,4500);
     if(giant.head)giant.head.live(t,cam);   // HEAD: his eyes
     if(giant.plants)giant.plants.live(t,cam,tallPic);   // PLANTS: which trees are seen, how far they sway
     // His shadow, and a finer piece of it where you look from near.
     const fly=view==='fly',far1=fly?max(1200,flying.clear*1.7+900)/* FLY */:(view==='face'?near1:orbit).far;    const fine=climb||feet||view==='waist'/* NIGHT */||(by1||fly)&&far1<12000,light=(mat,wide,y,at)=>{const [x,h,z]=at?[at.x,at.y,at.z]:[X,y,Z];lamp.left=lamp.bottom=-wide;lamp.right=lamp.top=wide;lamp.updateProjectionMatrix();lamp.position.set(x,h,z).addScaledVector(SUN,17000);lamp.lookAt(x,h,z);lamp.updateMatrixWorld();mat.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(lamp.projectionMatrix).multiply(lamp.matrixWorldInverse);};
-    const small=climb?1300:feet?3400:view==='waist'?2000/* NIGHT */:cl(far1*.5,1700,5000);U.shadeDot.value=2*(fine?small:6200)/DOTS;
+    const small=climb?1300:feet?3400:view==='waist'?2000/* NIGHT */:cl(far1*.5,1700,5000);U.shadeDot.value=2*(fine?small:6200)/DOTS+(light0?light0.loose(hypot(eye.x-X,eye.y-min(eye.y,9000),eye.z-Z)-1500,cam,tallPic):0)/* LIGHT */;
     // Clouds, and the wall of dust from his last steps. None hides him: between you and him they thin out, but for those close before him.
-    const l=[],hx=X-eye.x,hz=Z-eye.z,hd=hypot(hx,hz)||1,add=(x,y,z,hw,hh,shape,a,soft,r,g,b,own=0)=>{if(a>.003)l.push([hypot(x-eye.x,y-eye.y,z-eye.z),x,y,z,shape,hw,hh,a,soft,r,g,b,own]);};
+    const hx=X-eye.x,hz=Z-eye.z,hd=hypot(hx,hz)||1,add=(x,y,z,hw,hh,shape,a,soft,r,g,b,own=0)=>{if(a>.003&&heaps<HEAP){const o=heaps*12,q=heap;/* LIGHT: into one long row, no lists */q[o]=x;q[o+1]=y;q[o+2]=z;q[o+3]=shape;q[o+4]=hw;q[o+5]=hh;q[o+6]=a;q[o+7]=soft;q[o+8]=r;q[o+9]=g;q[o+10]=b;q[o+11]=own;const u=x-eye.x,v=y-eye.y,w=z-eye.z;rank[heaps]=(1e8-round(sqrt(u*u+v*v+w*w)*64))*4096+heaps;heaps++;}};heaps=0;
     const by=(ahead,left)=>{const [x,z,a]=way(s+ahead);return [(ring?x:X)+cos(a)*left,(ring?z:Z+ahead)-sin(a)*left];};   // a spot beside his way
     field.forEach((c,i)=>{const dx=mod(c[0]+w*(c[7]?22:13)-eye.x+TILE/2,TILE)-TILE/2,dz=mod(c[1]+w*4-eye.z+TILE/2,TILE)-TILE/2,d=hypot(dx,dz);if(feet&&(d<14000||c[7]))return;let k=1-ease(29000,32500,max(abs(dx),abs(dz)));k*=ease(c[3]*1.1+300,c[3]*2.2+1500,hypot(d,c[2]-eye.y));
       const along=(dx*hx+dz*hz)/hd,across=abs(dx*hz-dz*hx)/hd;if(along>0&&along<hd-2600)k*=ease(.10,.26,(across-c[3]*.8)/max(along,1))*(1)+(view==='side'&&!c[7]?.0:0);if(c[7])k*=.8;add(eye.x+dx,c[2],eye.z+dz,c[3]*(i%2?1:-1),c[4],c[5],c[6]*k,c[7]?900:420,1,1,1,i%17);});
@@ -249,7 +252,8 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
       for(let i=0;i<46;i++){const q=sin(i*91.7+n*37.3+m*11)*4375.85,r1=q-floor(q),r2=(r1*37.7)%1,a=(i+r1*.8)/46*TAU,age=t-born-W.STRIDE*W.FLAT*(.57+.32*cos(a));if(age<0||age>26)continue;   // first round his heel, then round his toes
         const grow=1-exp(-age/9),d=(150+90*r2)*(.45+1.75*grow),out=(2300+900*(i%2?r1:r2))*grow,[x,z]=by(ahead+220+cos(a)*(1000+out),sin(a)*(600+out)+680*m);
         add(x,d*.40+30*grow,z,d*1.75*(i%2?1:-1),d*.66,i%3?7:4+i%3,.62*ease(0,2.4,age)*(1-ease(9,26,age))*(.6+.4*r1),260,.76,.63,.45,i%17);}}
-    l.sort((a,b)=>b[0]-a[0]);const n=min(MANY,l.length),A=puffs.geometry.attributes;for(let i=0;i<n;i++){const e=l[i+l.length-n];A.spot.array.set([e[1],e[2],e[3],e[4]],i*4);A.look.array.set([e[5],e[6],e[7],e[8]],i*4);A.tint.array.set([e[9],e[10],e[11],e[12]],i*4);}A.spot.needsUpdate=A.look.needsUpdate=A.tint.needsUpdate=true;puffs.geometry.instanceCount=n;
+    // LIGHT: the farthest first: the distance and its own number in one number, so they are sorted as they are.
+    const order=rank.subarray(0,heaps).sort(),n=min(MANY,heaps),A=puffs.geometry.attributes,F=A.spot.array,G=A.look.array,H=A.tint.array;for(let i=0;i<n;i++){const o=(order[i+heaps-n]%4096)*12,k=i*4;for(let c=0;c<4;c++){F[k+c]=heap[o+c];G[k+c]=heap[o+4+c];H[k+c]=heap[o+8+c];}}A.spot.needsUpdate=A.look.needsUpdate=A.tint.needsUpdate=true;puffs.geometry.instanceCount=n;
     puffs.material.uniforms.lens.value.set(cam.near,cam.far);puffs.material.uniforms.sunV.value.copy(SUN).transformDirection(cam.matrixWorldInverse);
     const part=mod(t/PASS,1),thick=feet?max(1-ease(0,.055,part),ease(.945,1,part)):0;mist.material.uniforms.thick.value=thick;mist.visible=thick>0;front.visible=ring||feet;
 
@@ -262,5 +266,9 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
     renderer.setRenderTarget(climb?o.target:null);renderer.render(over,cam);if(given){renderer.autoClear=true;renderer.setClearColor(0,1);}
     stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;stats.puffs=n;
   }
-  return {light:light0/* LIGHT */,night:dark,waist/* NIGHT */,draw,size,stats,orbit,flying/* FLY */,gap,face:near1,giant,earth,walk:W,renderer,cam,loop,LOOP,U,glsl,SKIN,RIVER,SUN,shader,TILE,twin};
+  if(!given&&light0){for(const q of [scene,close,over,shadeScene])q.traverse(o=>{if(o.isMesh&&o.matrixAutoUpdate&&o.position.lengthSq()===0&&o.quaternion.w===1&&o.scale.x===1){o.updateMatrix();o.matrixAutoUpdate=false;}});}   // LIGHT: most things stand still in their group: nothing to work out for them (what moves are groups)
+  // LIGHT: first(): what is left of the shaders for the hour he starts in, one after the other, with a rest between, so that the bar moves on; rest(): those of the other hour, while he walks, so that N does not stop him. (walk.html)
+  const stages=night=>[[scene,{night,scene}],[close,{night,scene:close}],[over,{night,scene:over,target:null}],[shadeScene,{night,scene:shadeScene}],[dark.eyes(),{night,scene:shadeScene}]],make=async(night,pause,tell)=>{const l=stages(night);for(const [i,[q,o]] of l.entries())await shaders.slowly(q,o,pause,k=>{if(tell)tell((i+k)/l.length);});await shaders.all(pause);};if(shaders)dark.ahead=true;
+  const made=shaders&&{first:(pause,tell)=>make(late,pause,tell),rest:pause=>make(!late,pause)};
+  return {light:light0,shaders:made/* LIGHT */,night:dark,waist/* NIGHT */,draw,size,stats,orbit,flying/* FLY */,gap,face:near1,giant,earth,walk:W,renderer,cam,loop,LOOP,U,glsl,SKIN,RIVER,SUN,shader,TILE,twin};
 };

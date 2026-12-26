@@ -95,7 +95,7 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
   // 1 as a foot lands, then slowly down to 0; one beat a step.
   const beat=t=>{const u=((t/W.STEP)%1+1)%1;return u<.13?ease(0,.13,u):(1-(u-.13)/.87)**2.2;};
   // The middle of the gap at the time t, and how far he is before or behind an even walk.
-  const middle=t=>{const p=W.pose(t),c=p.at.chest,h=p.at.pelvis,a=W.spin(c.slice(3),[0,112,0]),b=W.spin(h.slice(3),[0,3,0]);return {at:[0,1,2].map(i=>(c[i]+a[i])*.49+(h[i]+b[i])*.51+(i===2?p.s-GO*t:0)),c,h};};
+  const middle=t=>{const p=W.pose(t,undefined,true/* LIGHT */),c=p.at.chest,h=p.at.pelvis,a=W.spin(c.slice(3),[0,112,0]),b=W.spin(h.slice(3),[0,3,0]);return {at:[0,1,2].map(i=>(c[i]+a[i])*.49+(h[i]+b[i])*.51+(i===2?p.s-GO*t:0)),c,h};};
   const q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),e1=new THREE.Euler(),v1=new V3(),v2=new V3(),m1=new THREE.Matrix4(),turn=(x,y,z,o='YXZ')=>q1.setFromEuler(e1.set(x,y,z,o)),place=(m,x,y,z,q,s=1)=>m.compose(v1.set(x,y,z),q,v2.set(s,s,s));
 
   // ---------- the six: build() makes the bits, move() puts them; glow: half width, half height, strength; fit: how much smaller all of it, so that it stays clear of the long stones; up: how far above the middle it hangs, so that his front rim hides little of it from below ----------

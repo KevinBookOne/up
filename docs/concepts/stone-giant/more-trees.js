@@ -224,10 +224,13 @@ const giantPlants=(THREE,o)=>{
 
   // ==================== 5. once a picture ====================
   const eyes=new THREE.Frustum(),both=new THREE.Matrix4(),ball=new THREE.Sphere(),slow=giantSized(size).slow,stats={};
+  const lagTurn=new THREE.Matrix3(),lotAt=PARTS.map(()=>new THREE.Matrix4());let told=[],oldest=0,toldAs=[];   // LIGHT: which lots were seen in the last picture and how near; as long as that stays, so do the lists
   function live(t=0,cam,height=1440){shade.matrix.copy(U.turned.value);shade.matrixWorldNeedsUpdate=true;
-    const u=(((t*slow/giantWalk.LOOP)%1+1)%1)*ROUND,i=floor(u)%ROUND,k=(i+1)%ROUND,f=u-floor(u),turn=U.turned.value;for(let j=0;j<J;j++){const a=(i*J+j)*3,b=(k*J+j)*3;lag[j].set(lags[a]+(lags[b]-lags[a])*f,lags[a+1]+(lags[b+1]-lags[a+1])*f,lags[a+2]+(lags[b+2]-lags[a+2])*f).applyMatrix3(new THREE.Matrix3().setFromMatrix4(turn)).multiplyScalar(1/size);}
+    const u=(((t*slow/giantWalk.LOOP)%1+1)%1)*ROUND,i=floor(u)%ROUND,k=(i+1)%ROUND,f=u-floor(u),turn=U.turned.value;lagTurn.setFromMatrix4(turn);for(let j=0;j<J;j++){const a=(i*J+j)*3,b=(k*J+j)*3;lag[j].set(lags[a]+(lags[b]-lags[a])*f,lags[a+1]+(lags[b+1]-lags[a+1])*f,lags[a+2]+(lags[b+2]-lags[a+2])*f).applyMatrix3(lagTurn).multiplyScalar(1/size);}
     let n=0,m=0;const A=idLeaf.array,B=idStem.array,eye=own.eye.value=cam?cam.projectionMatrix.elements[5]*height/2:1;if(cam)eyes.setFromProjectionMatrix(both.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const lost=U.him&&U.him.value.w>.9;
-    const seen=[];for(const g of lots){ball.center.copy(g.at).applyMatrix4(U.joints.value[g.j]).applyMatrix4(turn);ball.radius=g.wide*size;if(cam&&!eyes.intersectsSphere(ball)||lost&&ball.center.y>780*size)continue;g.far1=cam?ball.center.distanceTo(cam.position)-ball.radius:1e9;seen.push(g);}
+    for(let j=0;j<J;j++)lotAt[j].multiplyMatrices(turn,U.joints.value[j]);/* LIGHT: once for each part, not for each lot */const seen=[];for(const g of lots){ball.center.copy(g.at).applyMatrix4(lotAt[g.j]);ball.radius=g.wide*size;if(cam&&!eyes.intersectsSphere(ball)||lost&&ball.center.y>780*size)continue;g.far1=cam?ball.center.distanceTo(cam.position)-ball.radius:1e9;seen.push(g);}
+    // LIGHT: the same lots, each as near as before (and sorted within the last half second): nothing to do.
+    let same=cam&&seen.length===told.length&&++oldest<30,state=(g)=>(g.far1<100?2:0)+(g.high*size*eye*1.05/max(1,g.far1)>15?1:0);for(let i=0;same&&i<seen.length;i++)same=seen[i]===told[i]&&state(seen[i])===toldAs[i];if(same)return;told=cam?seen.slice():[];toldAs=told.map(state);oldest=0;
     seen.sort((a,b)=>a.far1-b.far1);   // the nearest first: they hide the others before those are painted
     stats.close=[0,0];   // (so many of them stand within 100 m of the eye)
     for(const g of seen){if(g.far1<100)stats.close=null;else if(!stats.close)stats.close=[n,m];if(g.high*size*eye*1.05/max(1,g.far1)>15){for(let q=g.near[0];q<g.near[1];q++)A[n++]=q;for(let q=g.stem[0];q<g.stem[1];q++)B[m++]=q;}for(let q=g.far[0];q<g.far[1];q++)A[n++]=q;}

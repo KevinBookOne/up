@@ -90,20 +90,21 @@
   const fit=()=>{const r=canvas.getBoundingClientRect(),k=Math.min(devicePixelRatio,2560/r.width)*sharp,w=Math.round(r.width*k),h=Math.round(r.height*k);if(w!==wide&&w>0){wide=w;world.size(w,h);}};
   // The bar: from where it is to BUILT while he is built (as long as that took here last time), then one step for each view that is made ready.
   const BUILT=.6,strip=$('load').querySelector('i'),rest=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));let runs=null;
-  const to=(k,s)=>{const now=new DOMMatrix(getComputedStyle(strip).transform).a;strip.style.animation='none';if(runs)runs.cancel();runs=strip.animate([{transform:`scaleX(${now})`},{transform:`scaleX(${Math.max(now,k)})`}],{duration:s*1000,easing:s>1?'cubic-bezier(.25,.5,.6,1)':'ease-out',fill:'forwards'});};
+  const to=(k,s)=>{const now=new DOMMatrix(getComputedStyle(strip).transform).a;strip.style.animation='none';if(runs)runs.cancel();const x=v=>({transform:`scaleX(${now+Math.max(0,k-now)*v})`}),long=s>1;/* LIGHT: nobody knows how long it will take this time: at s it is 80 % there, and it never quite stops */runs=strip.animate(long?[{...x(0),offset:0},{...x(.8),offset:.25},{...x(.94),offset:.5},{...x(1),offset:1}]:[x(0),x(1)],{duration:s*(long?4000:1000),easing:long?'linear':'ease-out',fill:'forwards'});};
   let took=8;try{took=Math.max(2,Math.min(60,+localStorage.getItem('giant.built')||8));}catch{}
   async function start(){
     const began=performance.now();if(!film){to(BUILT,took);await rest();await rest();}
-    world=giantScene(canvas,{face,core,tech,armour/* ARMOUR */});world.night.set(world.night.at(high));fit();if(film)return;
+    world=giantScene(canvas,{face,core,tech,armour/* ARMOUR */,night:high>5000/* LIGHT */});world.night.set(world.night.at(high));fit();if(film)return;
     // Each view has its own clock, so that you find each as you left it.
     const clock={hill:6.2,side:0,feet:9,face:10,turn:6.5,waist:5.4,fly:6.5},buttons=[...document.querySelectorAll('[data-view]')],speed=$('speed'),SAY='Ten kilometres high. The trees, the clouds and the mountains are as big as real ones.';let view='hill',wind=0,before=0,slow=0;
     // The hour is told as a height, because it is his height that brings the night (night.js): day on his legs, sunset at his hips, night from the waist up. N, the button or the slider change it.
-    const HOURS=[[0,'day'],[.03,'late afternoon'],[.24,'low sun'],[.38,'sunset'],[.53,'dusk'],[.68,'nightfall'],[.86,'night'],[.985,'deep night']],slide=$('high'),hour=$('hour'),sun=$('sun');let goal=null,told='';slide.value=high;slide.oninput=()=>{high=+slide.value;goal=null;};
+    const HOURS=[[0,'day'],[.03,'late afternoon'],[.24,'low sun'],[.38,'sunset'],[.53,'dusk'],[.68,'nightfall'],[.86,'night'],[.985,'deep night']],slide=$('high'),hour=$('hour'),sun=$('sun');let goal=null,told='',both=!world.shaders;slide.value=high;const late=high>5000,hold=h=>both?h:late?Math.max(h,5020):Math.min(h,5000);   // LIGHT: hold: until the shaders of the other hour are made (a second or two after the start) it does not become quite day, or night
+    slide.oninput=()=>{high=+slide.value;goal=null;};
     const dark=()=>(goal===null?high:goal)>6000,turn=()=>{goal=dark()?0:NIGHT;};sun.onclick=()=>{turn();sun.blur();};
     addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)turn();});
-    const climb=dt=>{if(goal!==null){const m=dt*2000;if(goal>high)high=Math.min(goal,Math.max(high,5000)+m);else{high-=m;if(high<5000)high=goal;}   // (Below 5,000 m nothing changes.)
-        slide.value=high;if(high===goal)goal=null;world.night.set(world.night.at(high));}
-      const k=world.night.follow(high,dt),say=HOURS.filter(h=>k>=h[0]).pop()[1],word=dark()?'N: day':'N: night';if(sun.textContent!==word)sun.textContent=word;if(say!==told){hour.textContent=told=say;slide.setAttribute('aria-valuetext',say);}};
+    const climb=dt=>{if(goal!==null){const m=dt*2000;if(goal>high)high=Math.min(goal,Math.max(high,5000)+m);else{high-=m;if(high<5000)high=both?goal:5000;}   // (Below 5,000 m nothing changes.)
+        slide.value=high;if(high===goal)goal=null;world.night.set(world.night.at(hold(high)));}
+      const k=world.night.follow(hold(high),dt),say=HOURS.filter(h=>k>=h[0]).pop()[1],word=dark()?'N: day':'N: night';if(sun.textContent!==word)sun.textContent=word;if(say!==told){hour.textContent=told=say;slide.setAttribute('aria-valuetext',say);}};
     const turns=()=>view==='turn'||view==='face',eyes=()=>view==='face'?world.face:world.orbit,go=v=>{view=v;for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.view===v);canvas.className=turns()?'turn':v==='fly'?'fly':'';if(v!=='fly'&&document.pointerLockElement===canvas)document.exitPointerLock();$('say').textContent=turns()?'Drag to turn him. Wheel: nearer, farther.':v==='waist'?'You hang on his hip and look up at his core.':v==='fly'?'Click the picture, then fly: W A S D, mouse to look, Space up, C down, Shift fast, wheel: speed. F: full screen. N: day or night. Esc: mouse back.':SAY;};
     for(const b of buttons)b.onclick=()=>go(b.dataset.view);
     // FLY: like a bird round him, while he walks. The farther he is, the faster; never into him, never into the ground.
@@ -126,13 +127,13 @@
     canvas.onpointermove=e=>{if(!turns()||!(e.buttons&1))return;const o=eyes(),k=Math.min(1,.25+o.far/12000);o.yaw-=e.movementX*.006*k;o.pitch=Math.max(view==='face'?-1:-.24,Math.min(1.45,o.pitch+e.movementY*.004*k));};
     canvas.addEventListener('wheel',e=>{if(!turns())return;e.preventDefault();const o=eyes(),[a,b]=view==='face'?[2300,15000]:[1300,52000];o.far=Math.max(a,Math.min(b,o.far*Math.exp(Math.sign(e.deltaY)*.09)));},{passive:false});
     // His face and his core: a new one is worn as soon as it is made (faces in pieces, so that he never stops walking).
-    const row=(at,list,what,wear)=>{const name=document.createElement('span'),mark=k=>{for(const b of at.querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===k);name.textContent=list.find(e=>e.id===k).name;};
+    let wish=null;const row=(at,list,what,wear)=>{const name=document.createElement('span'),mark=k=>{for(const b of at.querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===k);name.textContent=list.find(e=>e.id===k).name;};
       for(const e of list){const b=document.createElement('button');b.textContent=e.id;b.title=e.line;b.setAttribute('aria-label',what+' '+e.id+': '+e.name);b.onclick=()=>{wear(e.id);mark(e.id);};at.append(b);}at.append(name);return mark;};
-    row($('faces'),giantHeads,'Face',id=>world.giant.head.ask(id))(face);row($('cores'),giantCores,'Core',id=>world.giant.core.kind(id))(core);row($('techs'),techs,'Machine',id=>world.giant.tech.ask(id))(tech);row($('coats'),coats,'Armour',id=>world.giant.armour.ask(id))(armour);   // ARMOUR
+    row($('faces'),giantHeads,'Face',id=>{wish=id;world.giant.head.ask(id);})(face);row($('cores'),giantCores,'Core',id=>world.giant.core.kind(id))(core);row($('techs'),techs,'Machine',id=>world.giant.tech.ask(id))(tech);row($('coats'),coats,'Armour',id=>world.giant.armour.ask(id))(armour);   // ARMOUR
     // Each view once now, so that none stops him later.
-    if(!film){try{localStorage.setItem('giant.built',((performance.now()-began)/1000).toFixed(1));}catch{}const l=Object.keys(clock);for(const [i,v] of l.entries()){world.draw(clock[v],v);to(BUILT+(1-BUILT)*(i+1)/l.length,.25);await rest();}setTimeout(()=>$('load').classList.add('done'),200);}
+    if(!film){try{localStorage.setItem('giant.built',((performance.now()-began)/1000).toFixed(1));}catch{}const l=Object.keys(clock);const S=world.shaders,from=S?.85:BUILT;/* LIGHT: first his shaders, one by one */if(S)await S.first(rest,k=>to(BUILT+(from-BUILT)*k,.4));for(const [i,v] of l.entries()){world.draw(clock[v],v);to(from+(1-from)*(i+1)/l.length,.25);await rest();}if(S)S.rest(rest).then(()=>{both=true;});setTimeout(()=>$('load').classList.add('done'),200);}
     go(clock[ask.get('view')]===undefined?only?'turn':'hill':ask.get('view'));addEventListener('resize',fit);
-    const tick=now=>{const dt=Math.min(.1,(now-before)/1000);before=now;clock[view]+=dt*2**speed.value;wind+=dt;if(view==='fly')fly(dt);climb(dt);world.draw(clock[view],view,wind);world.giant.head.work(5);world.giant.tech.work(5);world.giant.armour.work(5);/* ARMOUR */
+    const tick=now=>{const dt=Math.min(.1,(now-before)/1000);before=now;clock[view]+=dt*2**speed.value;wind+=dt;if(view==='fly')fly(dt);climb(dt);world.draw(clock[view],view,wind);if(wish){world.giant.head.work(5);if(world.giant.head.kind===wish)wish=null;}/* LIGHT: the other faces are made when somebody asks for one, not from the start: that took 5 ms of every picture for a minute */world.giant.tech.work(5);world.giant.armour.work(5);/* ARMOUR */
       // Too much for this graphics card: fewer dots.
       slow=slow*.97+(dt>.03?.03:0);if(slow>.8&&sharp>.4){sharp*=.8;slow=0;fit();}requestAnimationFrame(tick);};
     requestAnimationFrame(now=>{before=now;tick(now);});

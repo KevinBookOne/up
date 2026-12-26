@@ -299,7 +299,7 @@ const giantHead=(THREE,{kind='A',look})=>{
   const trunks=BIG?body.woods([],[],[],[],{glsl:MOVE,move:'p=hover(p,bit);',worn:'*worn',uniforms}).material:null,trees=BIG?new THREE.Mesh(new THREE.BufferGeometry(),trunks):null;if(trees){trees.frustumCulled=false;body.group.add(trees);}
   const inv=new THREE.Matrix4(),w4=new THREE.Matrix4(),cam=uniforms.camAt.value;let now=null;
   // Building in pieces: each head on its way keeps its own chance (seed).
-  const jobs={},go=(id,until)=>{const j=jobs[id]=jobs[id]||{run:build(id),seed:9},was=seed;let r;seed=j.seed;do r=j.run.next();while(!r.done&&performance.now()<until);j.seed=seed;seed=was;if(r.done){made[id]=r.value;delete jobs[id];}},ready=id=>{while(!made[id])go(id,Infinity);return made[id];};let wish=null;
+  const jobs={},go=(id,until)=>{const j=jobs[id]=jobs[id]||{run:build(id),seed:9},was=seed;let r;seed=j.seed;do{if(typeof giantLight!=='undefined')giantLight.tick();/* LIGHT */r=j.run.next();}while(!r.done&&performance.now()<until);j.seed=seed;seed=was;if(r.done){made[id]=r.value;delete jobs[id];}},ready=id=>{while(!made[id])go(id,Infinity);return made[id];};let wish=null;
   const head={mesh,shade,glow,kind:null,film:false,
     ask(id){if(made[id])head.set(id);else if(make[id])wish=id;},
     work(ms=5){const id=wish||Object.keys(make).find(k=>!made[k]);if(!id)return false;go(id,performance.now()+(wish?max(ms,14):ms));if(wish&&made[wish])head.set(wish);return true;},

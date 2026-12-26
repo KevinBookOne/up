@@ -1,57 +1,130 @@
 // The stone giant drawn cheaply, so that nobody sees a difference. scene.js calls it once (hooks: // LIGHT); without this file all is drawn as before.
-// giantLight(THREE,{giant,twin,renderer}) -> {woods(mesh,wide), ..}. Nothing of him is changed: his mesh, its points and all their numbers stay where they are, only the ORDER of his triangles is another (stone by stone).
-// How: his rock is some 1150 stones that do not touch each other. For each camera (your eyes, the lamp of each shadow map) each stone is asked: is it in the picture, and how large is a dot there? Then it is drawn as fine as that
-// needs and no finer: 0: all of it; 1: before every triangle was cut in four (it differs by less than a dot from there). One draw call for each step (multi-draw: many stretches of one index).
+// giantLight(THREE,{giant,twin,renderer}) -> {before(): once a picture, woods(mesh,wide), ready: a promise: all steps are there, knobs, stats}. Nothing of him is changed: his meshes, their points and all their numbers stay where they are.
+// How: he is made of pieces that do not touch each other: 1152 stones, and the parts of his head, his machines, his armour. For each camera (your eyes, the lamp of each shadow map) each piece is asked: is it in the picture, and how large is a dot
+// there? Then it is drawn as fine as that needs and no finer. Every step is nothing but another index over the same points (points are only left out), so whatever others do to the points holds for all steps:
+// 0: all of it; for his rock 1: before every triangle was cut in four; then coarser and coarser (giantSimplify, in a worker: until it is done the finer steps are drawn). One draw call for each mesh (multi-draw: many stretches of one index).
 const giantLight=(THREE,{giant,twin,renderer})=>{
-  const {floor,min,max,hypot,sqrt,abs}=Math,V4=new THREE.Vector4(),M4=new THREE.Matrix4(),knobs={off:false,dots:.75,shade:2,force:-1},stats={};
-
-  // ---------- a mesh that draws only some stretches of its index: [first, how many] ----------
-  const many=(mesh,n)=>{mesh.isBatchedMesh=true;mesh._multiDrawStarts=new Int32Array(n);mesh._multiDrawCounts=new Int32Array(n);mesh._multiDrawCount=0;return mesh;};   // (three.js draws it with renderMultiDraw; where the browser knows no multi-draw, stretch by stretch)
-  // One stretch more; it is joined to the last one where they touch.
-  const put=(mesh,first,count)=>{let n=mesh._multiDrawCount;const S=mesh._multiDrawStarts,C=mesh._multiDrawCounts;if(n&&S[n-1]+C[n-1]*4===first*4)C[n-1]+=count;else{S[n]=first*4;C[n]=count;mesh._multiDrawCount=n+1;}};
+  const {floor,min,max,hypot,sqrt,abs}=Math,V4=new THREE.Vector4(),M4=new THREE.Matrix4(),knobs={off:false,dots:.75,shade:2,land:1.2,hide:true,pre:2,force:-1},stats={},KEEP=.96;   // dots: a piece may lie so far (dots of the picture) from where it really is; shade: in a shadow map; land: the land; KEEP: what has gone over to a coarser step comes back only a little nearer, or it would flicker between the two
 
   // ---------- what a camera sees: its six planes (inwards), its place, metres to a dot at 1 m (flat: everywhere) ----------
-  const seen=new Map(),view=(camera,high)=>{let v=seen.get(camera);if(!v)seen.set(camera,v={planes:new Float64Array(24),frame:-1});const frame=renderer.info.render.frame;if(v.frame===frame)return v;v.frame=frame;
-    const e=M4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,P=v.planes;for(let i=0;i<6;i++){const a=i>>1,s=i&1?-1:1;let l=0;for(let k=0;k<4;k++)P[i*4+k]=e[k*4+3]+s*e[k*4+a];l=1/hypot(P[i*4],P[i*4+1],P[i*4+2]);for(let k=0;k<4;k++)P[i*4+k]*=l;}
+  const seen=new Map(),view=camera=>{let v=seen.get(camera);if(!v)seen.set(camera,v={planes:new Float64Array(24),frame:-1});const frame=renderer.info.render.frame;if(v.frame===frame)return v;v.frame=frame;
+    const e=M4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,P=v.planes;for(let i=0;i<6;i++){const a=i>>1,s=i&1?-1:1;for(let k=0;k<4;k++)P[i*4+k]=e[k*4+3]+s*e[k*4+a];const l=1/hypot(P[i*4],P[i*4+1],P[i*4+2]);for(let k=0;k<4;k++)P[i*4+k]*=l;}
     renderer.getCurrentViewport(V4);v.flat=!!camera.isOrthographicCamera;v.dot=2/(camera.projectionMatrix.elements[5]*V4.w);const m=camera.matrixWorld.elements;v.x=m[12];v.y=m[13];v.z=m[14];return v;};
+
+  // ---------- a mesh in pieces ----------
+  // cut: {geometry: the same points, one index with all steps, joint: Int32Array: which joint each piece hangs on (sorted), miss: how far each step may be off (his units), first, count: [step][piece]: its stretch of the index, ball: Float32Array: x y z radius from its joint}. finish(): what follows from that.
+  const finish=c=>{const N=c.joint.length,J=c.joints;c.from=new Int32Array(J+1);c.round=new Float32Array(J*4);let i=0;for(let j=0;j<J;j++){c.from[j]=i;while(i<N&&c.joint[i]===j)i++;}c.from[J]=N;
+    for(let j=0;j<J;j++){let a=1e9,b=1e9,d=1e9,e=-1e9,f=-1e9,g=-1e9;const B=c.ball;for(let i=c.from[j];i<c.from[j+1];i++){const o=i*4,r=B[o+3];a=min(a,B[o]-r);e=max(e,B[o]+r);b=min(b,B[o+1]-r);f=max(f,B[o+1]+r);d=min(d,B[o+2]-r);g=max(g,B[o+2]+r);}const x=(a+e)/2,y=(b+f)/2,z=(d+g)/2;let r=0;for(let i=c.from[j];i<c.from[j+1];i++){const o=i*4;r=max(r,hypot(B[o]-x,B[o+1]-y,B[o+2]-z)+B[o+3]);}c.round.set([x,y,z,r],j*4);}return c;};
+  // of(): the cut that is worn now. The mesh itself is not drawn any more; a child of it draws the stretches (three.js: renderMultiDraw; where the browser knows no multi-draw, one after the other).
+  const wear=(mesh,of,matrices,shade,pre=0)=>{const q=new THREE.Mesh(of().geometry,mesh.material);q.isBatchedMesh=mesh.isBatchedMesh=true;mesh._multiDrawStarts=mesh._multiDrawCounts=new Int32Array(1);mesh._multiDrawCount=0;q.frustumCulled=false;q.matrixAutoUpdate=false;q.renderOrder=mesh.renderOrder;q.name='LIGHT';mesh.layers.disableAll();mesh.add(q);
+    let starts,counts,size=0,n=0,done=-1,cam=null,step=null,near,whole,row,deep=null;const put=(first,count)=>{if(!count)return;if(n&&starts[n-1]+counts[n-1]*4===first*4)counts[n-1]+=count;else{starts[n]=first*4;counts[n++]=count;}};
+    const limit=new Float64Array(8),choose=camera=>{const frame=renderer.info.render.frame;if(done===frame&&cam===camera)return;done=frame;cam=camera;n=0;const c=of(),N=c.joint.length,JN=c.joints,{first,count,ball,round,from,miss}=c,S=miss.length;
+      if(size<N||!step){size=N;starts=q._multiDrawStarts=new Int32Array(N);counts=q._multiDrawCounts=new Int32Array(N);step=new Uint8Array(N);}if(!near||near.length!==JN){near=new Float64Array(JN);whole=new Uint8Array(JN);row=Array.from({length:JN},(_,i)=>i);}
+      const v=view(camera),P=v.planes,W=giant.group.matrixWorld,K=W.getMaxScaleOnAxis(),J=matrices(),off=knobs.off;for(let s=0;s<S;s++)limit[s]=miss[s]*K/((shade?knobs.shade:knobs.dots)*v.dot+(shade?slack:0));const seen=!off&&knobs.hide?c.seen:null,B=camera.matrixWorld.elements;
+      // The step for something so far away (was: the one it had).
+      const at=(d,was)=>{if(knobs.force>=0)return min(S-1,knobs.force);let s=0;while(s+1<S&&d>limit[s+1]*(was>s&&was<9?KEEP:1))s++;return s;};
+      for(let j=0;j<JN;j++){near[j]=1e12;whole[j]=9;const i0=from[j],i1=from[j+1];if(i0===i1)continue;const e=M4.multiplyMatrices(W,J[j]).elements;
+        // First the part as one: all of it out of the picture, or all of it in it and in one step?
+        const o=j*4,x=round[o],y=round[o+1],z=round[o+2],R=round[o+3]*K,X=e[0]*x+e[4]*y+e[8]*z+e[12],Y=e[1]*x+e[5]*y+e[9]*z+e[13],Z=e[2]*x+e[6]*y+e[10]*z+e[14];let cut=false,s=9;if(!off)for(let p=0;p<24;p+=4){const d=P[p]*X+P[p+1]*Y+P[p+2]*Z+P[p+3];if(d<-R){s=255;break;}if(d<R)cut=true;}
+        if(s===255){whole[j]=255;continue;}const D=v.flat?1:sqrt((X-v.x)**2+(Y-v.y)**2+(Z-v.z)**2);near[j]=v.flat?1:D-R;if(off)s=0;else if(!MULTI)s=at(v.flat?1:D-R,step[i0]);else if(!cut){s=v.flat?at(1,9):at(D-R,9);if(!v.flat&&at((D+R)/KEEP,9)!==s)s=9;}
+        // What this part hides of itself from there (see hides): one look for all of it from afar, else for each piece.
+        let from1=-2;if(seen&&c.plain[j]&&(v.flat||D>R)){const x=v.flat?B[8]:v.x-X,y=v.flat?B[9]:v.y-Y,z=v.flat?B[10]:v.z-Z;from1=v.flat||D>8*R?oct(e[0]*x+e[1]*y+e[2]*z,e[4]*x+e[5]*y+e[6]*z,e[8]*x+e[9]*y+e[10]*z):-1;}
+        if(s<9){whole[j]=s;if(from1===-2){if(step[i0]!==s||step[i1-1]!==s)step.fill(s,i0,i1);continue;}whole[j]=9;if(from1>=0){for(let i=i0,q=i0*256+from1;i<i1;i++,q+=256)step[i]=seen[q]?s:255;continue;}}
+        for(let i=i0;i<i1;i++){const o=i*4,a=ball[o],b=ball[o+1],c=ball[o+2],r=ball[o+3]*K,x=e[0]*a+e[4]*b+e[8]*c+e[12],y=e[1]*a+e[5]*b+e[9]*c+e[13],z=e[2]*a+e[6]*b+e[10]*c+e[14];let s=9;if(cut)for(let p=0;p<24;p+=4)if(P[p]*x+P[p+1]*y+P[p+2]*z+P[p+3]<-r){s=255;break;}
+          if(s===255){step[i]=255;continue;}const d=v.flat?1:sqrt((x-v.x)**2+(y-v.y)**2+(z-v.z)**2);
+          if(from1>-2&&(v.flat||d>6*r)){let q=from1;if(q<0){const X=v.x-x,Y=v.y-y,Z=v.z-z;q=oct(e[0]*X+e[1]*Y+e[2]*Z,e[4]*X+e[5]*Y+e[6]*Z,e[8]*X+e[9]*Y+e[10]*Z);}if(!seen[i*256+q]){step[i]=255;continue;}}
+          step[i]=at(d-(v.flat?0:r),step[i]);}}
+      // The nearest part first: it hides the others before they are painted. (Not needed where the depth is there before: then neighbours stay one stretch.)
+      if(!v.flat&&MULTI&&!(deep&&deep.visible))row.sort((a,b)=>near[a]-near[b]);for(const j of row){const i0=from[j],i1=from[j+1],w=whole[j];if(i0===i1||w===255)continue;if(w<9){put(first[w][i0],first[w][i1-1]+count[w][i1-1]-first[w][i0]);continue;}for(let i=i0;i<i1;i++){const s=step[i];if(s<9)put(first[s][i],count[s][i]);}}
+      q._multiDrawCount=n;};
+    q.onBeforeRender=(r,s,c)=>choose(c);
+    // First only how deep everything lies (pre: for whom), a hair behind where it is; then no dot of him is painted twice.
+    if(pre){const m=mesh.material;deep=new THREE.Mesh(q.geometry,new THREE.ShaderMaterial({uniforms:m.uniforms,defines:{...m.defines},vertexShader:m.vertexShader,fragmentShader:'void main(){gl_FragColor=vec4(0.);}',side:m.side,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:4}));deep.isBatchedMesh=true;deep.frustumCulled=false;deep.matrixAutoUpdate=false;deep.renderOrder=-5;deep.name='LIGHT deep';mesh.add(deep);deep.onBeforeRender=(r,s,c)=>{choose(c);deep._multiDrawStarts=starts;deep._multiDrawCounts=counts;deep._multiDrawCount=n;};}
+    return {q,before(){const c=of();if(q.geometry!==c.geometry){q.geometry=c.geometry;step=null;}if(q.material!==mesh.material)q.material=mesh.material;if(deep){deep.geometry=q.geometry;deep.visible=knobs.pre>=pre;}}};};
+
+  // Which of 16 x 16 fields of the sky a direction points to (an octahedron laid flat).
+  const oct=(x,y,z)=>{const l=1/(abs(x)+abs(y)+abs(z)+1e-20);x*=l;y*=l;if(z<0){const a=(1-abs(y))*(x<0?-1:1),b=(1-abs(x))*(y<0?-1:1);x=a;y=b;}return min(15,floor(y*8+8))*16+min(15,floor(x*8+8));};let slack=0;const slow=new Set()/* what is made a little in each picture: 3 ms */,MULTI=renderer.extensions.has('WEBGL_multi_draw');   // MULTI: many stretches in one call. Without it (Firefox) each part of him is one stretch: every call costs there
+
+  // The same points, another index: whatever attribute somebody adds or changes there is here, too.
+  const twinOf=(g,index)=>{const q=new THREE.BufferGeometry();q.setIndex(index);q.boundingSphere=new THREE.Sphere();/* (or three.js goes through all points for it) */return q;},same=(q,g)=>{for(const k in g.attributes)if(q.attributes[k]!==g.attributes[k])q.setAttribute(k,g.attributes[k]);};
+
+  // ---------- the worker ----------
+  let url=null,asked=0;const idle=[],busy=[null,null],answers=new Map();   // two of them, side by side
+  const next=k=>{const w=busy[k],job=idle.shift();if(!job){if(w)w.terminate();busy[k]=null;return;}if(!w){url=url||URL.createObjectURL(new Blob(['const giantSimplify='+giantSimplify+';const giantPieces='+giantPieces+';onmessage=e=>{const {id,o}=e.data,r=giantPieces(o,giantSimplify);postMessage({id,r},[r.idx.buffer]);};'],{type:'text/javascript'}));busy[k]=new Worker(url);busy[k].onmessage=e=>{const f=answers.get(e.data.id);answers.delete(e.data.id);f(e.data.r);next(k);};busy[k].onerror=e=>{console.warn('light.js: '+e.message);busy[k]=null;};}busy[k].postMessage(job,Object.values(job.o).filter(ArrayBuffer.isView).map(a=>a.buffer));};   // (handed over, not copied)
+  const ask=o=>new Promise(done=>{answers.set(++asked,done);idle.push({id:asked,o});const k=busy.indexOf(null);if(k>=0)next(k);});
 
   // ---------- his rock, stone by stone ----------
   const rock=(()=>{
     const g=giant.mesh.geometry,I=g.index.array,A=g.attributes,pos=A.position.array,info=A.info.array,V=pos.length/3,n=I.length/4;
     // giant.js has cut every triangle in four: the middle one lies where the whole one was, the three others at the end. If that is not so (any more), there is only the fine step.
     let four=n%3===0;for(let t=0;four&&t<n;t+=3){const o=n+t*3;four=I[o+1]===I[t]&&I[o+2]===I[t+2]&&I[o+3]===I[t]&&I[o+5]===I[t+1]&&I[o+6]===I[t+2]&&I[o+7]===I[t+1];}
-    const T=four?n/3:I.length/3,corner=four?(t,k)=>I[n+t*9+k*4]:(t,k)=>I[t*3+k];
+    const T=four?n/3:I.length/3,corner=four?(t,k)=>I[n+t*9+k*4]:(t,k)=>I[t*3+k],E=four?4:1;
     // Which stone each point belongs to: points joined by triangles.
     const up=new Int32Array(V);for(let i=0;i<V;i++)up[i]=i;const root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i;};
     for(let t=0;t<T;t++){const a=root(corner(t,0)),b=root(corner(t,1)),c=root(corner(t,2)),m=min(a,b,c);up[a]=up[b]=up[c]=m;}
-    const id=new Map(),stones=[],of=new Int32Array(T);for(let t=0;t<T;t++){const r=root(corner(t,0));let s=id.get(r);if(s===undefined){id.set(r,s=stones.length);stones.push({joint:info[r*4],n:0,first:t});}of[t]=s;stones[s].n++;}
-    // In the index: joint by joint, each joint's stones as they were made (neighbours follow each other).
+    const id=new Map(),stones=[],of=new Int32Array(T);for(let t=0;t<T;t++){const r=root(corner(t,0));let s=id.get(r);if(s===undefined){id.set(r,s=stones.length);stones.push({joint:info[r*4],n:0,first:t,root:r});}of[t]=s;stones[s].n++;}
+    // In the index: joint by joint, each joint's stones as they were made (neighbours follow each other). Behind them room for the coarser steps (giant.js has left it: the same memory).
     const order=stones.map((_,i)=>i).sort((a,b)=>stones[a].joint-stones[b].joint||stones[a].first-stones[b].first),at=new Int32Array(stones.length);{let o=0;for(const s of order){at[s]=o;stones[s].at=o;o+=stones[s].n;}}
-    const fine=new Uint32Array(I.length),coarse=four?new Uint32Array(n):null;for(let t=0;t<T;t++){const q=at[of[t]]++;if(!four){for(let k=0;k<3;k++)fine[q*3+k]=I[t*3+k];continue;}
-      const o=n+t*9,a=I[o],x=I[o+1],z=I[o+2],b=I[o+4],y=I[o+5],c=I[o+8],f=q*12;coarse[q*3]=a;coarse[q*3+1]=b;coarse[q*3+2]=c;fine[f]=a;fine[f+1]=x;fine[f+2]=z;fine[f+3]=x;fine[f+4]=y;fine[f+5]=z;fine[f+6]=x;fine[f+7]=b;fine[f+8]=y;fine[f+9]=z;fine[f+10]=y;fine[f+11]=c;}
-    I.set(fine);const list=order.map(s=>stones[s]),N=list.length,joint=new Int32Array(N),first=new Int32Array(N),count=new Int32Array(N),ball=new Float32Array(N*4);list.forEach((s,i)=>{joint[i]=s.joint;first[i]=s.at*3;count[i]=s.n*3;});
-    // The ball round each stone, seen from its joint (his own units). Measured again when his points have moved (his armour presses them flat, his machines sink into him).
-    const RELIEF=3.6;let measured=-1;const measure=()=>{if(measured===A.position.version)return;measured=A.position.version;const J=four?coarse:fine;for(let i=0;i<N;i++){let a=1e9,b=1e9,c=1e9,d=-1e9,e=-1e9,f=-1e9;for(let q=first[i],l=q+count[i];q<l;q++){const k=J[q]*3,x=pos[k],y=pos[k+1],z=pos[k+2];if(x<a)a=x;if(x>d)d=x;if(y<b)b=y;if(y>e)e=y;if(z<c)c=z;if(z>f)f=z;}
-      const x=(a+d)/2,y=(b+e)/2,z=(c+f)/2;let r=0;for(let q=first[i],l=q+count[i];q<l;q++){const k=J[q]*3,u=(pos[k]-x)**2+(pos[k+1]-y)**2+(pos[k+2]-z)**2;if(u>r)r=u;}ball.set([x,y,z,sqrt(r)+RELIEF],i*4);}};measure();
-    const JN=giant.uniforms.joints.value.length,near=new Float64Array(JN),row=Array.from({length:JN},(_,i)=>i),from=new Int32Array(JN+1);{let i=0;for(let j=0;j<JN;j++){from[j]=i;while(i<N&&joint[i]===j)i++;}from[JN]=N;}
-    // How far step 1 is from step 0 (his units): the relief between the old points. (His hands and his head have a finer relief.)
-    const MISS=.55,step=new Uint8Array(N),far=new Float64Array(N);
-    const coarser=four?new THREE.BufferGeometry():null;if(four){coarser.setIndex(new THREE.BufferAttribute(coarse,1));}
-    // fineMesh draws step 0, a child of it step 1.
-    const wear=(mesh,shade)=>{many(mesh,N);const l=[mesh];let low=null;if(four){low=many(new THREE.Mesh(coarser,mesh.material),N);low.frustumCulled=false;low.matrixAutoUpdate=false;low.renderOrder=mesh.renderOrder;low.name='LIGHT 1';mesh.add(low);l.push(low);}
-      let done=-1,cam=null;const choose=(camera)=>{const frame=renderer.info.render.frame;if(done===frame&&cam===camera)return;done=frame;cam=camera;for(const m of l)m._multiDrawCount=0;measure();
-        const v=view(camera),P=v.planes,W=mesh.matrixWorld,K=W.getMaxScaleOnAxis(),J=giant.uniforms.joints.value,limit=MISS*K/(shade?knobs.shade:knobs.dots)/v.dot;let on=0;
-        for(let j=0;j<JN;j++){near[j]=1e12;if(from[j]===from[j+1])continue;const e=M4.multiplyMatrices(W,J[j]).elements;
-          for(let i=from[j];i<from[j+1];i++){const o=i*4,a=ball[o],b=ball[o+1],c=ball[o+2],r=ball[o+3]*K,x=e[0]*a+e[4]*b+e[8]*c+e[12],y=e[1]*a+e[5]*b+e[9]*c+e[13],z=e[2]*a+e[6]*b+e[10]*c+e[14];let s=9;if(!knobs.off)for(let p=0;p<24;p+=4)if(P[p]*x+P[p+1]*y+P[p+2]*z+P[p+3]<-r){s=255;break;}
-            if(s===255){step[i]=255;continue;}const d=v.flat?1:hypot(x-v.x,y-v.y,z-v.z)-r;if(d<near[j])near[j]=d;step[i]=!four||knobs.off?0:knobs.force>=0?min(1,knobs.force):d>limit?1:0;on++;}}
-        // The nearest part first: it hides the others before they are painted.
-        if(!v.flat)row.sort((a,b)=>near[a]-near[b]);for(const j of row)for(let i=from[j];i<from[j+1];i++){const s=step[i];if(s===0)put(mesh,first[i]*4/(four?1:4)|0,count[i]*(four?4:1));else if(s===1)put(low,first[i],count[i]);}
-        stats[shade?'shade':'eye']={stones:on,fine:mesh._multiDrawCounts.subarray(0,mesh._multiDrawCount).reduce((a,b)=>a+b,0)/3,coarse:low?low._multiDrawCounts.subarray(0,low._multiDrawCount).reduce((a,b)=>a+b,0)/3:0,draws:mesh._multiDrawCount+(low?low._multiDrawCount:0)};};
-      const before=mesh.onBeforeRender;mesh.onBeforeRender=function(r,s,c,...a){before.call(this,r,s,c,...a);choose(c);};if(low)low.onBeforeRender=(r,s,c)=>choose(c);return low;};
-    // (The coarse step has the same points: whatever others add to them or change in them is there, too.)
-    const low=wear(giant.mesh,false),lowShade=twin&&wear(twin,true),same=()=>{if(!four)return;for(const k in A)if(coarser.attributes[k]!==A[k])coarser.setAttribute(k,A[k]);if(low&&low.material!==giant.mesh.material)low.material=giant.mesh.material;};same();
-    return {stones:list,same,triangles:T,ball,low,lowShade};
+    const fine=new Uint32Array(I.length);for(let t=0;t<T;t++){const q=at[of[t]]++;if(!four){for(let k=0;k<3;k++)fine[q*3+k]=I[t*3+k];continue;}
+      const o=n+t*9,a=I[o],x=I[o+1],z=I[o+2],b=I[o+4],y=I[o+5],c=I[o+8],f=q*12;fine[f]=a;fine[f+1]=x;fine[f+2]=z;fine[f+3]=x;fine[f+4]=y;fine[f+5]=z;fine[f+6]=x;fine[f+7]=b;fine[f+8]=y;fine[f+9]=z;fine[f+10]=y;fine[f+11]=c;}
+    I.set(fine);g.userData.order=(g.userData.order||0)+1;/* (tech.js keeps lists of them) */const room=giantLight.room(n),all=I.buffer.byteLength>=(I.length+room)*4?new Uint32Array(I.buffer,0,I.length+room):(()=>{const q=new Uint32Array(I.length+room);q.set(I);return q;})(),ONE=I.length,TWO=ONE+floor(n*1.3/3)*3;
+    const list=order.map(s=>stones[s]),N=list.length,F=()=>new Int32Array(N),index=new THREE.BufferAttribute(all,1),cut={geometry:twinOf(g,index),joints:giant.uniforms.joints.value.length,joint:Int32Array.from(list,s=>s.joint),miss:four?[0,.55]:[0],first:[F(),F()],count:[F(),F()],ball:new Float32Array(N*4)},{ball,first,count}=cut;list.forEach((s,i)=>{first[0][i]=s.at*3*E;count[0][i]=s.n*3*E;});
+    // Step 1. Where his armour presses the rock flat or a machine sinks into it, a point in the middle of a side may lie far from that side: such a side stays cut in two there, for both triangles at it (so no gap opens).
+    const open=info,bent=(m,a,b)=>{const M=m*3,P=a*3,Q=b*3,x=pos[M]-(pos[P]+pos[Q])*.5,y=pos[M+1]-(pos[P+1]+pos[Q+1])*.5,z=pos[M+2]-(pos[P+2]+pos[Q+2])*.5;return x*x+y*y+z*z>.09||abs(open[m*4+1]-(open[a*4+1]+open[b*4+1])*.5)>.12;};
+    const coarsen=function*(){if(!four)return;let o=ONE,told=ONE,work=0;const tell=()=>{if(o>told){index.addUpdateRange(told,o-told);index.needsUpdate=true;told=o;}};const three=(a,b,c)=>{all[o]=a;all[o+1]=b;all[o+2]=c;o+=3;};for(let i=0;i<N;i++){if((work+=count[0][i])>3e5){work=0;tell();yield;}first[1][i]=o;for(let f=first[0][i],l=f+count[0][i];f<l;f+=12){const a=I[f],x=I[f+1],z=I[f+2],y=I[f+4],b=I[f+7],c=I[f+11];let k=(bent(x,a,b)?1:0)+(bent(y,b,c)?2:0)+(bent(z,c,a)?4:0);if(o+12+(n-(f>>2))>TWO)k=0;
+          if(k===0)three(a,b,c);else if(k===1){three(a,x,c);three(x,b,c);}else if(k===2){three(b,y,a);three(y,c,a);}else if(k===4){three(c,z,b);three(z,a,b);}else if(k===3){three(x,b,y);three(a,x,y);three(a,y,c);}else if(k===6){three(y,c,z);three(b,y,z);three(b,z,a);}else if(k===5){three(z,a,x);three(c,z,x);three(c,x,b);}else{three(a,x,z);three(x,b,y);three(z,y,c);three(x,y,z);}}
+        count[1][i]=o-first[1][i];}
+      tell();};
+    // The ball round each stone, seen from its joint (his own units). RELIEF: so far the graphics card may push a point out.
+    const RELIEF=3.6,measure=function*(){let work=0;for(let i=0;i<N;i++){if((work+=count[0][i])>3e5){work=0;yield;}let a=1e9,b=1e9,c=1e9,d=-1e9,e=-1e9,f=-1e9;const s=first[0][i],l=s+count[0][i];for(let q=s;q<l;q++){const k=I[q]*3,x=pos[k],y=pos[k+1],z=pos[k+2];if(x<a)a=x;if(x>d)d=x;if(y<b)b=y;if(y>e)e=y;if(z<c)c=z;if(z>f)f=z;}
+      const x=(a+d)/2,y=(b+e)/2,z=(c+f)/2;let r=0;for(let q=s;q<l;q++){const k=I[q]*3,u=(pos[k]-x)**2+(pos[k+1]-y)**2+(pos[k+2]-z)**2;if(u>r)r=u;}ball.set([x,y,z,sqrt(r)+RELIEF],i*4);}finish(cut);};
+    // The coarser steps, made of step 1, from where the card really puts its points.
+    const MISS=[.9,1.8,4];let run=0;
+    const coarser=function*(){if(!four)return;const mine=++run,l=first[1][N-1]+count[1][N-1]-ONE,idx=new Uint32Array(l),no=new Int32Array(V).fill(-1),back=new Uint32Array(V),nor=A.normal.array,lit=A.lamp&&A.lamp.array;let top=0;for(let o=0;o<l;o++){if(o%2e5===199999)yield;const v=all[ONE+o];if(no[v]<0){no[v]=top;back[top++]=v;}idx[o]=no[v];}
+      const P=new Float32Array(top*3),Q=new Float32Array(top*3),F=new Float32Array(top*4),L=lit?new Uint8Array(top*4):null,piece=new Int32Array(top);yield;for(let i=0;i<top;i++){if(i%5e4===49999)yield;const v=back[i];for(let k=0;k<3;k++){P[i*3+k]=pos[v*3+k];Q[i*3+k]=nor[v*3+k];}for(let k=0;k<4;k++){F[i*4+k]=info[v*4+k];if(L)L[i*4+k]=lit[v*4+k];}}yield;for(let i=0;i<N;i++)for(let q=first[1][i]-ONE,e=q+count[1][i];q<e;q++)piece[idx[q]]=i;
+      const d=giant.uniforms.grainMap.value.image.data,grain=new Float32Array(64**3),half=THREE.DataUtils.fromHalfFloat,names=giantWalk.PARTS;for(let i=0;i<grain.length;i++)grain[i]=half(d[i*4+3]);yield;
+      ask({pos:P,nor:Q,info:F,lamp:L,idx,piece,pieces:N,limits:MISS,relief:{grain,home:giant.uniforms.home.value.map(v=>[v.x,v.y,v.z]),tight:names.map((p,i)=>i>=names.indexOf('indexL')||/^hand/.test(p)?3:p==='head'?2:1)}}).then(r=>{if(mine!==run)return;if(TWO+r.idx.length>all.length){console.warn("light.js: no room for the coarser steps");return;}
+        slow.add(job=(function*(){const l=r.idx.length,PART=15e4;for(let s=0;s<l;s+=PART){const e=min(l,s+PART);for(let i=s;i<e;i++)all[TWO+i]=back[r.idx[i]];index.addUpdateRange(TWO+s,e-s);index.needsUpdate=true;yield;}
+        cut.id=0;cut.miss=[0,.55,...MISS];cut.first=[first[0],first[1],...r.first.map(f=>f.map(v=>v+TWO))];cut.count=[count[0],count[1],...r.count];stats.rock=r.triangles;})());});};
+    let measured=-1;let job=null;const renew=()=>{if(measured===A.position.version)return;const first=measured<0;measured=A.position.version;run++;cut.seen=null;
+      if(!first){cut.miss=[0];for(let i=0;i<N;i++)ball[i*4+3]+=25;finish(cut);}slow.delete(job);job=(function*(){yield* measure();yield* coarsen();cut.miss=four?[0,.55]:[0];yield* coarser();})();if(first)while(!job.next().done);else slow.add(job);};renew();
+    // (His points have moved: another machine, another armour. All of it anew, a little in each picture; meanwhile step 0.)
+    const worn=[wear(giant.mesh,()=>cut,()=>giant.uniforms.joints.value,false,2)];if(twin)worn.push(wear(twin,()=>cut,()=>giant.uniforms.joints.value,true));
+    return {cut,now:()=>cut.miss.length>2||!four?{c:cut,joints:giant.uniforms.joints.value}:null,before(){same(cut.geometry,g);renew();for(const w of worn)w.before();}};
   })();
+
+  // ---------- his head, his machines, his armour: cut in the worker; until it is done they are one piece ----------
+  const skull=giant.head?[giant.joints.head]:[],others=[[giant.head,'tech',()=>skull,[]],[giant.tech,'tech',m=>m.material.uniforms.joints.value,[2,8]/* cables and birds: the shader makes them out of nothing: never coarser */],[giant.armour,'plate',m=>m.material.uniforms.joints.value,[]]].filter(e=>e[0]&&e[0].mesh).map(([part,kind,joints,whole])=>{
+    const {mesh,shade}=part,cuts=new WeakMap(),MISS=[.35,.9,1.8,4],plain=g=>{const n=g.index?g.index.count:0,c=finish({geometry:g,joints:1,joint:new Int32Array(1),miss:[0],first:[new Int32Array(1)],count:[new Int32Array([n])],ball:new Float32Array([0,0,0,1e7])});return c;};
+    const of=()=>{const g=mesh.geometry;let c=cuts.get(g);if(c)return c;cuts.set(g,c=plain(g));const a=g.attributes;if(!g.index||g.index.count<3000)return c;c.asked=true;
+      const J=joints(mesh).length;ask({pos:a.position.array.slice(),nor:a.normal.array.slice(),info:a.info.array.slice(),lamp:a.lamp?a.lamp.array.slice():null,kind:a[kind].array.slice(),whole,head:part===giant.head,bit:a.bit?a.bit.array.slice():null,idx:g.index.array.slice(),limits:MISS}).then(r=>{
+        const q=twinOf(g,new THREE.BufferAttribute(r.idx,1));same(q,g);cuts.set(g,finish({geometry:q,joints:J,joint:r.joint,miss:[0,...MISS],first:r.first,count:r.count,ball:r.ball,still:r.still,asked:true,done:true}));stats[kind+(part===giant.head?' head':'')]=r.triangles;});return c;};
+    const list=[wear(mesh,of,()=>joints(mesh),false,part===giant.armour?0:1),wear(shade,of,()=>joints(mesh),true)];return {now(){const c=of();return !c.asked?{c:null}:c.done?{c,joints:joints(mesh)}:null;},before(){for(const w of list)w.before();}};});
+
+  // ---------- what a part of him hides of itself: the back of a leg is never seen from before, nor by the sun ----------
+  // Once all steps are there: every part is looked at from DIRS sides, one side in each picture (coarse, each piece in a colour of its own; every dot of that then marks its piece in a table). A piece is left out where none of the looks within REACH of
+  // the direction to your eye has met it. Only between pieces of one part, which never move against each other. (Not without multi-draw: too many short stretches.)
+  const hides=(()=>{if(!MULTI)return {before(){},scene:null};const DIRS=128,REACH=Math.cos(25*Math.PI/180),J=giant.uniforms.joints.value,LINE=2048,scene=new THREE.Scene(),dots=new THREE.Scene(),cam=new THREE.Camera(),cells=J.map(()=>new THREE.Vector4()),mids=J.map(()=>new THREE.Vector4()),turn={value:new THREE.Matrix3()},size={value:new THREE.Vector2(LINE,LINE)},pick={value:null},line={value:0},wide={value:new THREE.Vector2(1,DIRS)};
+    const paint=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{cells:{value:cells},mids:{value:mids},turn,size},vertexShader:`attribute vec2 piece;uniform vec4 cells[${J.length}],mids[${J.length}];uniform mat3 turn;uniform vec2 size;flat varying float vP;void main(){int k=int(piece.y+.5);vP=piece.x;if(piece.y>60000.){gl_Position=vec4(0.,0.,3.,1.);return;}vec3 q=turn*(position-mids[k].xyz);gl_Position=vec4((cells[k].xy+q.xy*cells[k].z)/size*2.-1.,-q.z/mids[k].w*.95,1.);}`,
+      fragmentShader:'flat varying float vP;void main(){float p=floor(vP+1.5);gl_FragColor=vec4(mod(p,256.)/255.,floor(p/256.)/255.,0.,1.);}'});
+    const mark=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{pick,line,wide,size},vertexShader:'uniform sampler2D pick;uniform float line;uniform vec2 wide,size;void main(){int w=int(size.x);vec4 c=texelFetch(pick,ivec2(gl_VertexID%w,gl_VertexID/w),0);float p=floor(c.r*255.+.5)+256.*floor(c.g*255.+.5)-1.;gl_PointSize=1.;gl_Position=p<0.?vec4(0.,0.,3.,1.):vec4((vec2(p,line)+.5)/wide*2.-1.,0.,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(1.);}'});
+    {const g=new THREE.BufferGeometry();g.boundingSphere=new THREE.Sphere();g.setAttribute('position',new THREE.BufferAttribute(new Uint8Array(3),1));const m=new THREE.Points(g,mark);m.frustumCulled=false;dots.add(m);const q=new THREE.Mesh(twinOf(null,null),paint);q.isBatchedMesh=true;q._multiDrawCount=0;q.frustumCulled=false;scene.add(q);}
+    const dirs=Array.from({length:DIRS},(_,i)=>{const y=1-2*(i+.5)/DIRS,r=sqrt(1-y*y),a=i*2.399963;return [Math.cos(a)*r,y,Math.sin(a)*r];});let state='wait',told='',at=0,atlas=null,table=null,parts=[],total=0,job=null;
+    const end=()=>{for(const m of scene.children.slice(1)){scene.remove(m);m.geometry.deleteAttribute('position');m.geometry.setIndex(null);/* (both are his own) */m.geometry.dispose();}if(atlas)atlas.dispose();if(table)table.dispose();atlas=table=null;const p=dots.children[0].geometry;p.dispose();p.setAttribute('position',new THREE.BufferAttribute(new Uint8Array(3),1));};
+    const begin=function*(cuts){parts=cuts;total=0;const R=J.map(()=>0);for(const {c,joints} of cuts){c.to=joints.map(m=>J.indexOf(m));for(let j=0;j<c.joints;j++){const k=c.to[j];if(k<0||c.from[j]===c.from[j+1])continue;if(!R[k]){mids[k].set(c.round[j*4],c.round[j*4+1],c.round[j*4+2],0);}R[k]=max(R[k],hypot(c.round[j*4]-mids[k].x,c.round[j*4+1]-mids[k].y,c.round[j*4+2]-mids[k].z)+c.round[j*4+3]);}}
+      // A field of the picture for each part: 1.6 of his units to a dot (fingers finer).
+      let x=0,y=0,row=0;for(const [k,r] of R.map((r,k)=>[k,r]).sort((a,b)=>b[1]-a[1])){if(!r)continue;const s=max(.62,min(2,60/r)),w=Math.ceil(2*r*s)+2;if(x+w>LINE){x=0;y+=row;row=0;}cells[k].set(x+w/2,y+w/2,s,0);mids[k].w=r;x+=w;row=max(row,w);}const high=y+row;size.value.set(LINE,high);
+      for(const {c} of cuts){const g=c.geometry,s=min(1,c.miss.length-1),A=new Uint16Array(g.attributes.position.count*2).fill(65535),I=g.index.array;let work=0;c.base=total;yield;for(let i=0;i<c.joint.length;i++){if((work+=c.count[s][i])>2e5){work=0;yield;}const k=c.still&&c.still[i]?-1:c.to[c.joint[i]];for(let q=c.first[s][i],e=q+c.count[s][i];q<e;q++){A[I[q]*2]=total;A[I[q]*2+1]=k<0?65535:k;}total++;}
+        const q=twinOf(g,g.index);q.setAttribute('position',g.attributes.position);q.setAttribute('piece',new THREE.BufferAttribute(A,2));const m=new THREE.Mesh(q,paint);m.isBatchedMesh=true;m._multiDrawStarts=new Int32Array([c.first[s][0]*4]);m._multiDrawCounts=new Int32Array([c.count[s].reduce((a,b)=>a+b,0)]);m._multiDrawCount=1;m.frustumCulled=false;scene.add(m);}
+      const o={magFilter:THREE.NearestFilter,minFilter:THREE.NearestFilter};atlas=new THREE.WebGLRenderTarget(LINE,high,o);table=new THREE.WebGLRenderTarget(total,DIRS,{...o,depthBuffer:false});wide.value.set(total,DIRS);pick.value=atlas.texture;const p=dots.children[0].geometry;p.dispose();p.setAttribute('position',new THREE.BufferAttribute(new Uint8Array(LINE*high),1));
+      // (Their two shaders: asked for, then waited for without stopping anybody.)
+      let ready=0;for(const [t,q] of [[atlas,scene],[table,dots]]){renderer.setRenderTarget(t);renderer.compileAsync(q,cam).then(()=>{ready++;});}renderer.setRenderTarget(null);while(ready<2)yield 'wait';at=0;state='look';stats.atlas=high;};
+    const look=()=>{const d=dirs[at],a=abs(d[1])<.9?[0,1,0]:[1,0,0];let x=[a[1]*d[2]-a[2]*d[1],a[2]*d[0]-a[0]*d[2],a[0]*d[1]-a[1]*d[0]];const l=hypot(...x);x=x.map(v=>v/l);const y=[d[1]*x[2]-d[2]*x[1],d[2]*x[0]-d[0]*x[2],d[0]*x[1]-d[1]*x[0]];turn.value.set(...x,...y,...d);line.value=at;
+      renderer.setRenderTarget(atlas);renderer.clear();renderer.render(scene,cam);renderer.setRenderTarget(table);if(!at)renderer.clear();renderer.render(dots,cam);renderer.setRenderTarget(null);if(++at===DIRS)state='read';};
+    // The table read: for each piece and each field of the sky: has one of the looks close to it met it?
+    const read=function*(){const px=new Uint8Array(total*DIRS*4);renderer.readRenderTargetPixels(table,0,0,total,DIRS,px);const near=[];for(let j=0;j<16;j++)for(let i=0;i<16;i++){let x=(i+.5)/8-1,y=(j+.5)/8-1;const z=1-abs(x)-abs(y);if(z<0){const a=(1-abs(y))*(x<0?-1:1),b=(1-abs(x))*(y<0?-1:1);x=a;y=b;}const l=hypot(x,y,z);near.push(dirs.map((d,k)=>[(d[0]*x+d[1]*y+d[2]*z)/l,k]).filter(e=>e[0]>REACH).map(e=>e[1]));}
+      let gone=0;for(const {c} of parts){const N=c.joint.length,S=new Uint8Array(N*256);yield;c.plain=Uint8Array.from({length:c.joints},(_,j)=>c.to[j]>=0?1:0);for(let i=0;i<N;i++){if(i%60===59)yield;const k=c.to[c.joint[i]],small=k<0||c.still&&c.still[i]/* cables (the shader makes them) and what hovers: not where they seem to be */||c.ball[i*4+3]*cells[k].z<3.5;for(let q=0;q<256;q++){let on=small?1:0;for(const d of near[q])if(on)break;else on=px[(d*total+c.base+i)*4]?1:0;S[i*256+q]=on;gone+=1-on;}}c.next=S;}for(const {c} of parts){c.seen=c.next;c.next=null;}stats.hidden=gone/256/total;state='done';end();};
+    return {scene,dots,get state(){return state;},before(cuts){const key=cuts?cuts.map(e=>e.c.id||(e.c.id=++ids)).join():'';if(key!==told){told=key;slow.delete(job);job=null;if(state!=='wait'&&state!=='done')end();state=key?'begin':'wait';for(const e of cuts||[])e.c.seen=null;return;}if(job&&slow.has(job))return;if(state==='begin')slow.add(job=begin(cuts));else if(state==='look')look();else if(state==='read')slow.add(job=read());}};})();let ids=0;
 
   // ---------- the trees of the land: square by square, only those in the picture ----------
   // mesh: scene.js's grove: one tree, and where they stand on a square of so many metres that repeats round you. Here: the same trees sorted into 12 x 12 fields, each field a draw of its own.
@@ -59,16 +132,148 @@ const giantLight=(THREE,{giant,twin,renderer})=>{
     for(let c=0;c<CELLS*CELLS;c++)many[c+1]+=many[c];const at=many.slice(),spot=new Float32Array(n*4);for(let i=0;i<n;i++){const o=at[cell[i]]++*4;for(let k=0;k<4;k++)spot[o+k]=old[i*4+k];}
     // One tree: its points that lie on each other are one.
     const p=g.attributes.position.array,point=[],index=[],known=new Map();for(let i=0;i<p.length;i+=3){const k=p[i]+','+p[i+1]+','+p[i+2];if(!known.has(k)){known.set(k,point.length/3);point.push(p[i],p[i+1],p[i+2]);}index.push(known.get(k));}
-    const position=new THREE.Float32BufferAttribute(point,3),turn=new THREE.BufferAttribute(new Uint16Array(index),1),all=new THREE.InstancedInterleavedBuffer(spot,4,1),fields=[];
-    for(let c=0;c<CELLS*CELLS;c++){const k=many[c+1]-many[c];if(!k)continue;const q=new THREE.InstancedBufferGeometry();q.setAttribute('position',position);q.setIndex(turn);q.setAttribute('spot',new THREE.InterleavedBufferAttribute(all,4,many[c]*4));q.instanceCount=k;const m=new THREE.Mesh(q,mesh.material);m.frustumCulled=false;m.matrixAutoUpdate=false;m.renderOrder=mesh.renderOrder;m.name='LIGHT woods';mesh.add(m);fields.push({m,x:(c%CELLS+.5)*size,z:(floor(c/CELLS)+.5)*size});}
-    // The whole at once is not drawn any more.
-    mesh.layers.disableAll();
+    // One draw: before it is drawn, the fields in the picture are put one behind the other (only when they are others than before).
+    const q=new THREE.InstancedBufferGeometry(),row=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4),fields=[];row.setUsage(THREE.DynamicDrawUsage);q.setAttribute('position',new THREE.Float32BufferAttribute(point,3));q.setIndex(new THREE.BufferAttribute(new Uint16Array(index),1));q.setAttribute('spot',row);q.instanceCount=0;mesh.geometry=q;
+    for(let c=0;c<CELLS*CELLS;c++)if(many[c+1]>many[c])fields.push({a:many[c]*4,b:many[c+1]*4,on:false,x:(c%CELLS+.5)*size,z:(floor(c/CELLS)+.5)*size});
     const planes=new THREE.Frustum(),box=new THREE.Box3();
-    return cam=>{if(!mesh.visible)return;planes.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const x0=cam.position.x,z0=cam.position.z,u=mesh.material.uniforms.from.value,R=min(4400,u.y),h=size/2+8;let trees=0;
+    return cam=>{if(!mesh.visible)return;planes.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const x0=cam.position.x,z0=cam.position.z,u=mesh.material.uniforms.from.value,R=min(4400,u.y),h=size/2+8;let fresh=false;
       for(const f of fields){let on=false;if(knobs.off)on=true;else{const dx=f.x-x0-wide*Math.round((f.x-x0)/wide),dz=f.z-z0-wide*Math.round((f.z-z0)/wide);
           // (A field may lie across the seam, half of it on the other side.)
           for(const a of abs(dx)+h>wide/2?[dx,dx-Math.sign(dx)*wide]:[dx])for(const b of abs(dz)+h>wide/2?[dz,dz-Math.sign(dz)*wide]:[dz]){if(on)break;const nx=max(0,abs(a)-h),nz=max(0,abs(b)-h);if(nx*nx+nz*nz>R*R||hypot(abs(a)+h,abs(b)+h)<u.x)continue;box.min.set(x0+a-h,-200,z0+b-h);box.max.set(x0+a+h,2700,z0+b+h);on=planes.intersectsBox(box);}}
-        f.m.visible=on;if(on)trees+=f.m.geometry.instanceCount;}stats.trees=trees;};};
+        if(on!==f.on){f.on=on;fresh=true;}}
+      if(!fresh)return;let o=0;for(const f of fields)if(f.on){row.array.set(spot.subarray(f.a,f.b),o);o+=f.b-f.a;}q.instanceCount=stats.trees=o/4;row.clearUpdateRanges();row.addUpdateRange(0,o);row.needsUpdate=true;};};
 
-  return {knobs,stats,rock,woods,before(){rock.same();}};
+  // ---------- the land: fields of 4096 m, each with as few meshes as it can have without lying a dot off ----------
+  // sheets: scene.js's two (near: 64 m to a mesh, far: 256 m); tall: how high the land is, as the graphics card drew it; HILL: there it is pressed down while you stand on it. The plain needs few meshes, a ridge many.
+  const land=(sheets,{tall,CHUNK,TILE,HILL})=>{const N=TILE/64,W=tall.width,H=new Float32Array(N*N);
+    // How high it is every 64 m: between four dots of the picture, as the shader reads it.
+    {const rows=128,px=new Float32Array(W*rows*4),line=new Float32Array(W*W);for(let y=0;y<W;y+=rows){renderer.readRenderTargetPixels(tall,0,y,W,rows,px);for(let i=0;i<W*rows;i++)line[y*W+i]=px[i*4];}const k=W/N;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i*k-.5+W)%W,y=(j*k-.5+W)%W,X=floor(x),Y=floor(y),X1=(X+1)%W,Y1=(Y+1)%W,u=x-X,v=y-Y;H[j*N+i]=(line[Y*W+X]*(1-u)+line[Y*W+X1]*u)*(1-v)+(line[Y1*W+X]*(1-u)+line[Y1*W+X1]*u)*v;}}
+    const E=N-1,h=(i,j)=>H[(j&E)*N+(i&E)];   // (N: 1024)
+    // How far a net with meshes of m lies from one with meshes of base, for each field of n x n (64 m each).
+    const misses=(n,base,m)=>{const F=N/n,out=new Float32Array(F*F);for(let b=0;b<F;b++)for(let a=0;a<F;a++){const l=[];for(let j=0;j<=n;j+=base)for(let i=0;i<=n;i+=base){const x=min(n-m,floor(i/m)*m),z=min(n-m,floor(j/m)*m),u=(i-x)/m,v=(j-z)/m,X=a*n+x,Z=b*n+z,p=h(X+m,Z),q=h(X,Z+m),r=u+v<=1?h(X,Z)*(1-u-v)+p*u+q*v:h(X+m,Z+m)*(u+v-1)+q*(1-u)+p*(1-v),d=abs(r-h(a*n+i,b*n+j));if(d>.5)l.push(d);}out[b*F+a]=l.length?Float32Array.from(l).sort()[floor(l.length*.96)]:0;}return out;};   // (but for the worst few places)
+    const lows=[],highs=[],FN=16;for(let b=0;b<FN;b++)for(let a=0;a<FN;a++){let lo=1e9,hi=-1e9;for(let j=0;j<=64;j++)for(let i=0;i<=64;i++){const v=h(a*64+i,b*64+j);if(v<lo)lo=v;if(v>hi)hi=v;}lows.push(lo);highs.push(hi);}
+    // A net of n x n meshes, wide: how much of a sheet; its outermost ring hangs down like a skirt, as in scene.js.
+    const net=(n,wide,material,order)=>{const g=new THREE.InstancedBufferGeometry(),p=[],id=[],m=n+3,at=i=>[max(0,min(1,(i-1)/n))*wide,i===0||i===n+2?1:0];for(let j=0;j<m;j++)for(let i=0;i<m;i++){const [x,a]=at(i),[z,b]=at(j);p.push(x,max(a,b),z);}for(let j=0;j<m-1;j++)for(let i=0;i<m-1;i++){const a=j*m+i,b=a+m;id.push(a,b,a+1,a+1,b,b+1);}
+      g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(id);const o=new THREE.InstancedBufferAttribute(new Float32Array(1200),2);o.setUsage(THREE.DynamicDrawUsage);g.setAttribute('spot',o);const q=new THREE.Mesh(g,material);q.frustumCulled=false;q.matrixAutoUpdate=false;q.renderOrder=order;q.name='LIGHT land';sheets[0].parent.add(q);return {q,o,n:0};};
+    const S=CHUNK/4,near=[64,32,16,8].map(n=>net(n,.25,sheets[0].material,5)),far=[64,32,16].map(n=>net(n,1,sheets[1].material,5)),miss=[null,...[2,4,8].map(m=>misses(64,1,m))],missFar=[null,...[8,16].map(m=>misses(256,4,m))];for(const q of sheets)q.layers.disableAll();
+    const planes=new THREE.Frustum(),box=new THREE.Box3(),wrap=(v,n)=>((v%n)+n)%n;
+    return (cam,ring,high)=>{planes.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const l of [near,far])for(const e of l)e.n=0;const x0=cam.position.x,y0=cam.position.y,z0=cam.position.z,ci=floor(x0/CHUNK),cj=floor(z0/CHUNK),dot=2/(cam.projectionMatrix.elements[5]*high)*knobs.land;
+      const away=(x,z,w)=>hypot(max(0,abs(x+w/2-x0)-w/2),max(0,abs(z+w/2-z0)-w/2)),lay=(l,s,x,z)=>{const e=l[s];if(e.n<600){e.o.array[e.n*2]=x;e.o.array[e.n*2+1]=z;e.n++;}};
+      for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const x=(ci+i)*CHUNK,z=(cj+j)*CHUNK,d=away(x,z,CHUNK);if(d>=98000)continue;box.min.set(x,-300,z);box.max.set(x+CHUNK,2900,z+CHUNK);if(!planes.intersectsBox(box))continue;
+        if(d>=27000){const k=wrap(cj+j,4)*4+wrap(ci+i,4);let s=0;if(!knobs.off)while(s<2&&missFar[s+1][k]<d*dot)s++;lay(far,s,x,z);continue;}
+        for(let b=0;b<4;b++)for(let a=0;a<4;a++){const X=x+a*S,Z=z+b*S,k=wrap((cj+j)*4+b,FN)*FN+wrap((ci+i)*4+a,FN);box.min.set(X,lows[k]-100,Z);box.max.set(X+S,highs[k]+20,Z+S);if(!planes.intersectsBox(box))continue;const flat=away(X,Z,S),e=sqrt(flat*flat+max(0,y0-highs[k])**2)*dot;let s=0;
+          if(!knobs.off&&!(ring&&abs(wrap(X+S/2-HILL[0]+TILE/2,TILE)-TILE/2)<S/2+800&&abs(wrap(Z+S/2-HILL[1]+TILE/2,TILE)-TILE/2)<S/2+800))while(s<3&&miss[s+1][k]<e)s++;lay(near,s,X,Z);}}
+      let tri=0;for(const l of [near,far])for(const e of l){e.q.visible=e.n>0;e.q.geometry.instanceCount=e.n;tri+=e.n*e.q.geometry.index.count/3;if(e.n){e.o.clearUpdateRanges();e.o.addUpdateRange(0,e.n*2);e.o.needsUpdate=true;}}stats.land=tri;};};
+
+  // His rock and its shadow map may be a coarser step each: then the shadow is looked for so much farther above the rock (a part of a dot of the picture), or the rock would throw spots of shadow on itself. From near: 0.
+  const loose=(far,cam,high)=>{const l=max(0,2*max(0,far)/(cam.projectionMatrix.elements[5]*high)*knobs.dots-4)/3;slack=l*1.5;return l;};
+
+  return {knobs,stats,rock,woods,land,loose,hides,get ready(){return (async()=>{while(![rock,...others].every(o=>o.now()))await new Promise(r=>setTimeout(r,30));})();}/* (it goes on only while pictures are drawn) */,before(){const e=performance.now()+3;for(const j of slow)while(performance.now()<e){const r=j.next();if(r.done)slow.delete(j);if(r.done||r.value==='wait')break;}rock.before();for(const o of others)o.before();const l=[rock,...others].map(o=>o.now());hides.before(l.every(e=>e)?l.filter(e=>e.c):null);}};
 };
+giantLight.room=n=>Math.floor(n*1.3/3)*3+Math.floor(n*.85/3)*3;   // so much room his rock's index needs behind its end for the coarser steps (n: a quarter of it)
+
+// ---------- a mesh cut into pieces, and their coarser steps (in the worker) ----------
+// o: {pos, nor, info (first: which joint; then how open, .., how much sky), lamp, kind, idx, limits}, and either piece, pieces (which piece each point belongs to: his stones), or nothing: then what hangs together and lies close together becomes a piece. whole: kinds of points that stay as they are.
+const giantPieces=(o,simplify)=>{const {pos,nor,info,lamp,kind,limits}=o,V=pos.length/3,{floor,min,max,sqrt,abs,sin,cos}=Math,out={first:[],count:[],triangles:[]};let {idx,piece,pieces}=o,real=pos;
+  // What one sees of a wrong number: which way it looks, how open, how much sky, lamps (of his rock less: its shader puts so many lumps of its own on it); and the pattern of each kind of thing.
+  const weigh=kind?o.head?[.3,.3,.3,.3]:o.whole.length?[9,.2,.2,2.5]:[9,.15,.15,.35]:[],M=6+weigh.length,own=o.relief?.5:1,attr=new Float32Array(V*M);for(let i=0;i<V;i++){const a=i*M;for(let k=0;k<3;k++)attr[a+k]=nor[i*3+k]*own;attr[a+3]=info[i*4+1]*1.8;attr[a+4]=info[i*4+3]*1.2;attr[a+5]=lamp?max(lamp[i*4],lamp[i*4+1],lamp[i*4+2])/255*2:0;for(let k=0;k<weigh.length;k++)attr[a+6+k]=kind[i*4+k]*weigh[k];}
+  // Triangles piece after piece.
+  const sorted=I=>{const n=I.length/3,c=new Int32Array(pieces),a=new Int32Array(pieces+1);for(let t=0;t<n;t++)c[piece[I[t*3]]]++;for(let i=0;i<pieces;i++)a[i+1]=a[i]+c[i];const q=new Uint32Array(I.length);for(let t=0;t<n;t++){const o=a[piece[I[t*3]]]++*3;q[o]=I[t*3];q[o+1]=I[t*3+1];q[o+2]=I[t*3+2];}return {idx:q,count:c};};
+  // Some pieces at a time (sixty thousand triangles): they do not touch each other, and it needs less room so.
+  const inTurn=(real,idx)=>{const T=idx.length/3,n=new Int32Array(pieces),steps=limits.map(()=>({idx:[],count:new Int32Array(pieces)}));for(let t=0;t<T;t++)n[piece[idx[t*3]]]++;const turn=new Int32Array(pieces);let k=0,sum=0;for(let i=0;i<pieces;i++){if(sum>6e4){k++;sum=0;}turn[i]=k;sum+=n[i];}
+    const parts=Array.from({length:k+1},()=>[]),no=new Int32Array(V).fill(-1);for(let t=0;t<T;t++)parts[turn[piece[idx[t*3]]]].push(t);
+    for(const l of parts){const back=[],I=new Uint32Array(l.length*3);let q=0;for(const t of l)for(let c=0;c<3;c++){const v=idx[t*3+c];if(no[v]<0){no[v]=back.length;back.push(v);}I[q++]=no[v];}const W=back.length,P=new Float32Array(W*3),A=new Float32Array(W*M),of=new Int32Array(W);for(let i=0;i<W;i++){const v=back[i];for(let c=0;c<3;c++)P[i*3+c]=real[v*3+c];for(let c=0;c<M;c++)A[i*M+c]=attr[v*M+c];of[i]=piece[v];no[v]=-1;}
+      simplify({pos:P,attr:A,attrs:M,idx:I,of,pieces,limits}).forEach((s,i)=>{for(let q=0;q<s.idx.length;q++)s.idx[q]=back[s.idx[q]];steps[i].idx.push(s.idx);for(let q=0;q<pieces;q++)steps[i].count[q]+=s.count[q];});}
+    return steps.map(s=>{const q=new Uint32Array(s.idx.reduce((a,b)=>a+b.length,0));let o=0;for(const l of s.idx){q.set(l,o);o+=l.length;}return {idx:q,count:s.count};});};
+  // Where the graphics card really puts the points of his rock (relief in giant.js, in numbers).
+  if(o.relief){const {grain:G,home,tight}=o.relief,ease=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);},grain=(x,y,z)=>{x=x*4-.5;y=y*4-.5;z=z*4-.5;const X=floor(x),Y=floor(y),Z=floor(z),u=x-X,v=y-Y,w=z-Z,a=X&63,b=X+1&63,c=(Y&63)<<6,d=(Y+1&63)<<6,e=(Z&63)<<12,f=(Z+1&63)<<12;return ((G[e|c|a]*(1-u)+G[e|c|b]*u)*(1-v)+(G[e|d|a]*(1-u)+G[e|d|b]*u)*v)*(1-w)+((G[f|c|a]*(1-u)+G[f|c|b]*u)*(1-v)+(G[f|d|a]*(1-u)+G[f|d|b]*u)*v)*w;};
+    const relief=(x,y,z,s,k)=>{x*=k;y*=k;z*=k;const a=grain(x/15+11,y/44+11,z/15+11),b=grain(x/6.3+3,y/6.3+3,z/6.3+3),c=grain(x/3.4+8,y/2.2+8,z/3.4+8),w=grain(x/33+s*9,y/33+s*9,z/33+s*9),r=abs(2*a-1),h=(x*.42*sin(s*41)+y+z*.42*cos(s*57)+15*w+2.5*b)/(6.5+4*(s*7-floor(s*7))),f=h-floor(h),up=ease(0,.72,f)-ease(.80,1,f),led=1.5*ease(.35,.65,grain(x/21+4,y/21+4,z/21+4));return (4.2*(r-.45)+1.9*(b-.5)+.6*(c-.5)+led*(up-.5))/k;};
+    real=new Float32Array(V*3);for(let i=0;i<V;i++){if(piece[i]<0)continue;const h=home[info[i*4]],k=i*3,l=relief(pos[k]+h[0],pos[k+1]+h[1],pos[k+2]+h[2],info[i*4+2],tight[info[i*4]])*(.35+.65*info[i*4+1]);real[k]=pos[k]+nor[k]*l;real[k+1]=pos[k+1]+nor[k+1]*l;real[k+2]=pos[k+2]+nor[k+2]*l;}
+    // (The dark kernels in his limbs have two faces back to back, so no room in them: they stay as they are, or they would look out between the stones.)
+    const vol=new Float64Array(pieces),area=new Float64Array(pieces);for(let q=0;q<idx.length;q+=3){const a=idx[q]*3,b=idx[q+1]*3,c=idx[q+2]*3,x=pos[b+1]*pos[c+2]-pos[b+2]*pos[c+1],y=pos[b+2]*pos[c]-pos[b]*pos[c+2],z=pos[b]*pos[c+1]-pos[b+1]*pos[c],i=piece[idx[q]],v=pos[a]*x+pos[a+1]*y+pos[a+2]*z;vol[i]+=v;area[i]+=abs(v);}
+    const move=[],stay=[];for(let q=0;q<idx.length;q+=3){const i=piece[idx[q]];(abs(vol[i])<area[i]*1e-3?stay:move).push(idx[q],idx[q+1],idx[q+2]);}
+    let at=0;const steps=inTurn(real,move).map(s=>{const q=new Uint32Array(s.idx.length+stay.length);q.set(s.idx);q.set(stay,s.idx.length);return sorted(q);});out.idx=new Uint32Array(steps.reduce((s,e)=>s+e.idx.length,0));for(const s of steps){const f=new Int32Array(pieces),c=new Int32Array(pieces);out.idx.set(s.idx,at);for(let i=0;i<pieces;i++){f[i]=at;c[i]=s.count[i]*3;at+=c[i];}out.first.push(f);out.count.push(c);out.triangles.push(s.idx.length/3);}return out;}
+  // What hangs together (points at one place are one).
+  const J=o.head?()=>0:i=>info[i*4],up=new Int32Array(V),place=new Map(),root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i;};for(let i=0;i<V;i++){const k=pos[i*3]+' '+pos[i*3+1]+' '+pos[i*3+2]+' '+J(i),j=place.get(k);if(j===undefined){place.set(k,i);up[i]=i;}else up[i]=j;}
+  const T=idx.length/3;for(let t=0;t<T;t++){const a=root(idx[t*3]),b=root(idx[t*3+1]),c=root(idx[t*3+2]),m=min(a,b,c);up[a]=up[b]=up[c]=m;}
+  const box=new Map();for(let i=0;i<V;i++){const r=root(i);let b=box.get(r);if(!b)box.set(r,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let k=0;k<3;k++){const v=pos[i*3+k];if(v<b[k])b[k]=v;if(v>b[k+3])b[k+3]=v;}}
+  // Close together: in one field of 36 units.
+  const as=i=>kind&&!o.head&&o.whole.includes(floor(kind[i*4]+.5)),free=i=>o.bit?o.bit[i*3+2]>.5:false/* what hovers before his head */,by=new Map(),names=[];for(const [r,b] of box){const k=[J(r),(as(r)?1:0)+(free(r)?2:0),...[0,1,2].map(q=>floor((b[q]+b[q+3])/72))].join(' ');let p=by.get(k);if(!p){by.set(k,p={joint:J(r),still:as(r),free:free(r),roots:[],lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9]});names.push(p);}b.piece=p;for(let q=0;q<3;q++){p.lo[q]=min(p.lo[q],b[q]);p.hi[q]=max(p.hi[q],b[q+3]);}}
+  names.sort((a,b)=>a.joint-b.joint);pieces=names.length;names.forEach((p,i)=>{p.i=i;});piece=new Int32Array(V);for(let i=0;i<V;i++)piece[i]=box.get(root(i)).piece.i;
+  out.joint=Int32Array.from(names,p=>p.joint);out.still=Uint8Array.from(names,p=>p.still||p.free?1:0);out.ball=new Float32Array(names.flatMap(p=>[0,1,2].map(q=>(p.lo[q]+p.hi[q])/2).concat(sqrt([0,1,2].reduce((s,q)=>s+(p.hi[q]-p.lo[q])**2,0))/2+(p.still?26:9))));   // (what hovers, what a wheel throws out: a little room round it)
+  const move=[],stay=[];for(let t=0;t<T;t++)(names[piece[idx[t*3]]].still?stay:move).push(idx[t*3],idx[t*3+1],idx[t*3+2]);
+  const steps=[sorted(idx),...inTurn(pos,move).map(s=>{if(!stay.length)return s;const q=new Uint32Array(s.idx.length+stay.length);q.set(s.idx);q.set(stay,s.idx.length);return sorted(q);})];
+  let at=0;out.idx=new Uint32Array(steps.reduce((s,e)=>s+e.idx.length,0));for(const s of steps){const f=new Int32Array(pieces),c=new Int32Array(pieces);out.idx.set(s.idx,at);for(let i=0;i<pieces;i++){f[i]=at;c[i]=s.count[i]*3;at+=c[i];}out.first.push(f);out.count.push(c);out.triangles.push(s.idx.length/3);}return out;};
+
+// ---------- a coarser step from a finer one ----------
+// Points are only left out, none is moved and none is new: so each step is nothing but another index, and whatever others do to his points holds for every step.
+// o: {pos (where the points really are), attr: what light and pattern are made of at each point (each number times how much one sees of it), attrs: how many, idx, of: which piece each point belongs to, pieces: how many, limits: [how far each step may lie from the first]}.
+// Back: for each limit {idx, count: Int32Array: triangles of each piece}, piece after piece. No outside names in here: it runs in a worker.
+const giantSimplify=o=>{
+  const {pos,attr,attrs:M,of,pieces,limits}=o,V=pos.length/3,{sqrt,min,max}=Math;let tri=Uint32Array.from(o.idx),T=tri.length/3;
+  // Points at one place that differ in which way they look, or in their pattern: same: the first of them; next: round in a ring.
+  const same=new Int32Array(V).fill(-1),next=new Int32Array(V);{const size=1<<Math.ceil(Math.log2(V*2)),slot=new Int32Array(size).fill(-1),B=new Int32Array(pos.buffer,pos.byteOffset,V*3),used=new Uint8Array(V);for(let i=0;i<T*3;i++)used[tri[i]]=1;
+    for(let i=0;i<V;i++){next[i]=i;if(!used[i])continue;const a=B[i*3],b=B[i*3+1],c=B[i*3+2];let k=Math.imul(a,0x9E3779B1)^Math.imul(b,0x85EBCA6B)^Math.imul(c,0xC2B2AE35)^Math.imul(of[i],0x27D4EB2F);k=(k^k>>>15)&size-1;for(;;){const j=slot[k];if(j<0){slot[k]=i;same[i]=i;break;}if(B[j*3]===a&&B[j*3+1]===b&&B[j*3+2]===c&&of[j]===of[i]){same[i]=j;next[i]=next[j];next[j]=i;break;}k=k+1&size-1;}}}
+  // How far a place is from the planes of the triangles that have met in it (Q: quadrics, for each place); how far light and pattern are from what those triangles show there (S, G: for each point and each of its numbers).
+  const Q=new Float64Array(V*11),S=new Float64Array(V*11),G=new Float64Array(V*M*4),add=(Q,v,a,b,c,d,w)=>{const q=v*11;Q[q]+=a*a*w;Q[q+1]+=b*b*w;Q[q+2]+=c*c*w;Q[q+3]+=a*b*w;Q[q+4]+=a*c*w;Q[q+5]+=b*c*w;Q[q+6]+=a*d*w;Q[q+7]+=b*d*w;Q[q+8]+=c*d*w;Q[q+9]+=d*d*w;},
+    err=(Q,q,x,y,z)=>Q[q]*x*x+Q[q+1]*y*y+Q[q+2]*z*z+2*(Q[q+3]*x*y+Q[q+4]*x*z+Q[q+5]*y*z+Q[q+6]*x+Q[q+7]*y+Q[q+8]*z)+Q[q+9];
+  const start=new Int32Array(V+1),fill=new Int32Array(V+1);let list=null;
+  const around=()=>{start.fill(0);for(let i=0;i<T*3;i++)start[same[tri[i]]+1]++;for(let i=0;i<V;i++)start[i+1]+=start[i];fill.set(start);list=new Int32Array(T*3);for(let i=0;i<T*3;i++)list[fill[same[tri[i]]]++]=i;};   // the corners at each place
+  const after=i=>i%3===2?i-2:i+1,before=i=>i%3===0?i+2:i-1,sideOf=(a,b)=>{for(let k=start[a],e=start[a+1];k<e;k++){const i=list[k];if(same[tri[after(i)]]===b)return i;}return -1;};   // the corner from which a side runs from a to b
+  around();
+  for(let t=0;t<T;t++){const i=tri[t*3],j=tri[t*3+1],k=tri[t*3+2],a=same[i],b=same[j],c=same[k],A=a*3,B=b*3,C=c*3,ax=pos[A],ay=pos[A+1],az=pos[A+2],ux=pos[B]-ax,uy=pos[B+1]-ay,uz=pos[B+2]-az,vx=pos[C]-ax,vy=pos[C+1]-ay,vz=pos[C+2]-az;let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=sqrt(x*x+y*y+z*z);if(l<1e-9)continue;x/=l;y/=l;z/=l;const d=-(x*ax+y*ay+z*az);for(const v of [a,b,c]){add(Q,v,x,y,z,d,l);Q[v*11+10]+=l;}
+    // How each number runs over this triangle: its slope and what it is at 0.
+    const uu=ux*ux+uy*uy+uz*uz,uv=ux*vx+uy*vy+uz*vz,vv=vx*vx+vy*vy+vz*vz,D=uu*vv-uv*uv;if(D>1e-12)for(let m=0;m<M;m++){const s0=attr[i*M+m],s1=attr[j*M+m]-s0,s2=attr[k*M+m]-s0,p=(vv*s1-uv*s2)/D,q=(uu*s2-uv*s1)/D,gx=p*ux+q*vx,gy=p*uy+q*vy,gz=p*uz+q*vz,g=s0-gx*ax-gy*ay-gz*az;for(const v of [i,j,k]){add(S,v,gx,gy,gz,g,l);const o=(v*M+m)*4;G[o]+=gx*l;G[o+1]+=gy*l;G[o+2]+=gz*l;G[o+3]+=g*l;}}
+    for(const v of [i,j,k])S[v*11+10]+=l;
+    // An open rim: a wall along it holds it in place.
+    for(let r=0;r<3;r++){const p=r===0?a:r===1?b:c,q=r===0?b:r===1?c:a;if(sideOf(q,p)>=0)continue;const ex=pos[q*3]-pos[p*3],ey=pos[q*3+1]-pos[p*3+1],ez=pos[q*3+2]-pos[p*3+2],L=sqrt(ex*ex+ey*ey+ez*ez)||1,nx=(ey*z-ez*y)/L,ny=(ez*x-ex*z)/L,nz=(ex*y-ey*x)/L,e=-(nx*pos[p*3]+ny*pos[p*3+1]+nz*pos[p*3+2]);add(Q,p,nx,ny,nz,e,L*L*3);add(Q,q,nx,ny,nz,e,L*L*3);}}
+  // How large each thing is that hangs together: what is smaller as a whole than half of a step's error is left out there.
+  const big=new Float32Array(V);{const up=same.slice(),root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i;};for(let t=0;t<T;t++){const a=root(same[tri[t*3]]),b=root(same[tri[t*3+1]]),c=root(same[tri[t*3+2]]),m=min(a,b,c);up[a]=up[b]=up[c]=m;}const box=new Map();for(let i=0;i<V;i++){if(same[i]!==i)continue;const r=root(i);let b=box.get(r);if(!b)box.set(r,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let k=0;k<3;k++){const v=pos[i*3+k];if(v<b[k])b[k]=v;if(v>b[k+3])b[k+3]=v;}}
+    for(let i=0;i<V;i++){if(same[i]!==i)continue;const b=box.get(root(i));big[i]=sqrt((b[3]-b[0])**2+(b[4]-b[1])**2+(b[5]-b[2])**2);}}
+  const out=[],to=new Int32Array(V),hold=new Uint8Array(V),rim=new Uint8Array(V);
+  // Light and pattern: how wrong they are on the triangles round point i once it has gone over to point j.
+  const wrong=(i,j,x,y,z)=>{const w=S[i*11+10];if(w<=0)return 0;let e=err(S,i*11,x,y,z);for(let m=0;m<M;m++){const s=attr[j*M+m],o=(i*M+m)*4;e+=s*s*w-2*s*(G[o]*x+G[o+1]*y+G[o+2]*z+G[o+3]);}return max(0,e)/w;};
+  // What moving place a onto b costs: how far off the planes it is, and how wrong light and pattern, the more the larger the spot. c: a corner at a from which a side runs to b or back; c2: the one on the other side of it.
+  const cost=(a,b,i,j,i2,j2)=>{const B=b*3,x=pos[B],y=pos[B+1],z=pos[B+2],A=a*3,u=x-pos[A],v=y-pos[A+1],t=z-pos[A+2],w=Q[a*11+10],p=w>0?max(0,err(Q,a*11,x,y,z))/w:0;let e=wrong(i,j,x,y,z);if(i2>=0&&i2!==i)e+=wrong(i2,j2,x,y,z);return sqrt(p)+sqrt(e*(u*u+v*v+t*t));};
+  const unlike=(i,j)=>{let s=0;for(let m=0;m<M;m++){const d=attr[i*M+m]-attr[j*M+m];s+=d*d;}return sqrt(s);};
+  // Every kind of point at a must find its own at b, over a side that they share: so no seam tears (loose: or else one that looks nearly the same way: from so far one does not see it). Fills to[].
+  const match=(a,b,loose)=>{let i=a;do{let m=-1,there=false;for(let k=start[a],e=start[a+1];k<e&&m<0;k++){const c=list[k];if(tri[c]!==i)continue;there=true;const n=tri[after(c)],p=tri[before(c)];if(same[n]===b)m=n;else if(same[p]===b)m=p;}
+      if(m<0){if(there){if(!loose)return false;const A=a*3,B=b*3,l=sqrt((pos[A]-pos[B])**2+(pos[A+1]-pos[B+1])**2+(pos[A+2]-pos[B+2])**2);let s=loose/(l+1e-9),j=b;do{const e=unlike(i,j);if(e<s){s=e;m=j;}j=next[j];}while(j!==b);if(m<0)return false;}else m=b;}to[i]=m;i=next[i];}while(i!==a);return true;};
+  const undo=a=>{let i=a;do{to[i]=i;i=next[i];}while(i!==a);};
+  for(const limit of limits){
+    for(let turn=0;turn<30;turn++){around();rim.fill(0);const pairs=new Int32Array(T*3),other=new Int32Array(T*3);let n=0;
+      for(let i=0;i<T*3;i++){const a=same[tri[i]],b=same[tri[after(i)]],r=sideOf(b,a);if(r<0)rim[a]=rim[b]=1;if(a<b||r<0){pairs[n]=i;other[n++]=r;}}
+      const keys=new Float64Array(n),way=new Uint8Array(n);let m=0;
+      for(let k=0;k<n;k++){const i=pairs[k],r=other[k],p=tri[i],q=tri[after(i)],a=same[p],b=same[q],p2=r<0?-1:tri[after(r)],q2=r<0?-1:tri[r],x=rim[a]&&r>=0?1e9:cost(a,b,p,q,p2,q2),y=rim[b]&&r>=0?1e9:cost(b,a,q,p,q2,p2),c=min(x,y);way[k]=y<x?1:0;if(c<=limit)keys[m++]=(c/limit*2097151|0)*4194304+k;}
+      if(!m)break;const order=keys.subarray(0,m).sort(),end=max(1,m*.35|0);hold.fill(0);for(let i=0;i<V;i++)to[i]=i;let gone=0;
+      for(let q=0;q<m;q++){if(q>end&&gone>m*.08)break;const k=order[q]%4194304,i=pairs[k],j=after(i),a=same[tri[way[k]?j:i]],b=same[tri[way[k]?i:j]];if(hold[a]||hold[b])continue;if(!match(a,b,limit>.5?limit:0)){undo(a);continue;}
+        // No triangle may turn over.
+        let ok=true;const bx=pos[b*3],by=pos[b*3+1],bz=pos[b*3+2],ax=pos[a*3],ay=pos[a*3+1],az=pos[a*3+2];for(let s=start[a],e=start[a+1];s<e&&ok;s++){const c=list[s],c1=same[to[tri[after(c)]]],c2=same[to[tri[before(c)]]];if(c1===b||c2===b||c1===c2)continue;const x1=pos[c1*3],y1=pos[c1*3+1],z1=pos[c1*3+2],x2=pos[c2*3]-x1,y2=pos[c2*3+1]-y1,z2=pos[c2*3+2]-z1,ux=ax-x1,uy=ay-y1,uz=az-z1,vx=bx-x1,vy=by-y1,vz=bz-z1,nx=y2*uz-z2*uy,ny=z2*ux-x2*uz,nz=x2*uy-y2*ux,mx=y2*vz-z2*vy,my=z2*vx-x2*vz,mz=x2*vy-y2*vx,d=nx*mx+ny*my+nz*mz;if(d<=.3*sqrt((nx*nx+ny*ny+nz*nz)*(mx*mx+my*my+mz*mz)))ok=false;}
+        if(!ok){undo(a);continue;}
+        for(let k=0;k<11;k++)Q[b*11+k]+=Q[a*11+k];{let i=a;do{const j=to[i];for(let k=0;k<11;k++)S[j*11+k]+=S[i*11+k];for(let k=0;k<M*4;k++)G[j*M*4+k]+=G[i*M*4+k];i=next[i];}while(i!==a);}hold[a]=hold[b]=1;gone++;}
+      if(!gone)break;let w=0;for(let t=0;t<T;t++){const a=to[tri[t*3]],b=to[tri[t*3+1]],c=to[tri[t*3+2]];if(same[a]===same[b]||same[b]===same[c]||same[c]===same[a]||big[same[a]]<limit*.5)continue;tri[w++]=a;tri[w++]=b;tri[w++]=c;}T=w/3;tri=tri.subarray(0,w);if(gone<T*.004)break;}
+    // Piece after piece.
+    const count=new Int32Array(pieces),at=new Int32Array(pieces+1);for(let t=0;t<T;t++)count[of[tri[t*3]]]++;for(let i=0;i<pieces;i++)at[i+1]=at[i]+count[i];const idx=new Uint32Array(T*3);for(let t=0;t<T;t++){const q=at[of[tri[t*3]]]++*3;idx[q]=tri[t*3];idx[q+1]=tri[t*3+1];idx[q+2]=tri[t*3+2];}out.push({idx,count});}
+  return out;
+};
+
+// ---------- the shaders, made ahead ----------
+giantLight.tick=()=>{};
+// Some 80 programs, 5 s of work for the graphics card's driver: asked for at the first picture, they stop the whole window. Here they are asked for early, one by one, while he is being built, and nobody waits for them.
+// ahead(root,o): all that hangs on root (o: {night: with the lights of the night; scene: the scene it belongs to; target: null: drawn on the screen}). done(): are they ready? all(): waits without stopping anything.
+giantLight.shaders=(THREE,renderer,far,cam)=>{const gl=renderer.getContext(),asked=new Map(),waiting=new Set(),late=m=>m.isShaderMaterial&&/\bnight\b/.test(m.vertexShader+m.fragmentShader);
+  renderer.debug.checkShaderErrors=false;   // (to look for errors in them, three.js waits for each)
+  const one=(o,m,{night,scene,target=far,many=o.isBatchedMesh})=>{const key=(night?1:0)+(target?2:0)+(many?4:0)+' '+m.vertexShader?.length+' '+m.fragmentShader?.length+Object.keys(m.defines||{}).filter(k=>k!=='DAYLIGHT');if(!asked.has(m))asked.set(m,new Set());if(asked.get(m).has(key))return;asked.get(m).add(key);
+    const by=late(m),was=m.defines&&m.defines.DAYLIGHT;if(by){m.defines=m.defines||{};if(night)delete m.defines.DAYLIGHT;else m.defines.DAYLIGHT=1;m.needsUpdate=true;}
+    const p=Object.create(o,{isBatchedMesh:{value:!!many},material:{value:m}}),just={layers:o.layers,visible:true,traverse:f=>f(p),traverseVisible(){}};renderer.setRenderTarget(target);renderer.compile(just,cam,scene);const q=renderer.properties.get(m).currentProgram;if(q)waiting.add(q);gl.flush();
+    if(by){if(was)m.defines.DAYLIGHT=1;else delete m.defines.DAYLIGHT;m.needsUpdate=true;}};
+  const list=root=>{const l=[];root.traverse(o=>{if(o.layers.mask)for(const m of [].concat(o.material||[]))l.push([o,m]);});return l;};
+  // later(): put into a queue; giantLight.tick(), called again and again by what builds him, asks for one of them every tenth of a second: more at once would fill the way to the card, and the building would wait.
+  const queue=[],{max}=Math;let last=0;/* queue.hour: the hour he starts in: its shaders first */giantLight.tick=()=>{if(!queue.length)return;const now=performance.now();if(now-last<100)return;last=now;const n=waiting.size;while(queue.length&&waiting.size===n){const k=queue.findIndex(q=>q[2].night===queue.hour);one(...queue.splice(max(0,k),1)[0]);}renderer.setRenderTarget(null);};
+  const api={later(root,o){if(queue.hour===undefined)queue.hour=o.night;for(const [q,m] of list(root))if(q!==o.not)queue.push([q,m,(o.rocks||[]).includes(q)?{...o,many:true}:o]);},
+    // What is left of the queue, then root, one after the other (small ones several at once), each waited for without stopping anything: rest() lets the window breathe. tell(0..1): how far.
+    async slowly(root,o,rest,tell=()=>{}){const mine=queue.filter(q=>q[2].night===o.night);for(const q of mine)queue.splice(queue.indexOf(q),1);const l=[...mine,...list(root).map(([q,m])=>[q,m,o])];let weight=0,had=0;while(!api.done())await rest();
+      for(const [i,q] of l.entries()){one(...q);weight+=waiting.size>had?q[1].fragmentShader.length:0;had=waiting.size;if(!had||weight<26e3&&i<l.length-1)continue;weight=had=0;renderer.setRenderTarget(null);do await rest();while(!api.done());tell((i+1)/l.length);}},
+    // (Firefox cannot say whether one is ready: there each is waited for on its own, one at a time.)
+    done(n=0){for(const q of waiting)if(q.isReady()){waiting.delete(q);q.getUniforms();q.getAttributes();if(waiting.size>n)return false;}return waiting.size<=n;},left:()=>waiting.size,
+    async all(rest){while(!api.done())await rest();}};return api;};
