@@ -222,7 +222,7 @@ const giantHead=(THREE,{kind='A',look})=>{
       float l=length(u[2]),px=fwidth(l)*3.+.01;lit+=fire*.10*(1.-smoothstep(.08,.08+px,abs(fract(l*6.)-.5)))*exp(-l*1.1)*smoothstep(.15,.4,l);
       l=length(u[1]);float a=atan(u[1].y,u[1].x)+l*1.5,v=fract(a*1.75);lit*=mix(1.,.34+.80*v*v,smoothstep(.62,.68,l));lit+=fire*.10*smoothstep(.05,.0,v)*smoothstep(.62,.68,l);
       l=length(u[0]);a=abs(fract(atan(u[0].y,u[0].x)*9.549)-.5);float ring=smoothstep(.845,.86,l);lit=mix(lit,fire*(.045+.13*smoothstep(.24,.30,a)*smoothstep(.93,.90,l)),ring);lit+=fire*.42*(1.-smoothstep(.0,.014,abs(l-.845)));
-      float lid=u[0].y-.60-.17*u[0].x-.05*u[0].x*u[0].x,e=fwidth(lid)+.004;return mix(lit,fire*(.020+.05*smoothstep(.05,.0,lid)+.018*smoothstep(.3,.7,fract(lid*9.))),smoothstep(-e,e,lid)*(1.-smoothstep(.95,.97,length(u[0]))));}   // a lid, lower at the outer side: tired, and still awake
+      return lit;}
     const float PL[10]=float[10](${PLATES.map(v=>v.toFixed(1)).join()});
     float line(float d,float w,float px){return (1.-smoothstep(w-px*.5,w+px*.7,d))*min(1.,w*1.4/px);}
     // The face plate: marks on the eye's rim, signs between its rings, plates with rivets, scratches, green at their edges, bright where they are worn. r1, r2: fine grain; bare: 0 where moss is.
