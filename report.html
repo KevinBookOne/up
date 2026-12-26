@@ -341,7 +341,7 @@
 
 // The buttons at the top: [name, link].
 const PLAY = [['Tutorial', 'index.html?level=tutorial']];
-const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope'], ['Worm', 'index.html?level=worm'], ['Turret', 'index.html?level=turret'], ['Spikes', 'index.html?level=spikes'], ['Flower', 'index.html?level=flower'], ['Diamond', 'index.html?level=diamond'], ['Parachute', 'index.html?level=chute'], ['Wind Wall', 'index.html?level=wind']];
+const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope'], ['Worm', 'index.html?level=worm'], ['Turret', 'index.html?level=turret'], ['Spikes', 'index.html?level=spikes'], ['Flower', 'index.html?level=flower'], ['Diamond', 'index.html?level=diamond'], ['Parachute', 'index.html?level=chute'], ['Wind Wall', 'index.html?level=wind'], ['Giant', 'index.html?level=giant']];
 
 const KINDS = {climbing: 'Climbing', weapons: 'Weapons', gadgets: 'Gadgets', creatures: 'Creatures', rooms: 'Rooms and stages', tutorial: 'Tutorial', aside: 'Set aside', game: 'Game'};
 const CHIPS = {game: 'In the game', test: 'Test room', build: 'Being built', later: 'Set aside for now', backup: 'Backup'};
@@ -360,6 +360,8 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
+  {name: 'The giant\'s eye', pick: '', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
+    options: [['A', 'With a lid (now)', 'eyelid-A.jpg'], ['B', 'Fully open', 'eyelid-B.jpg']]},
   {name: 'The core of the stone giant', pick: 'E, with the rocks of C', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
     options: [['A', 'As drawn', 'core-A.jpg'], ['B', 'Rings', 'core-B.jpg'], ['C', 'Shards', 'core-C.jpg'], ['D', 'Crystal', 'core-D.jpg'], ['E', 'Old machine', 'core-E.jpg']]},
   {name: 'The face of the stone giant', pick: 'D', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
@@ -407,7 +409,7 @@ const PLANNED = [
   {name: 'Stages from chunks: three small levels, then a small boss', q: 'after one stage, (3 small levels) there will be a small boss for us to beat, beating it will enter the next stage', q2: 'For the first stage, the style is the current jungle like one', note: 'Starts when the tutorial is finished. Hand-made pieces on a dice-rolled route, going up.', open: ['How chunks work', 'docs/spelunky-chunks.html']},
   {name: 'How the first two stages end', q: 'At the end of stage one, you climb the wall tree', q2: 'At the end of stage two, you climb a rock giant', note: 'In the actual game, not in the tutorial. Open: are these two the small bosses, beaten by climbing them?'},
   {name: 'The stone giant, end of stage two', q: 'it needs to be very very big, walking on an endless grassland', q2: 'like climbing an actual mountain', note: 'No face, no toenails, moss all over, tall and long. From the ground you see only his leg; the rest is in the clouds. In 3D now, with his walk; not in the game yet.', img: 'docs/concepts/stone-giant/walk.jpg', open: ['His walk and the pictures', 'docs/concepts/stone-giant/index.html']},
-  {name: 'Climbing the giant while he moves', q: 'if it moves up, you will slide down; if it moves left, you will slide right', note: 'His movement drags at your pickaxes. You feel it coming and set both picks in time. Trees and bulging rocks on him are places to rest. A test room for it is being built.'},
+  {name: 'Climbing the giant while he moves', q: 'if it moves up, you will slide down; if it moves left, you will slide right', note: 'His movement drags at your pickaxes. You feel it coming and set both picks in time. Trees and bulging rocks on him are places to rest. Its test room is ready.', open: [['Open its test room', 'index.html?level=giant']]},
   {name: 'The wind wall round the giant', q: 'a big circle around the giant, you can\'t walk out of it, kind of like a wind shield', q2: 'you can see the wall only if you get close to it', note: 'It moves with him. Near it you hear the wind, then you see it, and it pushes you back. Its test room is ready; next it goes round the giant.', open: [['Open its test room', 'index.html?level=wind']]},
   {name: 'Climb the giant at full size', q: 'just let me climb him with original size first, then I\'ll decide', note: 'All 10,000 metres of him, his real rock. After that: how long the climb in the game should be. Being built.'},
   {name: 'Who the giant is', q: 'an old ancient battle rock giant that is still on it\'s duty even if the war is over', note: 'He walks his round and keeps watch, but the enemy is long gone. Everything on him tells this: scars of war under moss and trees, machines still at work, his wind wall still up.'},
@@ -493,6 +495,10 @@ const CARDS = [
     q: ['a stick with rope on that I can throw … it sticks on the wall, and I can climb onto the rope, or swing on it to gain momentum and go to the next platform', 'The stick holds forever, and it can be of any degree … if you throw it from the bottom, it will look tilt', 'It can also deal damage if it\'s thrown onto a creature'],
     media: ['rope-stick.mp4', 'before-after/rope-control.mp4', 'before-after/swinging-room.mp4', {img: 'docs/concepts/ideas-2026-12-24/swinging-place.png', label: 'Drawing of the room'}], open: [['Open', 'index.html?level=rope']],
     more: ['<kbd>W</kbd> <kbd>S</kbd> swing higher, <kbd>Shift</kbd> up, <kbd>C</kbd> down, <kbd>Space</kbd> lets go, <kbd>E</kbd> takes the next rope.', 'Gold throws it back.']},
+  {kind: 'climbing', name: 'The giant moves', chip: 'test', line: 'He lifts his leg: you slide down. He steps ahead: you slide back. Hold on with both picks.',
+    q: ['if the giant moves, and you are sticking your pickaxe on it, you will carry its momentum', 'make sure I can feel all of the situations'],
+    media: ['moving-giant.mp4', 'tutorial/giant.mp4'], open: [['Open', 'index.html?level=giant']],
+    more: ['Fifteen situations, one by one: <kbd>E</kbd> next, <kbd>Q</kbd> back, <kbd>3</kbd> he moves at once. The last one is his walk: up to the top, with places to rest and walls that stab.']},
   {kind: 'rooms', name: 'Wind Wall', chip: 'test', line: 'A ring of wind you cannot walk out of. You see it only when you are near.',
     q: ['there should be a big circle around the giant, you can\'t walk out of it, kind of like a wind shield', 'you can see the wall only if you get close to it'],
     media: ['wind.mp4'], open: [['Open', 'index.html?level=wind']],
@@ -640,6 +646,7 @@ const ASIDE = [
 const LOG = [
   ['2026-12-25', 'creatures', 'The pop sounds like wet mud. Your pick; made by an AI.', 'before-after/pop-sound.mp4', ['Open', 'index.html?level=bomb']],
   ['2026-12-25', 'game', 'Play with a controller, best with a PS5 one. L2 and R2 are your two pickaxes.', ''],
+  ['2026-12-26', 'climbing', 'The giant moves while you climb him: you slide, are pressed on, or torn off. Fifteen situations to feel.', 'moving-giant.mp4', ['Open', 'index.html?level=giant']],
   ['2026-12-26', 'rooms', 'The wind wall: a ring of wind you cannot leave, seen only from near.', 'wind.mp4', ['Open', 'index.html?level=wind']],
   ['2026-12-26', 'tutorial', 'The drill fight: a hint says when a bubble helps.', '', ['Picture', 'recordings/before-after/bubble-hint.jpg']],
   ['2026-12-26', 'rooms', 'The stone giant in detail: broken rock, scars of an old war, woods and ancient trees on him. A new core, and arms that swing like a person\'s.', '', ['See him', 'docs/concepts/stone-giant/index.html']],
@@ -1232,7 +1239,7 @@ const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
 // Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
 const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
 const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
-const SOUND = ['wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const SOUND = ['moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
 const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
 // A video that plays: silent, for ever, or only its seconds from .. to.
 function clip(m, props) {

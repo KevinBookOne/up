@@ -606,6 +606,20 @@ const audio = (() => {
           air.g.gain.setTargetAtTime(3*q.gain,t,.1);air.f.frequency.setTargetAtTime(q.tone,t,.12);air.p.pan.setTargetAtTime(q.pan,t,.08);
         }};
     })(),
+    // ---------- the walking giant (giant-sound.js) ----------
+    // giant(what, v): groan, tear, land, thud, each played as one source; ('drag': nothing to hear, a controller feels it: gamepad.js); giantAir(level, pitch 0..1): the
+    // wind as he moves, 0 ends it.
+    ...(()=>{
+      const kept=new Map(),buffer=what=>{const x=giantSound.next(what);let b=kept.get(x);if(!b){b=ctx.createBuffer(1,x.length,giantSound.RATE);b.getChannelData(0).set(x);kept.set(x,b);}return b;};let air=null;
+      return {
+        giant(what,v=1){if(!ctx||!playing||muted||!(v>.05)||!giantSound.KINDS[what])return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer(what);g.gain.value=3*v;s.connect(g).connect(bus);s.start();},
+        giantAir(level,pitch=0){
+          const t=ctx?ctx.currentTime:0;
+          if(!(level>0)||!ctx||!playing||muted){if(air){air.g.gain.setTargetAtTime(0,t,.07);air.s.stop(t+.5);air=null;}return;}
+          if(!air){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer('air');s.loop=true;g.gain.setValueAtTime(0,t);s.connect(g).connect(bus);s.start();air={s,g};}
+          air.g.gain.setTargetAtTime(3*level,t,.06);air.s.playbackRate.setTargetAtTime(.8+.5*pitch,t,.08);
+        }};
+    })(),
     // ---------- the spikes hidden in the wall ----------
     // spikes(what, look, near 0..1, pan -1..1). what: rattle (the warning, .7 s), stab (they shoot out), back (they slide home), hit (they
     // struck a body: the same for all looks, on top of stab). Each is worked out the first time it is heard (plain arithmetic, a few ms),

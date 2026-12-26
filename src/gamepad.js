@@ -258,10 +258,12 @@ function padPlay(o){
     if(e.type!=='mousedown'||!using||!o.active()||!mousy())return false;
     e.stopImmediatePropagation();e.preventDefault();ate=true;tap('Tab');return true;
   }
-  // A short soft knock in your hands when a pick bites, a bomb goes off, you are hurt, the wind shoves you: with its sound (audio.js). Strong, weak, ms.
-  const KNOCK={climbCrack:deep=>[0,deep?.4:.25,55],bombBoom:(v=1)=>[.6*v,.5*v,260],hurt:(v=0)=>[.25+.3*v,.3,130],windShove:(v=1)=>[.12*v,.34*v,620]};
+  // A short soft knock in your hands when a pick bites, a bomb goes off, you are hurt, the wind shoves you, the giant moves: with its sound (audio.js). Strong, weak, ms.
+  const KNOCK={climbCrack:deep=>[0,deep?.4:.25,55],bombBoom:(v=1)=>[.6*v,.5*v,260],hurt:(v=0)=>[.25+.3*v,.3,130],windShove:(v=1)=>[.12*v,.34*v,620],
+    // (The giant: he starts, his foot lands, he drags you.)
+    giant:(what,v=1)=>({tear:[.3*v,.45*v,320],land:[.55*v,.4*v,260],thud:[.18*v,.12*v,150],drag:[.1*v,.38*v,130]}[what]||[0,0,0])};
   function knock(strongMagnitude,weakMagnitude,duration){
-    const a=using&&raw&&raw.vibrationActuator;if(!a||!a.playEffect)return;
+    const a=using&&raw&&raw.vibrationActuator;if(!a||!a.playEffect||!duration)return;
     try{const r=a.playEffect('dual-rumble',{duration,strongMagnitude:Math.min(1,strongMagnitude),weakMagnitude:Math.min(1,weakMagnitude)});if(r&&r.catch)r.catch(()=>{});}catch{}
   }
   // The first time there is one: from now on what the mouse and the keyboard do is watched.

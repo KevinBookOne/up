@@ -5,7 +5,7 @@ const game = (() => {
   const gl=canvas.getContext('webgl2',{antialias:false,alpha:false});
   if(!gl){notice.textContent='This game needs WebGL 2. Enable hardware acceleration and reload.';return;}
   const renderer=new THREE.WebGLRenderer({canvas,context:gl});
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,.035,80);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,.035,world.far||80);// (far: a level under the open sky)
   // frame: the world, fine; front: the hands and what lies on your view, in big pixels (picture.js).
   const frame=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.LinearMipmapLinearFilter,generateMipmaps:true,depthTexture:new THREE.DepthTexture(1,1,THREE.UnsignedIntType)});
   frame.texture.generateMipmaps=true;
@@ -188,6 +188,8 @@ const game = (() => {
     p.jumpWait-=dt;
     // (The wind wall: wind-wall.js.)
     if(world.wind)world.wind.body(p,dt);
+    // (The ground itself moves: giant-room.js, carry.js.)
+    if(demo&&demo.drag)demo.drag(dt);
     const ox=p.x,oy=p.y,oz=p.z;
     let x=p.x+p.vx*dt,z=p.z+p.vz*dt;
     const probing=free||p.rock||p.skid||p.sliding;

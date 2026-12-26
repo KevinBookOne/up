@@ -38,13 +38,15 @@ function climbRoom(scene,p,fight,level){
     else if(e==='out')play('climbOut');
     else if(e==='save'){shake.k=max(shake.k,min(2.2,.8+d.v*.07));}
     else if(e==='slip'){shake.k=max(shake.k,1);play('pickSlip');}
-    else if(e==='scratch'){if(fx){fx.scratch(d.i,d.from,d.to,d.n);if(climb.state.mode!=='hang'&&Math.random()<.35){fx.chips(d.to,d.n,1);fx.dust(d.to,d.n,1);}}}
+    else if(e==='scratch'){if(fx){fx.scratch(d.i,d.from,d.to,d.n);if(climb.state.mode!=='hang'&&Math.random()<.35){fx.chips(d.to,d.n,1);fx.dust(d.to,d.n,1);}if(level.moves&&climb.state.carry&&!climb.state.carry.keys)level.moves.scratch(d);}}
     else if(e==='creak'){play('pickCreak');if(fx&&d.at)fx.chips(d.at,d.n,4,{speed:.7});}
     else if(e==='crack'){play('climbCrumble',0);fx&&fx.dust(mid,out,5);}
     else if(e==='break'){play('climbCrumble',1);if(fx)for(let i=0;i<34;i++){const c=spot(q,1);fx.chips(c,out,1,{size:.075,life:1.2,speed:1.1,tint:[.66,.58,.42]});if(i%3===0)fx.dust(c,out,1,{size:.16});}}
     // (Spikes: spikes.js. Set by the room that has them.)
     else if(e==='rattle'||e==='stab'||e==='back'||e==='stabbed'){if(level.stabs)level.stabs.on(e,d);}
     else if(e==='mantle')play('ropeMantle');
+    // (A wall that moves: carry.js. Set by the room that has it.)
+    else if(e==='swept'||e==='bump'){if(level.moves)level.moves.on(e,d);}
     else if(e==='draw'||e==='holster'||e==='load'||e==='loaded'||e==='dry')play('click');
     else if(e==='shot'){shake.k=max(shake.k,.35);play('shot');hits(d.ray);}
   }
@@ -77,7 +79,7 @@ function climbRoom(scene,p,fight,level){
   }
   const climb=climbSystem(p,{space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
     bubble:()=>{const c=typeof game!=='undefined'&&game?game.crystal:null,h=c&&c.hold;return h&&h.active?h:null;},
-    keys:()=>typeof game!=='undefined'&&game?game.keys:null});
+    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.moves&&level.moves.drag});
   const S=()=>climb.state;
 
   // ---------- the screen (hud.js) and one hint line ----------
@@ -187,7 +189,7 @@ function climbRoom(scene,p,fight,level){
     if(fx)fx.draw();
     if(level.panels)level.panels.draw(clock);
     if(level.drawJars)level.drawJars();
-    play('climbScrape',s.mode==='save'?1:s.mode==='scrape'?min(1,.55+s.sv*.05):s.mode==='hang'&&!s.footed&&s.hands.some(h=>h.st==='stuck'&&!h.deep)&&!s.hands.some(h=>h.st==='stuck'&&h.deep)?.12:0);
+    play('climbScrape',s.mode==='save'?1:s.mode==='scrape'?min(1,.55+s.sv*.05):s.mode==='hang'&&s.carry&&!s.carry.keys?min(1,.35+hypot(s.carry.u,s.carry.w)*.16):s.mode==='hang'&&!s.footed&&s.hands.some(h=>h.st==='stuck'&&!h.deep)&&!s.hands.some(h=>h.st==='stuck'&&h.deep)?.12:0);
   }
   return {body,hold:climb.hold,mouse,key,look,view,update,freeLook:true,halt(){climb.halt();play('climbScrape',0);},climb,arms,gun,fx,mark,events,go,
     get time(){return time;},get topAt(){return topAt;},get last(){return last;},shake};

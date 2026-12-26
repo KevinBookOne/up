@@ -167,7 +167,8 @@ const climbRules = (() => {
 // {kind: 'stone', 'bronze', 'crumble', 'gone', 'spike' or 'spikes' (out), tile: its index or -1, lean: on an overhang}, tiles: the
 // crumbling tiles, keys(): the held keys (a Set), on(event,data): sounds and effects, beside(p,n): on curved
 // rock, the wall next to the body (caveKit), which it then follows; without it the wall is the pick's plane; bubble(): the
-// crystal's bubble that holds the body (bubbleHold, crystal.js), or null}.
+// crystal's bubble that holds the body (bubbleHold, crystal.js), or null; carry(): on a wall that moves, what drags at the body
+// just now ([x,y,z], m/s2; carry.js)}.
 // The game's step calls body(dt) first; when it answers true the system has the body and hold(dt) moves it.
 function climbSystem(p,o){
   const R=climbRules,{min,max,abs,hypot,ceil,exp,sin,cos}=Math,V=THREE.Vector3,K=o.space,H=1.8;
@@ -179,8 +180,9 @@ function climbSystem(p,o){
   // ledge: the ledge in reach that Space climbs onto, or null; look: s to the next look for one.
   // nojump: null, or why the last jump was only a small one ('one', 'tired'), t: s it is still told.
   // n: on curved rock, the normal of the wall at the body.
+  // carry: on a wall that moves, what that does to the hands (carryRules.hands), else null.
   // gun: hand: the one that holds it (-1: put away), held: switched to (key 2), t: seconds in it, load: reload left (s), want: fire once ready.
-  const S={mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,
+  const S={mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,carry:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,
     v:{x:0,y:0,z:0},save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0};
   const eye=new V(),dir=new V(),ray=new THREE.Ray(),euler=new THREE.Euler(0,0,0,'YXZ'),hit={},moved={x:0,z:0},pt=new V();
   const stuck=()=>S.hands.filter(h=>h.st==='stuck');
@@ -242,7 +244,7 @@ function climbSystem(p,o){
 
   // ---------- hands ----------
   function out(h,s=R.RECOVER){R.rest(h,s);}
-  function allOut(){for(const h of S.hands)if(h.st==='stuck')out(h);S.save=null;S.limit=S.n=null;}
+  function allOut(){for(const h of S.hands)if(h.st==='stuck')out(h);S.save=null;S.limit=S.n=S.carry=null;}
   // The body is the game's again, with velocity v.
   function free(v){
     allOut();S.mode='free';S.footed=false;
@@ -396,18 +398,18 @@ function climbSystem(p,o){
     h.at.x=pt.x;h.at.z=pt.z;h.ny=hit.ny;h.lean=!!s.lean;h.tile=s.tile;
     return true;
   }
-  // The body and every pick go down d metres (and across by dx, dz) together, scratching the stone.
-  // True if the feet came to a floor.
+  // The body and every pick go down d metres (less than 0: up; and across by dx, dz) together, scratching the stone.
+  // True if the feet came to a floor; 'roof': on the way up a pick came under one: it holds there.
   function slideDown(d,dx=0,dz=0){
-    const x=p.x,y=p.y,z=p.z,r=shift(dx,-d,dz);
+    const x=p.x,y=p.y,z=p.z,r=shift(dx,-d,dz);let roof=false;
     for(const [i,h] of S.hands.entries()){
       if(h.st!=='stuck')continue;
       const from={x:h.at.x,y:h.at.y,z:h.at.z};
-      h.at.x+=p.x-x;h.at.y-=max(0,y-p.y);h.at.z+=p.z-z;
-      if(!trace(h)){out(h);emit('out',{i,torn:true,at:from});}
+      h.at.x+=p.x-x;h.at.y-=d<0?y-p.y:max(0,y-p.y);h.at.z+=p.z-z;
+      if(!trace(h)){if(d<0&&hit.dist<.9&&hit.ny<0){h.at=from;roof=true;}else{out(h);emit('out',{i,torn:true,at:from});}}
       else emit('scratch',{i,from,to:h.at,n:h.n,ny:h.ny});
     }
-    return r.down;
+    return roof?'roof':r.down;
   }
   function lost(){if(stuck().length)return false;free({x:S.v.x*.5,y:S.mode==='scrape'?-S.sv:min(0,S.v.y),z:S.v.z*.5});return true;}
   // D is the view's right, along the wall; looking straight along the wall it keeps the side it had.
@@ -416,6 +418,25 @@ function climbSystem(p,o){
     const k=keys(),d=cos(p.yaw)*n.z+sin(p.yaw)*n.x;
     if(abs(d)>.2)sideSign=Math.sign(d);
     return (+k.has('KeyD')-k.has('KeyA'))*sideSign;
+  }
+  // The wall moves: it drags body and picks over the rock, presses you on, or pulls you off. True: nothing holds you any more.
+  function carried(dt){
+    const d=o.carry(),n=S.n||stuck()[0].n,rx=n.z,rz=-n.x,k=keys(),list=stuck(),firm=list.filter(h=>h.deep).length,h=S.carry||(S.carry=carryRules.hands());
+    if(S.footed){S.carry=null;return false;}
+    // (Sliding down without energy, any pull takes you.)
+    if(S.mode==='scrape'){if(d[0]*n.x+d[2]*n.z<carryRules.EASY)return false;free({x:n.x*carryRules.FLY,y:-S.sv,z:n.z*carryRules.FLY});emit('swept',{why:'tired'});return true;}
+    const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z},{firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);
+    spend(r.cost);if(r.bump)emit('bump',{v:r.bump});
+    if(r.ds||r.dy){
+      const x=p.x,y=p.y,z=p.z,s=slideDown(-r.dy,rx*r.ds,rz*r.ds);if(s==='roof')h.w=0;else if(s&&r.dy<0){S.footed=onFloor();h.w=0;}
+      h.way[0]+=p.x-x;h.way[1]+=p.y-y;h.way[2]+=p.z-z;
+      // (A pick that is dragged over an edge comes out: the rock there turns away from you. What faces you only stops you.)
+      if(hypot(h.u,h.w)>.6)for(const [i,q] of S.hands.entries())if(q.st==='stuck'&&q.n.x*n.x+q.n.z*n.z<.6&&(q.n.x*rx+q.n.z*rz)*h.u+q.ny*h.w>0){const at={...q.at};out(q,0);emit('out',{i,torn:true,at});}
+    }
+    const why=r.torn||(stuck().length?'':'edge');
+    for(const [i,q] of S.hands.entries())if(q.st==='stuck'&&(why||r.light&&!q.deep)){const at={...q.at};out(q,0);emit('out',{i,torn:true,at});}
+    if(!why)return false;
+    const off=why==='edge'?0:carryRules.FLY;if(off)spend(carryRules.JAR);free({x:rx*h.u*.6+n.x*off,y:h.w*.6,z:rz*h.u*.6+n.z*off});for(const q of S.hands)q.cool=0;emit('swept',{why});return true;
   }
   // Hanging: W S A D move the body up, down and along the wall, as far as the arms of all stuck picks reach.
   function hanging(dt){
@@ -430,6 +451,7 @@ function climbSystem(p,o){
     const n=S.n||list[0].n,rx=n.z,rz=-n.x,k=keys();
     let up=+k.has('KeyW')-k.has('KeyS'),side=sideways(n);
     if(S.footed&&up<0)up=0;
+    const C=S.carry,q=C?C.keys:1;if(!q)up=side=0;// (dragged along, or pressed on: carried)
     const push=up||side,l=hypot(up,side)||1;
     // In to the wall without a bounce.
     const flat=list.filter(h=>h.n.x*n.x+h.n.z*n.z>.9);
@@ -439,11 +461,12 @@ function climbSystem(p,o){
       const at=list.reduce((a,h)=>a+(h.at.x-p.x)*n.x+(h.at.z-p.z)*n.z,0)/list.length+R.OFF;
       on=max(by?R.OFF-by.gap:-1,at-.5,-.4);
     }
+    if(C)on+=C.out;
     let vn=S.v.x*n.x+S.v.z*n.z,vt=S.v.x*rx+S.v.z*rz,vy=S.v.y;
     vn+=(130*on-22*vn)*dt;
     // Along it: the keys speed the body up; without them it swings out and stops.
     const toward=(v,to,calm)=>to&&v*to>=0&&abs(v)<=abs(to)?v+Math.sign(to-v)*min(abs(to-v),R.ACC*dt):to+(v-to)*exp(-dt/calm);
-    vt=toward(vt,side/l*R.ACROSS,side?.06:.15);vy=toward(vy,up/l*(up>0?R.UP:R.DOWN),.06);
+    vt=toward(vt,q*side/l*R.ACROSS,side?.06:.15);vy=toward(vy,q*up/l*(up>0?R.UP:R.DOWN),.06);
     if(!side&&abs(vt)<.01)vt=0;if(!up&&abs(vy)<.01)vy=0;
     // The arms' reach: slower toward the limit, along it at the limit, drawn back in beyond it.
     const e=p.y+R.EYE;let top=-Infinity,far=-1,most=R.ARM-.04;
@@ -512,7 +535,7 @@ function climbSystem(p,o){
     const list=stuck();
     if(S.mode==='free'?p.ground:S.footed)S.stam=min(R.FULL,S.stam+R.REFILL*dt);
     else if(S.mode==='hang'){
-      spend(R.drain({n:list.length,shallow:list.filter(h=>!h.deep).length,lean:list.some(h=>h.lean)})*dt);
+      spend(R.drain({n:list.length,shallow:list.filter(h=>!h.deep).length,lean:list.some(h=>h.lean)})*(o.carry?carryRules.tires(S.carry):1)*dt);
       if(S.stam<=1e-9){S.stam=0;S.limit=null;S.mode='scrape';S.sv=.2;S.scrapes++;emit('slip',{v:0});}
     }
     lookout(dt);
@@ -526,6 +549,7 @@ function climbSystem(p,o){
     p.vx=p.vy=p.vz=0;p.ground=false;
     if(S.frozen||S.mode==='free')return;
     if(S.mode==='mantle')return mantling(dt);
+    if(o.carry&&S.mode!=='save'&&stuck().length&&carried(dt))return;
     if(S.mode==='save'){
       const q=S.save;q.t+=dt;
       const a=R.saveAt(q.v,q.t),d=a.d-q.d;q.d=a.d;
@@ -551,13 +575,13 @@ function climbSystem(p,o){
     const all=stuck();
     if(all.length>1){
       const e=p.y+R.EYE,far=all.map(h=>hypot(h.at.x-p.x,h.at.y-e,h.at.z-p.z)),w=far[0]>far[1]?0:1,i=S.hands.indexOf(all[w]);
-      if(far[w]>R.REACH+.2){out(all[w],0);emit('out',{i});}
+      if(far[w]>R.REACH+.2+(S.carry?max(0,S.carry.out):0)){out(all[w],0);emit('out',{i});}
     }
   }
   // The buttons let go with nothing happening (pause): no strike.
   function halt(){for(const h of S.hands){h.down=h.want=false;if(h.st==='wind')R.rest(h,0);}}
   function reset(){
-    Object.assign(S,{mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,v:{x:0,y:0,z:0},
+    Object.assign(S,{mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,carry:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,v:{x:0,y:0,z:0},
       save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0});
     for(const q of tiles){q.state='whole';q.t=0;}
     p.ropeFling=false;
@@ -596,7 +620,7 @@ function climbFx(scene,look){
   sg.setAttribute('position',new THREE.BufferAttribute(sp,3));sg.setAttribute('a',new THREE.BufferAttribute(sa,1));sg.setIndex(idx);
   const lines=new THREE.Mesh(sg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,
     vertexShader:`attribute float a;varying float k;void main(){k=a;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying float k;void main(){if(k<=.01)discard;gl_FragColor=vec4(.93,.9,.8,k);}`}));
+    fragmentShader:`varying float k;void main(){if(k<=.01)discard;gl_FragColor=vec4(${look&&look.scratch||'.93,.9,.8'},k);}`}));
   lines.frustumCulled=false;scene.add(lines);
   let cur=0,clock=0;const open=[null,null];
   // A scratch by hand i from from to to; short moves extend the strip going on, up to 0.12 m a strip.
@@ -705,7 +729,7 @@ function climbArms(layer){
         const k=S.hands[a.i],sg=a.i?1:-1;a.hit=max(0,a.hit-h);
         const strike=a.hit>0||k.st==='wind'&&k.hit>=0&&k.hit-k.t<R_SNAP;
         const to=strike?HIT:k.st==='wind'?(k.t>.2?HIGH:RAISE):k.st==='stuck'||k.st==='gun'||k.st==='bomb'||k.st==='rope'?LOW:CARRY,fast=strike||k.st==='wind';
-        const jolt=S.warn&&k.st==='stuck'?1:k.charged&&k.st==='wind'?.25:0;
+        const jolt=(S.warn||S.carry&&!S.carry.keys)&&k.st==='stuck'?1:k.charged&&k.st==='wind'?.25:0;
         for(let j=0;j<6;j++){
           const bob=k.st==='free'?[sin(s)*.009*walk*sg,(sin(s+(a.i?0:1.2))**2-.5)*.012*walk,0,cos(2*s)*.012*walk,0,0][j]+(j===1?sin(i.clock*1.8+a.i)*.0015:0):0;
           spring(a.pose[j],to[j]+bob,strike?4200:fast?1500:420,strike?110:fast?64:36,h);

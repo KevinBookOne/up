@@ -106,6 +106,10 @@ const tutorialRules=(()=>{
         'Fall deep, and it opens by itself. No landing hurts.',
         `*${k('W A S D')}: steer, to a ledge or a wall.`,
         `Click at a wall: catch it. ${k('Space')}: fold it, and drop.`]],
+      ['giant','The walking giant',1,'He moves, and you slide the other way.',[
+        'You climb his leg. He lifts it: you slide down.',
+        '*Before he moves: hold on with both pickaxes.',
+        '<em>His step can tear you off.</em> Click: catch the wall.']],
       ['bomb','Bombs',1,`${k('E')} takes the bombs.`,[
         'Lit, it ticks, then breaks rock, bars and creatures.',
         `*${k('E')}: take them. ${k('B')}: in hand. Click: light, then throw.`,
@@ -148,7 +152,7 @@ const tutorialRules=(()=>{
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','diamond','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','diamond','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','giant','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it
