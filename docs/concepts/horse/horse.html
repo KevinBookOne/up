@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four horses</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 19px/1.45 var(--font); }
+  main { width: min(1900px, 100% - 64px, (100vh - 330px) * 16 / 9); min-width: min(720px, 100% - 32px); margin: 0 auto; padding: 36px 0 48px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  h1 + p { margin-top: 12px; color: var(--dim); min-height: 1.45em; }
+  canvas { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 24px; background: #9db7c9; cursor: grab; touch-action: none; } canvas:active { cursor: grabbing; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: center; justify-content: space-between; margin-top: 18px; }
+  .set { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: var(--dim); }
+  button { padding: 9px 18px; border: 2px solid #5d5140; border-radius: 6px; background: none; color: var(--bone); font: 600 18px/1.2 var(--font); cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button[aria-pressed=true] { border-color: var(--ember); color: var(--ember); }
+  :focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
+  body.film { overflow: hidden; } .film main { width: 100vw; min-width: 0; padding: 0; } .film canvas { width: 100vw; height: 100vh; margin: 0; } .film h1, .film p, .film .row { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Four horses to call</h1>
+  <p id="say">One moment, it is on its way.</p>
+  <canvas id="view" role="img" aria-label="A horse on an endless grassy plain, the stone giant far off on the horizon"></canvas>
+  <div class="row">
+    <div class="set" id="kinds"></div>
+    <div class="set" id="ways"><button data-way="stand">Stand</button><button data-way="walk">Walk</button><button data-way="gallop">Gallop</button><button data-way="summon">Summon</button></div>
+    <div class="set"><button id="ride" aria-pressed="false">From the saddle</button></div>
+  </div>
+</main>
+<script src="../../../vendor/three.min.js"></script>
+<script src="../stone-giant/hand.js"></script>
+<script src="../stone-giant/giant.js"></script>
+<script src="far-giant.js"></script>
+<script src="gait.js"></script>
+<script src="horses.js"></script>
+<script src="plain.js"></script>
+<script>
+  // ?horse=A&way=gallop&saddle: what you see first. ?film: the picture alone, drawn only when film.js asks for it.
+  const $=id=>document.getElementById(id),canvas=$('view'),ask=new URLSearchParams(location.search),film=ask.has('film'),{sin,cos,PI,max,min,exp,atan2,round}=Math,cl=(x,a=0,b=1)=>max(a,min(b,x)),SAY='Drag: look round. Wheel: nearer, farther. Arrow keys: steer.';
+  let world,h,sharp=1,wide=0,clock=0,way='stand',saddle=false,turn=0;const stable={},orbit={yaw:2.60,pitch:.005,far:6.6},look={yaw:0,pitch:-.17},eye=[0,0,0];let base=0,spot=null;   // base: which way the camera takes for ahead; spot: where it waits for a horse that comes running
+  const fit=()=>{const r=canvas.getBoundingClientRect(),k=min(devicePixelRatio,2560/r.width)*sharp,w=round(r.width*k),q=round(r.height*k);if(w!==wide&&w>0){wide=w;world.size(w,q);}};
+  const wear=id=>{const s=h&&h.state;h=stable[id]=stable[id]||horse(THREE,{kind:id,look:world.look,ground:world.ground});world.wear(h);if(s)h.put(s.x,s.z,s.yaw,way==='stand'?0:way==='walk'?1.65:15);};
+  // The camera: round about the horse, or in the saddle.
+  const aim=(C,dt=1)=>{const s=h.state;if(saddle){const e=h.seat.eye,a=s.yaw+look.yaw,b=look.pitch;C.fov=58;C.position.copy(e);C.up.set(sin(s.lean*.35)*cos(s.yaw),1,-sin(s.lean*.35)*sin(s.yaw));C.lookAt(e.x+sin(a)*cos(b),e.y+sin(b),e.z+cos(a)*cos(b));return;}
+    // (While a horse comes running you stand and wait for it; else the camera goes with it and swings round after it.)
+    if(spot&&h.here)spot=null;const go=1-exp(-dt*1.5*min(1,s.speed/3)),[X,Z]=spot||[s.x,s.z];if(film)base=s.yaw;else if(!spot)base+=(((s.yaw-base+PI)%(2*PI)+2*PI)%(2*PI)-PI)*go;
+    const {yaw,pitch,far}=orbit,k=1-exp(-dt*9);eye[1]+=((spot?world.ground(X,Z):s.y)-eye[1])*k;const Y=base+yaw,x=X+sin(Y)*cos(pitch)*far,z=Z+cos(Y)*cos(pitch)*far;C.fov=30;C.up.set(0,1,0);C.position.set(x,max(world.ground(x,z)+.25,eye[1]+1.05+sin(pitch)*far),z);C.lookAt(X+sin(base)*.15,eye[1]+1.10,Z+cos(base)*.15);};
+  const move=dt=>{const s=h.state,off=.30;   // it keeps the giant ahead, a little to the right, unless you steer
+    const e=((world.giantAt(clock)+off-s.yaw+PI)%(2*PI)+2*PI)%(2*PI)-PI,go=way==='walk'?1.65:way==='gallop'?15:0;h.step(dt,{speed:go,turn:turn||(go?cl(e*(Math.abs(e)>.4?.9:.5),-.8,.8):0)});
+    if(!spot)for(const k of ['x','z'])if(Math.abs(s[k])>world.TILE){const d=-Math.sign(s[k])*world.TILE;h.shift(k==='x'?d:0,k==='z'?d:0);}};
+  function start(){
+    world=horsePlain(canvas);world.toGiant=-.30;const first=()=>wear(horses.some(e=>e.id===ask.get('horse'))?ask.get('horse'):'D');if(film){first();fit();return;}
+    // First the empty plain, so that you see something at once; then the horse is made, and comes.
+    fit();const C=world.cam,y=world.ground(0,0);C.fov=30;C.position.set(sin(orbit.yaw)*orbit.far,y+1.1,cos(orbit.yaw)*orbit.far);C.lookAt(0,y+1.1,0);world.draw(0);requestAnimationFrame(()=>setTimeout(()=>{first();live();}));
+  }
+  function live(){
+    const mark=(box,on)=>{for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',on(b));},tell=()=>{$('say').textContent=h.name+'. '+h.line;};
+    for(const e of horses){const b=document.createElement('button');b.textContent=e.id;b.title=e.name+': '+e.line;b.setAttribute('aria-label',e.id+': '+e.name);b.onclick=()=>{wear(e.id);mark($('kinds'),q=>q===b);tell();if(way==='stand')call();};$('kinds').append(b);}
+    const go=w=>{way=w;mark($('ways'),b=>b.dataset.way===w);},call=()=>{saddle=false;$('ride').setAttribute('aria-pressed',false);const s=h.state,at=[s.x,s.z];if(h.kind==='D'){spot=at;h.summon({at,yaw:base+PI-.38});}else h.summon({at,yaw:s.yaw});};
+    for(const b of $('ways').children)b.onclick=()=>{if(b.dataset.way==='summon'){go('stand');call();}else go(b.dataset.way);};
+    $('ride').onclick=()=>{saddle=!saddle;look.yaw=0;look.pitch=-.17;$('ride').setAttribute('aria-pressed',saddle);};
+    canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);canvas.onpointermove=e=>{if(!(e.buttons&1))return;if(saddle){look.yaw=cl(look.yaw+e.movementX*.004,-2.8,2.8);look.pitch=cl(look.pitch+e.movementY*.003,-1.1,.9);}else{orbit.yaw-=e.movementX*.006;orbit.pitch=cl(orbit.pitch+e.movementY*.004,-.10,1.3);}};
+    canvas.addEventListener('wheel',e=>{if(saddle)return;e.preventDefault();orbit.far=cl(orbit.far*exp(Math.sign(e.deltaY)*.09),1.8,40);},{passive:false});
+    const held={};onkeydown=onkeyup=e=>{if(!/^Arrow(Left|Right)$/.test(e.key))return;e.preventDefault();held[e.key]=e.type==='keydown';turn=(held.ArrowLeft?1:0)-(held.ArrowRight?1:0);};
+    mark($('kinds'),b=>b.textContent===h.kind);go(ask.get('way')||'stand');tell();canvas.title=SAY;if(ask.has('saddle'))$('ride').click();else if(way==='stand')call();addEventListener('resize',fit);
+    let before=0,slow=0;const tick=now=>{const dt=min(.05,(now-before)/1000);before=now;clock+=dt;if(dt>0)move(dt);aim(world.cam,dt);world.draw(clock);
+      // Too much for this graphics card: fewer dots.
+      slow=slow*.97+(dt>.03?.03:0);if(slow>.8&&sharp>.4){sharp*=.8;slow=0;fit();}requestAnimationFrame(tick);};requestAnimationFrame(now=>{before=now;tick(now);});
+  }
+  // ---------- for film.js: the clip, picture by picture ----------
+  // [how long (s), what happens]: it is called, it gallops off, you ride.
+  const CLIP={A:[3.6,2.6,2],B:[3.5,2.7,2],C:[3.2,2.9,2],D:[3.7,2.6,2]};
+  const clip=(i,n=60)=>{const [a,b,c]=CLIP[h.kind],t=i/n,dt=1/n,C=world.cam,s=h.state;clock+=dt;
+    if(i===0){clock=2;world.away=41000;world.toGiant=PI+.50-world.swing(clock);eye[1]=world.ground(0,0);h.summon({at:[0,0],yaw:-.15,from:[.30,27]});for(let k=0;k<(h.kind==='D'?6:0);k++)h.step(1/60,{});}
+    const A=round(a*n),B=round((a+b)*n);
+    if(i<A){h.step(dt,{speed:0});const u=t/a;C.fov=33;C.up.set(0,1,0);const y=world.ground(3.4,5.6);C.position.set(3.7-.5*u,y+1.55,5.9-.3*u);C.lookAt(-.55,world.ground(0,0)+1.18,-.4);}
+    else if(i<B){if(i===A){h.put(0,20,0,14);world.toGiant=PI+.98-world.swing(clock);for(let k=0;k<150;k++)h.step(1/60,{speed:15});eye[1]=s.y;}h.step(dt,{speed:15});saddle=false;const u=(t-a)/b;Object.assign(orbit,{yaw:.72+.95*u,pitch:.02+.03*u,far:6.6+.5*u});aim(C,dt);}
+    else{if(i===B){world.away=31000;world.toGiant=s.yaw-.16-world.swing(clock);}h.step(dt,{speed:15});saddle=true;look.yaw=-.03;look.pitch=-.17;aim(C,dt);saddle=false;}
+    world.draw(clock);world.renderer.getContext().finish();return A+','+B;},length=()=>round(CLIP[h.kind].reduce((x,y)=>x+y)*60);
+  // One still: at which part of the stride, from where.
+  const still=({part=.40,yaw=.82,far=6.2,pitch=.02,speed=15,giant=-.27,away=43000,fov=30,sec=6}={})=>{for(let k=0;k<sec*60;k++){h.step(1/60,{speed});clock+=1/60;}for(let g=0;g<900&&Math.abs(((s=>s%1)(h.state.phase)-part+1.5)%1-.5)>.012;g++)h.step(1/300,{speed});eye[1]=h.state.y;saddle=false;Object.assign(orbit,{yaw,pitch,far});world.away=away;world.toGiant=h.state.yaw+yaw+PI+giant-world.swing(clock);aim(world.cam);world.cam.fov=fov;world.draw(clock);world.renderer.getContext().finish();};
+  if(film){document.body.className='film';start();}else requestAnimationFrame(()=>setTimeout(start));   // first the page, then the second it takes to make a horse
+</script>
+</body>
+</html>
