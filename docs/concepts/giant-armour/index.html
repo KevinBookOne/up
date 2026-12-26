@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the giant's armour</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 19px/1.45 var(--font); }
+  main { width: min(1720px, 100% - 64px); margin: 0 auto; padding: 36px 0 72px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  h1 + p { margin-top: 12px; color: var(--dim); }
+  .looks { display: grid; gap: 40px 24px; margin-top: 36px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+  figure { position: relative; }
+  .film { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+  .film:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  .film i { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px; background: var(--ember); clip-path: polygon(20% 8%, 92% 50%, 20% 92%); }
+  .playing i { display: none; }
+  .mark { position: absolute; left: 0; top: 0; padding: 8px 18px 10px; background: var(--rock); color: var(--ember); font: 800 40px/1.05 var(--font); pointer-events: none; }
+  .mark.now { color: var(--bone); }
+  figcaption { margin-top: 12px; color: var(--dim); }
+  h3 { margin-top: 44px; font-size: 30px; line-height: 1.2; }
+  h3 + .looks { margin-top: 16px; }
+  h2 { font-size: 24px; line-height: 1.2; color: var(--bone); }
+  @media (max-width: 760px) { main { width: calc(100% - 32px); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The giant's old armour</h1>
+  <p>Your pickaxes bounce off it, so you have to climb around it. You chose a mix: mostly scales, with fortress plates as strong points. This is the first look at it.</p>
+  <figure style="margin-top:28px"><img src="M-near.jpg" alt="Looking up his leg: scales and a tall fortress wall with golden signs on the shin" style="display:block;width:100%"><figcaption><h2>From his shin, looking up</h2>The wall and the scales are one piece of work. Between them, bare rock: your way up.</figcaption></figure>
+  <figure style="margin-top:28px"><img src="M-knee.jpg" alt="His knee with a fortress plate, moss and roots hanging over it, an enemy bolt stuck in the scales" style="display:block;width:100%"><figcaption><h2>At his knee</h2>Overgrown, shot through, some windows still have light.</figcaption></figure>
+  <figure style="margin-top:28px"><img src="M.jpg" alt="The whole giant in his armour by day" style="display:block;width:100%"><figcaption><h2>The whole giant</h2></figcaption></figure>
+  <figure style="margin-top:28px"><img src="M-night.jpg" alt="The whole giant in his armour at night, moon beside him" style="display:block;width:100%"><figcaption><h2>At night</h2></figcaption></figure>
+  <h2 style="margin-top:44px">The three you chose from</h2>
+  <figure style="margin-top:28px"><img src="all.jpg" alt="The giant four times: without armour, A hull of green bronze, B fortress walls of dark stone and metal, C overlapping scales" style="display:block;width:100%"></figure>
+  <div class="looks">
+    <figure><h2>A &nbsp;Hull</h2><p>Big plates of green old bronze, like the side of a ship.</p></figure>
+    <figure><h2>B &nbsp;Fortress</h2><p>Dark stone walls with metal edges and old signs.</p></figure>
+    <figure><h2>C &nbsp;Scales</h2><p>Many metal scales, like a dragon or a roof. Whole rows are torn off.</p></figure>
+  </div>
+</main>
+</body>
+</html>

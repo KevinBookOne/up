@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the pickaxe's marks</title>
+<style>
+  :root { color-scheme: dark; --rock: #1f1a13; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--rock); color: var(--bone); font: 19px/1.45 var(--font); }
+  main { width: min(1720px, 100% - 64px); margin: 0 auto; padding: 36px 0 72px; }
+  h1 { font: 800 40px/1.05 var(--font); }
+  h1 + p { margin-top: 12px; color: var(--dim); }
+  .looks { display: grid; gap: 40px 10px; margin-top: 14px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  figure { position: relative; }
+  .film { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+  .film:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  .film i { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px; background: var(--ember); clip-path: polygon(20% 8%, 92% 50%, 20% 92%); }
+  .playing i { display: none; }
+  .mark { position: absolute; left: 0; top: 0; padding: 8px 18px 10px; background: var(--rock); color: var(--ember); font: 800 40px/1.05 var(--font); pointer-events: none; }
+  .mark.now { color: var(--bone); }
+  figcaption { margin-top: 12px; color: var(--dim); }
+  h3 { margin-top: 44px; font-size: 30px; line-height: 1.2; }
+  h3 + .looks { margin-top: 16px; }
+  h2 { font-size: 24px; line-height: 1.2; color: var(--bone); }
+  @media (max-width: 760px) { main { width: calc(100% - 32px); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The marks of your pickaxe</h1>
+  <p>A first look. Above: in the cave. Below: on the giant's leg. Videos follow.</p>
+  <img src="all.jpg" alt="Five kinds of marks side by side: today, A carved, B torn, C claw, D hot; above in the cave, below on the giant's leg" style="display:block;width:100%;margin-top:28px">
+  <div class="looks"><figure><h2>Today</h2><p>Flat, painted stripes.</p></figure><figure><h2>A &nbsp;Carved</h2><p>One deep, dark cut with a bright edge, as if you really cut into the rock.</p></figure><figure><h2>B &nbsp;Torn</h2><p>The rock breaks: rough pieces and small cracks.</p></figure><figure><h2>C &nbsp;Claw</h2><p>Many fine, bright scratches from the teeth of your pickaxe.</p></figure><figure><h2>D &nbsp;Hot</h2><p>A dark, burnt line that glows red for a moment.</p></figure></div>
+</main>
+</body>
+</html>

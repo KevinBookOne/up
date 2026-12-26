@@ -23,6 +23,7 @@
   :focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
   label { display: flex; gap: 14px; align-items: center; color: var(--dim); }
   input { width: 220px; accent-color: var(--ember); }
+  canvas.fly { cursor: crosshair; } canvas:fullscreen { width: 100vw; height: 100vh; margin: 0; }
   .high { display: grid; grid-template-columns: auto 420px; gap: 2px 16px; } .high input { width: 100%; } .high output { grid-column: 2; font-size: 17px; color: var(--bone); font-variant-numeric: tabular-nums; }
   body.film { overflow: hidden; } .film main { width: 100vw; min-width: 0; padding: 0; } .film canvas { width: 100vw; height: 100vh; margin: 0; } .film h1, .film p, .film .row { display: none; }
 </style>
@@ -40,6 +41,7 @@
       <button data-view="face" aria-pressed="false">His face</button>
       <button data-view="turn" aria-pressed="false">Turn him</button>
       <button data-view="waist" aria-pressed="false">At his waist</button>
+      <button data-view="fly" aria-pressed="false">Fly freely</button>
     </div>
     <label>slower <input id="speed" type="range" min="-1" max="1" step="0.05" value="0" aria-label="How fast he walks: half as fast to twice as fast"> faster</label>
   </div>
@@ -75,12 +77,29 @@
   function start(){
     world=giantScene(canvas,{face,core,tech});world.night.set(world.night.at(high));fit();if(film)return;
     // Each view has its own clock, so that you find each as you left it.
-    const clock={hill:6.2,side:0,feet:9,face:10,turn:6.5,waist:5.4},buttons=[...document.querySelectorAll('[data-view]')],speed=$('speed'),SAY='Ten kilometres high. The trees, the clouds and the mountains are as big as real ones.';let view='hill',wind=0,before=0,slow=0;
+    const clock={hill:6.2,side:0,feet:9,face:10,turn:6.5,waist:5.4,fly:6.5},buttons=[...document.querySelectorAll('[data-view]')],speed=$('speed'),SAY='Ten kilometres high. The trees, the clouds and the mountains are as big as real ones.';let view='hill',wind=0,before=0,slow=0;
     // How high you are says what time it is: day on his legs, sunset at his hips, night from the waist up. At his waist you are that high: the slider goes there by itself, and the sun sinks.
     const WAIST=6600,HOURS=[[0,'day'],[.03,'late afternoon'],[.24,'low sun'],[.38,'sunset'],[.53,'dusk'],[.68,'nightfall'],[.86,'night'],[.985,'deep night']],slide=$('high'),hour=$('hour');let rise=null,told='';slide.value=high;slide.oninput=()=>{high=+slide.value;rise=null;};
     const climb=dt=>{if(rise!==null){high=Math.min(rise,high+dt*Math.max(500,Math.min(2600,(rise-high)*1.6)));slide.value=high;if(high>=rise)rise=null;}const k=world.night.follow(high,dt),s=Math.round(high/10)*10,say=s.toLocaleString('en')+' m: '+HOURS.filter(h=>k>=h[0]).pop()[1];if(say!==told){hour.textContent=told=say;slide.setAttribute('aria-valuetext',say);}};
-    const turns=()=>view==='turn'||view==='face',eyes=()=>view==='face'?world.face:world.orbit,go=v=>{view=v;for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.view===v);canvas.className=turns()?'turn':'';$('say').textContent=turns()?'Drag to turn him. Wheel: nearer, farther.':v==='waist'?'You hang on his hip and look up at his core.':SAY;if(v==='waist'&&high<WAIST)rise=WAIST;};
+    const turns=()=>view==='turn'||view==='face',eyes=()=>view==='face'?world.face:world.orbit,go=v=>{view=v;for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.view===v);canvas.className=turns()?'turn':v==='fly'?'fly':'';if(v!=='fly'&&document.pointerLockElement===canvas)document.exitPointerLock();$('say').textContent=turns()?'Drag to turn him. Wheel: nearer, farther.':v==='waist'?'You hang on his hip and look up at his core.':v==='fly'?'Click the picture, then fly: W A S D, mouse to look, Space up, C down, Shift fast, wheel: speed. F: full screen. N: day or night by your height. Esc: mouse back.':SAY;if(v==='waist'&&high<WAIST)rise=WAIST;};
     for(const b of buttons)b.onclick=()=>go(b.dataset.view);
+    // FLY: like a bird round him, while he walks. The farther he is, the faster; never into him, never into the ground.
+    const held=new Set(),KEYS=['KeyW','KeyA','KeyS','KeyD','Space','KeyC','ShiftLeft','ShiftRight','KeyF','KeyN','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'],speeds=[0,0,0];let pace=1,byHeight=true;
+    const look=(dx,dy)=>{const q=world.flying;q.yaw-=dx*.0022;q.pitch=Math.max(-1.5,Math.min(1.5,q.pitch-dy*.0022));},locked=()=>document.pointerLockElement===canvas;
+    addEventListener('keydown',e=>{if(view!=='fly'||!KEYS.includes(e.code)||e.ctrlKey)return;e.preventDefault();if(e.repeat)return;held.add(e.code);if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen().catch(()=>{});if(e.code==='KeyN')byHeight=!byHeight;});
+    addEventListener('keyup',e=>held.delete(e.code));addEventListener('blur',()=>held.clear());
+    document.addEventListener('mousemove',e=>{if(view==='fly'&&(locked()||e.buttons&1&&e.target===canvas))look(e.movementX,e.movementY);});
+    canvas.addEventListener('click',()=>{if(view==='fly'&&!locked()){const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}});
+    canvas.addEventListener('wheel',e=>{if(view!=='fly')return;e.preventDefault();pace=Math.max(.1,Math.min(6,pace*Math.exp(-Math.sign(e.deltaY)*.18)));},{passive:false});
+    const fly=dt=>{
+      const q=world.flying,h=k=>held.has(k)?1:0,f=h('KeyW')+h('ArrowUp')-h('KeyS')-h('ArrowDown'),r=h('KeyD')+h('ArrowRight')-h('KeyA')-h('ArrowLeft'),u=h('Space')-h('KeyC'),top=Math.max(90,Math.min(2600,q.clear*.55))*pace*(h('ShiftLeft')+h('ShiftRight')?3.5:1);
+      const s=Math.sin(q.yaw),c=Math.cos(q.yaw),l=Math.cos(q.pitch),want=[-s*l*f+c*r,Math.sin(q.pitch)*f+u,-c*l*f-s*r],n=Math.max(1,Math.hypot(...want)),was=[q.x,q.y,q.z],before=q.clear;
+      for(let i=0;i<3;i++)speeds[i]+=(want[i]/n*top-speeds[i])*(1-Math.exp(-dt*4));q.x+=speeds[0]*dt;q.y+=speeds[1]*dt;q.z+=speeds[2]*dt;
+      const d=Math.hypot(q.x,q.z);if(d>30000){q.x*=30000/d;q.z*=30000/d;}q.y=Math.max(45,Math.min(16000,q.y));
+      // Nearer to him than NEAR: no farther in; out again if he comes at you.
+      const NEAR=70,now=world.gap(q.x,q.y,q.z);if(now<NEAR){if(now<before)[q.x,q.y,q.z]=was;const a=Math.hypot(q.x,q.z)||1;q.x+=q.x/a*(NEAR-now)*Math.min(1,dt*5);q.z+=q.z/a*(NEAR-now)*Math.min(1,dt*5);speeds.fill(0);}
+      if(byHeight)high=Math.min(10000,q.y);else high=0;rise=null;slide.value=high;
+    };
     canvas.onpointerdown=e=>{if(turns())canvas.setPointerCapture(e.pointerId);};
     canvas.onpointermove=e=>{if(!turns()||!(e.buttons&1))return;const o=eyes(),k=Math.min(1,.25+o.far/12000);o.yaw-=e.movementX*.006*k;o.pitch=Math.max(view==='face'?-1:-.24,Math.min(1.45,o.pitch+e.movementY*.004*k));};
     canvas.addEventListener('wheel',e=>{if(!turns())return;e.preventDefault();const o=eyes(),[a,b]=view==='face'?[2300,15000]:[1300,52000];o.far=Math.max(a,Math.min(b,o.far*Math.exp(Math.sign(e.deltaY)*.09)));},{passive:false});
@@ -90,7 +109,7 @@
     row($('faces'),giantHeads,'Face',id=>world.giant.head.ask(id))(face);row($('cores'),giantCores,'Core',id=>world.giant.core.kind(id))(core);row($('techs'),techs,'Machine',id=>world.giant.tech.ask(id))(tech);
     // Each view once now, so that none stops him later.
     for(const v in clock)world.draw(clock[v],v);go(clock[ask.get('view')]===undefined?'hill':ask.get('view'));addEventListener('resize',fit);
-    const tick=now=>{const dt=Math.min(.1,(now-before)/1000);before=now;clock[view]+=dt*2**speed.value;wind+=dt;climb(dt);world.draw(clock[view],view,wind);world.giant.head.work(5);world.giant.tech.work(5);
+    const tick=now=>{const dt=Math.min(.1,(now-before)/1000);before=now;clock[view]+=dt*2**speed.value;wind+=dt;if(view==='fly')fly(dt);climb(dt);world.draw(clock[view],view,wind);world.giant.head.work(5);world.giant.tech.work(5);
       // Too much for this graphics card: fewer dots.
       slow=slow*.97+(dt>.03?.03:0);if(slow>.8&&sharp>.4){sharp*=.8;slow=0;fit();}requestAnimationFrame(tick);};
     requestAnimationFrame(now=>{before=now;tick(now);});
