@@ -124,7 +124,8 @@ const climbRules = (() => {
   const jumpCost=hands=>hands.every(h=>h.st==='stuck'&&h.deep)?JUMP_COST:JUMP_ONE;
   // Whether the hands hold still enough to jump: hanging, by at least one deep pick (shallow ones creep down).
   // 'ok', 'slides', 'tired', or 'one': too tired by one pick, though two would do.
-  const canJump=(mode,hands,stam)=>mode!=='hang'||!hands.some(h=>h.st==='stuck'&&h.deep)?'slides':stam>=jumpCost(hands)?'ok':stam<JUMP_COST?'tired':'one';
+  // share: how much of it you pay (a wall that throws you: carry.js).
+  const canJump=(mode,hands,stam,share=1)=>mode!=='hang'||!hands.some(h=>h.st==='stuck'&&h.deep)?'slides':stam>=jumpCost(hands)*share?'ok':stam<JUMP_COST*share?'tired':'one';
   // How far a leap at v m/s up rises (m).
   const rise=v=>v*v/(2*GRAVITY);
 
@@ -168,7 +169,7 @@ const climbRules = (() => {
 // crumbling tiles, keys(): the held keys (a Set), on(event,data): sounds and effects, beside(p,n): on curved
 // rock, the wall next to the body (caveKit), which it then follows; without it the wall is the pick's plane; bubble(): the
 // crystal's bubble that holds the body (bubbleHold, crystal.js), or null; carry(): on a wall that moves, what drags at the body
-// just now ([x,y,z], m/s2; carry.js)}.
+// just now ([x,y,z], m/s2; carry.js); share(d): there, how much of its energy a jump the way d costs (0..1)}.
 // The game's step calls body(dt) first; when it answers true the system has the body and hold(dt) moves it.
 function climbSystem(p,o){
   const R=climbRules,{min,max,abs,hypot,ceil,exp,sin,cos}=Math,V=THREE.Vector3,K=o.space,H=1.8;
@@ -332,8 +333,8 @@ function climbSystem(p,o){
     if(S.mode==='free'||S.mode==='mantle')return S.mode==='mantle';
     if(S.ledge&&(S.ledge=ledge()))return climbOn(S.ledge);
     if(S.footed){land();return false;}
-    const why=R.canJump(S.mode,S.hands,S.stam);
-    const n=S.n||stuck()[0].n,rx=n.z,rz=-n.x;
+    const n=S.n||stuck()[0].n,rx=n.z,rz=-n.x,q=R.leap(sideways(n)),share=o.share?o.share([rx*q[0],q[1],rz*q[0]]):1;
+    const why=R.canJump(S.mode,S.hands,S.stam,share);
     if(why==='tired'||why==='one'){
       const h=R.tiredHop(sideways(n));S.hops++;S.nojump={why,t:1.6};spend(S.stam);
       free({x:rx*h[0],y:h[1],z:rz*h[0]});for(const q of S.hands)q.cool=0;emit('hop',{tired:true});return true;
@@ -343,10 +344,9 @@ function climbSystem(p,o){
       const h=R.hop(sideways(n));S.hops++;
       free({x:rx*h[0],y:S.mode==='hang'?h[1]:S.mode==='scrape'?-S.sv:0,z:rz*h[0]});for(const q of S.hands)q.cool=0;emit('hop');return true;
     }
-    const q=R.leap(sideways(n));
-    spend(R.jumpCost(S.hands));S.launches++;
+    const cost=R.jumpCost(S.hands)*share;spend(cost);S.launches++;
     free({x:rx*q[0],y:q[1],z:rz*q[0]});for(const h of S.hands)h.cool=0;// both can catch the wall at once
-    emit('launch',{v:hypot(...q)});
+    emit('launch',{v:hypot(...q),cost,with:share});
     return true;
   }
 

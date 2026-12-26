@@ -33,7 +33,7 @@ function climbRoom(scene,p,fight,level){
     else if(e==='whiff'){if(d.near)stone(d.near.at,d.near.n);else play('pickWhiff');}
     else if(e==='charged')play('climbTick');
     else if(e==='bounce'){shake.k=max(shake.k,1);play('climbBounce');fight.spark(at.copy(d.at).addScaledVector(d.n,.05),'rock',16);}
-    else if(e==='launch')play('climbLaunch',min(1,d.v/8.5));
+    else if(e==='launch'){play('climbLaunch',min(1,d.v/8.5));if(level.moves)level.moves.on(e,d);}
     else if(e==='hop')play('climbLaunch',.25);
     else if(e==='out')play('climbOut');
     else if(e==='save'){shake.k=max(shake.k,min(2.2,.8+d.v*.07));}
@@ -79,7 +79,7 @@ function climbRoom(scene,p,fight,level){
   }
   const climb=climbSystem(p,{space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
     bubble:()=>{const c=typeof game!=='undefined'&&game?game.crystal:null,h=c&&c.hold;return h&&h.active?h:null;},
-    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.moves&&level.moves.drag});
+    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.moves&&level.moves.drag,share:level.moves&&level.moves.share});
   const S=()=>climb.state;
 
   // ---------- the screen (hud.js) and one hint line ----------

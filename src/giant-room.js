@@ -9,8 +9,8 @@ function giantRoom(scene,p,fight,level){
   let room=null,rock=null;const G=carryPlay(p,{level,climb:()=>room.climb,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
   // jolt: the view shakes; lean: which way it leans (the way you are pulled); hum: how hard he trembles.
   const J={jolt:0,lean:[0,0,0],hum:0,grit:0};
-  level.moves={drag:()=>G.drag,on(e,d){
-      G.on(e,d);
+  level.moves={drag:()=>G.drag,share:G.share,on(e,d){
+      G.on(e,d);if(e==='launch')return;
       if(e==='bump'){say('ropeBump',min(1,d.v/2.4));J.jolt=max(J.jolt,.9);if(rock.fx)for(const h of room.climb.state.hands)if(h.st==='stuck')rock.fx.dust(h.at,h.n,5);}
       else{say('pickSlip');say('climbOut');J.jolt=max(J.jolt,1);out.crumble([p.x,p.y+1.6,p.z],14,{wide:.5});}},
     // The picks plough through the stone.

@@ -77,6 +77,10 @@ const carryRules=(()=>{
 
   const tires=h=>h&&h.free?0:TIRE;
 
+  // A jump off the wall the way he throws you: he does the work. From THROWS on he helps, at EASE it costs only WITH of itself (m/s he still gives you that way,
+  // all he does within SOONER s counts). share(v): how much of the jump's energy you pay.
+  const WITH=.17,THROWS=2.5,EASE=7,SOONER=.6,share=v=>1-(1-WITH)*ramp(min(1,max(0,(v-THROWS)/(EASE-THROWS))));
+
   // ---------- on your feet, in the air ----------
   // FEET: so much holds still, STAGGER: of the rest (the ground brakes you, game.js), EDGE: never nearer to an edge than this (m). BOB: your knees give.
   const FEET=9,STAGGER=.62,EDGE=.42,BOB=.055;
@@ -91,7 +95,7 @@ const carryRules=(()=>{
     if(abs(a[1])>abs(s))return {what:'slide',to:a[1]>0?'up':'down'};
     return {what:'slide',to:face(n.z*s,-n.x*s)};
   }
-  return {WAYS,START,LAND,SHARP,SOFT,WARN,WARN_LAND,SWING,HOLD,RUB,COST,KEYS,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,FEET,STAGGER,EDGE,BOB,
+  return {WAYS,START,LAND,SHARP,SOFT,WARN,WARN_LAND,SWING,HOLD,RUB,COST,KEYS,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,WITH,THROWS,EASE,SOONER,share,FEET,STAGGER,EDGE,BOB,
     grow,speed,way,go,land,step,soft,hands,hold,tires,face,does};
 })();
 
@@ -109,7 +113,13 @@ function carryMotion(){
   }
   // The changes that tear at you, soonest first: {q, move, name, dv, T, warn, wait: s until it comes, less than 0: it is on, or was}, until `after` s behind them.
   const jolts=(after=0)=>S.moves.flatMap(q=>q.m.jolts.map(j=>({q,move:q.m,name:j.name,dv:q.m.changes[j.k].dv,T:q.m.changes[j.k].T,warn:j.warn,wait:q.t0+q.m.changes[j.k].at-S.t}))).filter(j=>j.wait+j.T+after>0).sort((a,b)=>a.wait-b.wait);
-  return {S,step,jolts,
+  // How much speed he will give you the way d [x,y,z] within the next moments, at most (m/s).
+  function throws(d){
+    const l=Math.hypot(...d)||1;let most=0;
+    for(let s=.05;s<=R.SOONER+1e-9;s+=.05){const v=[0,0,0];for(const q of S.moves)sum(q,speed,v,S.t+s-q.t0);most=Math.max(most,-((v[0]-S.v[0])*d[0]+(v[1]-S.v[1])*d[1]+(v[2]-S.v[2])*d[2])/l);}
+    return most;
+  }
+  return {S,step,jolts,throws,
     // wait: s until it begins.
     add(m,wait=0){S.moves.push({m,t0:S.t+wait});},
     // Those not begun yet are off.
@@ -124,7 +134,7 @@ function carryMotion(){
 // happen; move: which; high: so far over the ledge you must hang (m); also: you may stand there too; felt(r): whether r, one jolt and what it did to you, is it; told(r): what is said then.
 // r: start: {hang, firm, light, ground} as it came; down, up, front, rear: how far you slid (m); out: how far you swung out, bump: back at the wall; torn: '' or why;
 // caught: you hold the wall again; fell: how deep (m); pressed: s; energy: what it cost; jumped: when (s from the jolt), rise: how high; stagger: how far
-// your feet went; walked: how far you had walked before; off: your feet left the ground; on: what you stand on (giant-leg.js: KINDS).
+// your feet went; leap: a jump off the wall with it: {cost: energy, with: how much of a jump's that is}; walked: how far you had walked before; off: your feet left the ground; on: what you stand on (giant-leg.js: KINDS).
 const carryCourse=(()=>{
   const R=carryRules,{max,min,abs,hypot,round}=Math,m=v=>v.toFixed(1)+' m',SPACE='<kbd>Space</kbd>',LIFT=13;
   const both=r=>r.start.hang&&r.start.firm===2,one=r=>r.start.hang&&r.start.firm===1&&!r.start.light,light=r=>r.start.hang&&!r.start.firm&&r.start.light>0,any=r=>r.start.hang&&r.start.firm>0;
@@ -143,7 +153,8 @@ const carryCourse=(()=>{
       {move:'forward',say:'Now by one pick: his step tears it out',felt:r=>one(r)&&r.torn==='pull',told:()=>'Felt: one pick does not hold that'}],
     ['Rear: his foot lands','rear',{move:'land',say:'His rear. Hang on. His foot lands: you are pressed on',felt:pressed,told:rest}],
     ['Jump: with him, against him','ring',{move:'down',swap:true,say:`Stand. As he drops, jump with it (${SPACE}): you fly`,felt:r=>r.name==='down'&&r.jumped>-.45&&r.rise>3,told:r=>`Felt: you flew ${m(r.rise)} high`},
-      {move:'up',swap:true,say:`As he lifts, jump against it (${SPACE}): you hardly leave the rock`,felt:r=>r.name==='up'&&r.jumped>-.2&&r.jumped<.4&&r.rise<.95,told:()=>'Felt: he takes the jump from you'}],
+      {move:'up',swap:true,say:`As he lifts, jump against it (${SPACE}): you hardly leave the rock`,felt:r=>r.name==='up'&&r.jumped>-.2&&r.jumped<.4&&r.rise<.95,told:()=>'Felt: he takes the jump from you'},
+      {move:'down',swap:true,say:`Hang by both. As he drops, jump (${SPACE}): it costs only a little`,felt:r=>r.name==='down'&&!!r.leap&&r.leap.with<.5,told:r=>`Felt: he threw you, for only ${round(r.leap.cost)} energy`}],
     ['Rest: a bulge, a tree','side',{move:'step',say:'Your energy comes back here. Stand at the edge: you only stagger',felt:r=>stood(r)&&r.on==='bulge'&&r.walked>.35&&r.stagger>.15,told:r=>`Felt: you staggered ${m(r.stagger)}, and stand`},
       {move:'step',also:'tree',say:`Now the tree beside it: climb on (${SPACE} at the glow), and rest`,felt:r=>stood(r)&&r.on==='tree',told:()=>'Felt: a tree is a rest too'}],
     ['Over the edge','hole',{move:'forward',say:'Hang by one pick beside the hole: you slide in, and fall',felt:r=>r.torn==='edge'&&r.fell>3,told:()=>'Felt: no rock, no hold'}],
@@ -156,7 +167,7 @@ const carryCourse=(()=>{
     const side=R.face(n.x,n.z),{what}=R.does(j.dv,n);
     if(j.name==='step')return side==='front'?'Front: he presses you on. When he lands, hold with both':side==='rear'?'Rear: his step pulls you off. Hold with both!':'Side: he steps, you slide back';
     if(j.name==='land')return side==='front'?'He lands: hold with both!':side==='rear'?'He lands: you are pressed on':'He lands: you slide to his front';
-    if(j.name==='up')return 'He rises: you slide down';if(j.name==='down')return 'He drops: you slide up, or jump with it';
+    if(j.name==='up')return 'He rises: you slide down';if(j.name==='down')return 'He drops: jump with him now, it costs little';
     return what==='pull'?'He leans away from you: hold with both!':what==='press'?'He leans at you: you are pressed on':'He leans over: you slide the other way';
   }
   // EVERY: s from one jolt to the next in practice, BACK: when he has to come back in between, FIRST: before the first one. SOON: when you ask for it.
@@ -167,7 +178,7 @@ const carryCourse=(()=>{
   // i, part: which one; ok: the ticks; line: what is said, good: it is about what you just felt; log: the records that ticked, for each.
   function course(o={}){
     const M=carryMotion(),C={i:0,part:0,ok:LIST.map(()=>false),log:LIST.map(()=>[]),line:'',good:false,place:true,due:null,next:'',beat:0,top:false,get record(){return r;},get walking(){return walking();},get spot(){return LIST[C.i].spot;},get also(){return now().also||'-';}};
-    let r=null,seen=null,foot=null,ground=true,walked=0,jumped=-9,low=0,clock=0,told=0,quiet=0,then=-1,intro=0;
+    let r=null,seen=null,foot=null,ground=true,walked=0,jumped=-9,low=0,clock=0,told=0,quiet=0,then=-1,intro=0,leapt=null;
     const now=()=>LIST[C.i].parts[C.part],walking=()=>now().move==='walk',say=(s,good=false)=>{C.line=s;C.good=good;};
     function home(wait=0){const g=M.goal;if(hypot(g[0],g[1])>.01)M.add(R.soft([-g[0],-g[1],0]),wait);}
     // To situation i, from its beginning; the ticks stay.
@@ -201,7 +212,7 @@ const carryCourse=(()=>{
     function open(j,u){
       const s=u.hang&&!u.footed;
       r={j,name:j.name,i:C.i,part:C.part,t:0,start:{hang:s,firm:s?u.firm:0,light:s?u.light:0,ground:u.ground||u.footed},down:0,up:0,front:0,rear:0,out:0,bump:0,torn:'',caught:false,fell:0,pressed:0,energy:0,
-        jumped:clock-jumped<.5?jumped-clock:-9,rise:0,stagger:0,off:false,on:u.on,walked,stam:u.stam,way:null,sum:[0,0,0],x:u.x,z:u.z,low};
+        jumped:clock-jumped<.5?jumped-clock:-9,rise:0,leap:leapt&&clock-leapt.at<R.SOONER?leapt:null,stagger:0,off:false,on:u.on,walked,stam:u.stam,way:null,sum:[0,0,0],x:u.x,z:u.z,low};
     }
     function feel(u,dt){
       const h=u.h;r.t+=dt;
@@ -236,6 +247,7 @@ const carryCourse=(()=>{
     }
     // What the room has seen happen.
     function tell(what,d){
+      if(what==='launch'){leapt={at:clock,...d};if(r&&r.t<.5)r.leap=leapt;if(walking()&&d.with<.5){say(`With him: only ${round(d.cost)} energy`,true);told=1.6;}return;}
       if(!r)return;
       if(what==='torn'){r.torn=r.torn||d;r.caught=false;}else if(what==='bump')r.bump=max(r.bump,d);else if(what==='fell')r.fell=max(r.fell,d);
     }
@@ -281,6 +293,6 @@ function carryPlay(p,o){
     else{const v=p.vx*x+p.vz*z;if(v>0){p.vx-=x*v;p.vz-=z*v;}}
   }
   // From the climbing (climb.js): torn off, back at the wall.
-  function on(e,d){if(e==='swept'){course.tell('torn',d.why);S.torn=d.why==='edge'?0:R.CATCH;}else if(e==='bump')course.tell('bump',d.v);}
-  return Object.assign(S,{body,free,on,you:u,die(){S.fade=S.fade||'out';},get drag(){return M.S.drag;}});
+  function on(e,d){if(e==='swept'){course.tell('torn',d.why);S.torn=d.why==='edge'?0:R.CATCH;}else if(e==='bump')course.tell('bump',d.v);else if(e==='launch')course.tell('launch',d);}
+  return Object.assign(S,{body,free,on,share:d=>R.share(M.throws(d)),you:u,die(){S.fade=S.fade||'out';},get drag(){return M.S.drag;}});
 }
