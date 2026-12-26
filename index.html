@@ -205,7 +205,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <div id="victory"><h2>Egg destroyed</h2><div id="result"></div></div>
 <footer>
 <div id="levels" role="radiogroup" aria-label="Stages"><b role="radio" tabindex="0" data-level="tutorial">TUTORIAL</b></div>
-<div id="testLevels" role="radiogroup" aria-label="Test stages"><span>TEST</span><b role="radio" tabindex="0" data-level="climb">Climbing</b><b role="radio" tabindex="0" data-level="bomb">Bomb</b><b role="radio" tabindex="0" data-level="safe">Safe Room</b><b role="radio" tabindex="0" data-level="rope">Rope Stick</b><b role="radio" tabindex="0" data-level="worm">Worm</b><b role="radio" tabindex="0" data-level="turret">Turret</b><b role="radio" tabindex="0" data-level="spikes">Spikes</b><b role="radio" tabindex="0" data-level="flower">Flower</b><b role="radio" tabindex="0" data-level="diamond">Diamond</b><b role="radio" tabindex="0" data-level="chute">Parachute</b><b role="radio" tabindex="0" data-level="wind">Wind Wall</b><b role="radio" tabindex="0" data-level="giant">Giant</b><b role="radio" tabindex="0" data-level="horse">Horse</b><b role="radio" tabindex="0" data-level="part3">Part 3</b><b role="radio" tabindex="0" data-level="part4">Part 4</b><b role="radio" tabindex="0" data-level="part5">Part 5</b></div>
+<div id="testLevels" role="radiogroup" aria-label="Test stages"><span>TEST</span><b role="radio" tabindex="0" data-level="climb">Climbing</b><b role="radio" tabindex="0" data-level="bomb">Bomb</b><b role="radio" tabindex="0" data-level="safe">Safe Room</b><b role="radio" tabindex="0" data-level="rope">Rope Stick</b><b role="radio" tabindex="0" data-level="worm">Worm</b><b role="radio" tabindex="0" data-level="turret">Turret</b><b role="radio" tabindex="0" data-level="spikes">Spikes</b><b role="radio" tabindex="0" data-level="flower">Flower</b><b role="radio" tabindex="0" data-level="diamond">Diamond</b><b role="radio" tabindex="0" data-level="chute">Parachute</b><b role="radio" tabindex="0" data-level="wind">Wind Wall</b><b role="radio" tabindex="0" data-level="giant">Giant</b><b role="radio" tabindex="0" data-level="full">Giant, full size</b><b role="radio" tabindex="0" data-level="horse">Horse</b><b role="radio" tabindex="0" data-level="part3">Part 3</b><b role="radio" tabindex="0" data-level="part4">Part 4</b><b role="radio" tabindex="0" data-level="part5">Part 5</b></div>
 <div id="levelNote"></div>
 <button><i></i><span id="action">Click to enter</span><i></i></button>
 <nav class="full">
@@ -225,7 +225,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <!-- The game's scripts, in the order in which they run. -->
 <template id="scripts">
 <script src="vendor/three.min.js" data-size="669884"></script>
-<script src="src/level.js" data-size="3865"></script>
+<script src="src/level.js" data-size="4001"></script>
 <script src="src/upgrades.js" data-size="1755"></script>
 <script src="src/loot.js" data-size="42578"></script>
 <script src="src/temple.js" data-size="60219"></script>
@@ -252,14 +252,14 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/diamond-foes.js" data-size="24278"></script>
 <script src="src/diamond-room.js" data-size="6169"></script>
 <script src="src/remains.js" data-size="50566"></script>
-<script src="src/health.js" data-size="8280"></script>
+<script src="src/health.js" data-size="8820"></script>
 <script src="src/teach.js" data-size="18188"></script>
 <script src="src/bomb.js" data-size="18368"></script>
 <script src="src/bomb-room.js" data-size="34470"></script>
 <script src="src/turret-room.js" data-size="3249"></script>
 <script src="src/rope-stick.js" data-size="41245"></script>
 <script src="src/rope-stick-room.js" data-size="8778"></script>
-<script src="src/chute.js" data-size="16029"></script>
+<script src="src/chute.js" data-size="16032"></script>
 <script src="src/chute-room.js" data-size="3369"></script>
 <script src="src/wind-wall.js" data-size="24833"></script>
 <script src="src/wind-plain.js" data-size="21850"></script>
@@ -277,7 +277,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/horse-ride.js" data-size="25475"></script>
 <script src="assets/far-giant.js" data-size="138081"></script>
 <script src="src/horse-plain.js" data-size="14368"></script>
-<script src="src/horse-room.js" data-size="29479"></script>
+<script src="src/horse-room.js" data-size="31322"></script>
 <script src="src/latch.js" data-size="32473"></script>
 <script src="src/pillar.js" data-size="6773"></script>
 <script src="src/safe.js" data-size="55251"></script>
@@ -305,11 +305,30 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/tutorial-drill.js" data-size="29385"></script>
 <script src="src/tutorial-rooms.js" data-size="65231"></script>
 <script src="src/tutorial.js" data-size="29796"></script>
-<script src="src/world.js" data-size="18697"></script>
+<script data-only="full" src="docs/concepts/stone-giant/hand.js" data-size="9145"></script>
+<script data-only="full" src="docs/concepts/stone-giant/head.js" data-size="59178"></script>
+<script data-only="full" src="docs/concepts/stone-giant/core.js" data-size="38523"></script>
+<script data-only="full" src="src/giant/rules.js" data-size="7897"></script>
+<script data-only="full" src="docs/concepts/stone-giant/more-legs.js" data-size="18967"></script>
+<script data-only="full" src="docs/concepts/stone-giant/more-arms.js" data-size="11289"></script>
+<script data-only="full" src="docs/concepts/stone-giant/more-trunk.js" data-size="16023"></script>
+<script data-only="full" src="docs/concepts/stone-giant/more-trees.js" data-size="48957"></script>
+<script data-only="full" src="docs/concepts/stone-giant/giant.js" data-size="55257"></script>
+<script data-only="full" src="docs/concepts/stone-giant/tech.js" data-size="93633"></script>
+<script data-only="full" src="docs/concepts/stone-giant/night.js" data-size="40134"></script>
+<script data-only="full" src="docs/concepts/stone-giant/prints.js" data-size="32607"></script>
+<script data-only="full" src="docs/concepts/stone-giant/scene.js" data-size="50918"></script>
+<script data-only="full" src="src/giant/skin.js" data-size="26273"></script>
+<script data-only="full" src="src/giant/roots.js" data-size="6415"></script>
+<script data-only="full" src="src/giant/metal.js" data-size="2444"></script>
+<script data-only="full" src="src/giant/near.js" data-size="8290"></script>
+<script data-only="full" src="src/giant/look.js" data-size="31930"></script>
+<script data-only="full" src="src/full-room.js" data-size="32271"></script>
+<script src="src/world.js" data-size="18760"></script>
 <script src="src/nav.js" data-size="2689"></script>
 <script src="assets/rock.js" data-size="11629341"></script>
 <script src="src/picture.js" data-size="2885"></script>
-<script src="src/shaders.js" data-size="11313"></script>
+<script src="src/shaders.js" data-size="11331"></script>
 <script src="assets/egg.js" data-size="897073"></script>
 <script src="assets/swarm-sound.js" data-size="172485"></script>
 <script src="src/creature-sounds.js" data-size="4452"></script>
@@ -346,13 +365,19 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/chalk.js" data-size="11964"></script>
 <script src="src/crystal.js" data-size="84456"></script>
 <script src="src/gamepad.js" data-size="25020"></script>
-<script src="src/game.js" data-size="31686"></script>
+<script src="src/game.js" data-size="31834"></script>
 </template>
 <script src="src/loading.js" data-size="8864"></script>
 <script>
 // On the web the loading bar brings them; from the disk, or if it cannot, they run as plain tags.
-{let brings=false;try{brings=loading.start();}catch(e){console.warn(e);}
-if(!brings){document.getElementById('loading')?.remove();document.write(document.getElementById('scripts').innerHTML);}}
+// (data-only: what only that level needs, the whole giant, is not even loaded elsewhere.)
+{let l=null;try{l=new URLSearchParams(location.search).get('level')||localStorage.getItem('cinderfall.level');}catch{}
+for(const s of document.getElementById('scripts').content.querySelectorAll('[data-only]'))if(s.dataset.only!==l)s.remove();else loadingRules.HEAVY['src/game.js']=16000;
+let brings=false;try{brings=loading.start();}catch(e){console.warn(e);}
+if(!brings&&l==='full'){// (From the disk he takes his time: first the page, then his scripts, one after another.)
+  document.querySelector('#loading p').textContent='He is being built. This takes a while.';
+  requestAnimationFrame(()=>setTimeout(()=>{const t=[...document.getElementById('scripts').content.querySelectorAll('script')].map(q=>{const s=document.createElement('script');s.src=q.getAttribute('src');s.async=false;return s;});t[t.length-1].onload=()=>{dispatchEvent(new Event('load'));document.getElementById('loading').remove();};document.body.append(...t);},60));
+}else if(!brings){document.getElementById('loading')?.remove();document.write(document.getElementById('scripts').innerHTML);}}
 </script>
 </body>
 </html>

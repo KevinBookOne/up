@@ -13,7 +13,7 @@ const game = (() => {
   // fine: the world is so many times finer than the big pixels; coarser: steps taken off it because the machine was too slow.
   let fine=1,coarser=0;
   const screen=shaders.composite(frame,front,camera);
-  shaders.build(scene);
+  shaders.build(scene,renderer);
   let redraw=true;
   function resize(){
     redraw=true;
@@ -449,7 +449,8 @@ const game = (() => {
     heat.style.opacity=p.flash;
     shaders.uniforms.t.value=time;
     renderer.setRenderTarget(frame);
-    renderer.render(scene,camera);
+    // (A level with a far world of its own paints that first: full-room.js.)
+    if(world.paint)world.paint(renderer,scene,camera,frame);else renderer.render(scene,camera);
     const px=shaders.uniforms.pixelScale,one=shaders.uniforms.fine,scale=px.value;px.value=scale/fine;one.value=1;
     renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear();
     fight.render(renderer,dt,active);

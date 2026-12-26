@@ -110,7 +110,7 @@ function chuteSystem(p,o){
     S.top=max(S.top,p.y);const fell=S.top-p.y;
     if(fell>R.FALL&&R.opens(false,fell,o.space?p.y-o.space.floorAt(p.x,p.z,p.y,0):Infinity,room))open();
   }
-  return {S,state:S.state,sides,fly,wall(){},fold,reset,update,shoulders,get open(){return S.open;},get seen(){return S.open||S.f<R.GONE;}};
+  return {S,at,state:S.state,sides,fly,wall(){},fold,reset,update,shoulders,get open(){return S.open;},get seen(){return S.open||S.f<R.GONE;}};
 }
 
 // ---------- the cloth and the cords (browser only) ----------

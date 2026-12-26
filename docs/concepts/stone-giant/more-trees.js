@@ -77,7 +77,8 @@ const giantPlants=(THREE,o)=>{
   // ---------- wood of the ancient ones: a limb along a line of points [x,y,z,half thickness], gnarled ----------
   // tone: 0 old bark, 1 dead and white, .4 roots.
   const dark=[];   // [j, place, half width]: only for the shadow map: their wood throws shadows too
-  const limb=(j,line,sides,tone,high,foot)=>{const b=bark,o0=b.p.length/3,n=line.length;let t=unit(plus(line[1],line[0],-1)),u=unit(cross(t,abs(t[1])>.9?[1,0,0]:UP)),along=0;const twist=rnd(-.5,.5),own=rnd(0,50),ph=rnd(0,6);
+  const logs=[];   // (every limb of the ancient ones, [part, line of x y z radius]: src/giant/roots.js makes them climbable)
+  const limb=(j,line,sides,tone,high,foot)=>{logs.push([j,line]);const b=bark,o0=b.p.length/3,n=line.length;let t=unit(plus(line[1],line[0],-1)),u=unit(cross(t,abs(t[1])>.9?[1,0,0]:UP)),along=0;const twist=rnd(-.5,.5),own=rnd(0,50),ph=rnd(0,6);
     for(let i=0;i<n;i++){const T=unit(plus(line[min(n-1,i+1)],line[max(0,i-1)],-1));u=unit(plus(u,T,-dot(u,T)));const v=cross(T,u),r=line[i][3];if(i){const d=hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1],line[i][2]-line[i-1][2]),n=min(4,Math.ceil(d/max(.5,r*1.3)));along+=d;if(r>.22)for(let k=0;k<n;k++)dark.push([j,[0,1,2].map(q=>line[i-1][q]+(line[i][q]-line[i-1][q])*(k+.5)/n),r*1.1]);}
       for(let k=0;k<=sides;k++){const a=k/sides*TAU,c=cos(a),s=sin(a),g=1+(sides>5?.20*sin(3*a+ph+along*twist*.4)+.10*sin(5*a-along*twist*.3+own):0)+(i===n-1?-.6:0),d=[u[0]*c+v[0]*s,u[1]*c+v[1]*s,u[2]*c+v[2]*s];b.p.push(line[i][0]+d[0]*r*g,line[i][1]+d[1]*r*g,line[i][2]+d[2]*r*g);b.n.push(...d);b.g.push(c*r*1.5+own,s*r*1.5+own,along*.22,j);b.s.push(tone,max(0,line[i][1]-foot),high,min(1,r));}}
     for(let i=0;i<n-1;i++)for(let k=0;k<sides;k++){const a=o0+i*(sides+1)+k,c=a+sides+1;b.i.push(a,a+1,c,a+1,c+1,c);}};
@@ -228,18 +229,19 @@ const giantPlants=(THREE,o)=>{
     let n=0,m=0;const A=idLeaf.array,B=idStem.array,eye=own.eye.value=cam?cam.projectionMatrix.elements[5]*height/2:1;if(cam)eyes.setFromProjectionMatrix(both.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const lost=U.him&&U.him.value.w>.9;
     const seen=[];for(const g of lots){ball.center.copy(g.at).applyMatrix4(U.joints.value[g.j]).applyMatrix4(turn);ball.radius=g.wide*size;if(cam&&!eyes.intersectsSphere(ball)||lost&&ball.center.y>780*size)continue;g.far1=cam?ball.center.distanceTo(cam.position)-ball.radius:1e9;seen.push(g);}
     seen.sort((a,b)=>a.far1-b.far1);   // the nearest first: they hide the others before those are painted
-    for(const g of seen){if(g.high*size*eye*1.05/max(1,g.far1)>15){for(let q=g.near[0];q<g.near[1];q++)A[n++]=q;for(let q=g.stem[0];q<g.stem[1];q++)B[m++]=q;}for(let q=g.far[0];q<g.far[1];q++)A[n++]=q;}
-    gLeaf.instanceCount=n;gStem.instanceCount=m;leaves.visible=n>0;stems.visible=m>0;for(const [a,c] of [[idLeaf,n],[idStem,m]]){a.clearUpdateRanges();a.addUpdateRange(0,c);a.needsUpdate=c>0;}stats.leaves=n;stats.stems=m;}
+    stats.close=[0,0];   // (so many of them stand within 100 m of the eye)
+    for(const g of seen){if(g.far1<100)stats.close=null;else if(!stats.close)stats.close=[n,m];if(g.high*size*eye*1.05/max(1,g.far1)>15){for(let q=g.near[0];q<g.near[1];q++)A[n++]=q;for(let q=g.stem[0];q<g.stem[1];q++)B[m++]=q;}for(let q=g.far[0];q<g.far[1];q++)A[n++]=q;}
+    gLeaf.instanceCount=n;gStem.instanceCount=m;leaves.visible=n>0;stems.visible=m>0;for(const [a,c] of [[idLeaf,n],[idStem,m]]){a.clearUpdateRanges();a.addUpdateRange(0,c);a.needsUpdate=c>0;}stats.leaves=n;stats.stems=m;if(!stats.close)stats.close=[n,m];}
   live(0);
   stats.trees=trees.length;stats.rows=rows;stats.balls=balls.length;stats.hangs=gHang.instanceCount;stats.wood=bark.i.length/3;stats.shade=gShade.attributes.id.count;stats.lots=lots.length;
   const woods=i=>{const h=rest[PARTS[info[i*4]]],k=i*3,x=pos[k]+h[0],y=pos[k+1]+h[1],z=pos[k+2]+h[2];return !BARE[info[i*4]]&&wooded(x,y,z)>.40;};   // (nothing small where the woods stand)
   // Where his machines sit nothing grows (tech.js calls this whenever he puts others on). list: {part: its number, has(p, how much wider, how far before it): is this place in there?}. What stands in there is hidden, what would hang into it is cut short.
   const hidden=[],lengths=gHang.attributes.how.array.slice(),whole=gWood.index.array.slice();
-  function free(list=[]){const at=PARTS.map((_,j)=>list.filter(h=>h.part===j)),has=(j,...a)=>at[j].some(h=>h.has(...a)),hide=q=>{const o=q*12+3;if(sheet[o]){hidden.push(o,sheet[o]);sheet[o]=0;}};
+  function free(list=[]){stats.clear=list;const at=PARTS.map((_,j)=>list.filter(h=>h.part===j)),has=(j,...a)=>at[j].some(h=>h.has(...a)),hide=q=>{const o=q*12+3;if(sheet[o]){hidden.push(o,sheet[o]);sheet[o]=0;}};
     for(let i=0;i<hidden.length;i+=2)sheet[hidden[i]]=hidden[i+1];hidden.length=0;
     for(const t of trees)if(t.rows&&at[t.j].length&&(has(t.j,t.p,.3)||has(t.j,t.c,-1.5)))t.rows.forEach(hide);for(const b of balls)if(b[9]>=0&&at[b[0]].length&&has(b[0],b[1],b[2]*.5,40))hide(b[9]);for(const w of dark)if(at[w[0]].length&&has(w[0],w[1],0,40))hide(w[3]);
     const F=gHang.attributes.from.array,H=gHang.attributes.how.array;H.set(lengths);for(let i=0;i<H.length;i+=4){const j=F[i+3];if(!at[j].length)continue;const p=[F[i],F[i+1],F[i+2]],l=lengths[i+1];if(has(j,p,.6)){H[i+1]=0;continue;}for(let k=1;k<9;k++)if(has(j,[p[0],p[1]-l*k/8,p[2]],-.5)){H[i+1]=min(l,1.6+l*(k-1)/8);break;}}
     const X=gWood.index.array,G=gWood.attributes.grainy.array,P=gWood.attributes.position.array,seen=new Int8Array(P.length/3),inside=i=>{if(!seen[i]){const j=G[i*4+3];seen[i]=at[j].length&&has(j,[P[i*3],P[i*3+1],P[i*3+2]],.3,34)?1:-1;}return seen[i]>0;};X.set(whole);for(let i=0;i<X.length;i+=3)if(inside(X[i])||inside(X[i+1])||inside(X[i+2]))X[i+1]=X[i+2]=X[i];
     map.needsUpdate=true;gHang.attributes.how.needsUpdate=gWood.index.needsUpdate=true;stats.hidden=hidden.length/2;}
-  return {meshes:[leaves,stems,wood,curtains],shades:[shade],live,woods,free,stats};
+  return {meshes:[leaves,stems,wood,curtains],shades:[shade],live,woods,free,stats,trees,logs,wood};
 };

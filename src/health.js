@@ -42,6 +42,17 @@ function bodyHealth({on=()=>{},over=()=>{}}={}){
     step(dt){if(t&&(t+=dt)>=R.OVER){reset();over();}}};
 }
 
+// YOU DIED: the dark that comes over the picture, and its words. show(t: s since you died (0: you live), light: 1..0: how dark it still is after the new start, fast: at once).
+function youDied(){
+  const R=healthRules,css=document.createElement('style');
+  css.textContent=`/* Dead: nothing else on the screen: no bars, cards, notes, keys. */
+body.you-died>:is(aside,div):not(#youDied,#showcase,#boom,#heat,#notice){opacity:0!important;transition:opacity .3s!important}
+#youDied{position:fixed;inset:0;display:grid;place-items:center;background:#050303;pointer-events:none;opacity:0;color:#ff9466;font:400 calc(var(--u)*48)/calc(var(--u)*50) 'Thin Title',Arial,sans-serif;text-transform:uppercase}`;
+  document.head.appendChild(css);
+  const dark=document.createElement('div');dark.id='youDied';dark.textContent='You died';document.body.insertBefore(dark,document.getElementById('showcase')||document.querySelector('main'));
+  return {show(t,light,fast=false){document.body.classList.toggle('you-died',t>0);dark.style.opacity=(t?Math.min(1,t/(fast?.06:R.DARK)):light).toFixed(2);dark.style.color=t>R.WORDS?'':'transparent';}};
+}
+
 // room: a room's play (tutorial-rooms.js: journeyRoom, with remains.js over it): part: the one you are in, over(i): it starts over.
 function healthRoom(p,fight,level,room){
   const R=healthRules,{min,max,sin}=Math,{climb,cover,pack,pouch}=room;
@@ -91,12 +102,9 @@ function healthRoom(p,fight,level,room){
 
   // ---------- what is seen ----------
   const css=document.createElement('style');
-  css.textContent=`#hurtEdge{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;opacity:0}
-/* Dead: nothing else on the screen: no bars, cards, notes, keys. */
-body.you-died>:is(aside,div):not(#youDied,#showcase,#boom,#heat,#notice){opacity:0!important;transition:opacity .3s!important}
-#youDied{position:fixed;inset:0;display:grid;place-items:center;background:#050303;pointer-events:none;opacity:0;color:#ff9466;font:400 calc(var(--u)*48)/calc(var(--u)*50) 'Thin Title',Arial,sans-serif;text-transform:uppercase}`;
+  css.textContent=`#hurtEdge{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;opacity:0}`;
   document.head.appendChild(css);
-  const add=(tag,id)=>{const e=document.createElement(tag);e.id=id;document.body.insertBefore(e,document.getElementById('showcase')||document.querySelector('main'));return e;},rim=add('canvas','hurtEdge'),dark=add('div','youDied');dark.textContent='You died';
+  const add=(tag,id)=>{const e=document.createElement(tag);e.id=id;document.body.insertBefore(e,document.getElementById('showcase')||document.querySelector('main'));return e;},rim=add('canvas','hurtEdge'),dark=youDied();
   // The edge, drawn once: dark red in the picture's own pixels, fewer and fewer inwards.
   {const w=rim.width=480,h=rim.height=270,g=rim.getContext('2d'),q=g.createImageData(w,h),D=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -108,7 +116,7 @@ body.you-died>:is(aside,div):not(#youDied,#showcase,#boom,#heat,#notice){opacity
     room.view(camera);const t=health.t;
     if(t){const k=min(1,t/.45);camera.position.y-=.95*k*k;camera.rotation.z+=.6*k;}
     rim.style.opacity=max(edge*min(1,1.5*red/R.EDGE),!t&&health.hp<R.LOW?.15+.06*sin(clock*4.4):0).toFixed(2);
-    document.body.classList.toggle('you-died',t>0);dark.style.opacity=(t?min(1,t/R.DARK):light/R.LIGHT).toFixed(2);dark.style.color=t>R.WORDS?'':'transparent';
+    dark.show(t,light/R.LIGHT);
   }
   // landed(v): game.js, as you come down on the ground at v m/s, not off a wall or a rope. near.health: for its card (tutorial.js).
   return Object.assign(Object.create(room),{key,body,hold,update,view,over,mouse:(b,down)=>health.dead||room.mouse(b,down),landed(v){health.hurt(R.fall(v),'fall');},

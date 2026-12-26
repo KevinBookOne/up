@@ -1,12 +1,12 @@
 // The world around the stone giant, for walk.html and film.js. All of it is as big as in life (trees 15 to 25 m, clouds at 1700 m, mountains up to 2500 m), only he is not: 10,000 m.
 // Every picture is made from the time alone, so that a clip can be made picture by picture.
-// face, core: which ones he starts with.
-const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */}={})=>{
+// face, core: which ones he starts with. renderer: the game's own (src/full-room.js: draw(t,'climb',w,o)); without it, one of its own.
+const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,renderer:given}={})=>{
   const {sin,cos,atan2,atan,PI,abs,max,min,floor,exp,hypot,round,sqrt}=Math,V3=THREE.Vector3,D=PI/180,TAU=2*PI,cl=(x,a=0,b=1)=>max(a,min(b,x)),ease=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k);},mod=(s,l)=>((s%l)+l)%l;
   let seed=77;const rnd=(a=0,b=1)=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const SIZE=10,W=giantSized(SIZE),TILE=65536;   // how big he is; the land repeats after so many metres, both ways: it has no end
   // (No powerPreference: with the start file's flags, on the NVIDIA card through Vulkan, Chrome refuses 3D when asked for 'high-performance'.)
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:false});renderer.autoClear=false;renderer.info.autoReset=false;renderer.setClearColor(0,0);renderer.getContext().getExtension('OES_texture_float_linear');
+  const renderer=given||new THREE.WebGLRenderer({canvas,antialias:false}),bare=()=>{renderer.autoClear=false;renderer.setClearColor(0,0);};bare();if(!given)renderer.info.autoReset=false;renderer.getContext().getExtension('OES_texture_float_linear');
   const scene=new THREE.Scene(),close=new THREE.Scene(),over=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,16/9,2,300000);
 
   // ---------- "From the hill": his way is one very wide loop round your hill (two straights, two gentle bends), so he never leaves and nothing has to jump ----------
@@ -194,7 +194,7 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */}={})=>{
   const front=sheet(plainShader({pic:{value:null}},'uniform sampler2D pic;varying vec2 vU;void main(){gl_FragColor=texture2D(pic,vU);}',{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}),5);
   const mist=sheet(plainShader({thick:{value:0},day:U.day/* NIGHT */},'uniform float thick;uniform vec3 day;varying vec2 vU;void main(){gl_FragColor=vec4(vec3(.80,.84,.86)*pow(day,vec3(.5)),thick);}',{transparent:true}),9);
   sheet(plainShader({},'varying vec2 vU;void main(){vec2 q=vU-.5;float d=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)-.5)/255.;gl_FragColor=vec4(0.,0.,0.,.26*dot(q,q)+d);}',{transparent:true}),10);
-  let frame=null,frameNear=null;const size=(w,h)=>{renderer.setPixelRatio(1);renderer.setSize(w,h,false);if(frame){frame.depthTexture.dispose();frame.dispose();frameNear.dispose();}frame=new THREE.WebGLRenderTarget(w,h,{samples:4});frame.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);frameNear=new THREE.WebGLRenderTarget(w,h,{samples:4});
+  let frame=null,frameNear=null,tallPic=720;const size=(w,h)=>{tallPic=h;if(!given){renderer.setPixelRatio(1);renderer.setSize(w,h,false);}if(frame){frame.depthTexture.dispose();frame.dispose();if(!given)frameNear.dispose();}frame=new THREE.WebGLRenderTarget(w,h,{samples:4});frame.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);frameNear=given?frame:new THREE.WebGLRenderTarget(w,h,{samples:4});
     last.material.uniforms.pic.value=frame.texture;front.material.uniforms.pic.value=frameNear.texture;puffs.material.uniforms.deep.value=frame.depthTexture;dark.lens(frame,w,h);/* NIGHT */puffs.material.uniforms.screen.value.set(w,h);cam.aspect=w/h;};
 
   // ---------- one picture: the time t of his walk (s), the view (hill, side, feet, turn, face), w: the time for wind and water ----------
@@ -202,17 +202,20 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */}={})=>{
   // "Turn him": never into the rock. How far is a spot from his nearest limb?
   const LIMBS=[['head',0,42,0,980],['head',0,70,25,1080],['chest',0,90,0,1150],['chest',0,-10,0,1050],['pelvis',0,0,0,1080],['armL',0,0,0,560],['armL',0,-90,0,500],['armR',0,0,0,560],['armR',0,-90,0,500],['foreL',0,0,0,500],['foreL',0,-90,0,540],['foreR',0,0,0,500],['foreR',0,-90,0,540],...['L','R'].flatMap((l,i)=>[['hand'+l,0,-30,0,560],['hand'+l,0,-75,6,520],['hand'+l,i?18:-18,-110,8,420]]),...['L','R'].flatMap(m=>[['thigh'+m,0,0,0,680],['thigh'+m,0,-120,0,650],['shin'+m,0,0,0,600],['shin'+m,0,-120,0,680],['foot'+m,0,0,0,780],['foot'+m,0,-20,70,760],['toes'+m,0,0,30,640]])];
   const room=(pose,x,y,z)=>{let d=1e9;for(const [n,a,b,c,r] of LIMBS){const q=pose.at[n],v=giantWalk.spin(q.slice(3),[a,b,c]);d=min(d,hypot((q[0]+v[0])*K-x,(q[1]+v[1])*K-y,(q[2]+v[2])*K-z)-r);}return d;};
-  function draw(t,view,w=t){
-    const ring=view==='hill',feet=view==='feet',way=ring?s=>loop(s+FIRST):giantWalk.straight,pose=giant.pose(t,way),s=pose.s,[x0,z0,turn]=way(s),mid=W.GO*(floor(t/PASS)+.5)*PASS,X=ring?x0:0,Z=ring?z0:feet?CAMP[1]+s-mid:mod(s,TILE),fx=sin(turn),fz=cos(turn);
+  // 'climb' (o): from the eyes of one who hangs on him. o: {eye(group, joints) -> where the eyes are (Matrix4), asked once he stands as he does at t; fov; near: nothing nearer is drawn (m); target: where to; still: he has not moved since the last picture}.
+  function draw(t,view,w=t,o=null){
+    if(given)bare();
+    const climb=view==='climb',ring=view==='hill',feet=view==='feet',way=ring?s=>loop(s+FIRST):giantWalk.straight,pose=giant.pose(t,way),s=pose.s,[x0,z0,turn]=way(s),mid=W.GO*(floor(t/PASS)+.5)*PASS,X=ring?x0:0,Z=ring?z0:feet?CAMP[1]+s-mid:mod(s,TILE),fx=sin(turn),fz=cos(turn);
     if(feet)for(const n in giant.joints)if(/^(hand|index|middle|ring|little|thumb)/.test(n))giant.joints[n].makeTranslation(0,-900,0);   // at his feet only his legs come out of the clouds: no fingertips
     giant.head.mesh.visible=giant.head.glow.visible=giant.core.group.visible=!feet;
-    U.time.value=w;giant.group.position.set(X,0,Z);giant.group.rotation.y=turn;giant.group.updateMatrixWorld(true);twin.matrix.copy(giant.group.matrixWorld);twin.matrixWorldNeedsUpdate=true;
+    U.time.value=w;giant.group.position.set(X,0,Z);giant.group.rotation.y=turn;giant.group.updateMatrixWorld(true);twin.matrix.copy(giant.group.matrixWorld);twin.matrixWorldNeedsUpdate=true;if(climb&&o.moved)o.moved();
     ['footL','footR'].forEach((n,i)=>{const e=pose.at[n],x=e[0]*K,z=(e[2]+22)*K;U.feet.value[i].set(X+x*fz+z*fx,Z-x*fx+z*fz,max(0,(e[1]-giantWalk.SIZE.ankle)*K),0);});
     for(const [l,m] of [['L',1],['R',-1]]){const d=earth.sink(m,t),j=giant.joints;j['shin'+l].elements[5]+=d/giantWalk.SIZE.shin;j['foot'+l].elements[13]-=d;j['toes'+l].elements[13]-=d;}   // PRINTS: the ground gives way under him, his shin follows
     if(giant.tech)giant.tech.again();   // TECH: and what turns in them
     // Your eyes.
     let clear=1e9;
-    if(ring){eye.set(HILL[0],rise(0,0)+1.7,HILL[1]);const dx=X-eye.x,dz=Z-eye.z,d=hypot(dx,dz),lo=min(-.19,atan((400-eye.y)/d)-.05),hi=atan((10000-eye.y)/(d-400))+.03,m=(lo+hi)/2,yaw=atan2(dx,dz)+.03;cam.fov=(hi-lo)/.955/D;aim.set(sin(yaw)*cos(m),sin(m),cos(yaw)*cos(m)).add(eye);}
+    if(climb){const m=o.eye(giant.group,giant.joints);cam.matrixAutoUpdate=cam.matrixWorldAutoUpdate=false;cam.matrixWorld.copy(m);cam.matrixWorldInverse.copy(m).invert();cam.position.setFromMatrixPosition(m);eye.copy(cam.position);cam.fov=o.fov;aim.set(0,0,-1).transformDirection(m).add(eye);}
+    else if(ring){eye.set(HILL[0],rise(0,0)+1.7,HILL[1]);const dx=X-eye.x,dz=Z-eye.z,d=hypot(dx,dz),lo=min(-.19,atan((400-eye.y)/d)-.05),hi=atan((10000-eye.y)/(d-400))+.03,m=(lo+hi)/2,yaw=atan2(dx,dz)+.03;cam.fov=(hi-lo)/.955/D;aim.set(sin(yaw)*cos(m),sin(m),cos(yaw)*cos(m)).add(eye);}
     else if(view==='side'){const z=Z+W.GO*t-s;eye.set(X+19000,3300,z+900);cam.fov=36;aim.set(X,4620,z+700);}
     else if(view==='turn'){const z=Z+W.GO*t-s,{yaw,pitch}=orbit,at=f=>{const n=1-ease(3500,9000,f),y=4900*(1-n)+(600+9300*cl((pitch+.24)/1.69))*n,q=pitch*(1-n*.85);aim.set(X,y,z);eye.set(X+sin(yaw)*cos(q)*f,max(120,y+sin(q)*f),z+cos(yaw)*cos(q)*f);return clear=room(pose,eye.x-X,eye.y,eye.z-Z);};
       let f=orbit.far;for(let i=0;i<40&&at(f)<330;i++)f+=max(25,(330-clear)*.8);cam.fov=36;}
@@ -220,15 +223,15 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */}={})=>{
       let f=near1.far;for(let i=0;i<40&&at(f)<330;i++)f+=max(25,(330-clear)*.8);cam.fov=30;}
     else if(view==='waist'){const c=giant.core.group;const m=waist.part?giant.joints[waist.part]:new THREE.Matrix4().makeTranslation(0,0,(W.GO*t-s)/K),on=p=>new V3(...p).applyMatrix4(m).applyMatrix4(giant.group.matrixWorld);eye.copy(on(waist.at));if(waist.to)aim.copy(on(waist.to));else{aim.setFromMatrixPosition(c.matrixWorld);aim.y+=waist.up*K;}cam.fov=waist.fov;}   // NIGHT
     else{const dz=s-mid,a=atan2(dz*.72,CAMP[0]);eye.set(CAMP[0],1.7,CAMP[1]);cam.fov=52;aim.set(-cos(a),.30+.03*(1-abs(dz)/7000),sin(a)).add(eye);}
-    const by1=view==='turn'||view==='face';cam.near=by1?cl(clear*.25,30,400):view==='waist'?waist.near/* NIGHT */:ring||feet?60:300;cam.far=260000;cam.updateProjectionMatrix();cam.position.copy(eye);cam.lookAt(aim);cam.updateMatrixWorld();U.him.value.set(X,Z,ring?1:feet?.5:view==='side'?.6:.45*ease(2500,16000,eye.distanceTo(aim)),feet?1:0);
+    const by1=view==='turn'||view==='face';cam.near=climb?o.near:by1?cl(clear*.25,30,400):view==='waist'?waist.near/* NIGHT */:ring||feet?60:300;cam.far=260000;cam.updateProjectionMatrix();if(!climb){cam.position.copy(eye);cam.lookAt(aim);cam.updateMatrixWorld();}U.him.value.set(X,Z,climb?.45*ease(2500,9000,hypot(eye.x-X,eye.z-Z)):ring?1:feet?.5:view==='side'?.6:.45*ease(2500,16000,eye.distanceTo(aim)),feet?1:0);
     sky.material.uniforms.unproj.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);sky.material.uniforms.roof.value=feet?1:0;sky.material.uniforms.side.value.set(X-eye.x,Z-eye.z).normalize();sheets[0].material.uniforms.dent.value=ring?90:0;layLand();
     earth.update(t,ring?way:q=>[X,Z+q-s,0],ring?{long:LOOP,from:0,loop:true}:feet?{long:2*W.GO*W.STRIDE,from:mid}:null,cam);   // PRINTS
     hill.visible=props.visible=ring;meadow.visible=spruces.visible=feet;near.position.set(eye.x,0,eye.z);blades.material.uniforms.level.value=ring?0:1;woodsNear.visible=feet;woodsNear.material.uniforms.free.value=woodsFar.material.uniforms.free.value=feet?1:0;/* PRINTS */woodsNear.material.uniforms.from.value.set(620,RIM);woodsFar.visible=eye.y<2600;woodsFar.material.uniforms.from.value.set(ring?600:feet?RIM:0,4500);
     if(giant.head)giant.head.live(t,cam);   // HEAD: his eyes
-    if(giant.plants)giant.plants.live(t,cam,canvas.height);   // PLANTS: which trees are seen, how far they sway
+    if(giant.plants)giant.plants.live(t,cam,tallPic);   // PLANTS: which trees are seen, how far they sway
     // His shadow, and a finer piece of it where you look from near.
-    const far1=(view==='face'?near1:orbit).far;    const fine=feet||view==='waist'/* NIGHT */||by1&&far1<12000,light=(mat,wide,y)=>{lamp.left=lamp.bottom=-wide;lamp.right=lamp.top=wide;lamp.updateProjectionMatrix();lamp.position.set(X,y,Z).addScaledVector(SUN,17000);lamp.lookAt(X,y,Z);lamp.updateMatrixWorld();mat.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(lamp.projectionMatrix).multiply(lamp.matrixWorldInverse);};
-    const small=feet?3400:view==='waist'?2000/* NIGHT */:cl(far1*.5,1700,5000);U.shadeDot.value=2*(fine?small:6200)/DOTS;
+    const far1=(view==='face'?near1:orbit).far;    const fine=climb||feet||view==='waist'/* NIGHT */||by1&&far1<12000,light=(mat,wide,y,at)=>{const [x,h,z]=at?[at.x,at.y,at.z]:[X,y,Z];lamp.left=lamp.bottom=-wide;lamp.right=lamp.top=wide;lamp.updateProjectionMatrix();lamp.position.set(x,h,z).addScaledVector(SUN,17000);lamp.lookAt(x,h,z);lamp.updateMatrixWorld();mat.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(lamp.projectionMatrix).multiply(lamp.matrixWorldInverse);};
+    const small=climb?1300:feet?3400:view==='waist'?2000/* NIGHT */:cl(far1*.5,1700,5000);U.shadeDot.value=2*(fine?small:6200)/DOTS;
     // Clouds, and the wall of dust from his last steps. None hides him: between you and him they thin out, but for those close before him.
     const l=[],hx=X-eye.x,hz=Z-eye.z,hd=hypot(hx,hz)||1,add=(x,y,z,hw,hh,shape,a,soft,r,g,b,own=0)=>{if(a>.003)l.push([hypot(x-eye.x,y-eye.y,z-eye.z),x,y,z,shape,hw,hh,a,soft,r,g,b,own]);};
     const by=(ahead,left)=>{const [x,z,a]=way(s+ahead);return [(ring?x:X)+cos(a)*left,(ring?z:Z+ahead)-sin(a)*left];};   // a spot beside his way
@@ -248,11 +251,11 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */}={})=>{
 
     dark.live(t,cam,frame.height);   // NIGHT: his lights where they are now, the core's shadow map
     // His shadow, then all that is far, then what is right before you (with its own measure of depth), then the clouds over the one and under the other.
-    renderer.info.reset();light(U.shadeMat.value,6200,5000);renderer.setRenderTarget(shade);renderer.clear();renderer.render(shadeScene,lamp);if(fine){light(U.fineMat.value,small,feet?2000:aim.y);renderer.setRenderTarget(shadeFine);renderer.clear();renderer.render(shadeScene,lamp);}else U.fineMat.value.set(0,0,0,-1,0,0,0,-1,0,0,0,-1,0,0,0,1);
+    if(!given)renderer.info.reset();if(!(climb&&o.still)){light(U.shadeMat.value,6200,5000);renderer.setRenderTarget(shade);renderer.clear();renderer.render(shadeScene,lamp);}if(fine){light(U.fineMat.value,small,feet?2000:aim.y,climb&&eye);renderer.setRenderTarget(shadeFine);renderer.clear();renderer.render(shadeScene,lamp);}else U.fineMat.value.set(0,0,0,-1,0,0,0,-1,0,0,0,-1,0,0,0,1);
     renderer.setRenderTarget(frame);renderer.clear();renderer.render(scene,cam);
     if(front.visible){cam.near=.3;cam.far=4000;cam.updateProjectionMatrix();renderer.setRenderTarget(frameNear);renderer.clear();renderer.render(close,cam);cam.near=60;cam.far=260000;cam.updateProjectionMatrix();}
-    renderer.setRenderTarget(null);renderer.render(over,cam);
+    renderer.setRenderTarget(climb?o.target:null);renderer.render(over,cam);if(given){renderer.autoClear=true;renderer.setClearColor(0,1);}
     stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;stats.puffs=n;
   }
-  return {night:dark,waist/* NIGHT */,draw,size,stats,orbit,face:near1,giant,earth,walk:W,renderer,cam,loop,LOOP};
+  return {night:dark,waist/* NIGHT */,draw,size,stats,orbit,face:near1,giant,earth,walk:W,renderer,cam,loop,LOOP,U,glsl,SKIN,RIVER,SUN,shader,TILE,twin};
 };

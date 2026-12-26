@@ -131,7 +131,7 @@ function horseLevel(){
   function normal(x,y,z,e=.1){const a=plain(x+e,y,z)-plain(x-e,y,z),b=plain(x,y+e,z)-plain(x,y-e,z),c=plain(x,y,z+e)-plain(x,y,z-e),l=hypot(a,b,c)||1;return [a/l,b/l,c/l];}
   let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const level={
-    name:'horse',title:'WIND HORSE',goal:'Call your horse',note:'Test room: a horse made of wind, and a foot of the giant to catch up with.',
+    name:'horse',title:'WIND HORSE',goal:'Call your horse',note:'Test room: a horse made of wind, and a foot of the giant to catch up with. If it steps on you, you are dead.',
     live:false,bloomLuma:false,kit:[],noCrystals:true,egg:null,start:START,sight:1700,SIDE:640,DOTS:2048,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,
     R,LAND:999,TOP,FOOT:null,HEART:null,SOLE:FOOT,LEG,LIPS,SPOTS,BIG,LEDGES:[START],LEANS:-.3,GROUND,KINDS,STONES,footField,ground,normal,rock:plain,F:rock,toFoot,walk,centre:()=>[0,0],from,
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<-.3}),
@@ -150,11 +150,13 @@ function horseLevel(){
 }
 
 // ---------- the foot, in play (no drawing, runs in Node) ----------
-// It steps, it blows aside who stands under it, it takes you along when you are on it, and its steps drag at you (carry.js). o: {climb: the climbSystem, horse: horsePlay's (or null), say(sound, ..), tell(what): 'lift', 'land', 'blown', 'here'}.
+// It steps; who is under it when it lands is dead (the air it drives before it only warns, and pushes clear who stands beside it); it takes you along when you are on it, and its steps drag at you (carry.js). o: {climb: the climbSystem, horse: horsePlay's (or null), say(sound, ..), tell(what): 'lift', 'land', 'blown', 'crushed', 'here'}.
 // S.on: you hold on to it or stand on it; held: s of that; here: for 3 s: you are on him; jolt: the view shakes; torn: s you are still pulled after it tore you off. body(dt): first of all in each step; drag(dt): in game.js; update(dt): last.
 function footPlay(p,level,o){
   const {min,max,exp,sin,cos,hypot}=Math,F=footRules,C=carryRules,walk=level.walk,climb=o.climb,Q=climb.state,H=o.horse,say=o.say||(()=>{}),tell=o.tell||(()=>{}),HOLDS=3,none=[0,0,0];
-  const S={on:false,held:0,here:false,caught:0,jolt:0,torn:0,stood:0,blown:0};
+  const S={on:false,held:0,here:false,caught:0,jolt:0,torn:0,stood:0,blown:0,crushed:0};
+  // Under it, by so much of its sole (m): less, and you are pushed out beside it.
+  const EDGE=.8,under=q=>!S.on&&p.y<q.y+9&&F.beside(q,p.x,p.z)<-EDGE;
   const near=(q=walk.up&&walk.to&&walk.left<2?walk.to:walk.at)=>1/(1+max(0,F.beside(q,p.x,p.z))*.016);
   function steps(e){
     const v=near();
@@ -162,15 +164,18 @@ function footPlay(p,level,o){
     else if(e==='lift'){say('giant','lift',v);S.jolt=max(S.jolt,(S.on?1.1:.5)*v);tell('lift');}
     else if(e==='shade')say('horse','shade',.35*near(walk.to),0);
     else if(e==='gust'){say('windShove',near(walk.to));gust();}
-    else if(e==='land'){say('giant','land',.25+.75*v);S.jolt=max(S.jolt,.35+1.9*v);tell('land');clear();}
+    else if(e==='land'){say('giant','land',.25+.75*v);S.jolt=max(S.jolt,.35+1.9*v);tell('land');if(!flat&&under(walk.at))crush();else clear();flat=false;}
   }
-  // The air it drives before it takes you aside.
+  // It comes down on your head (HEAD, SEAT: how high that is, on foot and in the saddle), before its rock could push you aside.
+  const HEAD=1.8,SEAT=2;let flat=false;
+  function crush(){flat=true;S.crushed++;if(H)H.away();Object.assign(p,{vx:0,vy:0,vz:0});say('giant','land',1);tell('crushed');}
+  // The air it drives before it: it takes you aside when you stand beside it; under it you only feel it, and have to get out yourself.
   function gust(){
     const q=walk.to;again=.35;
-    if(!S.on&&p.y<q.y+9&&F.beside(q,p.x,p.z)<F.PAST){S.blown++;const n=F.out(q,p.x,p.z);if(H)H.blow(n.x*(H.rides?40:25),n.z*(H.rides?40:25),4);S.jolt=max(S.jolt,.8);tell('blown');}
+    if(!S.on&&p.y<q.y+9&&F.beside(q,p.x,p.z)<F.PAST){S.jolt=max(S.jolt,.8);if(under(q))return;S.blown++;const n=F.out(q,p.x,p.z),k=H&&H.rides?40:25;if(H)H.blow(n.x*k,n.z*k,4);tell('blown');}
     else if(H&&H.state.st!=='none'&&F.beside(q,H.h.x,H.h.z)<F.PAST){const n=F.out(q,H.h.x,H.h.z);H.h.px=n.x*40;H.h.pz=n.z*40;}
   }
-  // Nobody is ever under it, whatever happened: out beside it.
+  // Else nobody is ever in it: out beside it.
   function clear(){
     const h=H&&H.h;if(h&&H.state.st!=='none')for(let i=0;i<60&&H.rules.least(H.W,h.x,h.z,h.yaw)<0&&F.beside(walk.at,h.x,h.z)<9;i++){const n=F.out(walk.at,h.x,h.z);h.x+=n.x*.5;h.z+=n.z*.5;}
     if(!S.on&&!(H&&H.rides)&&level.toFoot(p.x,p.y+.9,p.z)<.35&&p.y<walk.at.y+9)for(let i=0;i<60&&level.insideBody(p.x,p.y,p.z,1.8);i++){const n=F.out(walk.at,p.x,p.z);p.x+=n.x*.5;p.z+=n.z*.5;p.y=max(p.y,level.ground(p.x,p.z));}
@@ -188,9 +193,10 @@ function footPlay(p,level,o){
   let was=null,again=0;
   function body(dt){
     const n=walk.steps,up=walk.up;was=walk.at;walk.step(dt);if(S.on&&(up||walk.up||walk.steps!==n))carry(was,walk.at);
+    if(walk.up&&!flat&&walk.left<2&&under(walk.to)&&level.toFoot(p.x,p.y+(H&&H.rides?SEAT:HEAD),p.z)<.5)crush();
     S.stood=p.ground&&S.on?S.stood+dt:0;
     // (Back under it already: once more.)
-    if(walk.up&&walk.left<F.GUST&&walk.left>.3&&(again-=dt)<=0&&F.beside(walk.to,p.x,p.z)<.5)gust();
+    if(walk.up&&walk.left<F.GUST&&walk.left>.3&&(again-=dt)<=0&&F.beside(walk.to,p.x,p.z)<.5&&!under(walk.to))gust();
   }
   // On your feet on it, or just torn off: its step pulls at you. Only standing, you are thrown off.
   function drag(dt){
@@ -207,7 +213,7 @@ function footPlay(p,level,o){
     // (With your feet still on the grass you are not on him yet.)
     if(on&&!(climb.active&&Q.footed&&p.y<level.ground(p.x,p.z)+1)){S.held+=dt;if(S.held>=HOLDS&&!S.here){S.here=true;S.caught++;tell('here');}}else{S.held=0;if(S.here&&p.ground)S.here=false;}
   }
-  function reset(){Object.assign(S,{on:false,held:0,here:false,torn:0,stood:0});}
+  function reset(){flat=false;Object.assign(S,{on:false,held:0,here:false,torn:0,stood:0});}
   return {state:S,walk,near,body,drag,update,reset,HOLDS,get pull(){return S.on?walk.drag:none;}};
 }
 
@@ -221,13 +227,17 @@ function horseRoom(scene,p,fight,level){
   Object.assign(level,{hint:0,WAVE:0,bombs:Infinity,blast:()=>({box:null,pieces:[],props:[],lamps:[]}),drop:()=>[],restore(){},follow(){},kill:()=>[],base:(...a)=>climbRoom(...a)});
   level.part=()=>level.hint>0&&level.hint<6?B+level.hint-1:0;
   // flew: you jumped out of the saddle and have not come down yet; told, telling: what is said for a while (s).
-  let room=null,flew=false,told='',telling=0,foot=null,S={on:false,jolt:0,torn:0};
+  // light: s until it is light again after you died.
+  let light=0,room=null,flew=false,told='',telling=0,foot=null,S={on:false,jolt:0,torn:0};
   level.moves={drag:()=>foot?foot.pull:none,share:()=>1,scratch(){},on(e,d){
     if(e==='launch')return;S.jolt=max(S.jolt,.9);if(e==='bump')say('ropeBump',min(1,d.v/2.4));else{say('pickSlip');say('climbOut');S.torn=.5;}}};
   room=horsePlay(scene,p,fight,level,windPlay(scene,p,fight,level,chuteRoom(scene,p,fight,level,ropeStickRoom(scene,p,fight,level,bombRoom)),{r:level.R,ground:level.ground,sun:[.60,.60,.53]}),
     {ground:level.ground,clear:(x,z,y)=>min(level.F(x,y+1.5,z),level.F(x,y+2.1,z),level.R-7-hypot(x,z)),on:e=>event(e),stay:()=>S.on});
   const H=room.horse,climb=room.climb;
-  foot=footPlay(p,level,{climb,horse:H,say,tell(e){if(e==='lift'){if(out)out.lift(walk);if(room.fx)room.fx.clear();}else if(e==='land'){if(out)out.lands(walk);}else if(e==='blown')said('The gust of his foot blows you aside',2.2);else if(e==='here'){tick(5);said('You are on him.',4);}}});S=foot.state;
+  foot=footPlay(p,level,{climb,horse:H,say,tell(e){if(e==='lift'){if(out)out.lift(walk);if(room.fx)room.fx.clear();}else if(e==='land'){if(out)out.lands(walk);}else if(e==='blown')said('The gust of his foot blows you aside',2.2);else if(e==='crushed')health.die('foot');else if(e==='here'){tick(5);said('You are on him.',4);}}});S=foot.state;
+
+  // Stepped on: dead (health.js); then you are back where you began, what you have ticked stays.
+  const health=level.health=bodyHealth({on(e){if(e==='hurt'&&typeof audio!=='undefined'&&audio.hurt)audio.hurt(1);},over(){light=healthRules.LIGHT;foot.reset();flew=false;room.key('KeyT');said('His foot killed you. Get out of his shadow in time',5);}}),dark=typeof youDied!=='undefined'&&typeof document!=='undefined'?youDied():null;
 
   // ---------- what to do: a list, ticked, and one line ----------
   const LIST=[['Call your horse','<kbd>4</kbd>: call your horse'],['Get on','Go to it. <kbd>E</kbd>: get on'],['Gallop','Hold <kbd>W</kbd>: walk, trot, gallop. <kbd>A</kbd><kbd>D</kbd> turn'],['A burst of wind','<kbd>Shift</kbd>: a burst of wind'],
@@ -237,13 +247,14 @@ function horseRoom(scene,p,fight,level){
     if(e==='call')tick(0);else if(e==='on')tick(1);else if(e==='gallop')tick(2);else if(e==='burst')tick(3);else if(e==='jump')flew=true;}
   function said(m,t){told=m;telling=t;}
   function line(){
+    if(walk.up&&walk.shade.k>0&&!S.on&&F.beside(walk.to,p.x,p.z)<F.PAST)return 'His foot comes down here! Get out!';
     if(telling>0)return told;
     if(S.on&&!S.here&&!S.held)return '<kbd>W</kbd>: climb up, off the ground';
     if(S.on&&!S.here)return `Hold on: ${Math.ceil(foot.HOLDS-S.held)}`;
     if(S.on)return walk.up?'He moves: hold on with both pickaxes':walk.left<F.WARN+.6?'He lifts it! Both pickaxes':'You are on him. Climb, or let go: the parachute opens';
     const i=DONE.findIndex(q=>!q);const d=F.beside(walk.up?walk.to:walk.at,p.x,p.z);if(i===1&&H.can)return '';// (Beside it the horse says it itself.)
     if(i>=0&&i<5&&!(i===4&&(H.rides||flew)&&d<90))return LIST[i][1];// (His foot is nearer than the next rock.)
-    if(walk.up&&walk.shade.k>0)return d<F.PAST?'Get out from under it!':d>45?'His shadow: his foot comes down there. Ride to it':'Wait beside the shadow, not under it';
+    if(walk.up&&walk.shade.k>0)return d>45?'His shadow: his foot comes down there. Ride to it':'Wait beside the shadow, not under it';
     if(!walk.up)return flew?'Click: catch him':!H.rides?'His foot stands. Ride there on your horse':d<34?'Now! <kbd>Space</kbd>: jump at him. Click: catch him':'His foot stands. Gallop up to it';
     return i<0?'<kbd>G</kbd>: the foot comes to you':'He takes the next step. Look for his shadow';
   }
@@ -285,6 +296,7 @@ function horseRoom(scene,p,fight,level){
 
   // ---------- keys ----------
   function key(code){
+    if(health.dead)return code==='KeyM'?undefined:'eat';
     if(code==='KeyG'){say(walk.come(p)?'climbTick':'click');return 'eat';}
     if(code==='KeyT'||code==='Minus'){foot.reset();flew=false;}
     if(code==='Minus'){DONE.fill(false);}
@@ -294,7 +306,7 @@ function horseRoom(scene,p,fight,level){
   // ---------- each step, each picture ----------
   let ticks=0;
   function update(dt){
-    room.update(dt);foot.update(dt);if(telling>0)telling-=dt;
+    health.step(dt);light=max(0,light-dt);room.update(dt);if(health.dead)return;foot.update(dt);if(telling>0)telling-=dt;
     const on=S.on,n=on?Math.floor(S.held):0;if(n>ticks&&n<3)say('climbTick');ticks=n;
     // Out of the saddle onto a big rock: you stand on it or hold on to it.
     if(flew){const h=p.y-level.ground(p.x,p.z);if(!on&&(climb.active||p.ground&&h>1.6)&&level.BIG.some(q=>hypot(p.x-q.x,p.z-q.z)<q.reach+1)){tick(4);flew=false;}else if(p.ground&&h<1.2||on||H.rides)flew=false;}
@@ -302,11 +314,11 @@ function horseRoom(scene,p,fight,level){
   }
   let clock=0,then=performance.now();
   function view(camera){
-    const now=performance.now(),dt=min(.1,max(0,now-then)/1000);then=now;clock+=dt;room.view(camera);if(level.plain)level.plain.view(camera,dt);
+    const now=performance.now(),dt=min(.1,max(0,now-then)/1000);then=now;clock+=dt;room.view(camera);if(dark)dark.show(health.t,light/healthRules.LIGHT,true);if(level.plain)level.plain.view(camera,dt);
     // The shaking of a very large thing: slow and wide, not a rattle.
     const k=S.jolt,t=clock*31;camera.position.x+=sin(t)*k*.022;camera.position.y+=sin(t*1.27+1)*k*.034;camera.position.z+=sin(t*.83+2)*k*.022;camera.rotation.z+=sin(t*.71)*k*.008;camera.rotation.x+=sin(t*.93+1)*k*.007;
     if(out)out.view(camera,dt,walk,H);edge(camera);
     const v=hypot(...walk.v);say('giantAir',S.on&&walk.up?.15+.7*min(1,v/38):0,min(1,v/40));
   }
-  return Object.assign(Object.create(room),{key,body(dt){foot.body(dt);return room.body(dt);},drag:foot.drag,update,view,walk,foot,stage:S,done:DONE,list,halt(){room.halt();say('giantAir',0);}});
+  return Object.assign(Object.create(room),{key,body(dt){if(health.dead){fight.trigger(false);return true;}foot.body(dt);if(health.dead)return true;return room.body(dt);},hold(dt){if(!health.dead)room.hold(dt);},mouse:(b,down)=>health.dead||room.mouse(b,down),drag(dt){if(!health.dead)foot.drag(dt);},update,view,walk,foot,stage:S,done:DONE,list,halt(){room.halt();say('giantAir',0);}});
 }

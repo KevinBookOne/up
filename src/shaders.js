@@ -214,8 +214,8 @@ const shaders = (() => {
   const material=(frag,defines={})=>new THREE.ShaderMaterial({
     uniforms,defines,vertexShader:vert,fragmentShader:shared+frag,side:THREE.DoubleSide
   });
-  function build(scene){
-    if(world.buildScene)return world.buildScene(scene,uniforms);
+  function build(scene,renderer){
+    if(world.buildScene)return world.buildScene(scene,uniforms,renderer);
     scene.add(new THREE.Mesh(caldera.rock,material(stone)));
     scene.add(new THREE.Mesh(caldera.flow,material(stone,{PILLAR:1})));
     const plane=new THREE.PlaneGeometry(78,78).rotateX(-Math.PI/2);
