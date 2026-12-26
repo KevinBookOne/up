@@ -11,7 +11,7 @@ function giantRoom(scene,p,fight,level){
   function along(){const at=[p.x,p.y+1.2,p.z],how={wide:.7,v:1.2,out:[p.vx,p.vz]};out.crumble(at,24,{...how,kind:'leaf',size:.75});out.crumble(at,14,{...how,wide:.9,kind:'vine'});out.crumble(at,46,{...how,kind:'dust',size:1.3});out.crumble(at,10,how);}
   // jolt: the view shakes; lean: which way it leans (the way you are pulled); hum: how hard he trembles.
   const J={jolt:0,lean:[0,0,0],hum:0,grit:0};
-  level.moves={drag:()=>G.drag,share:G.share,on(e,d){
+  level.moves={drag:()=>G.drag,blow:()=>G.blow,heave:()=>M.S.heave,share:G.share,on(e,d){
       G.on(e,d);if(e==='launch')return;
       if(e==='bump'){say('ropeBump',min(1,d.v/2.4));J.jolt=max(J.jolt,.9);if(rock.fx)for(const h of room.climb.state.hands)if(h.st==='stuck')rock.fx.dust(h.at,h.n,5);}
       else{say('pickSlip');say('climbOut');J.jolt=max(J.jolt,1);if(e==='swept')along();}},
@@ -104,7 +104,7 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
   }
 
   // ---------- each frame ----------
-  let clock=0,then=performance.now();const gauge=giantGauge();
+  let clock=0,then=performance.now();const gauge=giantGauge(),flesh=carryBody();
   function view(camera){
     const now=performance.now(),dt=min(.1,(now-then)/1000);then=now;clock+=dt;room.view(camera);
     // The view gives way to the pull: up: it presses you down, your eyes sink and dip; down: they are lifted; along: they are thrown over, and roll; off the wall: it
@@ -112,6 +112,7 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
     const [x,y,z]=J.lean,c=cos(p.yaw),s=sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=J.jolt,t=clock*31,m=J.hum*.0035,a=ahead>0?.17:.32;
     camera.position.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.022+sin(clock*61)*m;camera.position.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.03+sin(clock*73+1)*m;camera.position.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.022;
     camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
+    {const s=room.climb.state,l=s.hands.filter(h=>h.st==='stuck'),n=s.n||l[0]&&l[0].n,g=n?null:level.normal(p.x,p.y+1,p.z);flesh.step(dt,{blow:M.S.blow,heave:M.S.heave,feet:p.ground&&s.mode==='free'||s.footed,held:l.some(h=>h.deep),n:n||{x:g[0],z:g[2]}});flesh.on(camera,p.yaw);}
     {const e=camera.position,d=level.rock(e.x,e.y,e.z);if(d<.2){const g=level.normal(e.x,e.y,e.z,.1);e.x+=g[0]*(.2-d);e.y+=g[1]*(.2-d);e.z+=g[2]*(.2-d);}}
     // (The picks stay in their holes, however far the view has given way.)
     room.arms.pose(room.climb.state,camera);

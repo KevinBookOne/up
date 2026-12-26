@@ -419,14 +419,17 @@ function climbSystem(p,o){
     if(abs(d)>.2)sideSign=Math.sign(d);
     return (+k.has('KeyD')-k.has('KeyA'))*sideSign;
   }
+  // The wind of his way (carry.js, blow), taken apart at the wall.
+  const blown=(b,rx,rz,n)=>({bs:b[0]*rx+b[2]*rz,by:b[1],bn:b[0]*n.x+b[2]*n.z});
   // The wall moves: it drags body and picks over the rock, presses you on, or pulls you off. True: nothing holds you any more.
   function carried(dt){
     const d=o.carry(),n=S.n||stuck()[0].n,rx=n.z,rz=-n.x,k=keys(),list=stuck(),firm=list.filter(h=>h.deep).length,h=S.carry||(S.carry=carryRules.hands());
     // (On your feet a firm pick holds you; a light one is torn out, and you only stand: carryPlay.)
+    S.pinned=S.footed&&firm>0&&!!o.heave&&(Math.abs(o.heave())>.15||o.blow&&hypot(...o.blow())>.15);// (He moves: you hold on, and stay)
     if(S.footed){S.carry=null;if(firm||hypot(d[0],d[2])<=carryRules.OFF)return false;for(const [i,q] of S.hands.entries())if(q.st==='stuck'){const at={...q.at};out(q,0);emit('out',{i,torn:true,at});}land();emit('swept',{why:'stand'});return true;}
     // (Sliding down without energy, any pull takes you.)
     if(S.mode==='scrape'){if(d[0]*n.x+d[2]*n.z<carryRules.EASY)return false;free({x:n.x*carryRules.FLY,y:-S.sv,z:n.z*carryRules.FLY});emit('swept',{why:'tired'});return true;}
-    const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z},{firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);
+    const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z,...(o.blow?blown(o.blow(),rx,rz,n):null)},{firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);
     spend(r.cost);if(r.bump)emit('bump',{v:r.bump});
     const goes=!!(r.ds||r.dy);for(const q of list)if(!goes||!h.on||!q.from)q.from={x:q.n.x,z:q.n.z};h.on=goes;
     if(r.ds||r.dy){
@@ -453,7 +456,7 @@ function climbSystem(p,o){
     const n=S.n||list[0].n,rx=n.z,rz=-n.x,k=keys();
     let up=+k.has('KeyW')-k.has('KeyS'),side=sideways(n);
     if(S.footed&&up<0)up=0;
-    const C=S.carry,q=C?C.keys:1;if(!q)up=side=0;// (dragged along, or pressed on: carried)
+    const C=S.carry,q=C?C.keys:1;if(!q||S.pinned&&S.footed)up=side=0;// (dragged along, or pressed on: carried)
     const push=up||side,l=hypot(up,side)||1;
     // In to the wall without a bounce.
     const flat=list.filter(h=>h.n.x*n.x+h.n.z*n.z>.9);

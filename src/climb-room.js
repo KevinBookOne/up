@@ -79,7 +79,7 @@ function climbRoom(scene,p,fight,level){
   }
   const climb=climbSystem(p,{space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
     bubble:()=>{const c=typeof game!=='undefined'&&game?game.crystal:null,h=c&&c.hold;return h&&h.active?h:null;},
-    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.moves&&level.moves.drag,share:level.moves&&level.moves.share,tires:level.moves&&level.moves.tires});
+    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.moves&&level.moves.drag,blow:level.moves&&level.moves.blow,heave:level.moves&&level.moves.heave,share:level.moves&&level.moves.share,tires:level.moves&&level.moves.tires});
   const S=()=>climb.state;
 
   // ---------- the screen (hud.js) and one hint line ----------
