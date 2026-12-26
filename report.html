@@ -360,6 +360,8 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
+  {name: 'Old machines on the giant', pick: '', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
+    options: [['A', 'Shield bearer', 'tech-A.jpg'], ['B', 'Watchman', 'tech-B.jpg'], ['C', 'Fighter', 'tech-C.jpg'], ['D', 'Veteran', 'tech-D.jpg']]},
   {name: 'The giant\'s eye', pick: '', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
     options: [['A', 'With a lid (now)', 'eyelid-A.jpg'], ['B', 'Fully open', 'eyelid-B.jpg']]},
   {name: 'The core of the stone giant', pick: 'E, with the rocks of C', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
@@ -414,8 +416,8 @@ const PLANNED = [
   {name: 'Climb the giant at full size', q: 'just let me climb him with original size first, then I\'ll decide', note: 'All 10,000 metres of him, his real rock. After that: how long the climb in the game should be. Being built.'},
   {name: 'Who the giant is', q: 'an old ancient battle rock giant that is still on it\'s duty even if the war is over', note: 'He walks his round and keeps watch, but the enemy is long gone. Everything on him tells this: scars of war under moss and trees, machines still at work, his wind wall still up.'},
   {name: 'Night at the top of the giant', q: 'when you climb him to a certain altitude, it will slowly turn to night, there will be stars and moon on the sky', q2: 'the ancient robot has lights itself, so you can still see', note: 'Night begins around his waist, so that you see the core glow. Built when all his new parts are together: his core, his eyes and his machines light your way.'},
-  {name: 'More old machine parts on the giant', q: 'more old machine parts for details, on its shoulders, on random parts, to make it look more balanced and ancient tech', q2: 'like its head, but with different style, purpose and usage', note: 'Each machine has its own job: one makes the wind, one listens, one carries his weight. Options to choose from are being made.'},
-  {name: 'The giant leaves footprints', q: 'everytime it walks, it leaves behind a big footprint', note: 'A kilometre and a half long. Being built.'},
+  {name: 'More old machine parts on the giant', q: 'more old machine parts for details, on its shoulders, on random parts, to make it look more balanced and ancient tech', q2: 'like its head, but with different style, purpose and usage', note: 'Each machine has its own job: one makes the wind, one listens, one carries his weight. Four options are ready, on him, switchable while he walks.', open: [['See them on him', 'docs/concepts/stone-giant/walk.html?view=turn&tech=B']]},
+  {name: 'The giant leaves footprints', q: 'everytime it walks, it leaves behind a big footprint', note: 'A kilometre and a half long. The old ones turn into lakes. Done.', open: [['See them', 'docs/concepts/stone-giant/index.html']]},
   {name: 'A swarm of earthworms', q: 'a swarm of earth worm that will attack you', note: 'Only an idea, not being built. Open: do they come out of the giant\'s earth and moss, how many, and how do you get rid of them?'},
   {name: 'Traps on the giant', q: 'there will be traps that sticks you and deal damage to you', note: 'The spike walls we have. His movement drags you into them if you do not hold on with both picks. In the last part of the giant\'s test room.'},
   {name: 'The core of the stone giant', q: 'I want it to have a core in the middle', q2: 'ancient high tech magic style', note: 'The waist is open, a red cracked core floats in it. A face with old technology, and new hands. Chosen: the old machine (E) with the floating stones of C, and the burst rock (D) as his face. His body curves in around it.', img: 'docs/concepts/stone-giant/drawing-core.png'},
@@ -646,6 +648,7 @@ const ASIDE = [
 const LOG = [
   ['2026-12-25', 'creatures', 'The pop sounds like wet mud. Your pick; made by an AI.', 'before-after/pop-sound.mp4', ['Open', 'index.html?level=bomb']],
   ['2026-12-25', 'game', 'Play with a controller, best with a PS5 one. L2 and R2 are your two pickaxes.', ''],
+  ['2026-12-26', 'rooms', 'The giant leaves footprints, and wears old machines: four options to choose from.', '', ['See them', 'docs/concepts/stone-giant/index.html']],
   ['2026-12-26', 'climbing', 'The giant moves while you climb him: you slide, are pressed on, or torn off. Fifteen situations to feel.', 'moving-giant.mp4', ['Open', 'index.html?level=giant']],
   ['2026-12-26', 'rooms', 'The wind wall: a ring of wind you cannot leave, seen only from near.', 'wind.mp4', ['Open', 'index.html?level=wind']],
   ['2026-12-26', 'tutorial', 'The drill fight: a hint says when a bubble helps.', '', ['Picture', 'recordings/before-after/bubble-hint.jpg']],

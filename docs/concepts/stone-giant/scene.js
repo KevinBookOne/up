@@ -1,7 +1,7 @@
 // The world around the stone giant, for walk.html and film.js. All of it is as big as in life (trees 15 to 25 m, clouds at 1700 m, mountains up to 2500 m), only he is not: 10,000 m.
 // Every picture is made from the time alone, so that a clip can be made picture by picture.
 // face, core: which ones he starts with.
-const giantScene=(canvas,{face='D',core='B'}={})=>{
+const giantScene=(canvas,{face='D',core='B',tech='-'/* TECH */}={})=>{
   const {sin,cos,atan2,atan,PI,abs,max,min,floor,exp,hypot,round,sqrt}=Math,V3=THREE.Vector3,D=PI/180,TAU=2*PI,cl=(x,a=0,b=1)=>max(a,min(b,x)),ease=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k);},mod=(s,l)=>((s%l)+l)%l;
   let seed=77;const rnd=(a=0,b=1)=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const SIZE=10,W=giantSized(SIZE),TILE=65536;   // how big he is; the land repeats after so many metres, both ways: it has no end
@@ -22,10 +22,11 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
   for(let j=0;j<M;j++)for(let i=0;i<M;i++)free[j*M+i]=min(free[j*M+i],abs(wrap((i+.5)*128)));
   const laneTex=new THREE.DataTexture(new Uint16Array(Array.from(free).flatMap(v=>[THREE.DataUtils.toHalfFloat(v),0,0,0])),M,M,THREE.RGBAFormat,THREE.HalfFloatType);laneTex.wrapS=laneTex.wrapT=THREE.RepeatWrapping;laneTex.magFilter=laneTex.minFilter=THREE.LinearFilter;laneTex.needsUpdate=true;
   const lamp=new THREE.OrthographicCamera(-1,1,1,-1,1000,34000),U={grainMap:{value:giantGrain(THREE)},laneTex:{value:laneTex},tallTex:{value:null},skinTex:{value:null},shadeMap:{value:shade.depthTexture},shadeMat:{value:new THREE.Matrix4()},fineMap:{value:shadeFine.depthTexture},fineMat:{value:new THREE.Matrix4()},shadeDot:{value:3},sun:{value:SUN},sunCol:{value:new V3(2.55,2.12,1.55)},skyCol:{value:new V3(.50,.64,.86)},
-    time:{value:0},him:{value:new THREE.Vector4()},feet:{value:[new THREE.Vector4(),new THREE.Vector4()]}};
-  const AIR=`precision highp sampler3D;uniform sampler3D grainMap;uniform sampler2D shadeMap,fineMap,tallTex,skinTex;uniform mat4 shadeMat,fineMat;uniform float shadeDot;uniform vec3 sun,sunCol,skyCol;uniform vec4 him;
+    time:{value:0},day:{value:1}/* TECH */,him:{value:new THREE.Vector4()},feet:{value:[new THREE.Vector4(),new THREE.Vector4()]}};
+  const riverX=z=>{const a=z/TILE*TAU;return 3000+560*cos(4*a+.7)+330*sin(9*a+1)+150*sin(23*a);},earth=prints(THREE,{walk:W,river:(x,z)=>abs(wrap(x)-riverX(wrap(z)))/sqrt(1+((riverX(wrap(z)+20)-riverX(wrap(z)-20))/40)**2)});Object.assign(U,earth.uniforms);   // PRINTS
+  const AIR=`precision highp sampler3D;uniform sampler3D grainMap;uniform sampler2D shadeMap,fineMap,tallTex,skinTex;uniform mat4 shadeMat,fineMat;uniform float shadeDot;uniform vec3 sun,sunCol,skyCol;uniform vec4 him;uniform float day;   // TECH: day: 1, or less: the sky and the air get darker (for the stills at night)
   vec4 grain(vec3 p){return texture(grainMap,p/16.);}
-  vec3 heaven(vec3 d){float h=max(d.y,0.),s=max(dot(d,sun),0.);vec3 c=mix(vec3(.46,.70,.97),vec3(.080,.23,.60),pow(smoothstep(0.,.8,h),.56));c=mix(c,mix(vec3(.70,.88,1.),vec3(1.,.93,.80),s*s),exp(-h*11.)*(.40+.35*s*s));return c+vec3(1.,.72,.42)*(.16*pow(s,6.)+.35*pow(s,60.));}
+  vec3 heaven(vec3 d){float h=max(d.y,0.),s=max(dot(d,sun),0.);vec3 c=mix(vec3(.46,.70,.97),vec3(.080,.23,.60),pow(smoothstep(0.,.8,h),.56));c=mix(c,mix(vec3(.70,.88,1.),vec3(1.,.93,.80),s*s),exp(-h*11.)*(.40+.35*s*s));return (c+vec3(1.,.72,.42)*(.16*pow(s,6.)+.35*pow(s,60.)))*day;}
   // Air: tens of kilometres of it. Blue between you and what is far, thickest below; on him more with height and on what lies behind his nearer side (him: where he is, how much of this, how lost he is in the clouds above).
   float ragged(vec3 p){return p.y+2400.*(grain(p/1300.).a-.5)+1300.*(grain(p/420.+3.).a-.5)+600.*(grain(p/150.+7.).a-.5);}   // the edge of the cloud he is lost in
   float haze(vec3 p){float r=length(p-cameraPosition),f=min(r,30000.+.30*max(0.,r-30000.)),h=max(0.,.5*(p.y+cameraPosition.y)),k=f/27000.*(.25+.90*exp(-h/1500.));
@@ -37,7 +38,7 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
   #ifdef HIM
   a=mix(a,vec3(.70,.715,.735),him.w*smoothstep(2800.,4600.,ragged(p)));
   #endif
-  return mix(c,a,haze(p));}
+  return mix(c,a*day,haze(p));}
   vec3 show(vec3 c){c*=.92;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
   `;
   const glsl=AIR+`// 1: in the sun, 0: in his shadow; soft (wide: how soft, in dots).
@@ -52,7 +53,10 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
   // ---------- the land: how high it is, drawn once by the graphics card, 32 m to a dot ----------
   // A plain where he walks, low hills beside it, mountains up to 2500 m behind it; your hill with a few lower ones round it.
   const KNOLLS=[[0,0,TOP,.78,90],...[[2700,.50,520],[3300,-.42,400],[2300,1.35,480],[3600,2.2,560],[2600,3.1,430],[3900,-1.9,600],[3000,-1.15,380],[5200,.12,330]].map(([d,t,h])=>{const [x,z]=loop(FIRST+3400),a=atan2(x-HILL[0],z-HILL[1])+t;return [sin(a)*d,cos(a)*d,h,.42,260];})];
-  const LAND=`uniform sampler2D laneTex;float knoll(vec2 d,float h,float s,float a){return h-s*(sqrt(dot(d,d)+a*a)-a);}
+  const RIVER=`float riverAt(float z){float a=z/${TILE}.*6.2831853;return 3000.+560.*cos(4.*a+.7)+330.*sin(9.*a+1.)+150.*sin(23.*a);}
+    float river(vec2 p){vec2 P=mod(p+${TILE/2}.,${TILE}.)-${TILE/2}.;return abs(P.x-riverAt(P.y))/sqrt(1.+pow((riverAt(P.y+20.)-riverAt(P.y-20.))/40.,2.));}
+  `;   // PRINTS: on its own, for the prints too
+  const LAND=RIVER+`uniform sampler2D laneTex;float knoll(vec2 d,float h,float s,float a){return h-s*(sqrt(dot(d,d)+a*a)-a);}
     float land(vec2 p){float L=texture2D(laneTex,p/${TILE}.).r;vec2 P=mod(p+${TILE/2}.,${TILE}.)-${TILE/2}.;
       vec2 q=p+grain(vec3(p/4096.,1.5)).xy*620.+grain(vec3(p/1024.,3.5)).xy*130.;float r=0.,a=.52,w=1.,c=4096.;
       for(int i=0;i<8;i++){float n=1.-abs(2.*grain(vec3(q/c,7.3+float(i)*1.7)).a-1.);n*=n;r+=a*n*w;w=clamp(n*1.7,0.,1.);a*=.5;c*=.5;}
@@ -62,8 +66,6 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
       vec2 d=P-vec2(${HILL[0]}.,${HILL[1]}.);float k=-1e4,g=26.*(grain(vec3(p/256.,4.4)).a-.5)+11.*(grain(vec3(p/64.,6.4)).a-.5);
       ${KNOLLS.map(([x,z,h,s,a],i)=>`k=max(k,knoll(d-vec2(${x.toFixed(1)},${z.toFixed(1)}),${h.toFixed(1)},${s.toFixed(3)},${a.toFixed(1)})${i?'+g*2.':'+g*smoothstep(120.,420.,length(d))'});`).join('')}
       float e=clamp(.5+.5*(k-h)/70.,0.,1.);return mix(h,k,e)+70.*e*(1.-e)*step(-900.,k);}
-    float riverAt(float z){float a=z/${TILE}.*6.2831853;return 3000.+560.*cos(4.*a+.7)+330.*sin(9.*a+1.)+150.*sin(23.*a);}
-    float river(vec2 p){vec2 P=mod(p+${TILE/2}.,${TILE}.)-${TILE/2}.;return abs(P.x-riverAt(P.y))/sqrt(1.+pow((riverAt(P.y+20.)-riverAt(P.y-20.))/40.,2.));}
   `;
   const tall=new THREE.WebGLRenderTarget(2048,2048,{type:THREE.FloatType,depthBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
   paint(tall,shader({vertexShader:ALL,fragmentShader:LAND+`varying vec2 vU;void main(){gl_FragColor=vec4(land((vU*.5+.5)*${TILE}.),0.,0.,1.);}`}));U.tallTex.value=tall.texture;
@@ -83,8 +85,8 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
       if(roof>0.&&d.y>.05){vec2 q=d.xz/(d.y+.05)*2.4+time*.004;vec4 w=grain(vec3(q*.8,3.));q+=w.xy*.25;float f=grain(vec3(q*1.6,5.)).a*.45+grain(vec3(q*3.7,7.)).a*.28+grain(vec3(q*8.1,9.)).a*.17+grain(vec3(q*17.,2.)).a*.10,a=roof*smoothstep(.36,.60,d.y+.55*(f-.5)+.34*smoothstep(.72,.97,dot(normalize(d.xz),side))*smoothstep(.30,.52,d.y));c=mix(c,mix(vec3(.50,.545,.61),vec3(.94,.93,.91),smoothstep(.30,.72,f)),a);}gl_FragColor=vec4(show(c),1.);}`}));sky.frustumCulled=false;sky.renderOrder=-9;scene.add(sky);
 
   // ---------- the skin of the land, near and far: grass, woods that are only a texture from here, rock, snow, a river 90 m wide ----------
-  const SKIN=LAND+`uniform vec4 feet[2];uniform float time;
-    vec3 skin(vec3 w){vec2 p=w.xz;float r=length(w-cameraPosition),w0=time*.0006;vec4 k=texture2D(skinTex,p/${TILE}.);
+  const SKIN=LAND+earth.glsl.head()+`uniform vec4 feet[2];uniform float time;   // PRINTS: head, lie, earth, sky, pond
+    vec3 skin(vec3 w){vec2 p=w.xz;float r=length(w-cameraPosition),w0=time*.0006;vec4 k=texture2D(skinTex,p/${TILE}.);${earth.glsl.lie}
       vec4 a=grain(vec3(p/2048.,.5)),b=grain(vec3(p/512.,3.5)),c=grain(vec3(p/128.,6.5)),d=grain(vec3(p/32.,9.5)),e=grain(vec3(p/8.,2.5));
       vec3 n=normalize(vec3(-k.x-(b.x*.05+c.x*.06+d.x*.06),1.,-k.y-(b.y*.05+c.y*.06+d.y*.06)));float steep=1.-normalize(vec3(-k.x,1.,-k.y)).y;
       vec3 g=mix(vec3(.085,.130,.030),vec3(.200,.225,.055),smoothstep(.25,.75,a.a*.35+b.a*.35+c.a*.3));g=mix(g,vec3(.29,.26,.10),smoothstep(.52,.80,b.a*.4+c.a*.4+(1.-a.a)*.3)*.55);g*=.72+.30*c.a+.24*d.a+.16*(e.a-.5);
@@ -94,14 +96,15 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
       vec4 R=grain(vec3(p.x/90.,w.y/60.,p.y/90.)),S=grain(vec3(p.x/22.,w.y/9.,p.y/22.));float o=smoothstep(.20,.34,steep+.16*(R.a-.5)+.10*(S.a-.5)+.10*smoothstep(1000.,1700.,w.y))*smoothstep(120.,320.,w.y);g=mix(g,mix(vec3(.13,.115,.10),vec3(.27,.235,.195),R.a*.6+S.a*.5),o);n=normalize(n-(R.xyz*.30+S.xyz*.35)*o);
       float i=smoothstep(1420.,1660.,w.y+260.*(b.a-.5)+240.*(c.a-.5)+110.*(d.a-.5)-900.*max(0.,steep-.26));g=mix(g,vec3(.80,.84,.90),i);
       float edge=river(p)+(c.a-.5)*50.,water=(1.-smoothstep(42.,48.,edge))*(1.-smoothstep(20.,40.,w.y));g=mix(g,vec3(.33,.31,.21),(1.-smoothstep(46.,95.,edge))*.7*(1.-smoothstep(20.,40.,w.y)));
-      float drift=grain(vec3(p/2048.+w0,12.5)).a*.55+grain(vec3(p/512.+w0,1.5)).a*.45,cloud=mix(.50,1.,smoothstep(.36,.52,drift)),s=cloud*shadowed(vec3(p.x,w.y+2.,p.y),6.)*k.z;   // the shadows of clouds, his, the mountains'
+      ${earth.glsl.earth}float drift=grain(vec3(p/2048.+w0,12.5)).a*.55+grain(vec3(p/512.+w0,1.5)).a*.45,cloud=mix(.50,1.,smoothstep(.36,.52,drift)),s=cloud*shadowed(vec3(p.x,w.y+2.,p.y),6.)*k.z;   // the shadows of clouds, his, the mountains'
       float under=1.;for(int j=0;j<2;j++){vec2 q=p-feet[j].xy;float z=max(0.,feet[j].z);under*=1.-.62*exp(-dot(q,q)/(780000.+900.*z*z))*exp(-z/380.);}   // darker right under his feet
-      vec3 col=g*(sunCol*max(0.,dot(n,sun))*s*1.12+skyCol*(.40+.18*n.y)*under);vec3 v=normalize(cameraPosition-w);col=mix(col,mix(heaven(normalize(vec3(-v.x,max(.05,v.y),-v.z))),vec3(.10,.16,.17),.30+.3*v.y)*(.6+.4*s),water);return col;}
+      ${earth.glsl.sky}      vec3 col=g*(sunCol*max(0.,dot(n,sun))*s*1.12+skyCol*(.40+.18*n.y)*under);vec3 v=normalize(cameraPosition-w);col=mix(col,mix(heaven(normalize(vec3(-v.x,max(.05,v.y),-v.z))),vec3(.10,.16,.17),.30+.3*v.y)*(.6+.4*s),water);${earth.glsl.pond}return col;}
   `;
   const CHUNK=16384,sheets=[256,64].map((n,far)=>{const g=new THREE.InstancedBufferGeometry(),p=[],id=[],m=n+3,at=i=>[cl((i-1)/n),i===0||i===n+2?1:0];for(let j=0;j<m;j++)for(let i=0;i<m;i++){const [x,a]=at(i),[z,b]=at(j);p.push(x,max(a,b),z);}for(let j=0;j<m-1;j++)for(let i=0;i<m-1;i++){const a=j*m+i,b=a+m;id.push(a,b,a+1,a+1,b,b+1);}   // the outermost ring hangs down like a skirt: no gap shows between sheets
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(id);const o=new THREE.InstancedBufferAttribute(new Float32Array(400),2);o.setUsage(THREE.DynamicDrawUsage);g.setAttribute('spot',o);
     const q=new THREE.Mesh(g,shader({side:THREE.DoubleSide,uniforms:{dent:{value:0}},vertexShader:`uniform sampler2D tallTex;uniform float dent;attribute vec2 spot;varying vec3 vW;void main(){vec2 p=spot+position.xz*${CHUNK}.;float h=textureLod(tallTex,p/${TILE}.,0.).r-position.y*${far?500:260}.;h-=dent*(1.-smoothstep(300.,760.,length(p-vec2(${HILL[0]}.,${HILL[1]}.))));vW=vec3(p.x,h,p.y);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
-      fragmentShader:SKIN+'varying vec3 vW;void main(){gl_FragColor=vec4(show(air(skin(vW),vW)),1.);}'}));q.frustumCulled=false;q.renderOrder=5;scene.add(q);return q;});
+      fragmentShader:SKIN+'varying vec3 vW;void main(){if(hole(vW.xz))discard;gl_FragColor='+/* PRINTS */'vec4(show(air(skin(vW),vW)),1.);}'}));q.frustumCulled=false;q.renderOrder=5;scene.add(q);return q;});
+  earth.show({shader,skin:SKIN,river:RIVER,group:scene});   // PRINTS
   const frustum=new THREE.Frustum(),box=new THREE.Box3(),layLand=()=>{frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const l=[[],[]],ci=floor(cam.position.x/CHUNK),cj=floor(cam.position.z/CHUNK);
     for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const x=(ci+i)*CHUNK,z=(cj+j)*CHUNK;box.min.set(x,-300,z);box.max.set(x+CHUNK,2900,z+CHUNK);if(!frustum.intersectsBox(box))continue;const d=hypot(max(0,abs(x+CHUNK/2-cam.position.x)-CHUNK/2),max(0,abs(z+CHUNK/2-cam.position.z)-CHUNK/2));if(d<98000)l[d<27000?0:1].push(x,z);}
     sheets.forEach((q,i)=>{const a=q.geometry.attributes.spot;a.array.set(l[i].slice(0,400));a.needsUpdate=true;q.geometry.instanceCount=min(200,l[i].length/2);q.visible=l[i].length>0;});};
@@ -109,14 +112,14 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
   // ---------- trees, 14 to 24 m: from here to 4400 m; farther off they are only the texture of the woods ----------
   const RIM=1300,grove=(wide=9216)=>{const g=new THREE.InstancedBufferGeometry(),p=[];for(const [y0,y1,r] of [[.08,.62,.20],[.36,1,.13]])for(let i=0;i<5;i++){const a=i/5*TAU,b=(i+1)/5*TAU;p.push(cos(a)*r,y0,sin(a)*r,0,y1,0,cos(b)*r,y0,sin(b)*r);}
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const at=[];seed=4242;for(let i=0;i<130000;i++){const q=[rnd(0,wide),rnd(0,wide),rnd(13,24),rnd()];if(i<130000*(wide/9216)**2)at.push(...q);}g.setAttribute('spot',new THREE.InstancedBufferAttribute(new Float32Array(at),4));
-    const m=new THREE.Mesh(g,shader({side:THREE.DoubleSide,uniforms:{from:{value:new THREE.Vector2()}},vertexShader:AIR+`attribute vec4 spot;uniform vec2 from;varying vec3 vC,vW;
-      void main(){vec2 q=mod(spot.xy-cameraPosition.xz+${wide/2}.,${wide}.)-${wide/2}.+cameraPosition.xz;float r=length(q-cameraPosition.xz);vec4 k=textureLod(skinTex,q/${TILE}.,0.);float on=step(from.x,r)*step(r,from.y)*step(.15+.70*fract(spot.w*7.3),k.w);
-      vec3 w=vec3(q.x,textureLod(tallTex,q/${TILE}.,0.).r-1.,q.y)+position*vec3(1.+.4*spot.w,1.,1.+.4*spot.w)*spot.z*on*(1.-smoothstep(3800.,4400.,r));vW=w;vec3 n=normalize(vec3(position.x,.20,position.z));vec4 h=shadeMat*vec4(w,1.);h.xyz/=h.w;
+    const m=new THREE.Mesh(g,shader({side:THREE.DoubleSide,uniforms:{from:{value:new THREE.Vector2()},free:{value:0}},vertexShader:AIR+earth.glsl.head(RIVER)+`attribute vec4 spot;uniform float free;uniform vec2 from;varying vec3 vC,vW;
+      void main(){vec2 q=mod(spot.xy-cameraPosition.xz+${wide/2}.,${wide}.)-${wide/2}.+cameraPosition.xz;float r=length(q-cameraPosition.xz);vec4 k=textureLod(skinTex,q/${TILE}.,0.);dent(q);float hurt=1.-smoothstep(.0,.30,dFar),fall=dFresh*(1.-smoothstep(.45,.85,dFar+.5*fract(spot.w*5.1)-.25))*(1.-dGreen),on=step(from.x,r)*step(r,from.y)*step(.15+.70*fract(spot.w*7.3),max(k.w*(1.-hurt*dFresh),dTree*step(dWet,dH-1.)))*(1.-free*step(fract(spot.w*3.1),.93)*step(abs(q.y-cameraPosition.z),1.9*(cameraPosition.x-q.x)));   // PRINTS; free: at his feet few trees before him, or they hide the rim
+      vec3 w=vec3(q.x,textureLod(tallTex,q/${TILE}.,0.).r+dH-1.+3.*fall,q.y)+(position*vec3(1.+.4*spot.w,1.-.93*fall,1.+.4*spot.w)+vec3(dOut.x,0.,dOut.y)*position.y*fall*.95)*spot.z*on*(1.-smoothstep(3800.,4400.,r));vW=w;vec3 n=normalize(vec3(position.x,.20,position.z));vec4 h=shadeMat*vec4(w,1.);h.xyz/=h.w;
       float s=(all(greaterThan(h.xy,vec2(.01)))&&all(lessThan(h.xy,vec2(.99)))&&texture2D(shadeMap,h.xy).r<h.z)?0.:1.;s*=k.z;vC=mix(vec3(.026,.050,.020),vec3(.062,.088,.030),spot.w)*(.40+.85*position.y)*(sunCol*(.25+.75*max(0.,dot(n,sun)))*s+skyCol*.8);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
       fragmentShader:'varying vec3 vC,vW;void main(){gl_FragColor=vec4(show(air(vC,vW)),1.);}'}));m.frustumCulled=false;return m;},woodsFar=grove(),woodsNear=grove(2*RIM+100);scene.add(woodsFar);close.add(woodsNear);
 
   // ---------- the giant ----------
-  const giant=stoneGiant({size:SIZE,look:{uniforms:U,glsl},face,core}),shadeScene=new THREE.Scene(),twin=new THREE.Mesh(giant.mesh.geometry,giant.depth);twin.frustumCulled=false;twin.matrixAutoUpdate=false;shadeScene.add(twin);if(giant.head)shadeScene.add(giant.head.shade);/* HEAD */if(giant.core)shadeScene.add(giant.core.shade);/* CORE */if(giant.plants)shadeScene.add(...giant.plants.shades);/* PLANTS */scene.add(giant.group);
+  const giant=stoneGiant({size:SIZE,look:{uniforms:U,glsl},face,core,tech}),shadeScene=new THREE.Scene(),twin=new THREE.Mesh(giant.mesh.geometry,giant.depth);twin.frustumCulled=false;twin.matrixAutoUpdate=false;shadeScene.add(twin);if(giant.head)shadeScene.add(giant.head.shade);/* HEAD */if(giant.core)shadeScene.add(giant.core.shade);/* CORE */if(giant.tech)shadeScene.add(giant.tech.shade);/* TECH */if(giant.plants)shadeScene.add(...giant.plants.shades);/* PLANTS */scene.add(giant.group);
 
   // ---------- what is right before you, drawn on its own so that neither the grass nor he flickers: the hilltop or a meadow, grass, stones, a walker with a pack, real trees ----------
   const near=new THREE.Group(),rise=(x,z)=>{const r=hypot(x,z);return TOP-.78*(sqrt(r*r+8100)-90)+(.35*sin(x*.06+1)*sin(z*.05)+.14*sin(x*.19+z*.13))*ease(3,30,r);};close.add(near);
@@ -124,7 +127,7 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
       vec4 far=grain(vP/75.);vec3 g=mix(vec3(.054,.090,.024),vec3(.128,.150,.046),a.a*.35+b.a*.35+far.a*.3)*(.55+.5*c.a+.4*d.a)*(sunCol*max(0.,dot(n,sun))*shadowed(vW+vec3(0.,1.,0.),6.)+skyCol*.7);gl_FragColor=vec4(show(air(mix(g,skin(vW),smoothstep(60.,700.,r)),vW)),1.);}`;
   const disc=(R,y,e)=>{const n=120,m=80,p=[],id=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const r=R*(j/m)**e,a=i/n*TAU,x=cos(a)*r,z=sin(a)*r;p.push(x,y(x,z),z);}for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;id.push(a,a+1,b,a+1,b+1,b);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(id);g.computeVertexNormals();const o=new THREE.Mesh(g,shader({side:THREE.DoubleSide,vertexShader:FLAT,fragmentShader:NEARSKIN}));o.frustumCulled=false;near.add(o);return o;};
-  const hill=disc(600,rise,2.2),lawn=(x,z)=>{const r=hypot(x,z);return (3.2*sin(x*.012+1)*sin(z*.0095+.4)+1.4*sin(x*.031+z*.022))*ease(50,260,r)*ease(RIM,700,r);},meadow=disc(RIM+30,lawn,2.2);
+  const hill=disc(600,rise,2.2),lawn=(x,z)=>{const r=hypot(x,z);return (3.2*sin(x*.012+1)*sin(z*.0095+.4)+1.4*sin(x*.031+z*.022))*ease(50,260,r)*ease(RIM,700,r)*(1-.85*ease(.9,.35,abs(atan2(z,-x)))*ease(90,330,r));},/* PRINTS: flat towards him, or it hides the rim */meadow=disc(RIM+30,lawn,2.2);
   const blades=(()=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,-.7,.5,0,.7,.5,0,0,1,0],3));g.setIndex([0,1,2,1,3,2,2,3,4]);const n=60000,a=new Float32Array(n*4),b=new Float32Array(n*4);
     for(let i=0;i<n;i++){const r=1.2+58*rnd()**1.5,t=rnd(0,TAU),x=cos(t)*r,z=sin(t)*r,f=rnd()<.012;a.set([x,rise(x,z),z,rnd(.20,.44)*(1+r*.006)],i*4);b.set([rnd(0,TAU),rnd(),f?rnd(1,4):0,.010*(1+r*.09)],i*4);}
     g.setAttribute('spot',new THREE.InstancedBufferAttribute(a,4));g.setAttribute('kind',new THREE.InstancedBufferAttribute(b,4));
@@ -197,6 +200,7 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
     giant.head.mesh.visible=giant.head.glow.visible=giant.core.group.visible=!feet;
     U.time.value=w;giant.group.position.set(X,0,Z);giant.group.rotation.y=turn;giant.group.updateMatrixWorld(true);twin.matrix.copy(giant.group.matrixWorld);twin.matrixWorldNeedsUpdate=true;
     ['footL','footR'].forEach((n,i)=>{const e=pose.at[n],x=e[0]*K,z=(e[2]+22)*K;U.feet.value[i].set(X+x*fz+z*fx,Z-x*fx+z*fz,max(0,(e[1]-giantWalk.SIZE.ankle)*K),0);});
+    for(const [l,m] of [['L',1],['R',-1]]){const d=earth.sink(m,t),j=giant.joints;j['shin'+l].elements[5]+=d/giantWalk.SIZE.shin;j['foot'+l].elements[13]-=d;j['toes'+l].elements[13]-=d;}   // PRINTS: the ground gives way under him, his shin follows
     // Your eyes.
     let clear=1e9;
     if(ring){eye.set(HILL[0],rise(0,0)+1.7,HILL[1]);const dx=X-eye.x,dz=Z-eye.z,d=hypot(dx,dz),lo=min(-.19,atan((400-eye.y)/d)-.05),hi=atan((10000-eye.y)/(d-400))+.03,m=(lo+hi)/2,yaw=atan2(dx,dz)+.03;cam.fov=(hi-lo)/.955/D;aim.set(sin(yaw)*cos(m),sin(m),cos(yaw)*cos(m)).add(eye);}
@@ -208,7 +212,8 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
     else{const dz=s-mid,a=atan2(dz*.72,CAMP[0]);eye.set(CAMP[0],1.7,CAMP[1]);cam.fov=52;aim.set(-cos(a),.30+.03*(1-abs(dz)/7000),sin(a)).add(eye);}
     const by1=view==='turn'||view==='face';cam.near=by1?cl(clear*.25,30,400):ring||feet?60:300;cam.far=260000;cam.updateProjectionMatrix();cam.position.copy(eye);cam.lookAt(aim);cam.updateMatrixWorld();U.him.value.set(X,Z,ring?1:feet?.5:view==='side'?.6:.45*ease(2500,16000,eye.distanceTo(aim)),feet?1:0);
     sky.material.uniforms.unproj.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);sky.material.uniforms.roof.value=feet?1:0;sky.material.uniforms.side.value.set(X-eye.x,Z-eye.z).normalize();sheets[0].material.uniforms.dent.value=ring?90:0;layLand();
-    hill.visible=props.visible=ring;meadow.visible=spruces.visible=feet;near.position.set(eye.x,0,eye.z);blades.material.uniforms.level.value=ring?0:1;woodsNear.visible=feet;woodsNear.material.uniforms.from.value.set(620,RIM);woodsFar.visible=eye.y<2600;woodsFar.material.uniforms.from.value.set(ring?600:feet?RIM:0,4500);
+    earth.update(t,ring?way:q=>[X,Z+q-s,0],ring?{long:LOOP,from:0,loop:true}:feet?{long:2*W.GO*W.STRIDE,from:mid}:null,cam);   // PRINTS
+    hill.visible=props.visible=ring;meadow.visible=spruces.visible=feet;near.position.set(eye.x,0,eye.z);blades.material.uniforms.level.value=ring?0:1;woodsNear.visible=feet;woodsNear.material.uniforms.free.value=woodsFar.material.uniforms.free.value=feet?1:0;/* PRINTS */woodsNear.material.uniforms.from.value.set(620,RIM);woodsFar.visible=eye.y<2600;woodsFar.material.uniforms.from.value.set(ring?600:feet?RIM:0,4500);
     if(giant.head)giant.head.live(t,cam);   // HEAD: his eyes
     if(giant.plants)giant.plants.live(t,cam,canvas.height);   // PLANTS: which trees are seen, how far they sway
     // His shadow, and a finer piece of it where you look from near.
@@ -238,5 +243,5 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
     renderer.setRenderTarget(null);renderer.render(over,cam);
     stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;stats.puffs=n;
   }
-  return {draw,size,stats,orbit,face:near1,giant,walk:W,renderer,cam,loop,LOOP};
+  return {draw,size,stats,orbit,face:near1,giant,earth,walk:W,renderer,cam,loop,LOOP};
 };

@@ -256,8 +256,17 @@ const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof 
       vec3 g=a.xyz/vec3(15.,44.,15.)*2.*e*4.2+b.xyz/6.3*1.9+c.xyz/vec3(3.4,2.2,3.4)*.6+dip*(f<.72?1.1:f>.8?-4.2:0.)/8.5*led;return vec4(g,(4.2*(r-.45)+1.9*(b.a-.5)+.6*(c.a-.5)+led*(up-.5))/k);}\n`:'';
 
   const mat=new THREE.ShaderMaterial({uniforms,vertexShader:SOFT+RELIEF+`attribute vec4 info;uniform mat4 joints[${J}];uniform vec3 home[${J}];varying vec3 vW,vN,vL,vP;varying vec4 vI;
-    void main(){int j=int(info.x+.5);mat4 M=modelMatrix*joints[j];vec3 p=position;vP=p+home[j];${BIG?'p+=normal*relief(vP,info.z,tight(info.x)).w*mix(.35,1.,info.y);':''}vec4 w=M*vec4(p,1.);vW=w.xyz;vN=mat3(M)*normal;vL=normal;vI=info;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    #ifdef LAMPS   // TECH: how much light his machines throw on each point (tech.js)
+    attribute vec4 lamp;varying vec4 vLamp;
+    #else
+    #define lamp 0.
+    float vLamp;
+    #endif
+    void main(){vLamp=lamp;int j=int(info.x+.5);mat4 M=modelMatrix*joints[j];vec3 p=position;vP=p+home[j];${BIG?'p+=normal*relief(vP,info.z,tight(info.x)).w*mix(.35,1.,info.y);':''}vec4 w=M*vec4(p,1.);vW=w.xyz;vN=mat3(M)*normal;vL=normal;vI=info;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:'#define HIM\n'+look.glsl+RELIEF+`uniform mat4 joints[${J}],turned;varying vec3 vW,vN,vL,vP;varying vec4 vI;
+    #ifdef LAMPS   // TECH
+    varying vec4 vLamp;uniform float lamps;
+    #endif
     void main(){
       vec3 q=vP,n=normalize(vL);float open=vI.y,tone=vI.z;
       vec4 a=grain(q/90.),b=grain(q/vec3(26.,38.,26.)+3.),c=grain(q/7.+5.),d=grain(q/1.9+1.),run=grain(q*vec3(1./15.,1./170.,1./15.)+7.);   // big, middle, small, crumbs; streaks where rain runs down
@@ -294,6 +303,9 @@ const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof 
       vec3 seen=${CORE?'coreOnRock(col*light,col,vW,N,q,vI.x,open,crack,turned)':'col*light'},shines=vec3(0.);${CORE?'{vec3 plain=col*light;shines=max(vec3(0.),seen-plain);seen=min(seen,plain);}':''}   // CORE: coreOnRock. shines: a light of its own, which gets farther through haze than rock does
       #ifdef HEAD   // HEAD: what shines and mirrors, from head.js
       headLight(seen,shines,col,N,sky);
+      #endif
+      #ifdef LAMPS   // TECH: the light of his machines on his rock
+      shines+=(col+.008)*vLamp.rgb*lamps*7.*mix(.45,1.,open)*(.55+.9*c.a);
       #endif
       gl_FragColor=vec4(show(air(seen,vW)+shines*pow(1.-haze(vW),.4)),1.);}`});
   const depth=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,vertexShader:SOFT+RELIEF+`attribute vec4 info;uniform mat4 joints[${J}];uniform vec3 home[${J}];void main(){int j=int(info.x+.5);vec3 p=position;${BIG?'p+=normal*relief(p+home[j],info.z,tight(info.x)).w*mix(.35,1.,info.y);':''}gl_Position=projectionMatrix*modelViewMatrix*joints[j]*vec4(p,1.);}`,fragmentShader:'#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'});
@@ -340,12 +352,14 @@ const giantLook=THREE=>({uniforms:{grainMap:{value:giantGrain(THREE)},time:{valu
 // const g=stoneGiant({seed:1, size:10}); scene.add(g.group); every picture: const s=g.pose(t).s; and put the group s metres along its way (straight: its own z), at the ground's height: then his feet stand still.
 // size: 1 is 1000 m high, 10 is 10,000 m (g.height); step: seconds for one step (left out: 3 s for size 1, 6.5 s for size 10). joints: {part: Matrix4, seen from the group, in his own sizes: the group is scaled}.
 // look: the world's own light (see giantLook); without it he has a plain one. way: see giantWalk.pose, in metres. walk: his step, speed and lengths in metres and seconds.
+// tech: his old machines ('A' .. 'D', '-': none); later: tech.kind('B') at once, or tech.ask('B') and every picture tech.work(ms). tech.lights: [part, place, colour, strength, reach] of each of their lights.   // TECH
 // face, core: which one he starts with ('A' ..); later: head.set('B') at once, or head.ask('B') and every picture head.work(ms): then nothing stops while it is made; core.kind('B').
-const stoneGiant=({seed=20261,look,size=1,step,face='A',core:kind='A'}={})=>{
+const stoneGiant=({seed=20261,look,size=1,step,face='A',core:kind='A',tech:machines='-'}={})=>{let tech=null;/* TECH */
   const l=look||giantLook(THREE),walk=giantSized(size,step),core=typeof giantCore==='undefined'?null:giantCore(THREE,{kind,look:l,big:size>2});   // CORE
   const m=giantModel(THREE,core?{uniforms:{...l.uniforms,...core.uniforms},glsl:l.glsl+giantGap.glsl}:l,seed,size),joints={};if(core)m.group.add(core.group);/* CORE */giantWalk.PARTS.forEach((n,i)=>joints[n]=m.joints[i]);
-  const pose=(t,way)=>{const p=walk.pose(t,way);m.set(p);if(core)core.set({...p,s:p.s/size},t*walk.slow);/* CORE */if(!look)m.uniforms.time.value=t;return p;};pose(0);
+  const pose=(t,way)=>{const p=walk.pose(t,way);m.set(p);if(core)core.set({...p,s:p.s/size},t*walk.slow);/* CORE */if(tech)tech.set(p,t*walk.slow);/* TECH */if(!look)m.uniforms.time.value=t;return p;};pose(0);
   const head=typeof giantHead==='undefined'?null:giantHead(THREE,{kind:face,look:{body:m,joint:joints.head,pace:walk.slow}});   // HEAD: head.set, head.live(t,camera) once a picture
-  return {head,core,group:m.group,pose,height:walk.HEIGHT,size,walk,joints,uniforms:m.uniforms,mesh:m.mesh,depth:m.depth,plants:m.plants,triangles:m.triangles};
+  if(typeof giantTech!=='undefined'){tech=giantTech(THREE,{kind:machines,look:l,body:m});pose(0);}   // TECH: his old machines: tech.kind('B'), '-' for none
+  return {head,core,tech,group:m.group,pose,height:walk.HEIGHT,size,walk,joints,uniforms:m.uniforms,mesh:m.mesh,depth:m.depth,plants:m.plants,triangles:m.triangles};
 };
 if(typeof module!=='undefined')module.exports={giantWalk,giantSized,giantShapes};
