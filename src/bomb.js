@@ -38,7 +38,7 @@ const bombRules = (() => {
 })();
 
 // o: {stock: bombs to start with (Infinity: they never run out; none: STOCK), F: the rock, hands(): the climber's hands, mode(): 'free', 'hang'.., aim(): {x,y,z, dx,dy,dz}: the eye and the view,
-// on(event,data): 'out', 'away', 'none', 'light', 'tick' {k: 0..1 of the fuse}, 'throw', 'bounce' {at, v: how hard, m/s}, 'boom' {at, held}}.
+// wind(): the wind wall (wind-wall.js) or nothing, on(event,data): 'out', 'away', 'none', 'light', 'tick' {k: 0..1 of the fuse}, 'throw', 'bounce' {at, v: how hard, m/s}, 'boom' {at, held}}.
 function bombPouch(o){
   const R=bombRules,{hypot,ceil,max}=Math,stock=o.stock||R.STOCK,emit=(e,d)=>o.on&&o.on(e,d||{});
   // hand: the one with the bomb (-1: none); t: since it was lit; out: since it was taken out. air: thrown ones.
@@ -63,7 +63,7 @@ function bombPouch(o){
   }
   // All bombs in the air together, in steps too short to pass through rock or each other.
   function fly(dt){
-    const A=S.air;let q=0;for(const b of A){b.vy-=R.GRAVITY*dt;q=max(q,hypot(b.vx,b.vy,b.vz));}
+    const A=S.air,W=o.wind&&o.wind();let q=0;for(const b of A){b.vy-=R.GRAVITY*dt;if(W)W.thing(b,b,dt);q=max(q,hypot(b.vx,b.vy,b.vz));}
     const n=max(1,ceil(q*dt/.06));
     for(let i=0;i<n;i++){
       for(const b of A)move(b,dt/n);
@@ -165,8 +165,8 @@ function bombHand(layer){
 }
 
 // ---------- the explosion (browser only) ----------
-// F: the rock, for what bounces on it. boom(at,o), rubble(at,n,o), dust(at,n,o), flash 0..1 on the screen, light: {at, k} for the rock's shader.
-function bombFx(scene,F){
+// F: the rock, for what bounces on it; wind: as the pouch's. boom(at,o), rubble(at,n,o), dust(at,n,o), flash 0..1 on the screen, light: {at, k} for the rock's shader.
+function bombFx(scene,F,wind){
   const {random,min,max,hypot,exp}=Math,V=THREE.Vector3,N=320,D=170;
   // Flying stone: bounces, lies a while, shrinks away.
   const geo=new THREE.IcosahedronGeometry(1,0),P=geo.attributes.position;
@@ -227,12 +227,12 @@ function bombFx(scene,F){
   function step(dt){
     flash*=exp(-dt*6);if(flash<.01)flash=0;light.k*=exp(-dt*5);
     burn+=dt;const k=min(1,burn/.55);fire.visible=k<1;fu.k.value=k;fire.scale.setScalar(.6+2.9*(1-(1-min(1,burn/.22))**2)+k*.5);
-    let n=0;
+    const W=wind&&wind();let n=0;
     for(let i=0;i<N;i++){
       const b=bits[i];if(b.t>=b.life){m.makeScale(0,0,0);mesh.setMatrixAt(i,m);continue;}
       n++;b.t+=dt;
       if(!b.rest){
-        b.v.y-=17*dt;b.p.addScaledVector(b.v,dt);
+        b.v.y-=17*dt;if(W)W.thing(b.p,b.v,dt);b.p.addScaledVector(b.v,dt);
         const l=b.w.length();if(l>.01)b.q.premultiply(q.setFromAxisAngle(ax.copy(b.w).divideScalar(l),l*dt));
         const {x,y,z}=b.p,d=F(x,y,z),r=b.s*.6;
         if(d<r){

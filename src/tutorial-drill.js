@@ -39,7 +39,9 @@ const drillRules=(()=>{
       away(p){const d=P.dynamo(C.front);return Math.hypot(d.x-p.x,d.z-p.z);},
       reset(){Object.assign(C,first());}});
   }
-  return {AHEAD,TAKES,OVER,LIGHT,course};
+  // Says that a bubble helps: one is on you or your health is under half, you have a crystal, no bubble is up, and you made none here yet.
+  const hint=({on,hp,stock,up,made})=>(on>0||hp<50)&&stock>0&&!up&&!made;
+  return {AHEAD,TAKES,OVER,LIGHT,course,hint};
 })();
 
 // The shaft's rock on its grid (caveGrid), the first metres of the tunnel with it: nothing here changes as the drill digs; only the
@@ -295,8 +297,12 @@ function drillPlay(scene,p,fight,level,o){
   document.head.appendChild(css);
   const add=(id,text)=>{const e=document.createElement('div');e.id=id;e.textContent=text;document.body.insertBefore(e,document.getElementById('showcase')||document.querySelector('main'));return e;},prompt=add('drillPrompt','');
   let said='';const tell=s=>{if(s!==said)prompt.innerHTML=said=s;};
+  // deployed: bubbles made before this fight.
+  let deployed=null;
+  const helps=()=>{const c=typeof game!=='undefined'&&game?game.crystal:null;if(!c||!course.shut||course.dead||course.phase==='out')return false;deployed??=c.state.deployed;
+    return R.hint({on:swarm.on,hp:level.health.hp,stock:c.state.stock,up:!!c.state.bubble,made:c.state.deployed>deployed});};
 
-  function reset(){course.reset();ring.shut();machine.reset();swarm.reset();worm.reset();legs.reset();show.reset();bridge.reset();pull=0;fall=-1;level.tip=P.PRE;tell('');}
+  function reset(){course.reset();ring.shut();machine.reset();swarm.reset();worm.reset();legs.reset();show.reset();bridge.reset();pull=0;fall=-1;deployed=null;level.tip=P.PRE;tell('');}
   // Stones and dust where the rock falls.
   function rumble(kind){
     show.cave(kind);say('bombFall',1);say('bombFall',.6);const [x,y]=kind==='shut'?[16.2,P.ENTRY.y]:[81.4,P.Y];
@@ -311,7 +317,7 @@ function drillPlay(scene,p,fight,level,o){
   // here: you are in the tunnel, or it is under way.
   function update(dt,here){
     vdt+=dt;clock+=dt;if(!here)return tell('');
-    near=course.phase==='still'&&!ring.on&&!course.dead&&course.at(p);tell(near?'<kbd>E</kbd> Start the drill':'');
+    near=course.phase==='still'&&!ring.on&&!course.dead&&course.at(p);tell(helps()?'<kbd>Q</kbd> A bubble keeps them off':near?'<kbd>E</kbd> Start the drill':'');
     for(const e of course.step(dt,p,level.health.dead?R.TAKES:swarm.on)){
       if(e==='stop')pull=0;
       else if(e==='shut'){fall=.3;rumble('shut');note('No way back','Stay with the drill');}

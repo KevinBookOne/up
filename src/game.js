@@ -186,6 +186,8 @@ const game = (() => {
       p.vy=SL.JUMP*(load?load.jump:1);p.ground=false;p.jumpWait=p.grace=0;
     }
     p.jumpWait-=dt;
+    // (The wind wall: wind-wall.js.)
+    if(world.wind)world.wind.body(p,dt);
     const ox=p.x,oy=p.y,oz=p.z;
     let x=p.x+p.vx*dt,z=p.z+p.vz*dt;
     const probing=free||p.rock||p.skid||p.sliding;

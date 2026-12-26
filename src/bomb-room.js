@@ -362,7 +362,7 @@ function bombRoom(scene,p,fight,level){
     },
     shoot(h){const s=swarm();let q=null;level.kill(s,x=>s.hub(h.foe).every((v,i)=>v===x[i])&&!q&&(q=x));if(q)gore([q]);return true;}};
   // (level.base: another room's play under the bombs, stage-room.js: its own creatures and HUD, no waves.)
-  const base=level.base,room=(base||climbRoom)(scene,p,fight,level),climb=room.climb,fx=bombFx(scene,level.F),hand=bombHand(fight.layer);
+  const base=level.base,room=(base||climbRoom)(scene,p,fight,level),climb=room.climb,fx=bombFx(scene,level.F,()=>level.wind),hand=bombHand(fight.layer);
   if(!base)document.body.classList.add('bomb-room');
   // The black backs combat.js puts in the burrows would hang in the air after a blast.
   scene.traverse(o=>{if(o.geometry&&o.geometry.type==='ShapeGeometry')o.visible=false;});
@@ -370,7 +370,7 @@ function bombRoom(scene,p,fight,level){
   setTimeout(()=>{if(window.__swarmKeys)removeEventListener('keydown',window.__swarmKeys);},0);
   const events=[],shake={k:0},stats={carve:0,frame:0,kills:0};
   const eye=()=>p.y+(p.eye||1.68);
-  const pouch=bombPouch({stock:level.bombs,F:level.F,hands:()=>climb.state.hands,mode:()=>climb.state.mode,on,
+  const pouch=bombPouch({stock:level.bombs,F:level.F,wind:()=>level.wind,hands:()=>climb.state.hands,mode:()=>climb.state.mode,on,
     aim:()=>({x:p.x,y:eye(),z:p.z,dx:-sin(p.yaw)*cos(p.pitch),dy:sin(p.pitch),dz:-cos(p.yaw)*cos(p.pitch)})});
   const S=pouch.state,near=at=>1/(1+hypot(at.x-p.x,at.y-p.y-1,at.z-p.z)*.09);
   function on(e,d){

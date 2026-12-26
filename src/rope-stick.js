@@ -39,10 +39,11 @@ const stickRules = (() => {
     return {x:x/l,y:y/l,z:z/l};
   }
   // One step of the flight L. w: {F: the rock, surface(point,normal): {kind,tile} (climbSystem's), foe(o,d): the nearest creature
-  // along a ray {dist} or null}. null while it flies, else where it ends: {kind: 'stick', 'bounce', 'foe' or 'far', at, d: its
+  // along a ray {dist} or null}. null while it flies, else where it ends: {kind: 'stick', 'bounce', 'foe', 'wind' (the wind wall has it: wind-wall.js) or 'far', at, d: its
   // heading, n: the rock's normal, tile, foe}. The throw and the aim both run this.
   function fly(L,w){
     const a=at(L,L.t),b=at(L,L.t+STEP),l=dist(a,b),u={x:(b.x-a.x)/l,y:(b.y-a.y)/l,z:(b.z-a.z)/l},d=heading(L,L.t+STEP/2);
+    if(w.wind&&w.wind()&&w.wind().stops(b.x,b.z))return {kind:'wind',at:b,d};
     const s=rockAt(w.F,a,u,l),f=w.foe&&w.foe([a.x,a.y,a.z],[u.x,u.y,u.z]),on=t=>({x:a.x+u.x*t,y:a.y+u.y*t,z:a.z+u.z*t});
     if(f&&f.dist<=min(l,s))return {kind:'foe',at:on(f.dist),d,foe:f};
     if(s<=l){
@@ -139,7 +140,7 @@ function stickPouch(p,o){
   const eye=()=>({x:p.x,y:p.y+(p.eye||climbRules.EYE),z:p.z}),view=()=>({x:-sin(p.yaw)*cos(p.pitch),y:sin(p.pitch),z:-cos(p.yaw)*cos(p.pitch)});
   const hands=()=>({x:p.x,y:p.y+ropeRules.HAND,z:p.z}),end=r=>r.pins[r.pins.length-1];
   const used=r=>{let l=0;for(let i=1;i<r.pins.length;i++)l+=dist(r.pins[i-1],r.pins[i]);return l;};
-  const world={F,surface:o.surface,foe:(a,d)=>{const f=o.foes&&o.foes();return f?f.rayHit(a,d):null;}};
+  const world={F,surface:o.surface,wind:o.wind,foe:(a,d)=>{const f=o.foes&&o.foes();return f?f.rayHit(a,d):null;}};
   const claim=i=>{const h=hand(i);if(h.st!=='rope'){climbRules.rest(h,0);h.st='rope';}};
   const open=i=>{if(i>=0&&hand(i).st==='rope')climbRules.rest(hand(i),.1);};
 
@@ -169,7 +170,7 @@ function stickPouch(p,o){
       S.rope=hold(s,i);return;
     }
     // Gold, a creature, or too far: it falls there, its rope with it.
-    const V=R.SPEED,k=e.kind==='bounce'?.16:.05,n=e.n||{x:0,y:0,z:0},b=2*(e.d.x*n.x+e.d.y*n.y+e.d.z*n.z),h=R.LENGTH/2;
+    const V=R.SPEED,k=e.kind==='wind'?.5:e.kind==='bounce'?.16:.05,n=e.n||{x:0,y:0,z:0},b=2*(e.d.x*n.x+e.d.y*n.y+e.d.z*n.z),h=R.LENGTH/2;
     Object.assign(s,{st:'fall',age:0,d:e.d,rope:min(6,max(1.5,s.rope)),at:{x:e.at.x-e.d.x*h,y:e.at.y-e.d.y*h,z:e.at.z-e.d.z*h},
       v:{x:(e.d.x-b*n.x)*V*k,y:(e.d.y-b*n.y)*V*k,z:(e.d.z-b*n.z)*V*k},w:{x:e.d.z*6,y:2,z:-e.d.x*6}});tails(s);
     if(e.kind==='foe'){S.stats.kills++;o.foes().shoot(e.foe,'stick');}
@@ -345,7 +346,7 @@ function stickPouch(p,o){
   // ---------- every step ----------
   // One that fell: it knocks against the rock, comes to rest and lies flat.
   function tumble(s,dt){
-    s.age+=dt;s.v.y-=17*dt;const r=.07,m=max(1,ceil(hypot(s.v.x,s.v.y,s.v.z)*dt/.05)),q=s.at,v=s.v;let on=null;
+    s.age+=dt;s.v.y-=17*dt;const W=o.wind&&o.wind();if(W)W.thing(s.at,s.v,dt);const r=.07,m=max(1,ceil(hypot(s.v.x,s.v.y,s.v.z)*dt/.05)),q=s.at,v=s.v;let on=null;
     for(let i=0;i<m;i++){
       q.x+=v.x*dt/m;q.y+=v.y*dt/m;q.z+=v.z*dt/m;
       const d=F(q.x,q.y,q.z);if(d>=r)continue;
@@ -363,8 +364,8 @@ function stickPouch(p,o){
     tails(s);
   }
   // The stone it is in broke or was blown away: it falls out.
-  function loose(s){
-    const T=s.tile>=0&&o.tiles?o.tiles[s.tile]:null,d=s.d;if(!(T&&T.state==='gone')&&F(s.at.x+d.x*R.IN,s.at.y+d.y*R.IN,s.at.z+d.z*R.IN)<=.05)return;
+  function loose(s,now){
+    const T=s.tile>=0&&o.tiles?o.tiles[s.tile]:null,d=s.d;if(!now&&!(T&&T.state==='gone')&&F(s.at.x+d.x*R.IN,s.at.y+d.y*R.IN,s.at.z+d.z*R.IN)<=.05)return;
     if(S.rope&&S.rope.s===s)letGo('lost');
     const m=R.LENGTH/2-R.OUT;Object.assign(s,{st:'fall',age:0,tile:-1,at:{x:s.at.x+d.x*m,y:s.at.y+d.y*m,z:s.at.z+d.z*m},v:{x:0,y:0,z:0},w:{x:d.z*3,y:1,z:-d.x*3}});emit('loose',{at:s.at});
   }
@@ -378,6 +379,8 @@ function stickPouch(p,o){
     for(let i=S.sticks.length-1;i>=0;i--){
       const s=S.sticks[i],c=s.chain,h=S.grip||hands();
       if(s.rest>0)s.rest-=dt;
+      // (The wind wall comes over one that lies or sticks there: it takes it along.)
+      if((s.st==='in'||s.st==='lie')&&o.wind&&o.wind()&&o.wind().takes(s.at.x,s.at.z))loose(s,true);
       if(s.st==='in')loose(s);
       else if(s.st==='fall')tumble(s,dt);
       else if(s.st==='lie'&&!S.off&&hypot(s.at.x-p.x,s.at.z-p.z)<.95&&s.at.y>p.y-.5&&s.at.y<p.y+1.2){S.sticks.splice(i,1);S.left++;emit('pickup');continue;}

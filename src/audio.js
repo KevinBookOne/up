@@ -592,6 +592,20 @@ const audio = (() => {
           air.g.gain.setTargetAtTime(3*level,t,.12);
         }};
     })(),
+    // ---------- the wind wall (wind-sound.js) ----------
+    // windShove(v), windBack(v), windDies(), windWakes(): each played as one source; windAir(near, side, front): the wind itself, from where the wall is, 0 ends it.
+    ...(()=>{
+      const kept=new Map(),buffer=what=>{const x=windSound.next(what);let b=kept.get(x);if(!b){b=ctx.createBuffer(1,x.length,windSound.RATE);b.getChannelData(0).set(x);kept.set(x,b);}return b;};let air=null,then=-1;
+      const once=(what,v)=>{if(!ctx||!playing||muted||!(v>.04))return;if(what==='back'){if(ctx.currentTime-then<.05)return;then=ctx.currentTime;}const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer(what);g.gain.value=3*v;s.connect(g).connect(bus);s.start();};
+      return {windShove(v=1){once('shove',v);},windBack(v=1){once('back',v);},windDies(){once('dies',1);},windWakes(){once('wakes',1);},
+        windAir(near,side=0,front=1){
+          const t=ctx?ctx.currentTime:0;
+          if(!(near>.002)||!ctx||!playing||muted){if(air){air.g.gain.setTargetAtTime(0,t,.12);air.s.stop(t+.8);air=null;}return;}
+          const q=windSound.heard(near,side,front);
+          if(!air){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),p=ctx.createStereoPanner();s.buffer=buffer('gale');s.loop=true;f.type='lowpass';f.Q.value=.3;f.frequency.value=q.tone;p.pan.value=q.pan;g.gain.setValueAtTime(0,t);s.connect(f).connect(g).connect(p).connect(bus);s.start();air={s,f,g,p};}
+          air.g.gain.setTargetAtTime(3*q.gain,t,.1);air.f.frequency.setTargetAtTime(q.tone,t,.12);air.p.pan.setTargetAtTime(q.pan,t,.08);
+        }};
+    })(),
     // ---------- the spikes hidden in the wall ----------
     // spikes(what, look, near 0..1, pan -1..1). what: rattle (the warning, .7 s), stab (they shoot out), back (they slide home), hit (they
     // struck a body: the same for all looks, on top of stab). Each is worked out the first time it is heard (plain arithmetic, a few ms),
