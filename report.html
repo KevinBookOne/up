@@ -360,7 +360,7 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
-  {name: 'The marks of your pickaxe', page: 'docs/concepts/pick-marks/index.html', dir: 'docs/concepts/pick-marks/',
+  {name: 'The marks of your pickaxe', pick: 'D', page: 'docs/concepts/pick-marks/index.html', dir: 'docs/concepts/pick-marks/',
     options: [['A', 'Carved', 'all.jpg'], ['B', 'Torn', 'all.jpg'], ['C', 'Claw', 'all.jpg'], ['D', 'Hot', 'all.jpg']]},
   {name: 'The giant\'s armour', pick: 'C and B, mixed', page: 'docs/concepts/giant-armour/index.html', dir: 'docs/concepts/giant-armour/',
     options: [['A', 'Hull', 'all.jpg'], ['B', 'Fortress', 'all.jpg'], ['C', 'Scales', 'all.jpg'], ['Mix', 'Scales and fortress', 'M-near.jpg']]},
@@ -433,7 +433,7 @@ const PLANNED = [
   {name: 'Night at the top of the giant', q: 'when you climb him to a certain altitude, it will slowly turn to night, there will be stars and moon on the sky', q2: 'the ancient robot has lights itself, so you can still see', note: 'Night begins around his waist, so that you see the core glow. His core, his eyes and his machines light your way. Done on his page; it comes into the climb next.', open: [['See the night', 'docs/concepts/stone-giant/index.html']]},
   {name: 'More old machine parts on the giant', q: 'more old machine parts for details, on its shoulders, on random parts, to make it look more balanced and ancient tech', q2: 'like its head, but with different style, purpose and usage', note: 'You chose the veteran (D), but with the fighter\'s working wheel in his left shoulder, and more such wheels on legs and hands. Done.', open: [['Before and after', 'docs/concepts/stone-giant/index.html'], ['See him walk', 'docs/concepts/stone-giant/walk.html?view=turn']]},
   {name: 'The distance on the giant looks good too', q: 'if the scene is too far, it just looks like shit, can we make it look better even if far away?', note: 'Trees, rock and meadows between you and the far land. Being built.'},
-  {name: 'Better pickaxe marks on the wall', q: 'for the trace that the pickaxe leaves on the wall, I want it rebuilt better, give me some options', note: 'Four designs to choose from; a first look.', open: [['See them', 'docs/concepts/pick-marks/index.html']]},
+  {name: 'Better pickaxe marks on the wall', q: 'for the trace that the pickaxe leaves on the wall, I want it rebuilt better, give me some options', note: 'You chose Hot (D): the line glows as you slide, then stays dark. Being built.', open: [['See them', 'docs/concepts/pick-marks/index.html']]},
   {name: 'Old armour on the giant', q: 'armour, it also makes the giant look better', note: 'Pickaxes bounce off it, so you have to climb round it. You chose a mix: mostly scales (C), with fortress plates (B) as strong points. A first look.', open: [['See them', 'docs/concepts/giant-armour/index.html']]},
   {name: 'The giant leaves footprints', q: 'everytime it walks, it leaves behind a big footprint', note: 'A kilometre and a half long. The old ones turn into lakes. Done.', open: [['See them', 'docs/concepts/stone-giant/index.html']]},
   {name: 'A swarm of earthworms', q: 'a swarm of earth worm that will attack you', note: 'Only an idea, not being built. Open: do they come out of the giant\'s earth and moss, how many, and how do you get rid of them?'},
