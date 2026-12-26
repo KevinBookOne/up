@@ -248,7 +248,7 @@ function buildGiantScene(scene,shared,level){
     // (He leans over: his foot stays where it is.)
     if(at[1]>.4)stood+=(at[0]-stood)*(1-exp(-dt*3));
     if(step2){step2.t+=dt;const u=min(1,step2.t/2.7),k=L.ease(max(0,min(1,(u-.24)/.5)));foot2[2]=step2.from+(step2.to-step2.from)*k;foot2[1]=8*L.ease(min(1,u/.32))*(1-L.ease(max(0,min(1,(u-.68)/.32))));if(u>=1){step2=null;foot2[1]=0;return true;}}
-    else if(still>.9&&at[2]<foot2[2]-9)step2={t:0,from:foot2[2],to:at[2]-8};
+    else if(still>.9){const to=carryCourse.turn(at[2],foot2[2]);if(to!==null)step2={t:0,from:foot2[2],to};}
     return false;
   }
   // -> {thud: his other foot has landed, birds: some have flown up near you}.

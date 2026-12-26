@@ -1,9 +1,9 @@
 'use strict';
 // THE GAUGE: what the giant does just now (giant-room.js), low in the middle of the screen: his leg over the ground, its foot goes as his does, a dot for you
-// on it; one large arrow the way he goes, blinking before, steady as he moves; one word; while he stands a bar that runs out. And a small mark at the aiming point: the way YOU will be
-// pulled: an arrow along the rock, a ring that opens: off it, that closes: onto it. gaugeRules: pure (Node-tested); giantGauge: drawn in the letters' pixels, as hud.js.
+// on it; one large arrow the way he goes, blinking before, steady as he moves; one word; while he stands a bar that runs out.
+// (What that does to YOU he shows himself: no arrow, no ring. The owner's wish.) gaugeRules: pure (Node-tested); giantGauge: drawn in the letters' pixels, as hud.js.
 const gaugeRules=(()=>{
-  const {min,max,abs,sin,cos,hypot,sqrt,atan2,PI}=Math;
+  const {min,max,hypot,sqrt}=Math;
   // The picture (px): the hip, the ground, how long thigh and shin are; UP, OVER: px for a metre up and ahead.
   const HIP=[28,1],GROUND=47,BONE=23.6,UP=1.3,OVER=1;
   // The leg with its foot at y m up, and `ahead` m before the other: {foot, knee}; the knee bends ahead.
@@ -11,27 +11,19 @@ const gaugeRules=(()=>{
     const f=[HIP[0]+max(-15,min(15,ahead*OVER)),GROUND-max(0,min(24,y*UP))],dx=f[0]-HIP[0],dy=f[1]-HIP[1],d=min(2*BONE-.5,hypot(dx,dy)),h=sqrt(max(0,BONE*BONE-d*d/4));
     return {foot:f,knee:[(f[0]+HIP[0])/2+h*dy/hypot(dx,dy),(f[1]+HIP[1])/2-h*dx/hypot(dx,dy)]};
   }
-  // What it does to you: to: the way you are pulled, n {x,z}: the way out of the wall, yaw, pitch: where you look; u: {hang, footed, firm, ground}. -> null: nothing; {what: 'slide', 'pull', 'press' or 'fly', angle: on the screen, 0: up, clockwise}.
-  function mark(to,n,yaw,pitch,u){
-    if(u.footed&&u.firm)return null;const flat=hypot(to[0],to[2]);if(u.ground&&!u.footed&&flat<.5)return null;
-    const right=to[0]*cos(yaw)-to[2]*sin(yaw),ahead=-to[0]*sin(yaw)-to[2]*cos(yaw),up=to[1]*cos(pitch)-ahead*sin(pitch),out=to[0]*n.x+to[2]*n.z;
-    if(u.hang&&!u.footed&&abs(out)>.6)return {what:out>0?'pull':'press',angle:0};
-    // (Looking along the way you go: it is up on the screen, coming at you: down.)
-    const s=hypot(right,up)<.45?[0,ahead>0?1:-1]:[right,up];return {what:u.hang&&!u.footed?'slide':'fly',angle:atan2(s[0],s[1])};
-  }
   // Whether something that blinks is lit: near: 0..1 before the move: ever faster.
   const lit=(t,near)=>t*(3+3*near)%1<.62;
-  return {HIP,GROUND,BONE,leg,mark,lit};
+  return {HIP,GROUND,BONE,leg,lit};
 })();
 
 function giantGauge(){
-  const R=gaugeRules,{min,max,abs,round,sin,cos,hypot,floor,PI}=Math,W=196,H=60,S=72;
+  const R=gaugeRules,{min,max,abs,round,sin,cos,hypot,floor,PI}=Math,W=196,H=60;
   const DARK='#0b0705',BONE='#fff3e0',AMBER='#ffb347',LIGHT='#ffe0a0',BRASS='#c9a06a',DIM='#8a6a45',STONE='#a89a80',SHADE='#6f6453',FAR='#4c453a',RED='#ff5a3a';
   const css=document.createElement('style');
-  css.textContent=`#giantGauge,#giantMark{position:fixed;left:50%;pointer-events:none;image-rendering:pixelated;opacity:0}.play :is(#giantGauge,#giantMark){opacity:1}body.reading :is(#giantGauge,#giantMark){opacity:0}
-#giantGauge{top:auto;bottom:calc(var(--u,2px)*6);width:calc(var(--u,2px)*${W});height:calc(var(--u,2px)*${H});margin-left:calc(var(--u,2px)*${-W/2})}#giantMark{top:50%;bottom:auto;width:calc(var(--u,2px)*${S});height:calc(var(--u,2px)*${S});margin:calc(var(--u,2px)*${-S/2}) 0 0 calc(var(--u,2px)*${-S/2})}`;
+  css.textContent=`#giantGauge{position:fixed;left:50%;pointer-events:none;image-rendering:pixelated;opacity:0}.play #giantGauge{opacity:1}body.reading #giantGauge{opacity:0}
+#giantGauge{top:auto;bottom:calc(var(--u,2px)*6);width:calc(var(--u,2px)*${W});height:calc(var(--u,2px)*${H});margin-left:calc(var(--u,2px)*${-W/2})}`;
   document.head.appendChild(css);
-  const make=(id,w,h)=>{const c=document.createElement('canvas');c.id=id;c.width=w;c.height=h;c.setAttribute('aria-hidden','true');document.body.insertBefore(c,document.querySelector('main'));return c.getContext('2d');},g=make('giantGauge',W,H),m=make('giantMark',S,S);
+  const make=(id,w,h)=>{const c=document.createElement('canvas');c.id=id;c.width=w;c.height=h;c.setAttribute('aria-hidden','true');document.body.insertBefore(c,document.querySelector('main'));return c.getContext('2d');},g=make('giantGauge',W,H);
   const box=(c,x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(round(x),round(y),round(w),round(h));};
   // Letters of blocks, 5 x 7, twice as large.
   const ABC={A:'01110100011000111111100011000110001',D:'11110100011000110001100011000111110',E:'11111100001000011110100001000011111',F:'11111100001000011110100001000010000',G:'01111100001000010011100011000101111',H:'10001100011000111111100011000110001',
@@ -44,11 +36,11 @@ function giantGauge(){
   const arrow=(h,w,l,t)=>(i,j)=>{const y=j+(h+l)/2;return max(min(y*w/h*.86-abs(i)*.86,h-y+.5),min(t-abs(i),y-h+2,h+l-y));};
   // One that swings over to the right.
   const over=(i,j)=>{const r=hypot(i,j-7),a=Math.atan2(i,-(j-7));return max(a>-1.25&&a<.75?4-abs(r-13):-9,arrow(11,11,0,0)((i-11.5)*cos(2.3)+(j+1)*sin(2.3),-(i-11.5)*sin(2.3)+(j+1)*cos(2.3)));};
-  const BIG=arrow(16,14,14,6),SMALL=arrow(9,8,7,2.6),WAY={up:0,forward:PI/2,down:PI,back:-PI/2};
+  const BIG=arrow(16,14,14,6),WAY={up:0,forward:PI/2,down:PI,back:-PI/2};
   const bone=(a,b,w,k)=>{const n=Math.ceil(hypot(b[0]-a[0],b[1]-a[1])*1.5);for(let i=0;i<=n;i++)box(g,a[0]+(b[0]-a[0])*i/n-w/2,a[1]+(b[1]-a[1])*i/n-w/2,w,w,k);};
   const limb=(q,w,k,s,hip)=>{for(const [e,c] of [[2,DARK],[0,k]]){bone(hip,q.knee,w+e,c);bone(q.knee,q.foot,w+e,c);box(g,q.foot[0]-w/2-1-e/2,q.foot[1]-1-e/2,w+9+e,5+e,c);}box(g,q.foot[0]+w/2+1,q.foot[1]+1,1,3,s);box(g,q.foot[0]+w/2+4,q.foot[1]+1,1,3,s);bone([hip[0]-w/2+1,hip[1]],[q.knee[0]-w/2+1,q.knee[1]],1,s);bone([q.knee[0]-w/2+1,q.knee[1]],[q.foot[0]-w/2+1,q.foot[1]],1,s);};
-  let clock=0,was='',seen='';
-  // s: {sign: carryCourse.sign(), word, y: how high his foot is, ahead: m before the other, y2: the other's, lean: m to his right, f: the way you hang (rad, 0: his front), mark: gaugeRules.mark or null, t: s into the move}.
+  let clock=0,was='';
+  // s: {sign: carryCourse.sign(), word, y: how high his foot is, ahead: m before the other, y2: the other's, lean: m to his right, f: the way you hang (rad, 0: his front)}.
   function draw(dt,s){
     clock+=dt;const q=s.sign,on=q.on||R.lit(clock,q.near),side=q.name==='left'||q.name==='right'||abs(s.lean)>.6,last=!q.name&&q.left<.22,key=[q.name,on,q.on,q.soft,round(s.y*4),round(s.ahead*3),round(s.y2*3),round(s.lean*3),round(q.left*70),side,round(s.f*3),s.word,last&&clock*5%1<.5].join();
     if(key!==was){was=key;g.clearRect(0,0,W,H);
@@ -71,11 +63,6 @@ function giantGauge(){
       }else{word(q.soft?'SLOWLY':'STANDS',q.soft?84:84,14,q.soft?DIM:BONE);
         if(!q.soft){box(g,83,35,104,11,DARK);box(g,84,36,102,9,DIM);box(g,85,37,100,7,DARK);const w=round(100*q.left);box(g,85,37,w,7,last?clock*5%1<.5?RED:LIGHT:AMBER);box(g,85,37,w,1,LIGHT);}}
     }
-    // The mark at the aiming point.
-    const a=s.mark,show=a&&q.name&&(q.on?s.t<1.15:on),ring=a&&(a.what==='pull'||a.what==='press'),turn=ring?floor(clock*24)%12:0,now=show?a.what+round(a.angle*8)+turn+q.on:'';
-    if(now!==seen){seen=now;m.clearRect(0,0,S,S);if(show){const k=a.what==='fly'||a.what==='pull'?'#ff8a4a':AMBER,c=S/2;
-      if(ring)for(const h of [0,.5]){const u=(turn/12+h)%1,r=a.what==='pull'?9+22*u:31-22*u;shape(m,c,c,33,0,(i,j)=>2.3-abs(hypot(i,j)-r),k);}
-      else shape(m,c+sin(a.angle)*21,c-cos(a.angle)*21,13,a.angle,SMALL,k);}}
   }
   return {draw};
 }

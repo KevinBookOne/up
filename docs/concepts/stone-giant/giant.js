@@ -94,6 +94,8 @@ const giantSized=(size=1,step=giantWalk.STEP*Math.cbrt(size))=>{const W=giantWal
   return {size,slow,STEP:step,STRIDE:2*step,LENGTH:W.LENGTH*size,LEAD:W.LEAD*size,LEG:W.LEG*size,HEIGHT:1000*size,GO:W.LENGTH*size/step,FLAT:W.FLAT,
     pose:(t,way)=>{const p=W.pose(t*slow,way&&(s=>{const [x,z,a]=way(s*size);return [x/size,z/size,a];}));p.s*=size;return p;}};};
 
+const giantNight0='const float night=0.;const vec3 day=vec3(1.);vec3 nightLamps(vec3 p,vec3 n){return vec3(0.);}vec3 nightGlow(vec3 p,vec3 n){return vec3(0.);}\n#define NONIGHT\n';   // NIGHT: for a world of its own without night.js: always day
+
 // ==================== 2. the model ====================
 // His shapes: one table, each part seen from its own joint. Change him here; the walk and the code below do not care.
 //   tube: slabs fitted around a stretch of limb that runs 'down', 'up' or 'ahead'; ring: [where, middle sideways, middle to the front (or up), half width, half depth (or height), corners 2 round .. 4 square]; even: smooth, one stone;
@@ -299,13 +301,21 @@ const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof 
       #endif
       // Light: the sun, the sky from above, the grass from below; little of it in the cracks.
       vec3 N=normalize(mat3(turned)*(mat3(joints[int(vI.x+.5)])*nl));float sky=vI.w*mix(.12,1.,open*open);
-      vec3 light=sunCol*max(0.,dot(N,sun))*sunlight(vW,normalize(vN))*mix(.18,1.,open)+mix(vec3(.17,.17,.10),skyCol,N.y*.5+.5)*sky;
+      vec3 light=sunCol*max(0.,dot(N,sun))*sunlight(vW,normalize(vN))*mix(.18,1.,open)+mix(vec3(.17,.17,.10)*day,skyCol,N.y*.5+.5)*sky;/* NIGHT */
       vec3 seen=${CORE?'coreOnRock(col*light,col,vW,N,q,vI.x,open,crack,turned)':'col*light'},shines=vec3(0.);${CORE?'{vec3 plain=col*light;shines=max(vec3(0.),seen-plain);seen=min(seen,plain);}':''}   // CORE: coreOnRock. shines: a light of its own, which gets farther through haze than rock does
       #ifdef HEAD   // HEAD: what shines and mirrors, from head.js
       headLight(seen,shines,col,N,sky);
       #endif
       #ifdef LAMPS   // TECH: the light of his machines on his rock
-      shines+=(col+.008)*vLamp.rgb*lamps*7.*mix(.45,1.,open)*(.55+.9*c.a);
+      float bright=1.;if(night>0.&&vLamp.r>.004){float a=nightLamps(vW,normalize(vN)).r;bright=clamp((nightLamps(vW,N).r+.02)/(a+.02),0.,2.4);}   // NIGHT: near you each lump of rock turns to the lamp or away from it
+      shines+=(col+.008)*vLamp.rgb*lamps*7.*mix(.45,1.,open)*(.55+.9*c.a)*bright;
+      #endif
+      #ifndef NONIGHT
+      if(night>0.){vec3 l=nightCore(vW,N,0.)+nightBeam(vW,N);   // NIGHT: the core, the eye's beam; where no lamps are laid on (the fine rock near a climber): the nearest lamps
+      #ifndef LAMPS
+      l+=nightLamps(vW,N)*(.55+.9*c.a);
+      #endif
+      shines+=(col+.004)*l*mix(.35,1.,open);seen+=col*(nightDusk(N)*sky+nightRim(vW,normalize(vN),N)+nightNear(vW,N)*max(.6,sky)*mix(.6,1.,open));}
       #endif
       gl_FragColor=vec4(show(air(seen,vW)+shines*pow(1.-haze(vW),.4)),1.);}`});
   const depth=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,vertexShader:SOFT+RELIEF+`attribute vec4 info;uniform mat4 joints[${J}];uniform vec3 home[${J}];void main(){int j=int(info.x+.5);vec3 p=position;${BIG?'p+=normal*relief(p+home[j],info.z,tight(info.x)).w*mix(.35,1.,info.y);':''}gl_Position=projectionMatrix*modelViewMatrix*joints[j]*vec4(p,1.);}`,fragmentShader:'#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'});
@@ -345,7 +355,7 @@ const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof 
 };
 // A plain light for him where the world has none of its own to give: one sun, a sky, no mist.
 const giantLook=THREE=>({uniforms:{grainMap:{value:giantGrain(THREE)},time:{value:0},sun:{value:new THREE.Vector3(.4,.52,.75).normalize()},sunCol:{value:new THREE.Vector3(2.5,2.1,1.6)},skyCol:{value:new THREE.Vector3(.5,.64,.86)}},
-  glsl:`precision highp sampler3D;uniform sampler3D grainMap;uniform vec3 sun,sunCol,skyCol;vec4 grain(vec3 p){return texture(grainMap,p/16.);}float sunlight(vec3 p,vec3 n){return 1.;}float haze(vec3 p){return 0.;}vec3 air(vec3 c,vec3 p){return c;}
+  glsl:`precision highp sampler3D;uniform sampler3D grainMap;uniform vec3 sun,sunCol,skyCol;${giantNight0/* NIGHT */}vec4 grain(vec3 p){return texture(grainMap,p/16.);}float sunlight(vec3 p,vec3 n){return 1.;}float haze(vec3 p){return 0.;}vec3 air(vec3 c,vec3 p){return c;}
     vec3 show(vec3 c){c*=.92;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}\n`});
 
 // ==================== for the game ====================

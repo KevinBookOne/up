@@ -54,14 +54,17 @@ const giantGap=(()=>{
     bare:(part,x,y,z)=>part==='pelvis'&&y>-12&&(x/78)**2+(z/56)**2<1,
     // On his rock: the core's light, which fades with distance, and red veins from the rims into the cracks. rest: where he stands still (his rims: chest 742, hips 618).
     glsl:`uniform vec4 coreAt;
-    float coreNear(vec3 rest,float j){return j<.5?exp(-abs(618.-rest.y)/30.):abs(j-2.)<.5?exp(-abs(rest.y-742.)/30.):0.;}
+    float coreNear(vec3 rest,float j){return j<.5?exp(-abs(618.-rest.y)/(30.+60.*night)):abs(j-2.)<.5?exp(-abs(rest.y-742.)/(30.+42.*night)):0.;}   // NIGHT: in the dark it is seen in cracks much farther off
     // 1 on the faces that look at the core from near: nothing grows there.
     float coreBare(vec3 rest,vec3 n,float j){vec3 d=vec3(0.,688.,0.)-rest;float r=length(d);return (j<.5||abs(j-2.)<.5)?smoothstep(180.,140.,r)*smoothstep(-.45,.0,dot(n,d)/r):0.;}
     // c: his rock as it is lit without the core, col: its own colour. Daylight comes in where the waist was; the core's red is strongest right over (or under) it and fades to the sides, deepest in the cracks.
     vec3 coreOnRock(vec3 c,vec3 col,vec3 w,vec3 N,vec3 rest,float j,float open,float crack,mat4 him){mat3 M=mat3(him);float big=length(M[0]);vec3 R=normalize(N*M),e=((him*vec4(coreAt.xyz,1.)).xyz-w)*M/(big*big);
-      float m=length(e),near=coreNear(rest,j),deep=(1.-open)*(1.-open),face=max(0.,dot(R,e/m)),over=exp(-dot(e.xz,e.xz)/2200.),lit=pow(face,3.)*(.14+over)/(1.+m*m/9000.)*mix(.4,1.,open),day=smoothstep(230.,90.,m)*(.35+.65*face)*mix(.15,1.,open);
-      vec4 g=grain(rest*vec3(.040,.016,.040)+9.);float line=abs(g.a-.5+.09*(grain(rest/5.).a-.5))/max(.3,length(g.xyz-dot(g.xyz,R)*R)),vein=max(min(1.,near*(deep*1.1+crack*.45*smoothstep(.12,.5,near))),smoothstep(.022,.006,line)*smoothstep(.10,.75,near)*.36);
-      return mix(c+col*vec3(.32,.30,.25)*day,c*.15,min(1.,vein*1.9))+coreAt.w*(col*vec3(4.4,.26,.10)*lit*(.35+1.3*grain(rest/7.+5.).a)+vec3(.6,.012,.006)*deep*over*smoothstep(150.,60.,m)+vec3(1.5,.030,.014)*vein*vein);}
+      float m=length(e),near=coreNear(rest,j),deep=(1.-open)*(1.-open),face=max(0.,dot(R,e/m)),over=exp(-dot(e.xz,e.xz)/2200.),lit=pow(face,3.)*(.14+over)/(1.+m*m/9000.)*mix(.4,1.,open),light=smoothstep(230.,90.,m)*(.35+.65*face)*mix(.15,1.,open),edge=0.;if(night>0.){lit*=1.-smoothstep(0.,.35,night);over*=1.-.6*night;float up=j<.5?R.y:abs(j-2.)<.5?-R.y:-1.,away=j<.5?618.-rest.y:rest.y-742.;edge=night*pow(max(0.,up*.9+.1),2.)*exp(-max(0.,away)/50.)*(.35+.65*open);}   // NIGHT: the red air round the waist colours the edges below and above it; the light itself is nightCore
+      
+      vec4 g=grain(rest*vec3(.040,.016,.040)+9.);float fine=night>0.?mix(1.,.30+.70*smoothstep(80.,1100.,length(cameraPosition-w)),min(1.,night*3.)):1.;   // NIGHT: from near the glowing veins are thin
+      float line=abs(g.a-.5+.09*(grain(rest/5.).a-.5))/max(.3,length(g.xyz-dot(g.xyz,R)*R)),vein=max(min(1.,near*(deep*1.1+crack*.45*smoothstep(.12,.5,near))),smoothstep(.022*fine,.006*fine,line)*smoothstep(.10,.75,near)*.36);
+      float rough=1.;if(night>0.&&deep+vein>.01){float q=grain(rest/2.6+2.).a*.55+grain(rest/.71+5.).a*.45;rough=mix(1.,.12+1.7*q*q+.42*(1.-deep),smoothstep(0.,.5,night));}   // NIGHT: from near, too, what glows in there is rock
+      return mix(c+col*vec3(.32,.30,.25)*light*day,c*.15,min(1.,vein*1.9))+coreAt.w*(col*vec3(4.4,.26,.10)*(lit+edge*.24)*(.35+1.3*grain(rest/7.+5.).a)+vec3(.6,.012,.006)*rough/* NIGHT */*deep*over*smoothstep(150.,60.,m)+vec3(1.5,.030,.014)*vein*vein*rough);}
     `};
 })();
 
@@ -177,7 +180,7 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
         for(int j=0;j<6;j++){float q=(float(j)+.5)*1.0472;vec2 m=vec2(cos(q),sin(q));float k=dot(i.xz,m);if(k>0.){float l=(vM.z*.80-dot(o.xz,m))/k;if(l<end){end=l;back=float(j);}}}
         vec3 z=o+i*max(end,0.);vec4 in1=grain((o+i*vM.z*.4)/9.),in2=grain(z/vec3(5.,15.,5.)+3.);float far2=fract(back*.381+.2+step(vM.x*.5,abs(z.y))*.37),core=exp(-far*far/(vM.z*vM.z*.010))*smoothstep(1.,.6,abs(y)),halo=exp(-far*far/(vM.z*vM.z*.22)),edge=smoothstep(.93,1.,abs(vM.y));
         float grow=grain(vec3(own*7.+vI.x,o.y*1.3,1.)).a,main=vI.x<.5?1.:.5,body=(.015+.62*step(.55,far2)*far2+.16*own+.22*smoothstep(.05,.0,abs(in1.a-.5))+.8*max(0.,in2.a-.52))*(.55+.8*grow);e=vec3(1.,.006,.005)*body*heat+vec3(.22,.003,.002)*halo*halo*heat+vec3(3.2,.30,.12)*core*heat*(.1+1.3*in1.a)*main+vec3(1.1,.06,.04)*edge*(.2+.8*c.a)*heat*.55;red=0.;
-        float fr=.02+.7*pow(1.-max(0.,dot(G,V)),4.);vec3 R=reflect(-V,normalize(N+vec3(0.,(grow-.5)*.12,0.)));e+=fr*mix(vec3(.2,.22,.12),skyCol*1.4,smoothstep(-.2,.5,R.y))+sunCol*pow(max(0.,dot(R,sun)),120.)*4.*sunlight(vW,G);col=vec3(.05,.003,.002);
+        float fr=.02+.7*pow(1.-max(0.,dot(G,V)),4.);vec3 R=reflect(-V,normalize(N+vec3(0.,(grow-.5)*.12,0.)));e+=fr*mix(vec3(.2,.22,.12)*day,skyCol*1.4,smoothstep(-.2,.5,R.y))+sunCol*pow(max(0.,dot(R,sun)),120.)*4.*sunlight(vW,G);col=vec3(.05,.003,.002);
       }else if(stuff==3.){   // old dark plates; thin lines of light sunk into them
         float line=9.,belt=step(5.,vM.x),lid=step(2.,vM.x)*(1.-belt),in0=0.;
         if(vM.x<1.5){float y=vM.x*22.7,x=vM.y*(16.5*cos((1.-vM.x)*.54)-.4);line=abs(abs(x)-(16.5*cos((1.-vM.x)*.54)-3.6));line=max(line,abs(y)-19.);line=min(line,max(abs(y-19.),abs(x)-10.5));line=min(line,abs(length(vec2(x,y-10.))-4.6));line=min(line,abs(length(vec2(x,y-10.))-.8));line=min(line,max(abs(x),abs(y+4.)-9.4));in0=vM.z;}
@@ -190,7 +193,7 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
         float line=min(carved(vec2(x,y)/7.8,k+17.*sign(vM.z))*7.8,abs(abs(vM.y)-.80)*7.),cut=on*smoothstep(.72,.30,line);col*=1.-.8*on*smoothstep(1.3,.5,line);e=fire(1.05)*heat*cut*smoothstep(.22,.42,a.a*.6+b.a*.4);red*=.42;
         col=mix(col,vec3(${big?'.070,.098,.030':'.12,.155,.035'})*(.6+.8*d.a),smoothstep(.55,.8,N.y*.8+.5*(b.a-.5)+.4*(a.a-.5))*.75);
       }
-      float sh=sunlight(vW,G);vec3 l=sunCol*max(0.,dot(N,sun))*sh+mix(vec3(.17,.17,.10),skyCol,N.y*.5+.5)*sky;vec3 c1=col*l,own=e+(col+.02)*vec3(11.,.45,.18)*heat*red;
+      float sh=sunlight(vW,G);vec3 l=sunCol*max(0.,dot(N,sun))*sh+mix(vec3(.17,.17,.10)*day,skyCol,N.y*.5+.5)*sky;/* NIGHT */vec3 c1=col*l,own=e+(col+.02)*vec3(11.,.45,.18)*heat*red*mix(1.,.5,night)/* NIGHT */;
       c1+=gloss*sunCol*sh*pow(max(0.,dot(N,normalize(sun+V))),28.)*(.2+.5*c.a);
       float hz=haze(vW);${big?'float fr=smoothstep(700.,1500.,length(cameraPosition-vW)/length(whole[0].xyz));own=own*(1.+1.3*fr)+vec3(.16,.008,.006)*fr*heat*(stuff==0.||stuff==4.?.4:1.);':''}gl_FragColor=vec4(show(air(c1,vW)*(1.-.85*min(1.,own.r*1.6*(1.-hz)))+own*pow(1.-hz,.3)),1.);}`});   // own: its fire, which gets farther through haze than rock does
   const mesh=new THREE.Mesh(new THREE.BufferGeometry(),mat);uniforms.whole.value=mesh.matrixWorld;
@@ -203,7 +206,7 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
         int i=int(position.z+.5);vec4 E=ends[i];float u=position.x;vec3 o=ends[i+${ENDS}].xyz,c=vec3(mix(o.xz,E.xz,.22),mix(o.y,E.y,.5)).xzy,q=mix(mix(o,c,u),mix(c,E.xyz,u),u);q.xz+=vec2(sin(phase+u*5.+E.w),cos(phase+u*4.+E.w*2.))*2.6*u*(1.-u);
         vec3 w=(modelMatrix*vec4(q,1.)).xyz,k=normalize(mat3(modelMatrix)*(E.xyz-o)),side=normalize(cross(k,cameraPosition-w));w+=side*position.y*max(2.1*big,length(cameraPosition-w)*.0015);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
       fragmentShader:'#define HIM\n'+look.glsl+`uniform vec3 size;uniform vec4 coreAt;uniform float phase;varying vec3 vU,vW;varying float vF;void main(){float h=coreAt.w*(1.+.7*vF),far=pow(1.-haze(vW),.3);   // vF: from far away it glows more, so that you see it before all else
-        if(vU.z<-.5){float r=length(vU.xy),g=max(0.,1.-r);g=g*g*(.55+1.3*g)*size.z*h;g=min(g,1.)*far;gl_FragColor=vec4(vec3(.98,.10,.05)*g,g*.80);return;}
+        if(vU.z<-.5){float r=length(vU.xy),g=max(0.,1.-r);g=g*g*(.55+1.3*g)*size.z*h*(1.-.72*smoothstep(0.,.6,night));/* NIGHT: there the red air is night.js's */g=min(g,1.)*far;gl_FragColor=vec4(vec3(.98,.10,.05)*g,g*.80);return;}
         float x=abs(vU.y),line=smoothstep(.42,.12,x),soft=(1.-x)*(1.-x)*.45,run=.65+.35*sin(vU.x*9.-phase*4.+vU.z*2.4),a=far*(line+soft)*run*min(1.,h)*smoothstep(0.,.06,vU.x);gl_FragColor=vec4(mix(vec3(.95,.08,.04),vec3(1.,.36,.24),line)*a,a*.85);}`}));})();
   // Before a bright sky the veil alone would look milky: this sheet, just behind him, takes green and blue from what lies beyond him (sky, land), never from his own rock.
   const tint=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,

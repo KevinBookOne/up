@@ -9,7 +9,7 @@
   :root { color-scheme: dark; --rock: #1f1a13; --bone: #efe6d0; --dim: #c0b296; --ember: #ffb271; --font: "Segoe UI", Ubuntu, "Noto Sans", system-ui, sans-serif; }
   * { box-sizing: border-box; margin: 0; }
   body { background: var(--rock); color: var(--bone); font: 19px/1.45 var(--font); }
-  main { width: min(1900px, 100% - 64px, (100vh - 386px) * 16 / 9); min-width: min(720px, 100% - 32px); margin: 0 auto; padding: 36px 0 48px; }
+  main { width: min(1900px, 100% - 64px, (100vh - 398px) * 16 / 9); min-width: min(720px, 100% - 32px); margin: 0 auto; padding: 36px 0 48px; }
   h1 { font: 800 40px/1.05 var(--font); }
   h1 + p { margin-top: 12px; color: var(--dim); }
   canvas { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 24px; background: #9db7c9; }
@@ -23,6 +23,7 @@
   :focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
   label { display: flex; gap: 14px; align-items: center; color: var(--dim); }
   input { width: 220px; accent-color: var(--ember); }
+  .high { display: grid; grid-template-columns: auto 420px; gap: 2px 16px; } .high input { width: 100%; } .high output { grid-column: 2; font-size: 17px; color: var(--bone); font-variant-numeric: tabular-nums; }
   body.film { overflow: hidden; } .film main { width: 100vw; min-width: 0; padding: 0; } .film canvas { width: 100vw; height: 100vh; margin: 0; } .film h1, .film p, .film .row { display: none; }
 </style>
 </head>
@@ -38,6 +39,7 @@
       <button data-view="feet" aria-pressed="false">At his feet</button>
       <button data-view="face" aria-pressed="false">His face</button>
       <button data-view="turn" aria-pressed="false">Turn him</button>
+      <button data-view="waist" aria-pressed="false">At his waist</button>
     </div>
     <label>slower <input id="speed" type="range" min="-1" max="1" step="0.05" value="0" aria-label="How fast he walks: half as fast to twice as fast"> faster</label>
   </div>
@@ -47,6 +49,7 @@
   </div>
   <div class="row">
     <div class="views" id="techs"><span>Machine:</span></div>
+    <label class="high">How high you are <input id="high" type="range" min="0" max="10000" step="10" value="0"><output id="hour" for="high"></output></label>
   </div>
 </main>
 <script src="../../../vendor/three.min.js"></script>
@@ -61,18 +64,22 @@
 <script src="giant.js"></script>
 <script src="tech.js"></script>
 <script src="prints.js"></script>
+<script src="night.js"></script>
 <script src="scene.js"></script>
 <script>
   // ?film: the picture alone, drawn only when film.js asks for it.
-  // ?face=D&core=F&tech=B&view=face: what he wears and where you stand at the start.
+  // ?face=D&core=F&tech=B&view=face&high=7000: what he wears, where you stand and how high you are (so: what time it is) at the start.
   const $=id=>document.getElementById(id),canvas=$('view'),ask=new URLSearchParams(location.search),film=ask.has('film'),pick=(l,id,first)=>l.some(e=>e.id===id)?id:first,face=pick(giantHeads,ask.get('face'),'D'),core=pick(giantCores,ask.get('core'),'F'),techs=[{id:'-',name:'None',line:'Without machines.'},...giantTechs],tech=pick(techs,ask.get('tech'),'E');
-  let world,sharp=1,wide=0;
+  let world,sharp=1,wide=0,high=Math.max(0,Math.min(10000,+ask.get('high')||0));
   const fit=()=>{const r=canvas.getBoundingClientRect(),k=Math.min(devicePixelRatio,2560/r.width)*sharp,w=Math.round(r.width*k),h=Math.round(r.height*k);if(w!==wide&&w>0){wide=w;world.size(w,h);}};
   function start(){
-    world=giantScene(canvas,{face,core,tech});fit();if(film)return;
+    world=giantScene(canvas,{face,core,tech});world.night.set(world.night.at(high));fit();if(film)return;
     // Each view has its own clock, so that you find each as you left it.
-    const clock={hill:6.2,side:0,feet:9,face:10,turn:6.5},buttons=[...document.querySelectorAll('[data-view]')],speed=$('speed'),SAY='Ten kilometres high. The trees, the clouds and the mountains are as big as real ones.';let view='hill',wind=0,before=0,slow=0;
-    const turns=()=>view==='turn'||view==='face',eyes=()=>view==='face'?world.face:world.orbit,go=v=>{view=v;for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.view===v);canvas.className=turns()?'turn':'';$('say').textContent=turns()?'Drag to turn him. Wheel: nearer, farther.':SAY;};
+    const clock={hill:6.2,side:0,feet:9,face:10,turn:6.5,waist:5.4},buttons=[...document.querySelectorAll('[data-view]')],speed=$('speed'),SAY='Ten kilometres high. The trees, the clouds and the mountains are as big as real ones.';let view='hill',wind=0,before=0,slow=0;
+    // How high you are says what time it is: day on his legs, sunset at his hips, night from the waist up. At his waist you are that high: the slider goes there by itself, and the sun sinks.
+    const WAIST=6600,HOURS=[[0,'day'],[.03,'late afternoon'],[.24,'low sun'],[.38,'sunset'],[.53,'dusk'],[.68,'nightfall'],[.86,'night'],[.985,'deep night']],slide=$('high'),hour=$('hour');let rise=null,told='';slide.value=high;slide.oninput=()=>{high=+slide.value;rise=null;};
+    const climb=dt=>{if(rise!==null){high=Math.min(rise,high+dt*Math.max(500,Math.min(2600,(rise-high)*1.6)));slide.value=high;if(high>=rise)rise=null;}const k=world.night.follow(high,dt),s=Math.round(high/10)*10,say=s.toLocaleString('en')+' m: '+HOURS.filter(h=>k>=h[0]).pop()[1];if(say!==told){hour.textContent=told=say;slide.setAttribute('aria-valuetext',say);}};
+    const turns=()=>view==='turn'||view==='face',eyes=()=>view==='face'?world.face:world.orbit,go=v=>{view=v;for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.view===v);canvas.className=turns()?'turn':'';$('say').textContent=turns()?'Drag to turn him. Wheel: nearer, farther.':v==='waist'?'You hang on his hip and look up at his core.':SAY;if(v==='waist'&&high<WAIST)rise=WAIST;};
     for(const b of buttons)b.onclick=()=>go(b.dataset.view);
     canvas.onpointerdown=e=>{if(turns())canvas.setPointerCapture(e.pointerId);};
     canvas.onpointermove=e=>{if(!turns()||!(e.buttons&1))return;const o=eyes(),k=Math.min(1,.25+o.far/12000);o.yaw-=e.movementX*.006*k;o.pitch=Math.max(view==='face'?-1:-.24,Math.min(1.45,o.pitch+e.movementY*.004*k));};
@@ -83,7 +90,7 @@
     row($('faces'),giantHeads,'Face',id=>world.giant.head.ask(id))(face);row($('cores'),giantCores,'Core',id=>world.giant.core.kind(id))(core);row($('techs'),techs,'Machine',id=>world.giant.tech.ask(id))(tech);
     // Each view once now, so that none stops him later.
     for(const v in clock)world.draw(clock[v],v);go(clock[ask.get('view')]===undefined?'hill':ask.get('view'));addEventListener('resize',fit);
-    const tick=now=>{const dt=Math.min(.1,(now-before)/1000);before=now;clock[view]+=dt*2**speed.value;wind+=dt;world.draw(clock[view],view,wind);world.giant.head.work(5);world.giant.tech.work(5);
+    const tick=now=>{const dt=Math.min(.1,(now-before)/1000);before=now;clock[view]+=dt*2**speed.value;wind+=dt;climb(dt);world.draw(clock[view],view,wind);world.giant.head.work(5);world.giant.tech.work(5);
       // Too much for this graphics card: fewer dots.
       slow=slow*.97+(dt>.03?.03:0);if(slow>.8&&sharp>.4){sharp*=.8;slow=0;fit();}requestAnimationFrame(tick);};
     requestAnimationFrame(now=>{before=now;tick(now);});

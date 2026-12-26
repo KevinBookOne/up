@@ -266,7 +266,9 @@ const carryCourse=(()=>{
     to(o.i||0);
     return Object.assign(C,{M,LIST,step,tell,sign,to,soon,go:()=>C.i<LIST.length-1&&(to(C.i+1),true),back:()=>C.i>0&&(to(C.i-1),true)});
   }
-  return Object.assign(course,{LIST,WALK,WORD,STAND,LIFT,EVERY,BACK,SOON,word});
+  // His legs take turns: once this foot stands ahead of his other (z, he walks to -z), that one steps past it, to PAST m before it. (Every step of WALK is far longer than PAST.)
+  const PAST=8,turn=(z,other)=>z<other-4?z-PAST:null;
+  return Object.assign(course,{LIST,WALK,WORD,STAND,LIFT,EVERY,BACK,SOON,PAST,turn,word});
 })();
 
 // ---------- you, when the wall does not hold you ----------

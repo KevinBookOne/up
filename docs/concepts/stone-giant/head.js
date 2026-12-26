@@ -276,7 +276,7 @@ const giantHead=(THREE,{kind='A',look})=>{
         float near=min(vT.z,vJ.y),g=1.-smoothstep(1.,2.8,near),run2=fract(vT.w/150.-beat),wave=.40+1.5*smoothstep(.0,.16,run2)*smoothstep(.5,.16,run2);if(near<11.){col*=1.-.75*g;shine+=fire*(max(thin(vT.y,vT.z,.42),thin(vJ.x,vJ.y,.42))*2.6+.16*exp(-near*.55))*wave*(.55+.6*b.a);}}
     }
     void headLight(inout vec3 seen,inout vec3 shines,vec3 col,vec3 N,float sky){
-      if(gloss>.02){vec3 V=normalize(cameraPosition-vW),R=reflect(-V,N);float f=.05+(detail>.5&&mirror<.5?.30:.95)*pow(1.-max(0.,dot(N,V)),5.),up=smoothstep(-.35,.55,R.y);vec3 env=mix(vec3(.13,.12,.08),skyCol*mix(1.5,.75,up),up),hit=sunCol*sunlight(vW,normalize(vN));
+      if(gloss>.02){vec3 V=normalize(cameraPosition-vW),R=reflect(-V,N);float f=.05+(detail>.5&&mirror<.5?.30:.95)*pow(1.-max(0.,dot(N,V)),5.),up=smoothstep(-.35,.55,R.y);vec3 env=mix(vec3(.13,.12,.08)*day/* NIGHT */,skyCol*mix(1.5,.75,up),up),hit=sunCol*sunlight(vW,normalize(vN));
         if(mirror>.5)seen=env*f*.45+skyCol*.07*smoothstep(.45,.62,R.y)*smoothstep(.98,.80,R.y)+hit*4.*pow(max(0.,dot(R,sun)),1800.);else seen+=gloss*(env*mix(vec3(.20,.17,.13),vec3(.7),f)*sky+hit*${BIG?'.14':'.22'}*pow(max(0.,dot(R,sun)),12.));}
       if(detail>.5)shines*=1.-smoothstep(-22.,4.,vO.y);shines+=shine;}\n`;
   const own=body.mesh.material,mat=new THREE.ShaderMaterial({uniforms,vertexShader:body.soft+body.relief+MOVE+FINE+`varying vec4 vJ,vM;uniform vec3 home[${giantWalk.PARTS.length}];varying vec3 vW,vN,vL,vP,vO;varying vec4 vI,vT;varying vec3 vB;

@@ -6,7 +6,7 @@
 const giantSound=(()=>{
   const {sin,exp,sqrt,PI,max,min,round,pow,tanh}=Math,RATE=24000;
   // What: seconds, how many different ones, how loud: the rms of its loudest 50 ms (air: of all of it).
-  const KINDS={rise:[1.05,2,.085],sink:[1.05,2,.085],creak:[1.05,3,.08],lift:[1.25,2,.115],drop:[1.25,2,.115],sweep:[1.25,2,.115],land:[1.6,2,.16],thud:[1,2,.06],wings:[1.1,2,.035],air:[6,1,.03]};
+  const KINDS={rise:[1.05,2,.22],sink:[1.05,2,.22],creak:[1.05,3,.21],lift:[1.25,2,.115],drop:[1.25,2,.115],sweep:[1.25,2,.115],land:[1.6,2,.16],thud:[1,2,.06],wings:[1.1,2,.035],air:[6,1,.03]};
   // (Dice of its own: recordings replay the game's.)
   let seed=20261226;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),R=(a,b)=>a+(b-a)*rnd();
   // Noise in a band round f(t) Hz, q: how narrow, v(t): how loud; added into o from t0 on, for s seconds.

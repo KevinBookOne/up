@@ -397,7 +397,7 @@ const giantTech=(THREE,{kind='-',look,body,head})=>{
       nl=normalize(n-(b.xyz*.06+c.xyz*.07+e0.xyz*.07+e1.xyz*.12+e2.xyz*.14)*(1.+1.5*dirt));gloss=(1.-.9*dirt)*(.45+.45*bright+.3*bare)*(1.-seam);open=mix(open,open*open,.4);
     }
     void headLight(inout vec3 seen,inout vec3 shines,vec3 col,vec3 N,float sky){
-      if(gloss>.02){vec3 V=normalize(cameraPosition-vW),R=reflect(-V,N);float f=.05+.95*pow(1.-max(0.,dot(N,V)),5.),up=smoothstep(-.35,.55,R.y);seen+=gloss*(mix(vec3(.13,.12,.08),skyCol*mix(1.5,.75,up),up)*mix(vec3(.20,.17,.13),vec3(.7),f)*sky*.6+sunCol*sunlight(vW,normalize(vN))*.12*pow(max(0.,dot(R,sun)),12.));}
+      if(gloss>.02){vec3 V=normalize(cameraPosition-vW),R=reflect(-V,N);float f=.05+.95*pow(1.-max(0.,dot(N,V)),5.),up=smoothstep(-.35,.55,R.y);seen+=gloss*(mix(vec3(.13,.12,.08)*day/* NIGHT */,skyCol*mix(1.5,.75,up),up)*mix(vec3(.20,.17,.13),vec3(.7),f)*sky*.6+sunCol*sunlight(vW,normalize(vN))*.12*pow(max(0.,dot(R,sun)),12.));}
       shines+=shine;}\n`;
   const mat=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,defines:{LAMPS:1},vertexShader:VERT,fragmentShader:'#define HEAD\nuniform float worn;\n'+body.mesh.material.fragmentShader.replace(`uniform mat4 joints[${J}],turned;`,'uniform mat4 turned;varying mat3 vJ;').replace('mat3(joints[int(vI.x+.5)])','vJ').replace('void main(){',()=>GLSL+'void main(){')});
   const none=new THREE.BufferGeometry();for(const [n,k] of [['position',3],['normal',3],['info',4],['tech',4],['lamp',4]])none.setAttribute(n,new THREE.BufferAttribute(new Float32Array(3*k),k));none.setIndex([0,1,2]);

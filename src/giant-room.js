@@ -114,8 +114,8 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
     camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
     {const e=camera.position,d=level.rock(e.x,e.y,e.z);if(d<.2){const g=level.normal(e.x,e.y,e.z,.1);e.x+=g[0]*(.2-d);e.y+=g[1]*(.2-d);e.z+=g[2]*(.2-d);}}
     out.view(camera,M);walls.view();
-    {const q=C.sign(),S=M.S,u=G.you,l=hypot(p.x,p.z)||1,n=u.nx||u.nz?{x:u.nx,z:u.nz}:{x:p.x/l,z:p.z/l},T=M.tell();
-      gauge.draw(dt,{sign:q,word:carryCourse.WORD[q.name]||'',y:S.at[1],ahead:out.foot2[2]-S.at[2],y2:out.foot2[1],lean:S.at[0]-out.stood,f:Math.atan2(p.x,-p.z),t:T?T.t:0,mark:q.to?gaugeRules.mark(q.to,n,p.yaw,p.pitch,u):null});}
+    {const q=C.sign(),S=M.S;
+      gauge.draw(dt,{sign:q,word:carryCourse.WORD[q.name]||'',y:S.at[1],ahead:out.foot2[2]-S.at[2],y2:out.foot2[1],lean:S.at[0]-out.stood,f:Math.atan2(p.x,-p.z)});}
     say('giantAir',C.M&&(the()?the().active:true)?.12+.88*wind:0,wind);
   }
   return Object.assign(Object.create(room),{giant:G,course:C,jolt:J,list,key,body,hold,update,view,drag:G.free,halt(){room.halt();say('giantAir',0);}});
