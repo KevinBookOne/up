@@ -7,9 +7,9 @@
 // giantSkin.index(o): his triangles sorted by place, so that a cube finds its own; .near(part,box) -> what cube() wants.
 // Lengths: metres, seen from the part's joint (his own units are 10 m). q: his own units, as he stands still, as in his shader.
 const giantSkin=(()=>{const all=()=>{
-  // CELLS a side of a cube; CELL: how fine, by level (m): level 0 near you, for hands and feet; the others only to be seen. FAR: so far from the rock it is still told (m).
-  const CELLS=64,CELL=[.25,.5,1],FAR=8,TRI=28;   // TRI: numbers for a triangle: 3 x (place, normal, open, tone, sky), its stone
-  const wide=l=>CELLS*CELL[l],round=l=>FAR+8*CELL[l]*1.9;
+  // CELLS a side of a cube; CELL: how fine, by level (m): level 0 near you, for hands and feet; the others only to be seen (3, 4: middle.js, out to some 400 m). FAR: so far from the rock it is still told (m).
+  const CELLS=64,CELL=[.25,.5,1,2,4],FAR=8,TRI=28;   // TRI: numbers for a triangle: 3 x (place, normal, open, tone, sky), its stone
+  const wide=l=>CELLS*CELL[l],step=l=>l>2?l>3?2:4:8,round=l=>FAR+step(l)*CELL[l]*1.9;   // step: so many cells between two places where the far surface is measured
 
   function make(G){
     const {floor,abs,min,max,sqrt,hypot,ceil}=Math;
@@ -42,7 +42,7 @@ const giantSkin=(()=>{const all=()=>{
     }
     // d: metres to the far surface; x, y, z: where; hx, hy, hz: his joint as he stands still (his units); tone: its stone's own number; ny: how much it looks up; k: how close the hands' own scale is wanted (0: far cubes leave the smallest out).
     // low: how high over the sole of a foot: there it has steps all round, 2.5 m apart, however deep it stands in the ground.
-    function rock(d,x,y,z,hx,hy,hz,tone,ny,fine,low=1e9){
+    function rock(d,x,y,z,hx,hy,hz,tone,ny,fine,low=1e9,C=0){   // C: how wide its cells are, where that is more than a metre: what is smaller than two of them is left out
       const qx=hx+x*.1,qy=hy+y*.1,qz=hz+z*.1;
       const b=grain(qx/26+3,qy/38+3,qz/26+3),c=grain(qx/7+5,qy/7+5,qz/7+5),zone=grain(qx/11+40,qy/11+40,qz/11+40),flat=ease(.5,.88,ny);
       // How high in its layers: they lean as on the graphics card, only less.
@@ -52,10 +52,10 @@ const giantSkin=(()=>{const all=()=>{
       d-=(1.9*(m-.5)+1.1*(abs(2*n-1)-.45))*(1-.55*flat);
       d=ledges(d,x,z,S,27,2.7*(1-.7*flat),19,.32,.54,3.3);
       d=ledges(d,x,z,S+3.1*tone,8.3,1.7*(1-.75*flat),12,.31,.47,8.8);
-      if(low<150)d=ledges(d,x,z,low+1.6*grain(x/19+5,.5,z/19+5),2.5,1.15*(1-.7*flat)*ease(150,125,low),9,.12,.34,15.5);
+      if(low<150&&C<2)d=ledges(d,x,z,low+1.6*grain(x/19+5,.5,z/19+5),2.5,1.15*(1-.7*flat)*ease(150,125,low),9,.12,.34,15.5);
       // Broken into blocks, more here, less there; a crack round each.
       const k=ease(.34,.62,zone)*(1-.5*flat);
-      if(k>.01){blocks(x,y+.12*x,z,5.2,7.4,5.2,1.7,1.3,BIG);d-=k*(1.3*(B.h-.6)-.32*(1-ease(0,.5,B.e)));}
+      if(k>.01&&C<4){blocks(x,y+.12*x,z,5.2,7.4,5.2,1.7,1.3,BIG);d-=k*(1.3*(B.h-.6)-.32*(1-ease(0,.5,B.e)));}
       // Chimneys: long cracks one can get into.
       const g=abs(grain(x/38+9,y/95+9,z/38+9)-.5)*38*.62;if(g<2.2)d+=2.1*(1-ease(.35,1.5,g))*(1-flat);
       if(fine>0){
@@ -97,8 +97,8 @@ const giantSkin=(()=>{const all=()=>{
     // base, gap: the way out of the far surface and how far this point is from it: so it can sink back into it with distance.
     const N=CELLS+3,NN=N*N,O=N+2,OO=O*O,near=new Float32Array(O*OO);   // (made with a cell more all round, O: so that side by side they come out quite the same)
     function cube(job){
-      const {level,at,home:[hx,hy,hz],T}=job,C=CELL[level],L=8,W=C*L,n=CELLS/L+3,nn=n*n,x0=at[0]-2*C,y0=at[1]-2*C,z0=at[2]-2*C,sole=job.sole??-1e9,limbs=job.limbs&&job.limbs.length?job.limbs:null,fine=level?level>1?0:.5:1;
-      // Coarse first: every 8th cell, from one step before the corner: how far each stone is, and its nearest triangle.
+      const {level,at,home:[hx,hy,hz],T}=job,C=CELL[level],L=step(level),W=C*L,n=CELLS/L+3,nn=n*n,x0=at[0]-2*C,y0=at[1]-2*C,z0=at[2]-2*C,sole=job.sole??-1e9,limbs=job.limbs&&job.limbs.length?job.limbs:null,fine=level?level>1?0:.5:1;
+      // Coarse first: every 8th cell (of the far levels every 4th, every 2nd), from one step before the corner: how far each stone is, and its nearest triangle.
       const lx=at[0]-W,ly=at[1]-W,lz=at[2]-W,stones=new Map(),far=FAR+W*.9;
       for(let t=0;t<T.length;t+=TRI){
         let s=stones.get(T[t+27]);if(!s){stones.set(T[t+27],s={d:new Float32Array(n*nn).fill(far),t:new Int32Array(n*nn).fill(-1),q:new Float32Array(n*nn),tone:T[t+7]});}
@@ -125,7 +125,7 @@ const giantSkin=(()=>{const all=()=>{
       // How much the far surface looks up here.
       const upness=(x,y,z)=>max(-1,min(1,(plain(x,y+W*.4,z)-plain(x,y-W*.4,z))/(W*.8)));
       let plates=null;const field=(x,y,z,ny,own)=>{
-        const d=plain(x,y,z);let f=d<REACH[0]+.5&&d>-REACH[1]-.5?rock(d,x,y,z,hx,hy,hz,best.s?best.s.tone:.5,ny,fine,y-sole):d>0?d-REACH[0]*.9:d+REACH[1]*.9;
+        const d=plain(x,y,z);let f=d<REACH[0]+.5&&d>-REACH[1]-.5?rock(d,x,y,z,hx,hy,hz,best.s?best.s.tone:.5,ny,fine,y-sole,level>2?C:0):d>0?d-REACH[0]*.9:d+REACH[1]*.9;
         if(own)for(const o of own){const l=limb(limbs,o,x,y,z);if(l<4)f=smin(f,l<1.2&&limbs[o+3]>1?l-.10*(grain(x/.9,y/3.1,z/.9)-.5)-.22*(grain(x/2.3+4,y/4+4,z/2.3+4)-.5):l,.45);}
         if(metal)f=min(f,shell(metal,plates,x,y,z,2+SHELL)-SHELL);return f;};   // (2: what lies farther off is in no list: never told as farther than that)
       // Then every 4th cell in full, and the cells themselves only where the face may be.
@@ -231,4 +231,9 @@ const giantSkin=(()=>{const all=()=>{
   const both=(a,b,head)=>({BOX:a.BOX,cells:a.cells.map((c,i)=>i===head?b.cells[i]:c),near:(n,...r)=>(n===head?b:a).near(n,...r),about:(n,...r)=>(n===head?b:a).about(n,...r)});
   return {CELLS,CELL,FAR,TRI,wide,round,make,index,both};
 };return {...all(),source:all.toString()};})();   // (source: for the workers, near.js)
+// How far from a place p on his far surface (part n, his units) the fine rock begins, looked for from outside along the way d (unit): his units, 0 if it is not told. (For what stands on him: trees.js.)
+const giantSeat=(pure,index,home,parts)=>{const {abs,max}=Math,TOP=7,DOWN=-8,R=pure.R,G=giantSkin.TRI;
+  return (n,p,d)=>{const x=p[0]*10,y=p[1]*10,z=p[2]*10,T=index.near(n,[x-1,y-1,z-1],2,11),h=home[n],sole=/^foot/.test(parts[n])?-720:/^toes/.test(parts[n])?-200:-1e9;if(!T.length)return null;
+    const f=s=>{const X=x+d[0]*s,Y=y+d[1]*s,Z=z+d[2]*s;let b=1e9,q=0,t0=0;for(let t=0;t<T.length;t+=G){pure.reach(T,t,X,Y,Z);const a=abs(b);if(R.d<a-1e-3||R.d<a+1e-3&&abs(R.s)>q){b=R.s<0?-R.d:R.d;q=abs(R.s);t0=t;}}return pure.rock(b,X,Y,Z,h[0],h[1],h[2],T[t0+7],(T[t0+4]+T[t0+13]+T[t0+22])/3,0,Y-sole);};
+    let s=TOP;for(let i=0;i<14;i++){const v=f(s);if(v<.05)return i?s/10:0;s-=max(.12,v*.8);if(s<DOWN)return null;}return s/10;};};
 if(typeof module!=='undefined')module.exports={giantSkin};

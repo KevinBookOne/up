@@ -22,10 +22,10 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
   for(let j=0;j<M;j++)for(let i=0;i<M;i++)free[j*M+i]=min(free[j*M+i],abs(wrap((i+.5)*128)));
   const laneTex=new THREE.DataTexture(new Uint16Array(Array.from(free).flatMap(v=>[THREE.DataUtils.toHalfFloat(v),0,0,0])),M,M,THREE.RGBAFormat,THREE.HalfFloatType);laneTex.wrapS=laneTex.wrapT=THREE.RepeatWrapping;laneTex.magFilter=laneTex.minFilter=THREE.LinearFilter;laneTex.needsUpdate=true;
   const lamp=new THREE.OrthographicCamera(-1,1,1,-1,1000,34000),U={grainMap:{value:giantGrain(THREE)},laneTex:{value:laneTex},tallTex:{value:null},skinTex:{value:null},shadeMap:{value:shade.depthTexture},shadeMat:{value:new THREE.Matrix4()},fineMap:{value:shadeFine.depthTexture},fineMat:{value:new THREE.Matrix4()},shadeDot:{value:3},sun:{value:SUN},sunCol:{value:new V3(2.55,2.12,1.55)},skyCol:{value:new V3(.50,.64,.86)},
-    ...giantNight.uniforms(THREE)/* NIGHT; day in it: what is left of daylight in all that has a fixed colour below */,time:{value:0},him:{value:new THREE.Vector4()},feet:{value:[new THREE.Vector4(),new THREE.Vector4()]}};
+    ...giantNight.uniforms(THREE)/* NIGHT; day in it: what is left of daylight in all that has a fixed colour below */,time:{value:0},nearAir:{value:0}/* MIDDLE */,him:{value:new THREE.Vector4()},feet:{value:[new THREE.Vector4(),new THREE.Vector4()]}};
   const riverX=z=>{const a=z/TILE*TAU;return 3000+560*cos(4*a+.7)+330*sin(9*a+1)+150*sin(23*a);},earth=prints(THREE,{walk:W,river:(x,z)=>abs(wrap(x)-riverX(wrap(z)))/sqrt(1+((riverX(wrap(z)+20)-riverX(wrap(z)-20))/40)**2)});Object.assign(U,earth.uniforms);   // PRINTS
   const NIGHT=giantNight.glsl;   // NIGHT (night.js): its sky, air, eye and lights; all of it behind if(night>0.)
-  const AIR=`precision highp sampler3D;uniform sampler3D grainMap;uniform sampler2D shadeMap,fineMap,tallTex,skinTex;uniform mat4 shadeMat,fineMat;uniform float shadeDot;uniform vec3 sun,sunCol,skyCol;uniform vec4 him;
+  const AIR=`precision highp sampler3D;uniform sampler3D grainMap;uniform sampler2D shadeMap,fineMap,tallTex,skinTex;uniform mat4 shadeMat,fineMat;uniform float shadeDot;uniform vec3 sun,sunCol,skyCol;uniform vec4 him;uniform float nearAir;   // MIDDLE: nearAir: for one who climbs on him: some haze from 100 m on, on him alone, so that near, middle and far part from each other (0: none)
   vec4 grain(vec3 p){return texture(grainMap,p/16.);}
   ${NIGHT}
   vec3 heaven(vec3 d){if(night>.3)return nightHeaven(d);   // NIGHT
@@ -34,12 +34,12 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
   float ragged(vec3 p){return p.y+2400.*(grain(p/1300.).a-.5)+1300.*(grain(p/420.+3.).a-.5)+600.*(grain(p/150.+7.).a-.5);}   // the edge of the cloud he is lost in
   float haze(vec3 p){float r=length(p-cameraPosition),f=min(r,30000.+.30*max(0.,r-30000.)),h=max(0.,.5*(p.y+cameraPosition.y)),k=f/27000.*(.25+.90*exp(-h/1500.));
   #ifdef HIM
-  k+=him.z*(.32*smoothstep(0.,3800.,r-length(vec3(him.x,p.y,him.y)-cameraPosition))+.30*smoothstep(1200.,9800.,p.y))+him.w*4.5*smoothstep(3000.,5600.,ragged(p));
+  k+=him.z*(.32*smoothstep(0.,3800.,r-length(vec3(him.x,p.y,him.y)-cameraPosition))+.30*smoothstep(1200.,9800.,p.y))+(him.w>0.?him.w*4.5*smoothstep(3000.,5600.,ragged(p)):0.)/* MIDDLE: asked only where he is lost in clouds */+nearAir*(1.-exp(-max(0.,r-70.)/650.));   // MIDDLE
   #endif
   return 1.-exp(-k);}
   vec3 air(vec3 c,vec3 p){float s=max(dot(normalize(p-cameraPosition),sun),0.);vec3 a=mix(vec3(.36,.55,.82),vec3(.80,.82,.82),.12+.5*s*s);
   #ifdef HIM
-  a=mix(a,vec3(.70,.715,.735),him.w*smoothstep(2800.,4600.,ragged(p)));
+  if(him.w>0.)a=mix(a,vec3(.70,.715,.735),him.w*smoothstep(2800.,4600.,ragged(p)));
   #endif
   if(night>0.)a=mix(a*day,nightAir(normalize(p-cameraPosition)),dawn);   // NIGHT
   return mix(c,a,haze(p));}
@@ -210,10 +210,11 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
     const climb=view==='climb',ring=view==='hill',feet=view==='feet',way=ring?s=>loop(s+FIRST):giantWalk.straight,pose=giant.pose(t,way),s=pose.s,[x0,z0,turn]=way(s),mid=W.GO*(floor(t/PASS)+.5)*PASS,X=ring?x0:0,Z=ring?z0:feet?CAMP[1]+s-mid:mod(s,TILE),fx=sin(turn),fz=cos(turn);
     if(feet)for(const n in giant.joints)if(/^(hand|index|middle|ring|little|thumb)/.test(n))giant.joints[n].makeTranslation(0,-900,0);   // at his feet only his legs come out of the clouds: no fingertips
     giant.head.mesh.visible=giant.head.glow.visible=giant.core.group.visible=!feet;
-    U.time.value=w;giant.group.position.set(X,0,Z);giant.group.rotation.y=turn;giant.group.updateMatrixWorld(true);twin.matrix.copy(giant.group.matrixWorld);twin.matrixWorldNeedsUpdate=true;if(climb&&o.moved)o.moved();
+    U.time.value=w;giant.group.position.set(X,0,Z);giant.group.rotation.y=turn;giant.group.updateMatrixWorld(true);twin.matrix.copy(giant.group.matrixWorld);twin.matrixWorldNeedsUpdate=true;
     ['footL','footR'].forEach((n,i)=>{const e=pose.at[n],x=e[0]*K,z=(e[2]+22)*K;U.feet.value[i].set(X+x*fz+z*fx,Z-x*fx+z*fz,max(0,(e[1]-giantWalk.SIZE.ankle)*K),0);});
     for(const [l,m] of [['L',1],['R',-1]]){const d=earth.sink(m,t),j=giant.joints;j['shin'+l].elements[5]+=d/giantWalk.SIZE.shin;j['foot'+l].elements[13]-=d;j['toes'+l].elements[13]-=d;}   // PRINTS: the ground gives way under him, his shin follows
     if(giant.tech)giant.tech.again();   // TECH: and what turns in them
+    if(climb&&o.moved)o.moved();   // MIDDLE: he stands as he will be drawn now: what goes with him (src/full-room.js)
     // Your eyes.
     let clear=1e9;
     if(climb){const m=o.eye(giant.group,giant.joints);cam.matrixAutoUpdate=cam.matrixWorldAutoUpdate=false;cam.matrixWorld.copy(m);cam.matrixWorldInverse.copy(m).invert();cam.position.setFromMatrixPosition(m);eye.copy(cam.position);cam.fov=o.fov;aim.set(0,0,-1).transformDirection(m).add(eye);}
@@ -255,7 +256,7 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
     if(light0){light0.before();for(const f of fields)f(cam);}   // LIGHT
     dark.live(t,cam,frame.height);   // NIGHT: his lights where they are now, the core's shadow map
     // His shadow, then all that is far, then what is right before you (with its own measure of depth), then the clouds over the one and under the other.
-    if(!given)renderer.info.reset();if(!(climb&&o.still)){light(U.shadeMat.value,6200,5000);renderer.setRenderTarget(shade);renderer.clear();renderer.render(shadeScene,lamp);}if(fine){light(U.fineMat.value,small,feet?2000:aim.y,climb||fly?eye:null);renderer.setRenderTarget(shadeFine);renderer.clear();renderer.render(shadeScene,lamp);}else U.fineMat.value.set(0,0,0,-1,0,0,0,-1,0,0,0,-1,0,0,0,1);
+    if(!given)renderer.info.reset();if(!(climb&&o.still)){light(U.shadeMat.value,6200,5000);renderer.setRenderTarget(shade);renderer.clear();renderer.render(shadeScene,lamp);}if(climb&&o.kept&&o.kept(U.fineMat.value)){/* MIDDLE: the finer one of the last picture, carried along with the limb you are on */}else if(fine){light(U.fineMat.value,small,feet?2000:aim.y,climb||fly?eye:null);renderer.setRenderTarget(shadeFine);renderer.clear();renderer.render(shadeScene,lamp);}else U.fineMat.value.set(0,0,0,-1,0,0,0,-1,0,0,0,-1,0,0,0,1);
     renderer.setRenderTarget(frame);renderer.clear();renderer.render(scene,cam);
     if(front.visible){cam.near=.3;cam.far=4000;cam.updateProjectionMatrix();renderer.setRenderTarget(frameNear);renderer.clear();renderer.render(close,cam);cam.near=60;cam.far=260000;cam.updateProjectionMatrix();}
     renderer.setRenderTarget(climb?o.target:null);renderer.render(over,cam);if(given){renderer.autoClear=true;renderer.setClearColor(0,1);}

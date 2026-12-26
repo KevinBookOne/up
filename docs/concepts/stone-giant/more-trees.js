@@ -243,5 +243,5 @@ const giantPlants=(THREE,o)=>{
     const F=gHang.attributes.from.array,H=gHang.attributes.how.array;H.set(lengths);for(let i=0;i<H.length;i+=4){const j=F[i+3];if(!at[j].length)continue;const p=[F[i],F[i+1],F[i+2]],l=lengths[i+1];if(has(j,p,.6)){H[i+1]=0;continue;}for(let k=1;k<9;k++)if(has(j,[p[0],p[1]-l*k/8,p[2]],-.5)){H[i+1]=min(l,1.6+l*(k-1)/8);break;}}
     const X=gWood.index.array,G=gWood.attributes.grainy.array,P=gWood.attributes.position.array,seen=new Int8Array(P.length/3),inside=i=>{if(!seen[i]){const j=G[i*4+3];seen[i]=at[j].length&&has(j,[P[i*3],P[i*3+1],P[i*3+2]],.3,34)?1:-1;}return seen[i]>0;};X.set(whole);for(let i=0;i<X.length;i+=3)if(inside(X[i])||inside(X[i+1])||inside(X[i+2]))X[i+1]=X[i+2]=X[i];
     map.needsUpdate=true;gHang.attributes.how.needsUpdate=gWood.index.needsUpdate=true;stats.hidden=hidden.length/2;}
-  return {meshes:[leaves,stems,wood,curtains],shades:[shade],live,woods,free,stats,trees,logs,wood};
+  return {meshes:[leaves,stems,wood,curtains],shades:[shade],live,woods,free,stats,trees,logs,wood,balls,lots,own/* MIDDLE: for src/giant/trees.js, which draws them as trees */};
 };

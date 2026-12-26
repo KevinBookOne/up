@@ -173,15 +173,16 @@ function fullScene(scene,shared,renderer,level){
     if(hb.getY(i)>50){const l=pure.relief(hb.getX(i)+h[0],hl.getX(i)+h[1],hl.getZ(i)+h[2],.55,2)*worn*ht.getY(i);return [p[0]+hm.getX(i)*l,p[1]+hm.getY(i)*l,p[2]+hm.getZ(i)*l];}
     const l=pure.relief(p[0]+h[0],p[1]+h[1],p[2]+h[2],hi.getZ(i),2)*worn*ease(0,-3,ht.getX(i))*(.35+.65*hi.getY(i))*(.3+.7*ease(0,3,min(hb.getY(i),ht.getZ(i))))*(1+.85*min(0,hm.getW(i)));return [p[0]+hn.getX(i)*l,p[1]+hn.getY(i)*l,p[2]+hn.getZ(i)*l];};
   const index=giantSkin.both(of(giant.mesh.geometry,A),of(giant.head.mesh.geometry,B,{real,weld:true,skip:i=>hb.getZ(i)>.5}),head),builders=giantBuilders(G,Math.max(2,Math.min(5,(navigator.hardwareConcurrency||4)-2))),cubes=giantCubes(world,scene,shared);if(giant.plants)giantRoots.plant(giant.plants,parts);
-  const pieces=giantPieces(world),green=giantGreen(world,cubes),tufts=level.sway=cubes.S.tufts=giantTufts(world,cubes);
+  const middle=giantMiddle(world,{index,builders,home,cubes,parts}),pieces=giantPieces(world,cubes.U),trees=giantTrees(world,{grain:pure.grain,relief:pure.relief,home,parts,cubes,keep:fullRules.PLACES.filter(q=>q.part).map(q=>[parts.indexOf(q.part),...q.at.map(v=>v/10)]),seat:giantSeat(pure,index,home,parts),tight:j=>j>=parts.indexOf('indexL')||/^hand/.test(parts[j])?3:parts[j]==='head'?2:1}),meadow=cubes.S.meadow=middle.S.meadow=giantMeadow(world,{pure,home,parts,trees,keep:fullRules.PLACES.filter(q=>q.part).map(q=>[parts.indexOf(q.part),...q.at.map(v=>v/10)])}),grove=giantGrove(world,trees),green=giantGreen(world,cubes,[...trees.pairs,...meadow.pairs,...grove.pairs]),tufts=level.sway=cubes.S.tufts=giantTufts(world,cubes);
   // His machines, as they lie while he stands on his left foot (metal.js).
   let metal=null;if(giant.tech&&giant.tech.id!=='-'){giant.pose(fullRules.DOWN/world.walk.slow);const g=giant.tech.mesh.geometry,q=n=>g.attributes[n].array,J=giant.tech.mesh.material.uniforms.joints.value,own=giant.tech.moves(),all=J.length,where=j=>{const n=j>=all-2?parts.indexOf(j===all-2?'chest':'pelvis'):own[j-parts.length];return n===undefined?[-1,null]:[n,j>=all-2?null:new M4().copy(J[n]).invert().multiply(J[j]).elements];};metal=giantMetal({pos:q('position'),info:q('info'),tech:q('tech'),idx:g.index.array,parts:parts.length,where});}
   // For the climbing room's chips, the cloth of the parachute ..: plain daylight.
   const {U,common,lightsGLSL}=stoneScene(scene,shared,{boxes:[],lights:[[0,-1e4,0,0,0,0,1]],fog:new V3(.6,.68,.78),fogDensity:0,sun:new V3(0,0,0),shaftDir:new V3(0,1,0),hole:{x0:9e4,z0:9e4,x1:9e4+1,z1:9e4+1},roof:1e4,egg:new V3(0,-1e4,0),bounce:[.34,.33,.28],floorStep:1000,cull:{xz:99,y0:-9,y1:99},rand:()=>.5});
   level.look={U,common,lightsGLSL};
-  level.world={world,giant,parts,index,home,pure,builders,cubes,metal,walk:world.walk,earth:world.earth};
+  if(giant.tech){const t=giant.tech.mesh,q=green.pairs.find(p=>p[0]===t);for(const m of q||[])giantRock.metal(m.material,cubes.U);}pieces.machines(green);world.U.nearAir.value=.10;
+  level.world={middle,pieces,trees,meadow,grove,world,giant,parts,index,home,pure,builders,cubes,metal,walk:world.walk,earth:world.earth};
   // One picture: he and his world from your eyes (as sharp as the screen), the near rock's shadow, the near rock over it.
-  const here=new M4(),eyes=new M4(),eye=new V3();let wide=0,high=0,windy=0,before=performance.now(),drawn=NaN,plain=null,bark=null,turn=false;
+  const here=new M4(),eyes=new M4(),eye=new V3();let wide=0,high=0,windy=0,before=performance.now(),drawn=NaN,plain=null,bark=null,turn=0;const M1=new M4(),M2=new V3(),lit={on:-2,fresh:false,tris:-1,at:new V3(1e9,0,0),mat:new M4(),limb:new M4()};
   // NIGHT (night.js): all that is drawn near you has its light from the same shaders and is told by the same number: how high you are says how late it is (day on his legs, night from the waist up). ?night=0: always day.
   const late=ask.get('night')!=='0';let dressed=false;
   const dusk=dt=>{const n=world.night;if(!dressed){dressed=true;const l=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isShaderMaterial&&/ifdef DAYLIGHT/.test(m.fragmentShader+m.vertexShader))l.add(m);});n.set(0);for(const m of l)n.adopt(m);}
@@ -189,11 +190,14 @@ function fullScene(scene,shared,renderer,level){
   level.paint=(renderer,scene,camera,frame)=>{
     const body=level.body,now=performance.now(),dt=min(.1,(now-before)/1000);before=now;windy+=dt;if(frame.width!==wide||frame.height!==high){wide=frame.width;high=frame.height;world.size(wide,high);}green.size(wide,high,camera);
     camera.updateMatrixWorld();eye.setFromMatrixPosition(camera.matrixWorld);body.now();
-    here.makeTranslation(0,0,body.S.along).multiply(body.frame());builders.work(2);cubes.view(body.near,here,eye,dt);tufts.view();plain=plain||giantGround(world,scene,cubes,shared,body);plain.view(level.eye||eye);bark=bark||giantBark(world,cubes,body);bark.view();dusk(dt);
-    const still=drawn===body.S.walk.u||(turn=!turn)&&drawn===drawn;drawn=body.S.walk.u;   // (His large shadow only every second time: it is as good.)
-    world.draw(body.S.walk.u/world.walk.slow,'climb',windy,{eye:()=>eyes.copy(here).multiply(camera.matrixWorld),fov:camera.fov,near:min(9,max(1.5,cubes.S.shown[2]*.3)),target:frame,still,moved:pieces.shade});
-    cubes.shadow(renderer,eye);
-    renderer.setRenderTarget(frame);renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,camera);green.draw(renderer,camera,eyes);renderer.autoClear=true;
+    here.makeTranslation(0,0,body.S.along).multiply(body.frame());builders.work(2);cubes.view(body.near,here,eye,dt);cubes.U.dotAt.value=2*Math.tan(camera.fov*Math.PI/360)/high;tufts.view();plain=plain||giantGround(world,scene,cubes,shared,body);plain.view(level.eye||eye);bark=bark||giantBark(world,cubes,body);bark.view();dusk(dt);
+    // The shadows by turns: his large one, then the finer piece of it round you, and that of the near rock every third time. In between the finer one goes along with the limb you are on.
+    const first=drawn!==drawn,rests=drawn===body.S.walk.u;turn=(turn+1)%6;drawn=body.S.walk.u;const still=!first&&(rests||turn%2===1),limb=()=>body.S.here<0?M1.identity():M1.multiplyMatrices(giant.group.matrixWorld,giant.uniforms.joints.value[body.S.here]);
+    const kept=m=>{if(first||turn%2===1||lit.on!==body.S.here){lit.fresh=true;return false;}m.copy(lit.mat).multiply(lit.limb).multiply(limb().invert());return true;};
+    world.draw(body.S.walk.u/world.walk.slow,'climb',windy,{eye:()=>eyes.copy(here).multiply(camera.matrixWorld),fov:camera.fov,near:min(9,max(1.5,cubes.S.shown[2]*.3)),target:frame,still,kept,moved(){const q=cubes.U.eyeW.value;middle.view(q,body.near,dt);pieces.shade(q);trees.view(q,green.U.lens.value,dt);meadow.view(dt);grove.view(q);}});
+    if(lit.fresh){lit.fresh=false;lit.on=body.S.here;lit.mat.copy(world.U.fineMat.value);lit.limb.copy(limb());}
+    const own=body.near.parts.get(body.S.here),at=own&&own.back?M2.setFromMatrixPosition(own.back):M2.set(0,0,0);if(first||turn%3===0||cubes.S.tris!==lit.tris||at.distanceToSquared(lit.at)>1e-6){lit.tris=cubes.S.tris;lit.at.copy(at);cubes.shadow(renderer,eye);}
+    renderer.setRenderTarget(frame);if(first)renderer.compile(scene,camera);/* (also what is not there yet: chips, dust: else the first hit of a pick waits for them) */renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,camera);green.draw(renderer,camera,eyes);renderer.autoClear=true;
   };
 }
 
