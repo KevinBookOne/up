@@ -50,12 +50,17 @@
 <script src="hand.js"></script>
 <script src="head.js"></script>
 <script src="core.js"></script>
+<script>const giantMore=[];</script>
+<script src="more-legs.js"></script>
+<script src="more-arms.js"></script>
+<script src="more-trunk.js"></script>
+<script src="more-trees.js"></script>
 <script src="giant.js"></script>
 <script src="scene.js"></script>
 <script>
   // ?film: the picture alone, drawn only when film.js asks for it.
   // ?face=D&core=C&view=face: what he wears and where you stand at the start.
-  const $=id=>document.getElementById(id),canvas=$('view'),ask=new URLSearchParams(location.search),film=ask.has('film'),pick=(l,id,first)=>l.some(e=>e.id===id)?id:first,face=pick(giantHeads,ask.get('face'),'D'),core=pick(giantCores,ask.get('core'),'C');
+  const $=id=>document.getElementById(id),canvas=$('view'),ask=new URLSearchParams(location.search),film=ask.has('film'),pick=(l,id,first)=>l.some(e=>e.id===id)?id:first,face=pick(giantHeads,ask.get('face'),'D'),core=pick(giantCores,ask.get('core'),'F');
   let world,sharp=1,wide=0;
   const fit=()=>{const r=canvas.getBoundingClientRect(),k=Math.min(devicePixelRatio,2560/r.width)*sharp,w=Math.round(r.width*k),h=Math.round(r.height*k);if(w!==wide&&w>0){wide=w;world.size(w,h);}};
   function start(){

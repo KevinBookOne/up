@@ -1,7 +1,7 @@
 // The stone giant's hands. Loaded before giant.js, which asks here for: the parts, where their joints are, how they turn as he walks, their rocks.
 // All is laid out as his left hand, seen from the wrist: x to the back of the hand, y up the arm, z to the thumb side; the right hand is its mirror.
 const giantHand=(()=>{
-  const {sin,cos,hypot,PI}=Math,D=PI/180,SIZE=.96;   // SIZE: change the whole hand here
+  const {sin,cos,hypot,PI}=Math,D=PI/180,SIZE=.83;   // SIZE: change the whole hand here
   const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>hypot(...a),unit=a=>{const l=len(a);return a.map(v=>v/l);},mid=(a,b)=>a.map((v,i)=>(v+b[i])/2),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
   // ---------- anatomy ----------
@@ -19,7 +19,7 @@ const giantHand=(()=>{
   // ---------- motion ----------
   // The palm looks to the thigh and a little back. The fingers follow the arm late, one after the other, and open and close by a few degrees.
   const TURN=24*D,turn=m=>[0,sin(-TURN*m/2),0,cos(TURN/2)],root=(n,m)=>[ROOT[n][0]*m,ROOT[n][1],ROOT[n][2]];
-  const flex=(n,m,w)=>{const i=PARTS.indexOf(n),a=i<4?(1.9+.25*i)*D*cos(w-1.5-.16*i)*m:1.2*D*cos(w-1.7)*m;return [0,0,sin(-a*m/2),cos(a/2)];};
+  const flex=(n,m,w)=>{const i=PARTS.indexOf(n),a=i<4?(3.6+.5*i)*D*cos(w-1.6-.22*i)*m:2.2*D*cos(w-1.9)*m;return [0,0,sin(-a*m/2),cos(a/2)];};
 
   // ---------- rocks: each stone is what is left between planes [normal, distance, 1: weathered outside] ----------
   function shapes(m){

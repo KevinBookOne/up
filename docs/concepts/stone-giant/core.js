@@ -1,11 +1,12 @@
-// The core in his open waist: it holds his two halves together. Five versions (giantCores), changed at run time with kind('B').
+// The core in his open waist: it holds his two halves together. Six versions (giantCores), changed at run time with kind('B').
 // giantGap: how chest and hips end, so that there is nothing between them. giantCore(THREE,{kind,look}) -> {group,set(pose,time),kind,...}: put the group into his; set it with each pose. All in his own units (1000 high).
 const giantCores=[
   {id:'A',name:'As drawn',line:'A lump of glowing red stone with black cracks, floating alone.'},
   {id:'B',name:'Rings',line:'A small bright core inside three broken stone rings with carved signs.'},
   {id:'C',name:'Shards',line:'The stones of his missing waist float round the core and breathe.'},
   {id:'D',name:'Crystal',line:'A long red crystal, tied to chest and hips by threads of light.'},
-  {id:'E',name:'Old machine',line:'A ball of dark plates that opens a little with every step.'}];
+  {id:'E',name:'Old machine',line:'A ball of dark plates that opens a little with every step.'},
+  {id:'F',name:'Machine and stones',line:'The old machine, with the stones of his waist floating round it.'}];
 
 // ==================== 1. the gap ====================
 const giantGap=(()=>{
@@ -66,7 +67,7 @@ const giantGap=(()=>{
 
 // ==================== 2. the core ====================
 const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousands of metres high: finer grain on all of it
-  const {sin,cos,PI,abs,max,min,floor,hypot,round,sign}=Math,W=giantWalk,GO=W.GO,TAU=2*PI,D=PI/180,BITS=24,ENDS=12,V3=THREE.Vector3;
+  const {sin,cos,PI,abs,max,min,floor,hypot,round,sign}=Math,W=giantWalk,GO=W.GO,TAU=2*PI,D=PI/180,BITS=44,ENDS=12,V3=THREE.Vector3;
   const ease=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=hypot(...a);return a.map(v=>v/l);},minus=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   let seed=5;const rnd=(a=0,b=1)=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const hash=(x,y,z)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177);h=Math.imul(h^h>>>13,1103515245);return ((h^h>>>16)>>>0)/4294967296;};
@@ -94,7 +95,7 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
   const middle=t=>{const p=W.pose(t),c=p.at.chest,h=p.at.pelvis,a=W.spin(c.slice(3),[0,112,0]),b=W.spin(h.slice(3),[0,3,0]);return {at:[0,1,2].map(i=>(c[i]+a[i])*.49+(h[i]+b[i])*.51+(i===2?p.s-GO*t:0)),c,h};};
   const q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),e1=new THREE.Euler(),v1=new V3(),v2=new V3(),m1=new THREE.Matrix4(),turn=(x,y,z,o='YXZ')=>q1.setFromEuler(e1.set(x,y,z,o)),place=(m,x,y,z,q,s=1)=>m.compose(v1.set(x,y,z),q,v2.set(s,s,s));
 
-  // ---------- the five: build() makes the bits, move() puts them; glow: half width, half height, strength; fit: how much smaller all of it, so that it stays clear of the long stones; up: how far above the middle it hangs, so that his front rim hides little of it from below ----------
+  // ---------- the six: build() makes the bits, move() puts them; glow: half width, half height, strength; fit: how much smaller all of it, so that it stays clear of the long stones; up: how far above the middle it hangs, so that his front rim hides little of it from below ----------
   const KINDS={
     A:{up:12,glow:[92,76,.95],build(g){
       // An oval lump of ember; black cracks run through it aslant, as in the drawing: the borders between long slanting pieces, here wide, there closed.
@@ -140,6 +141,13 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
       // Belt and blades turn slowly against each other, by one blade a stride: then all looks the same again.
       move(b,t,w){const N=8,k=.26+.74*beat(t-.10),q=1/N;place(b[0],0,0,0,turn(0,w,0),1+.05*k);place(b[2*N+1],0,0,0,turn(0,-w*q,0));
         for(const s of [1,-1]){for(let i=0;i<N;i++)b[(s>0?1:1+N)+i].makeRotationY(i/N*TAU+w*q*s).multiply(m1.makeTranslation(0,s*(1.+3.4*k),1.4+5.6*k)).multiply(m1.makeRotationZ(s*.16*k)).multiply(m1.makeRotationX(s*.10*k));place(b[2*N+(s>0?2:3)],0,s*(.4+3.6*k),0,turn(0,w*q*s,0));}},heat:t=>.92+.45*beat(t-.10)}};
+
+  // F, the owner's choice: the machine of E, SMALL times as big, in place of the ember of C; C's stones as they are, their bits behind the machine's.
+  const MACHINE=20,SMALL=.68;
+  KINDS.F={up:5,glow:[84,76,.95],heat:KINDS.E.heat,
+    build(g){seed=67*77;KINDS.C.build.call(this,{add:(bit,...o)=>bit&&g.add(bit+MACHINE-1,...o)});KINDS.E.build.call(this,g);},
+    move(b,t,w,o){KINDS.E.move(b,t,w);m1.makeScale(SMALL,SMALL,SMALL);for(let i=0;i<MACHINE;i++)b[i].premultiply(m1);KINDS.C.move.call(this,[spare,...b.slice(MACHINE)],t,w,o);}};
+  const spare=new THREE.Matrix4();
 
   // ---------- drawing: all bits in one draw, the glow (and the threads) in a second ----------
   const bits=Array.from({length:BITS},()=>new THREE.Matrix4()),ends=Array.from({length:2*ENDS},()=>new THREE.Vector4()),own={coreAt:{value:new THREE.Vector4(0,665,0,1)}},group=new THREE.Group();
@@ -197,7 +205,11 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
       fragmentShader:'#define HIM\n'+look.glsl+`uniform vec3 size;uniform vec4 coreAt;uniform float phase;varying vec3 vU,vW;varying float vF;void main(){float h=coreAt.w*(1.+.7*vF),far=pow(1.-haze(vW),.3);   // vF: from far away it glows more, so that you see it before all else
         if(vU.z<-.5){float r=length(vU.xy),g=max(0.,1.-r);g=g*g*(.55+1.3*g)*size.z*h;g=min(g,1.)*far;gl_FragColor=vec4(vec3(.98,.10,.05)*g,g*.80);return;}
         float x=abs(vU.y),line=smoothstep(.42,.12,x),soft=(1.-x)*(1.-x)*.45,run=.65+.35*sin(vU.x*9.-phase*4.+vU.z*2.4),a=far*(line+soft)*run*min(1.,h)*smoothstep(0.,.06,vU.x);gl_FragColor=vec4(mix(vec3(.95,.08,.04),vec3(1.,.36,.24),line)*a,a*.85);}`}));})();
-  for(const m of [mesh,glow,shade])m.frustumCulled=false;glow.renderOrder=15;group.add(mesh,glow);
+  // Before a bright sky the veil alone would look milky: this sheet, just behind him, takes green and blue from what lies beyond him (sky, land), never from his own rock.
+  const tint=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,
+    vertexShader:'uniform vec3 size;varying vec2 vU;varying vec3 vW;void main(){float big=length(modelMatrix[0].xyz);vU=position.xy;vW=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vec4 v=modelViewMatrix*vec4(0.,0.,0.,1.);v.xy+=position.xy*size.xy*big*1.1;float far=v.z-240.*big;v.xyz*=far/v.z;gl_Position=projectionMatrix*v;}',
+    fragmentShader:'#define HIM\n'+look.glsl+'uniform vec3 size;uniform vec4 coreAt;varying vec2 vU;varying vec3 vW;void main(){float k=smoothstep(1.,.25,length(vU))*min(1.,size.z*(.6+.2*coreAt.w))*pow(1.-haze(vW),.3);gl_FragColor=vec4(mix(vec3(1.),vec3(.97,.30,.27),k),1.);}'}));
+  for(const m of [mesh,glow,shade,tint])m.frustumCulled=false;tint.renderOrder=14;glow.renderOrder=15;group.add(mesh,tint,glow);
 
   const ready={},threads=Array.from({length:ENDS},(_,i)=>{const up=i<6,v=up?giantGap.chest:giantGap.hips;return {bit:i%6,up,part:up?'chest':'pelvis',end:(x,z)=>{const l=min(1,.72/hypot(x/v.rx,z/v.rz));x*=l;z*=l;return [x,v.f(x,z)+v.side*4,z];}};});let now;
   const choose=id=>{now=KINDS[id]||KINDS.A;seed=id.charCodeAt(0)*77;if(!ready[id]){const g=maker();now.build(g);ready[id]=g.done();}mesh.geometry=shade.geometry=ready[id];uniforms.size.value.set(...now.glow);glow.geometry.setDrawRange(0,now.threads?Infinity:6);api.id=id;};

@@ -116,7 +116,7 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
       fragmentShader:'varying vec3 vC,vW;void main(){gl_FragColor=vec4(show(air(vC,vW)),1.);}'}));m.frustumCulled=false;return m;},woodsFar=grove(),woodsNear=grove(2*RIM+100);scene.add(woodsFar);close.add(woodsNear);
 
   // ---------- the giant ----------
-  const giant=stoneGiant({size:SIZE,look:{uniforms:U,glsl},face,core}),shadeScene=new THREE.Scene(),twin=new THREE.Mesh(giant.mesh.geometry,giant.depth);twin.frustumCulled=false;twin.matrixAutoUpdate=false;shadeScene.add(twin);if(giant.head)shadeScene.add(giant.head.shade);/* HEAD */if(giant.core)shadeScene.add(giant.core.shade);/* CORE */scene.add(giant.group);
+  const giant=stoneGiant({size:SIZE,look:{uniforms:U,glsl},face,core}),shadeScene=new THREE.Scene(),twin=new THREE.Mesh(giant.mesh.geometry,giant.depth);twin.frustumCulled=false;twin.matrixAutoUpdate=false;shadeScene.add(twin);if(giant.head)shadeScene.add(giant.head.shade);/* HEAD */if(giant.core)shadeScene.add(giant.core.shade);/* CORE */if(giant.plants)shadeScene.add(...giant.plants.shades);/* PLANTS */scene.add(giant.group);
 
   // ---------- what is right before you, drawn on its own so that neither the grass nor he flickers: the hilltop or a meadow, grass, stones, a walker with a pack, real trees ----------
   const near=new THREE.Group(),rise=(x,z)=>{const r=hypot(x,z);return TOP-.78*(sqrt(r*r+8100)-90)+(.35*sin(x*.06+1)*sin(z*.05)+.14*sin(x*.19+z*.13))*ease(3,30,r);};close.add(near);
@@ -209,7 +209,8 @@ const giantScene=(canvas,{face='D',core='B'}={})=>{
     const by1=view==='turn'||view==='face';cam.near=by1?cl(clear*.25,30,400):ring||feet?60:300;cam.far=260000;cam.updateProjectionMatrix();cam.position.copy(eye);cam.lookAt(aim);cam.updateMatrixWorld();U.him.value.set(X,Z,ring?1:feet?.5:view==='side'?.6:.45*ease(2500,16000,eye.distanceTo(aim)),feet?1:0);
     sky.material.uniforms.unproj.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);sky.material.uniforms.roof.value=feet?1:0;sky.material.uniforms.side.value.set(X-eye.x,Z-eye.z).normalize();sheets[0].material.uniforms.dent.value=ring?90:0;layLand();
     hill.visible=props.visible=ring;meadow.visible=spruces.visible=feet;near.position.set(eye.x,0,eye.z);blades.material.uniforms.level.value=ring?0:1;woodsNear.visible=feet;woodsNear.material.uniforms.from.value.set(620,RIM);woodsFar.visible=eye.y<2600;woodsFar.material.uniforms.from.value.set(ring?600:feet?RIM:0,4500);
-    if(giant.head)giant.head.live(t+3.2,cam);   // HEAD: his eyes
+    if(giant.head)giant.head.live(t,cam);   // HEAD: his eyes
+    if(giant.plants)giant.plants.live(t,cam,canvas.height);   // PLANTS: which trees are seen, how far they sway
     // His shadow, and a finer piece of it where you look from near.
     const far1=(view==='face'?near1:orbit).far;    const fine=feet||by1&&far1<12000,light=(mat,wide,y)=>{lamp.left=lamp.bottom=-wide;lamp.right=lamp.top=wide;lamp.updateProjectionMatrix();lamp.position.set(X,y,Z).addScaledVector(SUN,17000);lamp.lookAt(X,y,Z);lamp.updateMatrixWorld();mat.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(lamp.projectionMatrix).multiply(lamp.matrixWorldInverse);};
     const small=feet?3400:cl(far1*.5,1700,5000);U.shadeDot.value=2*(fine?small:6200)/DOTS;

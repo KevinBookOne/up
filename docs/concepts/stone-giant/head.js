@@ -193,13 +193,20 @@ const giantHead=(THREE,{kind='A',look})=>{
     set(id){if(!make[id])return;now=ready(id);wish=null;head.kind=id;mesh.geometry=shade.geometry=now.geometry;uniforms.worn.value=now.rough;if(trees)trees.geometry=now.trees;
       for(let i=0;i<3;i++){const e=now.eyes[i];uniforms.eyeAt.value[i].set(...(e?[...e.at,e.r]:[0,0,0,0]));uniforms.eyeTo.value[i].set(...(e?[...e.to,e.lum]:[0,0,1,0]));halo.spot.value[i].set(...(e?[...plus(e.at,e.to,e.deep),e.r*3.1]:[0,0,0,0]));halo.aims.value[i].set(...(e?[...e.to,e.lum]:[0,0,1,0]));}
       uniforms.bitAt.value.forEach((b,i)=>{const p=now.bits?.[i-1];b.set(...(p?p.way:[0,0,0]),i*2.4);});uniforms.band.value.set(...(now.band||[0,0,0,0]));},
+    // (t: his own time, as for pose.)
     live(t,camera){t*=pace;
       w4.multiplyMatrices(body.group.matrixWorld,joint);inv.copy(w4).invert();cam.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);shade.matrix.copy(body.group.matrixWorld);shade.matrixWorldNeedsUpdate=true;
       const band=now.band,P=band?head.film?ROUNDFILM:ROUND:head.film?FILM:LIVE,u=((t%P.long)+P.long)%P.long,you=[atan2(cam.x,cam.z)/D,Math.asin((cam.y-45)/Math.hypot(cam.x,cam.y-45,cam.z))/D],n=P.look.length;
       // The eyes stay before him when you are behind; the light in the band can follow you all the way.
       const aim=(l,turns=0)=>{const y=typeof l[1]==='string'?band?[you[0]+(l[1]==='you+'?360:0),0]:[max(-62,min(62,you[0])),max(-50,min(40,you[1]))]:[l[1],l[2]];return [y[0]+turns*360,y[1]];};
-      let i=n-1;while(i>0&&P.look[i][0]>u)i--;const a=aim(P.look[(i+n-1)%n],i===0&&band?-1:0),b=aim(P.look[i]),k=ease(0,P.slow,u-P.look[i][0]),yaw=a[0]+(b[0]-a[0])*k,up=a[1]+(b[1]-a[1])*k;
+      let i=n-1;while(i>0&&P.look[i][0]>u)i--;const a=aim(P.look[(i+n-1)%n],i===0&&band?-1:0),b=aim(P.look[i]),k=ease(0,P.slow,u-P.look[i][0]);let yaw=a[0]+(b[0]-a[0])*k,up=a[1]+(b[1]-a[1])*k;
       let lum=.93+.05*sin(TAU*t/3)+.03*sin(TAU*t/2+1);for(const s of P.blinks)lum*=1-.86*ease(0,.22,u-s)*(1-ease(.34,.85,u-s));
+      // On watch his eyes go first, the heavy head follows; where he stops they search a little, once in a round they meet yours.
+      if(!band&&!head.film){
+        const w=giantWalk.watch(t),h=giantWalk.watch(t+.42),far=max(0,1-abs(h[0]-w[0])/6-abs(h[1]-w[1])/6),s=t/giantWalk.LOOP%1,meet=ease(.93,.95,s)*(1-ease(.985,1,s));
+        yaw=max(-40,min(40,(h[0]-w[0])*1.6+far*11*sin(TAU*t/2.1)));up=-8-max(-14,min(14,(h[1]-w[1])*1.4))-far*4*sin(TAU*t/3.3);
+        yaw+=(max(-62,min(62,you[0]))-yaw)*meet;up+=(max(-50,min(40,you[1]))-up)*meet;
+      }
       const Y=yaw*D,U=up*D;uniforms.gaze.value.set(sin(Y)*cos(U)*900,45+sin(U)*900,cos(Y)*cos(U)*900);uniforms.beat.value=t/6%1;
       now.eyes.forEach((e,j)=>{const l=e.lum*lum*(e.lum<.7?.9+.1*sin(TAU*t/1.5+j):1);uniforms.eyeTo.value[j].w=halo.aims.value[j].w=l;});
       if(band){const c=[sin(Y),0,cos(Y)];uniforms.bandLight.value.set(Y,lum,0,0);halo.spot.value[0].set(c[0]*band[2],band[0]+band[3]*c[0]*band[2],c[2]*band[2],band[1]*3.6);halo.aims.value[0].set(...c,lum);}
