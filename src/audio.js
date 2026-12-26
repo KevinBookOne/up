@@ -105,7 +105,7 @@ const creatureMade=(()=>{
 })();
 // Original synthesized effects, including a low, slowly breathing cavern rumble.
 const audio = (() => {
-  let ctx, bus, noise, muted=false, playing=false, roar=null, taut=null, grind=null, gust=null;
+  let ctx, bus, noise, muted=false, playing=false, loud=1, roar=null, taut=null, grind=null, gust=null;
   function start(){
     if(!window.AudioContext)return;
     if(ctx){ctx.resume();return;}
@@ -129,8 +129,10 @@ const audio = (() => {
   }
   function enabled(on){
     playing=on;
-    if(ctx)bus.gain.setTargetAtTime(on&&!muted?.32:0,ctx.currentTime,.02);
+    if(ctx)bus.gain.setTargetAtTime(on&&!muted?.32*loud:0,ctx.currentTime,.02);
   }
+  // All of it softer, 0..1 (autoplay at 2x and 4x: auto-climb.js).
+  function soften(k){if(k===loud)return;loud=k;enabled(playing);}
   function toggle(){muted=!muted;enabled(playing);return muted;}
   function sound(freq,vol,duration,delay=0,end=0){
     if(!ctx||!playing||muted)return;
@@ -430,7 +432,7 @@ const audio = (() => {
       drillThrough(d=0){const v=.85*near(d);sound(3400,.6*v,.12);sound(480,.9*v,.9);sound(105,.8*v,1.2,.02,36);sound(1300,.5*v,1.1,.12);sound(260,.7*v,1.8,.25);for(let i=0;i<9;i++)sound(1500+(i*733)%2300,.2*v,.07,.3+i*.13);sound(700,.24*v,2.6,.7);}};
   })();
   // waits: started, but the browser holds the sound back until a key or a click.
-  return {start,enabled,toggle,get waits(){return !!ctx&&ctx.state==='suspended';},sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
+  return {start,enabled,soften,toggle,get waits(){return !!ctx&&ctx.state==='suspended';},sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
     // For checks: how many eat you, steps sounding.
     creatures:()=>({eaters,steps:ctx?busy.filter(t=>t>ctx.currentTime).length:0}),
     // ---------- the worm in the rock (worm.js) ----------

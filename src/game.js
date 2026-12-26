@@ -88,6 +88,11 @@ const game = (() => {
   if(crystal)fight.setCrystal(crystal);
   // A level's own demo (CLIMBING ROOM, SAFE ROOM, Level 1): updated each step, offered each key first.
   const demo=world.demo?world.demo(scene,p,fight):null;
+  // AUTOPLAY (key P), where the level tells a climber the way (world.auto: auto-climb.js); null: P does nothing.
+  const auto=world.auto&&demo&&demo.climb?autoPlay({p,climb:demo.climb,guide:world.auto,keys,press:i=>demo.mouse(i*2,true),lift:i=>demo.mouse(i*2,false),key:tap,sway:(dx,dy)=>demo.look(dx,dy),
+    begin(){tap('Digit1');p.jumpWait=0;sprintRule({reset:true});},told:why=>{p.jumpWait=0;if(why==='top')sign.say('You are at the top: you play');}}):null,sign=auto?autoSign(auto):null;
+  function tap(k){if(demo.key(k)!=='eat'&&k==='Space')p.jumpWait=.14;}
+  const soften=auto?autoSound(()=>auto.speed):null;
   // How enemies die (burst.js).
   const burst=world.look&&typeof burstFx!=='undefined'?burstFx(scene,world):null;
   const SL=slideRules,R=typeof ropeRules!=='undefined'?ropeRules:null;
@@ -278,6 +283,7 @@ const game = (() => {
     p.lean+=(rope.roll()-p.lean)*(1-exp(-dt*4));
   }
   function look(dx,dy){
+    if(auto&&!demo.frozen&&auto.look(dx,dy))return;
     const s=fight.state;
     s.dx+=dx;s.dy+=dy;
     p.yaw-=dx*.00215;
@@ -307,7 +313,7 @@ const game = (() => {
   // page; elsewhere the keydown handler prevents what it can and beforeunload asks before leaving.
   // Escape is not locked: it still releases the mouse and leaves fullscreen, which pauses.
   const GAME_KEYS=['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','KeyQ','KeyR','KeyG',
-    'KeyF','KeyT','KeyM','KeyE','KeyX','KeyB','Minus','Digit1','Digit2','Digit3','Digit4','Tab'],GAME_KEY=new Set(GAME_KEYS);
+    'KeyF','KeyT','KeyM','KeyE','KeyP','KeyX','KeyB','Minus','Digit1','Digit2','Digit3','Digit4','Tab'],GAME_KEY=new Set(GAME_KEYS);
   let screenOwned=false;
   function enterScreen(){
     const el=document.documentElement;
@@ -344,6 +350,8 @@ const game = (() => {
   }
   document.addEventListener('pointerlockchange',()=>engage(document.pointerLockElement===canvas));
   document.addEventListener('pointerlockerror',fallback);
+  // (Autoplay ends with a press of yours, before it counts.)
+  if(auto)addEventListener('mousedown',()=>{if(active&&!demo.frozen)auto.button();},true);
   canvas.onmousedown=e=>{
     if(!active||!fight.state.eggHP)return;
     // Playing without the mouse caught (refused before): every click asks again. (Not a controller's.)
@@ -380,6 +388,8 @@ const game = (() => {
     // Game keys and anything with Ctrl or Meta held do nothing in the browser during play.
     if(GAME_KEY.has(e.code)||e.ctrlKey||e.metaKey)e.preventDefault();
     if(!fight.state.eggHP||e.repeat)return;
+    // (Autoplay: P; any key of yours ends it, and counts.)
+    if(auto&&!demo.frozen&&auto.press(e.code))return;
     keys.add(e.code);
     if(rope)rope.keyDown(e.code);
     // A demo answering 'eat' keeps the key for itself (THE THROAT: no restart key, its own E and number keys).
@@ -429,7 +439,7 @@ const game = (() => {
   function draw(dt=0){
     const k=fight.camKick(),q=rocket.shake;
     // Sliding: a slight lean into the turn and a tiny forward pitch, both eased.
-    camera.rotation.set(p.pitch+k.pitch+q.pitch-.018*p.slideAmt,p.yaw,k.roll+q.roll+p.lean,'YXZ');
+    camera.rotation.set(p.pitch+(auto?auto.pitch:0)+k.pitch+q.pitch-.018*p.slideAmt,p.yaw+(auto?auto.yaw:0),k.roll+q.roll+p.lean,'YXZ');
     camera.position.set(p.x,p.y+p.eye+sin(p.step)*p.bob*.004-p.kick+k.y+q.y,p.z);
     // A level's demo may add to the view (clingers: the tickle's twitches) and draw a near layer after the hands.
     if(demo&&demo.view)demo.view(camera);
@@ -455,7 +465,7 @@ const game = (() => {
   addEventListener('blur',()=>{focused=false;redraw=true;});
   addEventListener('load',()=>{redraw=true;});
   // The controller presses the same keys and buttons as you do.
-  const pad=typeof padPlay!=='undefined'?padPlay({canvas,demo,fight,turret,keys,start:padStart,pause,note:notify,active:()=>active,begun:()=>!opening&&!finished,
+  const pad=typeof padPlay!=='undefined'?padPlay({canvas,demo,fight,turret,keys,start:padStart,pause,note:notify,active:()=>active,begun:()=>!opening&&!finished,auto:()=>auto,
     look(dx,dy){if(active&&fight.state.eggHP)look(dx,dy);}}):null;
   function tick(now){
     if(pad)pad.poll(now);
@@ -471,10 +481,12 @@ const game = (() => {
     if(active&&focused&&!still){const c=pace.tick((now-lastTime)/1000,fine);if(c){coarser=Math.max(0,coarser-c);resize();}}
     const elapsed=still?0:min(.1,(now-lastTime)/1000);
     lastTime=now;
-    time+=elapsed;
+    // (Autoplay at 2x and 4x: more steps a picture, each as small as ever.)
+    const speed=auto?auto.speed:1;time+=elapsed*speed;
     if(active||(!finished&&!fight.state.eggHP)){
       const count=Math.ceil(elapsed*120);
-      for(let i=0;i<count;i++){
+      for(let i=0;i<count*speed;i++){
+        if(auto)auto.step(elapsed/count);
         if(fight.state.eggHP)step(elapsed/count);
         fight.update(elapsed/count);
         nade.update(elapsed/count);
@@ -506,11 +518,12 @@ const game = (() => {
         pause();
       }
     }
+    if(auto){if(active&&!still)auto.frame(elapsed);sign.draw();soften();}
     draw(elapsed);
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
-  return {p,keys,step,reset,draw,pause,fight,nade,turret,flame,grapple,rocket,rifle,pick,rope,glider,sack,chalk,loot,sink,demo,crystal,burst,pad,renderer,scene,camera,WEAPONS,has,
+  return {p,keys,step,reset,draw,pause,fight,nade,turret,flame,grapple,rocket,rifle,pick,rope,glider,sack,chalk,loot,sink,demo,auto,crystal,burst,pad,renderer,scene,camera,WEAPONS,has,
     // Slide state for checks.
     get slide(){return {sliding:p.sliding,crouch:p.crouch,skid:p.skid,held:slideHeld(),eye:p.eye,speed:hypot(p.vx,p.vz),
       kickCooldown:p.cool,boost:p.boost,slideAmt:p.slideAmt,crouchAmt:p.crouchAmt,lean:p.lean};},

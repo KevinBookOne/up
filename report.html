@@ -415,7 +415,7 @@ const PLANNED = [
   {name: 'The stone giant, end of stage two', q: 'it needs to be very very big, walking on an endless grassland', q2: 'like climbing an actual mountain', note: 'No face, no toenails, moss all over, tall and long. From the ground you see only his leg; the rest is in the clouds. In 3D now, with his walk; not in the game yet.', img: 'docs/concepts/stone-giant/walk.jpg', open: ['His walk and the pictures', 'docs/concepts/stone-giant/index.html']},
   {name: 'Climbing the giant while he moves', q: 'if it moves up, you will slide down; if it moves left, you will slide right', note: 'His movement drags at your pickaxes. You feel it coming and set both picks in time. Trees and bulging rocks on him are places to rest. Its test room is ready.', open: [['Open its test room', 'index.html?level=giant']]},
   {name: 'The wind wall round the giant', q: 'a big circle around the giant, you can\'t walk out of it, kind of like a wind shield', q2: 'you can see the wall only if you get close to it', note: 'It moves with him. Near it you hear the wind, then you see it, and it pushes you back. Its test room is ready; next it goes round the giant.', open: [['Open its test room', 'index.html?level=wind']]},
-  {name: 'The game plays by itself', q: '自動遊玩模式', note: 'One key, and your climber climbs alone: holds on as he moves, rests, climbs on. Look around, watch it faster, or take over at any moment. First in the giant\'s leg room, later on the whole giant. Being built.'},
+  {name: 'The game plays by itself', q: '自動遊玩模式', note: 'One key, and your climber climbs alone: holds on as he moves, rests, climbs on. Look around, watch it faster, or take over at any moment. Done in the giant\'s leg room; the whole giant comes later.', open: [['Open, then press P', 'index.html?level=giant']]},
   {name: 'A horse to catch up with the giant', q: 'gives a player a horse that he can summon when pressing 3 or 4, it\'s an item, and it\'s used to catch up onto the giant', note: 'He is far too fast to chase. So his foot throws a shadow where it will come down: you ride there, get out of the way, it lands, and while he stands on it you gallop up and jump from the saddle onto him. You chose the wind horse. Its test room is being built.', img: 'docs/concepts/horse/all.jpg', open: [['See them', 'docs/concepts/horse/index.html']]},
   {name: 'See which way his foot goes', q: 'I must be able to know that the foot is going up down or going sideway', q2: 'you must hold onto the giant even when you are resting, or else you will fly off', note: 'Trees bend and vines swing with him. Before and while he moves you see, hear and feel which way: up, ahead, down, then he stands and you climb. No leaning to the sides. You slide twice as far, and without a hold he throws you off. Done.', open: [['Open its test room', 'index.html?level=giant']]},
   {name: 'Climb the giant at full size', q: 'just let me climb him with original size first, then I\'ll decide', note: 'All 10,000 metres of him, his real rock. After that: how long the climb in the game should be. Being built.'},
@@ -504,7 +504,7 @@ const CARDS = [
     more: ['<kbd>W</kbd> <kbd>S</kbd> swing higher, <kbd>Shift</kbd> up, <kbd>C</kbd> down, <kbd>Space</kbd> lets go, <kbd>E</kbd> takes the next rope.', 'Gold throws it back.']},
   {kind: 'climbing', name: 'The giant moves', chip: 'test', line: 'His foot goes up, forward, down. Grass, vines and a small picture show you which way. Hold on, and climb while he stands.',
     q: ['if the giant moves, and you are sticking your pickaxe on it, you will carry its momentum', 'make sure I can feel all of the situations'],
-    media: ['moving-giant.mp4', 'tutorial/giant.mp4'], open: [['Open', 'index.html?level=giant']],
+    media: ['moving-giant.mp4', 'autoplay.mp4', 'tutorial/giant.mp4'], open: [['Open', 'index.html?level=giant']],
     more: ['Twelve situations, one by one: <kbd>E</kbd> next, <kbd>Q</kbd> back, <kbd>3</kbd> he moves at once. The last one is his walk: up to the top, with places to rest and walls that stab.']},
   {kind: 'rooms', name: 'Wind Wall', chip: 'test', line: 'A ring of wind you cannot walk out of. You see it only when you are near.',
     q: ['there should be a big circle around the giant, you can\'t walk out of it, kind of like a wind shield', 'you can see the wall only if you get close to it'],
@@ -653,6 +653,7 @@ const ASIDE = [
 const LOG = [
   ['2026-12-25', 'creatures', 'The pop sounds like wet mud. Your pick; made by an AI.', 'before-after/pop-sound.mp4', ['Open', 'index.html?level=bomb']],
   ['2026-12-25', 'game', 'Play with a controller, best with a PS5 one. L2 and R2 are your two pickaxes.', ''],
+  ['2026-12-26', 'climbing', 'Autoplay: press <kbd>P</kbd> on the giant and it climbs by itself, also at 2x and 4x. Any key of yours takes over.', 'autoplay.mp4', ['Open', 'index.html?level=giant']],
   ['2026-12-26', 'climbing', 'You see which way the giant\'s foot goes: grass, vines, trees and a small picture of his leg. Up, forward, down, stand.', 'moving-giant.mp4', ['Open', 'index.html?level=giant']],
   ['2026-12-26', 'rooms', 'The giant on duty: the wheel in his shoulder works, new ones in knee, hand, hip, elbow, wrist and ankle.', '', ['Before and after', 'docs/concepts/stone-giant/index.html']],
   ['2026-12-26', 'rooms', 'Four horses to choose from: stone, old machine, wind, living.', '', ['See them', 'docs/concepts/horse/index.html']],
@@ -1252,7 +1253,7 @@ const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
 // Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
 const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
 const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
-const SOUND = ['moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const SOUND = ['autoplay.mp4', 'moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
 const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
 // A video that plays: silent, for ever, or only its seconds from .. to.
 function clip(m, props) {

@@ -26,8 +26,10 @@ function giantRoom(scene,p,fight,level){
   level.part=()=>level.hint>0&&level.hint<6?B+level.hint-1:0;level.urgent=()=>!C.walking||!!C.line;
   room=ropeStickRoom(scene,p,fight,level,bombRoom);
   const walls=level.stabs=spikeWalls(thorns,p,fight,level,{fx:rock.fx,jolt:k=>{rock.shake.k=max(rock.shake.k,k);}}),stab=walls.on;walls.on=(e,d)=>{stab(e,d);if(e==='stabbed')health.hurt(spikeRules.HURT,'spikes');};
+  // (AUTOPLAY: what its climber is told of him: giant-auto.js; game.js: P.)
+  level.auto=giantAuto(level,G);
   const nav=document.querySelector('nav.climb');
-  if(nav)nav.insertAdjacentHTML('afterbegin','<span><kbd>E</kbd> Next thing to feel</span><span><kbd>Q</kbd> The one before</span><span><kbd>3</kbd> or <kbd>G</kbd> He moves at once</span>');
+  if(nav)nav.insertAdjacentHTML('afterbegin','<span><kbd>E</kbd> Next thing to feel</span><span><kbd>Q</kbd> The one before</span><span><kbd>3</kbd> or <kbd>G</kbd> He moves at once</span><span><kbd>P</kbd> It climbs by itself · again: faster</span>');
 
   // ---------- the list, the line, the dark ----------
   document.body.classList.add('giant-room');
@@ -44,7 +46,7 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
 #giantList div{margin:calc(var(--u,2px)*5) 0 0 calc(var(--u,2px)*3);color:#cbb294}
 #giantDark{position:fixed;inset:0;pointer-events:none;background:#0b0705;opacity:0}`;
   document.head.appendChild(css);
-  const list=document.createElement('aside');list.id='giantList';list.innerHTML=C.LIST.map((q,i)=>`<p><b>${i+1}</b>${q.name}<i></i></p>`).join('')+'<div><kbd>E</kbd> next <kbd>Q</kbd> back <kbd>3</kbd> at once</div>';document.body.appendChild(list);
+  const list=document.createElement('aside');list.id='giantList';list.innerHTML=C.LIST.map((q,i)=>`<p><b>${i+1}</b>${q.name}<i></i></p>`).join('')+'<div><kbd>E</kbd> next <kbd>Q</kbd> back <kbd>3</kbd> at once <kbd>P</kbd> auto</div>';document.body.appendChild(list);
   const dark=document.createElement('div');dark.id='giantDark';document.body.insertBefore(dark,document.querySelector('main'));
   const rows=[...list.querySelectorAll('p')],hint=document.getElementById('climbHint');let drawn='',shade=-1,good=null;
   function draw(){

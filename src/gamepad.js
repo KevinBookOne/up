@@ -76,8 +76,10 @@ const padRules=(()=>{
     MENU={A:'!enter',Start:'!go',Y:'!over',X:'!foes',Up:'!way',Down:'!way',Left:'!way',Right:'!way'},OFF={};
   // c: {mode: 'play', 'page' (Tab), 'menu' or 'off', rope: 0 none, 1 in hand on foot, 2 you hang on it, swap: RT is the left hand's
   // button, as that has something to shoot or throw in it, and you are on foot}.
+  // auto: undefined: there is no autoplay here; true: it plays: then one stick pressed in does nothing, only both do.
   function action(n,c){
     if(c.mode!=='play')return ({page:PAGE,menu:MENU}[c.mode]||OFF)[n]||null;
+    if(c.auto&&(n==='L3'||n==='R3'))return null;
     if(n==='LT')return c.swap?'M2':'M0';if(n==='RT')return c.swap?'M0':'M2';
     return c.rope&&n==='Up'?'ShiftLeft':c.rope===2&&n==='Down'?'ControlLeft':PLAY[n];
   }
@@ -85,11 +87,17 @@ const padRules=(()=>{
   // A button keeps what it was pressed for; where that would mean something else it is let go, and counts again from its next press.
   function hands(){
     const was=BUTTONS.map(()=>false),held=BUTTONS.map(()=>null),on=new Set(),rim={rim:0},AGAIN=[.4,.12];
-    let mode='',steps=[],way='',free=false,wait=0;
+    let mode='',steps=[],way='',free=false,wait=0,both=false,tilt=false;
     function step(q,c,dt,dead=DEAD){
       const keys=[],does=[],want=new Set();let turn=[0,0];
       if(c.mode!==mode){for(const k of on)keys.push([k,false]);on.clear();held.fill(null);mode=c.mode;steps=[];way='';free=false;rim.rim=0;}
-      if(q&&mode==='play'){steps=walk(...q.l,steps,dead);for(const k of steps)want.add(k);turn=look(rim,...q.r,dt,dead);}else steps=[];
+      if(q&&mode==='play'){
+        steps=walk(...q.l,steps,dead);turn=look(rim,...q.r,dt,dead);
+        // (Autoplay: both sticks pressed in. A stick still tilted from before does not take over, nor one that is just pressed in.)
+        const now=q.b[10]>.5&&q.b[11]>.5;if(now&&!both&&c.auto!==undefined)does.push('auto');both=now;
+        if(!c.auto)tilt=steps.length>0;else if(tilt||q.b[10]>.5){tilt=steps.length>0;steps=[];}
+        for(const k of steps)want.add(k);
+      }else steps=[];
       BUTTONS.forEach((n,i)=>{
         const v=q?q.b[i]:0,down=n==='LT'||n==='RT'?trigger(v,was[i]):v>.5,a=action(n,c);
         if(!down)held[i]=null;else if(!was[i]){held[i]=a;if(a&&a[0]==='!'&&a!=='!way')does.push(a.slice(1));}else if(held[i]!==a)held[i]=null;
@@ -129,6 +137,7 @@ const padRules=(()=>{
     if(key==='LMB'||key==='RMB')return name((key==='LMB')===(swap||/^\s*:?\s*put it down/.test(after))?'RT':'LT',kind);
     if(key==='C')return before==='Ctrl'?'':name('B',kind);
     if(key==='Tab'&&/^\s*go on\b/.test(after))return name('A',kind);
+    if(key==='P')return name('L3',kind)+' + '+name('R3',kind);
     if(key==='-'||key==='G')return name('Start',kind)+', '+name(key==='-'?'Y':'X',kind);
     if(key==='Shift'&&/^\s*:?\s*(up|climbs)\b/.test(after))return name('Up',kind);
     if(key==='Ctrl'&&/^\s*:?\s*down\b/.test(after))return name('Down',kind);
@@ -215,11 +224,11 @@ function padPlay(o){
   function where(){
     const d=o.demo,c=d&&d.climb,s=d&&d.sticks,mode=!document.hasFocus()?'off':!o.active()?'menu':d&&d.frozen?'page':'play';
     if(mode!=='play')return {mode,rope:0,swap:false};
-    if(!c)return {mode,rope:0,swap:true};
+    if(!c)return {mode,rope:0,swap:true};const auto=o.auto&&o.auto();
     const rope=!s||c.active?0:s.swinging?2:s.state.rope&&s.state.rope.hand>=0?1:0;
     // (Off the wall and the rope. Weapons off the rack and the turret go by the left button.)
     const l=[c.state.gun.hand,d.pouch?d.pouch.state.hand:-1,s?s.state.hand:-1,o.fight.state.weapon!=='none'||o.turret.state.mode==='hand'?0:-1];
-    return {mode,rope,swap:!c.active&&rope<2&&l.includes(0)&&!l.includes(1)};
+    return {mode,rope,swap:!c.active&&rope<2&&l.includes(0)&&!l.includes(1),auto:auto?auto.on:undefined};
   }
 
   // ---------- as the keyboard and the mouse do it ----------
@@ -237,7 +246,7 @@ function padPlay(o){
     if(!o.active())l[at].focus({preventScroll:true});
   }
   const does={
-    pause:()=>o.pause(),go:()=>go(),
+    pause:()=>o.pause(),go:()=>go(),auto:()=>tap('KeyP'),
     enter(){const e=places()[at];if(at&&!e.classList.contains('on'))e.click();else go();},
     // From the pause: start over, call the creatures (test rooms).
     over(){if(o.begun()){go();tap('Minus');}},foes(){if(o.begun()){go();tap('KeyG');}}
@@ -263,7 +272,7 @@ function padPlay(o){
     // (The giant: up: heavy and low, down: light and quick, along: both; his foot lands; he drags you.)
     giant:(what,v=1)=>({lift:[.62*v,.05*v,460],drop:[0,.6*v,300],sweep:[.26*v,.36*v,340],land:[.8*v,.4*v,300],thud:[.18*v,.12*v,150],drag:[.1*v,.38*v,130]}[what]||[0,0,0])};
   function knock(strongMagnitude,weakMagnitude,duration){
-    const a=using&&raw&&raw.vibrationActuator;if(!a||!a.playEffect||!duration)return;
+    const a=using&&raw&&raw.vibrationActuator,auto=o.auto&&o.auto();if(!a||!a.playEffect||!duration||auto&&auto.speed>1)return;
     try{const r=a.playEffect('dual-rumble',{duration,strongMagnitude:Math.min(1,strongMagnitude),weakMagnitude:Math.min(1,weakMagnitude)});if(r&&r.catch)r.catch(()=>{});}catch{}
   }
   // The first time there is one: from now on what the mouse and the keyboard do is watched.

@@ -56,7 +56,9 @@ function buildGiantScene(scene,shared,level){
         // (His arm swings against his leg, between it and the sun.)
         float gone=(26.-p.x)/sun.x,c=cloudy(p+O,near)*(1.-.82*(1.-smoothstep(3.6,5.4,abs(p.z+sun.z*gone-arm.x)))*smoothstep(-3.,1.,p.y+sun.y*gone-arm.y)*step(p.x,25.)),day=max(0.,dot(N,sun))*s.z*c;
         vec3 l=mix(vec3(1.0,.9,.68),vec3(.98,1.04,1.08),N.y*.5+.5)*mix(.5,1.,s.x)*(.7+.3*c)*(1.+close*(.75*dot(N,normalize(nrm*.7+vec3(-.25,.8,.3)))-.3))+vec3(1.6,1.32,.92)*day*(1.-.52*close);
-        gl_FragColor=vec4(air(a*l,far),1.);
+        // (What the sun makes too bright is held back, or the near rock goes white.)
+        vec3 q=a*l;float top=max(q.r,max(q.g,q.b))-.42;if(top>0.)q*=(.42+top/(1.+1.5*top))/(.42+top);
+        gl_FragColor=vec4(air(q,far),1.);
       }`});
   const geometry=(pos,nrm,sh,slab,idx)=>{const g=new THREE.BufferGeometry();for(const [k,a,n] of [['position',pos,3],['normal',nrm,3],['sh',sh,3],['slab',slab,2]])if(a)g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));g.setIndex(idx);if(!nrm)g.computeVertexNormals();return g;};
   // The leg you climb.
