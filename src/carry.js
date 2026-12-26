@@ -45,7 +45,7 @@ const carryRules=(()=>{
   const ARMS=.62,BACK=7,CALM=.42,GIVE=.9,WORK=1.85,EASY=10,ONE=14,TEAR=2.1,LIGHT=5,SLIP=.9;
   // RIP: a light grip is torn out at this speed of a slide (m/s). FLY: off the wall, once torn out (m/s). CATCH: so long (s) you are still beside the wall then, to catch it: he pulls only so much (NEAR).
   // JAR: energy that being torn off costs.
-  const RIP=4.4,FLY=1.5,CATCH=.5,NEAR=.12,JAR=18;
+  const RIP=4.4,FLY=3,CATCH=.5,NEAR=.24,JAR=18;
   // Your hands on him. u, w: the slide along the wall and up (m/s); out: how far the body has swung out (m); strain: over what the pick
   // holds, so far (m/s); keys: how much W A S D still do; free: hanging costs nothing now; way: how far you were dragged, all in all [x,y,z].
   const hands=()=>({u:0,w:0,out:0,vo:0,strain:0,slip:0,keys:1,free:false,press:0,pull:0,way:[0,0,0]}),R={ds:0,dy:0,cost:0,torn:'',light:false,bump:0};
@@ -85,7 +85,7 @@ const carryRules=(()=>{
   // ---------- on your feet, in the air ----------
   // FEET: so much holds still, STAGGER: of the rest (the ground brakes you, game.js), EDGE: never nearer to an edge than this (m). BOB: your knees give.
   // OFF: standing without a hold, more than this along the ground throws you off (m/s2): TOSS that way, HOP up (m/s), and AWAY of his pull while you can still catch the wall. Not in the first BALANCE s on your feet.
-  const FEET=9,STAGGER=.62,EDGE=.42,BOB=.055,OFF=12,TOSS=2,HOP=3.6,AWAY=.35,BALANCE=1.5;
+  const FEET=9,STAGGER=.62,EDGE=.42,BOB=.055,OFF=12,TOSS=4,HOP=3.6,AWAY=.7,BALANCE=1.5;
 
   // ---------- where you are on the leg ----------
   // 'front', 'rear', 'right' or 'left' of him, by the way out of the wall (n) or from his middle.
