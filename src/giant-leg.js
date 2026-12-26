@@ -99,6 +99,8 @@ function giantLevel(){
   }
   // All that is solid: the rock and the trunks.
   function F(x,y,z){const d=rock(x,y,z);if(d<=0)return d;let e=d;for(const q of TREES){const v=y-q.y;if(v>-3&&v<5.4&&abs(x-q.x)<3.4&&abs(z-q.z)<3.4)e=min(e,trunk(x,y,z,q));}return e;}
+  // Whether a pick at q {x,y,z} is in a tree: wood holds it fast, whatever he does (carryPlay).
+  const inTree=q=>TREES.some(t=>abs(q.y-t.y-1.2)<4.6&&hypot(q.x-t.x,q.z-t.z)<3.4&&trunk(q.x,q.y,q.z,t)<min(.1,rock(q.x,q.y,q.z)));
   const kit=caveKit(F,{top:46,bottom:-60}),M=kit.movement;
   // The middle of the standing room at bearing a, height y, facing the leg.
   function stand(a,y,from=6,to=12.4){
@@ -115,7 +117,7 @@ function giantLevel(){
   const level={
     name:'giant',title:'GIANT',goal:'Climb his leg to the top',note:'Test room: you climb a leg of the walking giant. He moves, and you slide the other way.',
     live:false,bloomLuma:true,kit:[],egg:null,start:LEDGES[0],far:2600,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,noCrystals:true,
-    LAND:TOP,TOP:46,WAY_UP:TOP,RING,HOLE,THIGH,BOX,LIPS,TREES,RESTS,LEDGES,KINDS,SPOTS,LEANS,field,rock,F,normal,wallAt,stand,noise,rand,centre:()=>[0,0],
+    LAND:TOP,TOP:46,WAY_UP:TOP,RING,HOLE,THIGH,BOX,LIPS,TREES,RESTS,LEDGES,KINDS,SPOTS,inTree,LEANS,field,rock,F,normal,wallAt,stand,noise,rand,centre:()=>[0,0],
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<LEANS}),
     bombs:Infinity,places:()=>['gun',null],
     floorAt:kit.floorAt,ceilingAt:kit.ceilingAt,slideCircle:kit.slideCircle,insideBody:kit.insideBody,solidAt:kit.solidAt,rayDistance:kit.rayDistance,rayHit:kit.rayHit,beside:kit.beside,

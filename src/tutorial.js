@@ -107,7 +107,7 @@ const tutorialRules=(()=>{
         `*${k('W A S D')}: steer, to a ledge or a wall.`,
         `Click at a wall: catch it. ${k('Space')}: fold it, and drop.`]],
       ['giant','The walking giant',1,'He moves, and you slide the other way.',[
-        'You climb his leg. He lifts it: you slide down.',
+        'His foot goes up, ahead, down. Then he stands: climb.',
         '*Before he moves: hold on with both pickaxes, also at rest.',
         '<em>His step can tear you off.</em> Click: catch the wall.']],
       ['bomb','Bombs',1,`${k('E')} takes the bombs.`,[

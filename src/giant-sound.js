@@ -1,11 +1,12 @@
 'use strict';
-// THE GIANT'S SOUNDS (giant-room.js): groan: his stone groans, he is about to move; tear: he starts; land: his foot comes down; thud: a softer one: a move
-// ends, or his other foot far below; air: the wind as he moves, a loop. Plain arithmetic on samples, no files (Node-tested); audio.js plays them.
+// THE GIANT'S SOUNDS (giant-room.js). Before he moves: rise: a groan that climbs: he will lift; sink: one that falls: he will come down; creak: stone on stone:
+// ahead or to a side, heard from there. As he goes: lift, drop: the air, up or down the scale, sweep: along. land: his foot comes down; thud: a softer one: a move
+// ends, or his other foot far below; wings: birds go up; air: the wind as he moves, a loop. Plain arithmetic on samples, no files (Node-tested); audio.js plays them.
 // ready(): works them all out (about .2 s), as the room is made.
 const giantSound=(()=>{
   const {sin,exp,sqrt,PI,max,min,round,pow,tanh}=Math,RATE=24000;
   // What: seconds, how many different ones, how loud: the rms of its loudest 50 ms (air: of all of it).
-  const KINDS={groan:[1.25,3,.075],tear:[.95,2,.12],land:[1.6,2,.15],thud:[1,2,.06],air:[6,1,.03]};
+  const KINDS={rise:[1.05,2,.085],sink:[1.05,2,.085],creak:[1.05,3,.08],lift:[1.25,2,.115],drop:[1.25,2,.115],sweep:[1.25,2,.115],land:[1.6,2,.16],thud:[1,2,.06],wings:[1.1,2,.035],air:[6,1,.03]};
   // (Dice of its own: recordings replay the game's.)
   let seed=20261226;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),R=(a,b)=>a+(b-a)*rnd();
   // Noise in a band round f(t) Hz, q: how narrow, v(t): how loud; added into o from t0 on, for s seconds.
@@ -16,18 +17,23 @@ const giantSound=(()=>{
   // A great weight that strikes: from f down to g Hz, gone after d s; rough: overtones, so that small speakers have it too.
   function boom(o,t0,f,g,v,d,rough=2){let a=0;for(let i=0,j=round(t0*RATE);j+i<o.length;i++){const t=i/RATE,e=exp(-t/d);if(e<.002)break;a+=2*PI*(g+(f-g)*exp(-t/.05))/RATE;o[j+i]+=v*tanh(rough*sin(a))*e*min(1,t/.004);}}
   const crumbs=(o,t0,n,s,v)=>{for(let i=0;i<n;i++){const f=R(700,2600),d=R(.006,.018);rush(o,t0+s*pow(rnd(),1.6),d*6,()=>f,3,t=>v*R(.7,1)*min(1,t/.001)*exp(-t/d));}};
+  // His stone groans: it catches and slips, some forty times a second, in a hollow as large as he is; from so high to so high (times), rough: how unevenly.
+  function groan(o,from,to,rough=0){
+    const T=1;let t=.01;while(t<T){const k=t/T,p=from*pow(to/from,k),v=pow(sin(PI*min(1,.12+k*.9)),1.1)*R(.65-rough*.5,1),j=round(t*RATE);
+      for(const [f,l,d] of [[150,1,.045],[242,.8,.034],[385,.55,.022],[640,.25,.011]]){const w=2*PI*f*p/RATE;for(let i=0;i<d*5*RATE&&j+i<o.length;i++)o[j+i]+=v*l*sin(w*i)*exp(-i/RATE/d);}
+      t+=1/(34*pow(p,.6))*R(.8-rough*.5,1.25+rough);}
+    rush(o,.03,1,t=>280*from*pow(to/from,min(1,t)),.9,t=>.3*pow(sin(PI*min(1,t)),2));crumbs(o,.2,7,.8,.3);
+  }
+  const start=o=>{boom(o,0,190,112,.9,.15);rush(o,0,.3,t=>1500*exp(-t/.05)+260,.7,t=>1.3*exp(-t/.05));for(const t of [.05,.11,.2])rush(o,t*R(.9,1.1),.12,()=>R(900,1700),1.4,u=>.7*min(1,u/.002)*exp(-u/.018));};
   const MAKE={
-    // Stone on stone that catches and slips, forty times a second, in a hollow as large as he is.
-    groan(o){
-      const T=1.12,p=R(.88,1.1);let t=.01;while(t<T){const k=t/T,v=pow(sin(PI*min(1,k*1.08)),1.3)*R(.6,1),j=round(t*RATE);
-        for(const [f,l,d] of [[131,1,.045],[212,.8,.034],[338,.5,.02],[560,.2,.01]]){const w=2*PI*f*p*(1-.12*k)/RATE;for(let i=0;i<d*5*RATE&&j+i<o.length;i++)o[j+i]+=v*l*sin(w*i)*exp(-i/RATE/d);}
-        t+=1/(p*(30+16*sin(PI*k)))*R(.75,1.3);}
-      rush(o,.05,1.1,()=>260*p,.8,t=>.35*pow(sin(PI*min(1,t/1.1)),2));crumbs(o,.2,9,.9,.35);
-    },
-    tear(o){
-      boom(o,0,190,112,1,.17);rush(o,0,.3,t=>1500*exp(-t/.05)+260,.7,t=>1.5*exp(-t/.05));for(const t of [.05,.11,.2])rush(o,t*R(.9,1.1),.12,()=>R(900,1700),1.4,u=>.8*min(1,u/.002)*exp(-u/.018));
-      rush(o,.04,.88,t=>420+1100*sin(PI*min(1,t/.8)),.8,t=>1.1*pow(sin(PI*min(1,t/.88)),1.4));
-    },
+    rise(o){groan(o,.62,1.75);},
+    sink(o){groan(o,1.75,.6);},
+    // Uneven: it holds, and gives with a crack.
+    creak(o){groan(o,1.02,.96,.5);for(let t=.12;t<.95;t+=R(.09,.2))rush(o,t,.09,()=>R(1100,2300),2.6,u=>.9*min(1,u/.0015)*exp(-u/.013));},
+    lift(o){start(o);rush(o,.03,1.2,t=>300+1500*pow(min(1,t/.95),1.5),1.1,t=>1.25*pow(sin(PI*min(1,t/1.2)),1.1));},
+    drop(o){start(o);rush(o,.03,1.2,t=>1900-1550*pow(min(1,t/.95),.7),1.1,t=>1.25*pow(sin(PI*min(1,t/1.2)),1.1));},
+    sweep(o){start(o);rush(o,.03,1.2,t=>760+260*sin(PI*min(1,t/1.2)),1.3,t=>1.2*pow(sin(PI*min(1,t/1.2)),1.1));},
+    wings(o){for(let b=0;b<4;b++){let t=R(0,.15);const f=R(11,15),d=R(.6,.9);while(t<d){const at=t;rush(o,at,.05,()=>R(900,1500),1,u=>(1-at/1.1)*min(1,u/.006)*exp(-u/.014));t+=1/f*R(.92,1.08);}}},
     land(o){
       boom(o,0,175,104,1.25,.34,3);rush(o,0,.9,t=>900*exp(-t/.07)+170,.6,t=>1.9*exp(-t/.16));rush(o,.03,1.3,()=>330,.7,t=>.55*exp(-t/.4)*min(1,t/.03));crumbs(o,.1,26,1.2,.5);
     },

@@ -15,19 +15,16 @@ const carryRules=(()=>{
   const grow=(u,w)=>u<=0||u>=1?0:ramp(min(1,u/w,(1-u)/w))/(1-w);
   function speed(u,w){if(u<=0)return 0;if(u>=1)return 1;if(u>.5)return 1-speed(1-u,w);return (u<w?w*half(u/w):w/2+u-w)/(1-w);}
   function way(u,w){if(u<=0)return 0;if(u>=1)return u-.5;if(u>.5)return u-.5+way(1-u,w);return (u<w?w*w*quarter(u/w):w*w*.15+w/2*(u-w)+(u-w)*(u-w)/2)/(1-w);}
-  // START: a sharp start (s), LAND: a foot that lands; WARN, WARN_LAND: you can tell so long before (s). SWING: a foot is in the air (s).
-  const START=.42,LAND=.34,SHARP=.3,SOFT=.25,WARN=.9,WARN_LAND=.5,SWING=1.75;
+  // START: a sharp start (s); WARN: you can tell so long before (s). LANDS: so much of his speed the ground takes as his foot comes down, in THUD s.
+  const START=.42,SHARP=.3,SOFT=.25,WARN=.9,LANDS=.18,THUD=.16;
   const WAYS={up:[0,1,0],down:[0,-1,0],left:[-1,0,0],right:[1,0,0],forward:[0,0,-1],back:[0,0,1]};
-  // name: which move, jolts: the changes that tear at you: {k: which change, name, warn}.
+  // name: which move, jolts: the change that tears at you: {k: which one, name, warn}; one way each: no move pulls two ways at once. lands: when his foot is down (s).
   const times=(a,k)=>a.map(v=>v*k),made=(name,changes,jolts)=>({name,changes,jolts,end:max(...changes.map(c=>c.at+c.T))});
-  // One way, m metres: a sharp start, a long soft stop.
-  function go(name,m){const T=1.05+m*.055,v=m*2/(START+T),d=WAYS[name];return made(name,[{at:0,T:START,w:SHARP,dv:times(d,v)},{at:START,T,w:SOFT,dv:times(d,-v)}],[{k:0,name,warn:WARN}]);}
-  // Only his foot landing: it swings ahead softly and stops hard, v m/s fast.
-  function land(v=10){return made('land',[{at:0,T:SWING,w:SOFT,dv:[0,0,-v]},{at:SWING,T:LAND,w:SHARP,dv:[0,0,v]}],[{k:1,name:'land',warn:WARN_LAND}]);}
-  // A whole step of m metres: the leg starts, ahead and up; it swings; the foot lands: down and ahead stop hard.
-  function step(m){
-    const T=1.5,v=m/(START/2+T*.79+LAND*.29),y=4.2,b=y*(START/2+T/2)/(T/2+LAND/2);
-    return made('step',[{at:0,T:START,w:SHARP,dv:[0,y,-v]},{at:START,T,w:SHARP,dv:[0,-y-b,.42*v]},{at:START+T,T:LAND,w:SHARP,dv:[0,b,.58*v]}],[{k:0,name:'step',warn:WARN},{k:2,name:'land',warn:WARN_LAND}]);
+  // One way, m metres: a sharp start, a long soft stop; down: the last of it the ground stops.
+  function go(name,m){
+    const d=WAYS[name],jolts=[{k:0,name,warn:WARN}];
+    if(name==='down'){const T=.85+m*.05,v=m/((START+T*(1+LANDS)+THUD*LANDS)/2),q=made(name,[{at:0,T:START,w:SHARP,dv:times(d,v)},{at:START,T,w:SOFT,dv:times(d,-v*(1-LANDS))},{at:START+T,T:THUD,w:SHARP,dv:times(d,-v*LANDS)}],jolts);q.lands=START+T;return q;}
+    const T=1.05+m*.055,v=m*2/(START+T);return made(name,[{at:0,T:START,w:SHARP,dv:times(d,v)},{at:START,T,w:SOFT,dv:times(d,-v)}],jolts);
   }
   // Back to where he was, by d [x,y,z], so softly that no grip gives way.
   function soft(d){const l=hypot(...d),T=max(1.2,Math.sqrt(l*4/(.7*7.6)))/2;return made('soft',[{at:0,T,w:SHARP,dv:times(d,1/T)},{at:T,T,w:SHARP,dv:times(d,-1/T)}],[]);}
@@ -36,10 +33,10 @@ const carryRules=(()=>{
   // By no firm pick, one, two: HOLD: so much of his pull holds still (m/s2), RUB: how the rock brakes a slide (1/s), COST: energy for a metre.
   // FAR: the slide is so many times as long as these alone make it.
   const HOLD=[8.2,10,14],RUB=[2.6,3.3,11],COST=[2,6.5,3],FAR=2;
-  // KEYS: pushing against it: so much of the way. PRESS: pressed on, that much of it adds to the hold; HARD: from here on you hardly move
+  // KEYS: pushing against it: so much of the way. STEEP: a pick that is dragged stays in rock that slopes less than this (|normal.y|; to strike it in: climb.js, FLAT). PRESS: pressed on, that much of it adds to the hold; HARD: from here on you hardly move
   // (SLOW: so much) and hanging costs nothing (m/s2). LOOSE: pulled off, so much of it is taken from the hold. TIRE: so
   // much of what hanging costs elsewhere: here his moves take the rest.
-  const KEYS=.64,PRESS=.8,HARD=8,SLOW=.25,LOOSE=.2,TIRE=.42;
+  const KEYS=.64,STEEP=.8,PRESS=.8,HARD=8,SLOW=.25,LOOSE=.2,TIRE=.25;
   // Pulled off. By two firm picks you swing out on your arms (ARMS: so far at most, BACK, CALM: how fast it comes back, how soon it is still) and it costs
   // energy, WORK for every m/s2 over EASY a second. By one: it holds ONE, and tears once it was pulled over that by TEAR m/s; a light one LIGHT and SLIP.
   const ARMS=.62,BACK=7,CALM=.42,GIVE=.9,WORK=1.85,EASY=10,ONE=14,TEAR=2.1,LIGHT=5,SLIP=.9;
@@ -97,19 +94,20 @@ const carryRules=(()=>{
     if(abs(a[1])>abs(s))return {what:'slide',to:a[1]>0?'up':'down'};
     return {what:'slide',to:face(n.z*s,-n.x*s)};
   }
-  return {WAYS,START,LAND,SHARP,SOFT,WARN,WARN_LAND,SWING,HOLD,RUB,COST,FAR,KEYS,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,WITH,THROWS,EASE,SOONER,share,FEET,STAGGER,EDGE,BOB,OFF,TOSS,HOP,AWAY,BALANCE,
-    grow,speed,way,go,land,step,soft,hands,hold,tires,face,does};
+  return {WAYS,START,SHARP,SOFT,WARN,LANDS,THUD,HOLD,RUB,COST,FAR,KEYS,STEEP,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,WITH,THROWS,EASE,SOONER,share,FEET,STAGGER,EDGE,BOB,OFF,TOSS,HOP,AWAY,BALANCE,
+    grow,speed,way,go,soft,hands,hold,tires,face,does};
 })();
 
 // ---------- his moves, one after another or over one another ----------
-// S.at: how far he has come [x,y,z] (m), v: how fast, drag: what acts on you: the opposite of his acceleration, over the last step.
+// S.at: how far he has come [x,y,z] (m), v: how fast, landed: how often his foot has come down, drag: what acts on you: the opposite of his acceleration, over the last step.
 function carryMotion(){
-  const R=carryRules,S={t:0,at:[0,0,0],v:[0,0,0],drag:[0,0,0],moves:[],base:[0,0,0]};
+  const R=carryRules,S={t:0,at:[0,0,0],v:[0,0,0],drag:[0,0,0],moves:[],base:[0,0,0],landed:0},T={name:'',to:[0,0,0],near:0,on:false,t:0,v:0,q:null},o=[0,0,0];
   const sum=(q,f,o,t=S.t-q.t0)=>{for(const c of q.m.changes){const k=f(c,(t-c.at)/c.T);for(let i=0;i<3;i++)o[i]+=c.dv[i]*k;}},speed=(c,u)=>R.speed(u,c.w),way=(c,u)=>R.way(u,c.w)*c.T;
   function step(dt){
     const v=[0,0,0],at=[...S.base];S.t+=dt;
     for(const q of S.moves){sum(q,speed,v);sum(q,way,at);}
     for(let i=0;i<3;i++){S.drag[i]=(S.v[i]-v[i])/dt;S.v[i]=v[i];S.at[i]=at[i];}
+    for(const q of S.moves)if(q.m.lands&&S.t-q.t0>=q.m.lands&&S.t-q.t0-dt<q.m.lands)S.landed++;
     // Done: what it has brought stays.
     S.moves=S.moves.filter(q=>S.t-q.t0<q.m.end||(sum(q,way,S.base),false));
   }
@@ -121,7 +119,18 @@ function carryMotion(){
     for(let s=.05;s<=R.SOONER+1e-9;s+=.05){const v=[0,0,0];for(const q of S.moves)sum(q,speed,v,S.t+s-q.t0);most=Math.max(most,-((v[0]-S.v[0])*d[0]+(v[1]-S.v[1])*d[1]+(v[2]-S.v[2])*d[2])/l);}
     return most;
   }
-  return {S,step,jolts,throws,
+  // What there is to tell of him: the move that is on, or comes: {q: which one, name, to: the way you are pulled [x,y,z], near: 0..1 before it, on, t: s since it began, v: how strong (m/s)}; null: nothing.
+  function tell(){
+    for(const q of S.moves){const j=q.m.jolts[0],t=S.t-q.t0;if(!j||t<-j.warn)continue;const dv=q.m.changes[j.k].dv,l=Math.hypot(...dv)||1;for(let i=0;i<3;i++)T.to[i]=-dv[i]/l;return Object.assign(T,{q,name:j.name,near:t<0?1+t/j.warn:1,on:t>=0,t,v:l});}
+    return null;
+  }
+  // What tugs at all that hangs and grows on him (m/s2): the same as at you; and before a move he strains: short tugs the way it will be, harder and harder.
+  function tug(){
+    const q=tell();for(let i=0;i<3;i++)o[i]=S.drag[i];
+    if(q&&!q.on){const u=S.t/.2%1,k=q.near*(16+16*q.near)*(1-.6*u);for(let i=0;i<3;i++)o[i]+=q.to[i]*k;}
+    return o;
+  }
+  return {S,step,jolts,throws,tell,tug,
     // wait: s until it begins.
     add(m,wait=0){S.moves.push({m,t0:S.t+wait});},
     // Those not begun yet are off.
@@ -133,7 +142,7 @@ function carryMotion(){
 // ---------- the situations, and his walk ----------
 // LIST: what the room goes through: each repeats one move until you go on, and is ticked once it has happened to you as it should.
 // spot: where on the leg: 'side', 'front', 'rear', 'hole', 'ring' (giant-leg.js). parts: one after the other. Each: say: what to do and what will
-// happen; move: which; high: so far over the ledge you must hang (m); stand: it is about standing: else he waits with his move until you hang; also: you may stand there too; felt(r): whether r, one jolt and what it did to you, is it; told(r): what is said then.
+// happen; move: which; high: so far over the ledge you must hang (m); stand: it is about standing: else he waits with his move until you hang; rest: told only when the jolt is over; also: you may stand there too; every: s from jolt to jolt, if not EVERY: time to climb there; felt(r): whether r, one jolt and what it did to you, is it; told(r): what is said then.
 // r: start: {hang, firm, light, ground} as it came; down, up, front, rear: how far you slid (m); out: how far you swung out, bump: back at the wall; torn: '' or why;
 // caught: you hold the wall again; fell: how deep (m); pressed: s; energy: what it cost; jumped: when (s from the jolt), rise: how high; stagger: how far
 // your feet went; thrown: off, standing without a hold; start.held: standing with a firm pick in the wall; leap: a jump off the wall with it: {cost: energy, with: how much of a jump's that is}; walked: how far you had walked before; off: your feet left the ground; on: what you stand on (giant-leg.js: KINDS).
@@ -146,70 +155,63 @@ const carryCourse=(()=>{
     ['He lifts: one pick','side',{move:'up',high:3.4,say:'Hang by one pick only: you slide much further',felt:r=>one(r)&&!r.torn&&r.down>1.8,told:r=>`Felt: by one pick ${m(r.down)}`}],
     ['He lifts: a light grip','side',{move:'up',stand:true,say:`${SPACE}, then a quick click: a light grip. It is torn out`,felt:r=>light(r)&&r.torn==='light',told:()=>'Felt: a light grip does not hold'}],
     ['He lowers it','side',{move:'down',say:'Hang on. He lowers his leg: you slide up',felt:r=>any(r)&&!r.torn&&r.up>.3,told:r=>`Felt: you slid up ${m(r.up)}`}],
-    ['Side: he steps','side',{move:'forward',say:'Hang on. He steps ahead: you slide to his back',felt:r=>any(r)&&!r.torn&&r.rear>.3,told:r=>`Felt: you slid back ${m(r.rear)}`}],
-    ['Side: his foot lands','side',{move:'land',say:'Hang on. His foot lands: you slide to his front',felt:r=>any(r)&&!r.torn&&r.front>.3,told:r=>`Felt: you slid ahead ${m(r.front)}`}],
-    ['Front: he steps','front',{move:'forward',say:'His front. Hang on. He steps: you are pressed on, and rest',felt:pressed,told:rest}],
-    ['Front: his foot lands','front',{move:'land',say:'His front. Both picks! His foot lands: you swing out and back',felt:swung,told:held}],
-    ['Front: by one pick','front',{move:'land',high:2,say:'One pick: it is torn out! Quick click: catch the wall',felt:r=>one(r)&&r.torn==='pull'&&r.caught,told:()=>'Felt: torn off, and caught'}],
-    ['Rear: he steps','rear',{move:'forward',say:'His rear. Both picks! His step pulls you off',felt:swung,told:held},
-      {move:'forward',say:'Now by one pick: his step tears it out',felt:r=>one(r)&&r.torn==='pull',told:()=>'Felt: one pick does not hold that'}],
-    ['Rear: his foot lands','rear',{move:'land',say:'His rear. Hang on. His foot lands: you are pressed on',felt:pressed,told:rest}],
+    ['Side: he goes forward','side',{move:'forward',say:'Hang on. He swings the leg forward: you slide back',felt:r=>any(r)&&!r.torn&&r.rear>.3,told:r=>`Felt: you slid back ${m(r.rear)}`}],
+    ['Front: he goes forward','front',{move:'forward',say:'His front. Hang on. He goes forward: you are pressed on, and rest',felt:pressed,told:rest}],
+    ['Rear: he goes forward','rear',{move:'forward',say:'His rear. Both picks! He goes forward, away from you',felt:swung,told:held}],
+    ['Rear: by one pick','rear',{move:'forward',high:1.4,say:'One pick: it is torn out! Quick click: catch the wall',felt:r=>one(r)&&r.torn==='pull'&&r.caught,told:()=>'Felt: torn off, and caught'}],
     ['Jump: with him, against him','ring',{move:'down',swap:true,stand:true,say:`Stand. As he drops, jump with it (${SPACE}): you fly`,felt:r=>r.name==='down'&&r.jumped>-.45&&r.rise>3,told:r=>`Felt: you flew ${m(r.rise)} high`},
       {move:'up',swap:true,stand:true,say:`As he lifts, jump against it (${SPACE}): you hardly leave the rock`,felt:r=>r.name==='up'&&r.jumped>-.2&&r.jumped<.4&&r.rise<.95,told:()=>'Felt: he takes the jump from you'},
       {move:'down',swap:true,say:`Hang by both. As he drops, jump (${SPACE}): it costs only a little`,felt:r=>r.name==='down'&&!!r.leap&&r.leap.with<.5,told:r=>`Felt: he threw you, for only ${round(r.leap.cost)} energy`}],
-    ['Rest: a bulge, a tree','side',{move:'step',stand:true,say:'Stand here and hold the wall by one pick: he cannot throw you off',felt:r=>stood(r)&&r.on==='bulge',told:()=>'Felt: you stand, and your energy comes back'},
-      {move:'step',stand:true,say:'Now only stand, without a pick in the wall: he throws you off',felt:r=>r.thrown,told:()=>'Felt: without a hold you fly off'},
-      {move:'step',stand:true,also:'tree',say:`The tree beside it: climb on (${SPACE} at the glow), and hold on there too`,felt:r=>stood(r)&&r.on==='tree',told:()=>'Felt: a tree is a rest too'}],
+    ['Rest: a bulge, a tree','side',{move:'forward',stand:true,rest:true,say:'Stand here and hold the wall by one pick: he cannot throw you off',felt:r=>stood(r)&&r.on==='bulge',told:()=>'Felt: you stand, and your energy comes back'},
+      {move:'forward',stand:true,rest:true,say:'Now only stand, without a pick in the wall: he throws you off',felt:r=>r.thrown,told:()=>'Felt: without a hold you fly off'},
+      {move:'forward',stand:true,rest:true,also:'tree',every:8,say:`The tree beside it: climb on (${SPACE} at the glow), and hold on there too`,felt:r=>stood(r)&&r.on==='tree',told:()=>'Felt: a tree is a rest too'}],
     ['Over the edge','hole',{move:'forward',say:'Hang by one pick beside the hole: you slide in, and fall',felt:r=>r.torn==='edge'&&r.fell>3,told:()=>'Felt: no rock, no hold'}],
     ['His walk','ring',{move:'walk',say:'His walk, up to the top. When you rest, hold the wall, or you fly off',warn:'Spikes: do not let him drag you into them',felt:()=>false,told:()=>'You are up!'}]
   ].map(([name,spot,...parts])=>({name,spot,parts}));
-  // His walk: [move, how far (m), s of rest after it]. Uneven, always the same; it comes back to where it was, but for the way ahead.
-  const WALK=[['step',17,3],['step',20,2.9],['left',15,2.9],['step',18,3.2],['step',22,3.5],['right',15,2.9],['step',19,3],['down',LIFT,2.9],['up',LIFT,3.3]];
-  // What is said as a jolt j comes on his walk, where you are (n {x,z}: the way out of the wall there).
+  // His walk: [way, how far (m), s of rest after it]. A foot goes UP, FORWARD and DOWN, always so, a breath (STILL) between them; then he STANDS on it: your time to climb.
+  // (No leans to a side here: the owner's wish. The rules and the gauge know them.)
+  const STAND=7,STILL=1,step=(h,l)=>[['up',h,STILL],['forward',l,STILL],['down',h,STAND]];
+  const WALK=[...step(11,15),...step(13,18),...step(12,16),...step(10,20),...step(13,15)];
+  // What is said as a jolt j comes on his walk, where you are (n {x,z}: the way out of the wall there). The gauge says the same word (giant-gauge.js).
+  const WORD={up:'UP',down:'DOWN',forward:'FORWARD',back:'BACK',left:'LEFT',right:'RIGHT'};
   function word(j,n){
-    const side=R.face(n.x,n.z),{what}=R.does(j.dv,n);
-    if(j.name==='step')return side==='front'?'Front: he presses you on. When he lands, hold with both':side==='rear'?'Rear: his step pulls you off. Hold with both!':'Side: he steps, you slide back';
-    if(j.name==='land')return side==='front'?'He lands: hold with both!':side==='rear'?'He lands: you are pressed on':'He lands: you slide to his front';
-    if(j.name==='up')return 'He rises: you slide down';if(j.name==='down')return 'He drops: jump with him now, it costs little';
-    return what==='pull'?'He leans away from you: hold with both!':what==='press'?'He leans at you: you are pressed on':'He leans over: you slide the other way';
+    const {what}=R.does(j.dv,n),w=WORD[j.name]+': ';
+    if(j.name==='up')return w+'you slide down';if(j.name==='down')return w+'you slide up. Jump with him now, it costs little';
+    return w+(what==='pull'?'he pulls you off. Hold with both!':what==='press'?'he presses you on':j.name==='forward'?'you slide back':'you slide the other way');
   }
   // EVERY: s from one jolt to the next in practice, BACK: when he has to come back in between, FIRST: before the first one. SOON: when you ask for it.
   // AFTER: s that a jolt is watched when it is over, LATE: once it has torn you off, or you flew.
-  const EVERY=3.9,BACK=5.2,FIRST=4.4,SOON=.45,AFTER=.75,LATE=2.6,WAIT=2.6;
+  const EVERY=3.9,BACK=5.6,FLOAT=3,FIRST=4.4,SOON=.45,AFTER=.75,LATE=2.6,WAIT=2.6;
   // o: {top: how high the way ends (m), i: where to begin}. step(dt, u): u: you: {hang, footed, firm, light: picks, ground, walks: W A S D is held, x, y, z, vy, nx, nz: the wall's way out, on: what you stand on,
   // stam, h: carryRules.hands or null}; tell(what, d): 'torn' (d: why), 'bump', 'fell' (d: how deep). place: you must be put at its spot.
   // i, part: which one; ok: the ticks; line: what is said, good: it is about what you just felt; log: the records that ticked, for each.
   function course(o={}){
-    const M=carryMotion(),C={i:0,part:0,ok:LIST.map(()=>false),log:LIST.map(()=>[]),line:'',good:false,place:true,waits:true,due:null,next:'',beat:0,top:false,get record(){return r;},get walking(){return walking();},get spot(){return LIST[C.i].spot;},get also(){return now().also||'-';}};
+    const M=carryMotion(),C={i:0,part:0,ok:LIST.map(()=>false),log:LIST.map(()=>[]),line:'',good:false,place:true,waits:true,due:null,rest:0,next:'',beat:0,top:false,get record(){return r;},get walking(){return walking();},get spot(){return LIST[C.i].spot;},get also(){return now().also||'-';}};
     let r=null,seen=null,foot=null,ground=true,walked=0,jumped=-9,low=0,clock=0,told=0,quiet=0,then=-1,intro=0,leapt=null;
     const now=()=>LIST[C.i].parts[C.part],walking=()=>now().move==='walk',say=(s,good=false)=>{C.line=s;C.good=good;};
-    function home(wait=0){const g=M.goal;if(hypot(g[0],g[1])>.01)M.add(R.soft([-g[0],-g[1],0]),wait);}
+    // (To lower his leg he must have lifted it; to swing it, a little: FLOAT.)
+    const end=()=>max(0,...M.S.moves.map(q=>q.t0+q.m.end-M.S.t));
+    function home(wait=end()){const g=M.goal,y=({down:LIFT,forward:FLOAT}[walking()?'':C.next]||0)-g[1];if(hypot(g[0],y)>.01)M.add(R.soft([-g[0],y,0]),wait);}
+    const wait=(s,rest=s)=>{C.due=s;C.rest=rest;};
     // To situation i, from its beginning; the ticks stay.
     function to(i){
-      Object.assign(C,{i:max(0,min(LIST.length-1,i)),part:0,place:true,beat:0,top:false});r=null;foot=null;walked=told=0;then=-1;jumped=-9;M.clear();home();C.due=walking()?6:FIRST;C.next=now().move;say(now().say);if(walking())intro=6.6;
+      Object.assign(C,{i:max(0,min(LIST.length-1,i)),part:0,place:true,beat:0,top:false});r=null;foot=null;walked=told=0;then=-1;jumped=-9;M.clear();C.next=walking()?WALK[0][0]:now().move;home();wait(walking()?7:FIRST);say(now().say);if(walking())intro=6.6;
     }
     // ---------- when he moves ----------
     // due: s until the next jolt, while none is under way. The move begins so that it comes then.
-    const lead=()=>walking()?R.WARN:C.next==='land'?R.SWING:R.WARN;
-    function plan(){
-      if(walking()){const [k,l]=WALK[C.beat%WALK.length];M.add(k==='step'?R.step(l):R.go(k,l),C.due);}
-      else if(C.next==='land')M.add(R.land(),C.due-R.SWING);
-      else M.add(C.next==='step'?R.step(16):R.go(C.next,C.next==='up'||C.next==='down'?LIFT:15),C.due);
-      C.due=null;
-    }
+    function plan(){const [k,l]=walking()?WALK[C.beat%WALK.length]:[C.next,C.next==='up'||C.next==='down'?LIFT:C.next==='forward'?15:14];M.add(R.go(k,l),C.due);C.due=null;}
     // It comes at once: as soon as it can be told. False: one is on, or on its way.
     function soon(){
       if(C.due===null||M.jolts(.3).length)return false;
-      C.due=min(C.due,C.next==='land'&&!walking()?R.SWING:SOON);return true;
+      C.due=min(C.due,SOON);return true;
     }
     // A jolt has come: what follows it.
     function after(j){
-      const last=j.move.jolts[j.move.jolts.length-1].name===j.name;if(!last)return;
-      const left=j.move.end-j.move.changes[j.move.jolts[j.move.jolts.length-1].k].at;// (s until he stands still)
-      if(walking()){C.due=left+WALK[C.beat++%WALK.length][2];return;}
-      C.due=EVERY;
-      if(now().swap){C.next=C.next==='up'?'down':'up';C.due=4.3;}
-      else if(j.name==='up'||j.name==='down'){home(left);C.due=BACK;}
+      const left=j.move.end;// (s until he stands still)
+      if(walking()){const rest=WALK[C.beat++%WALK.length][2];C.next=WALK[C.beat%WALK.length][0];wait(left+rest,rest);return;}
+      const every=now().every||EVERY;wait(every,every-left);
+      if(now().swap){C.next=C.next==='up'?'down':'up';wait(4.3,4.3-left);}
+      else if(j.name!=='forward'){home(left);wait(BACK,BACK-left);}
     }
     // ---------- what it does to you ----------
     function open(j,u){
@@ -227,7 +229,7 @@ const carryCourse=(()=>{
     }
     // over: the record is complete. (Before that only what has torn you off, or brought you back to the wall, or come to rest.)
     function judge(over){
-      const p=now();if(r.i!==C.i||r.part!==C.part||told>0||!over&&(p.swap||p.move==='step'||!(r.torn||r.bump||r.t>r.j.T+.35))||!p.felt(r))return false;
+      const p=now();if(r.i!==C.i||r.part!==C.part||told>0||!over&&(p.swap||p.rest&&!r.thrown||!(r.torn||r.bump||r.t>r.j.T+.35))||!p.felt(r))return false;
       C.log[C.i].push(r);const last=C.part===LIST[C.i].parts.length-1;if(last)C.ok[C.i]=true;else then=C.part+1;
       say(p.told(r),true);told=last?3.4:2.4;return true;
     }
@@ -238,16 +240,22 @@ const carryCourse=(()=>{
       const j=M.jolts().find(q=>q.wait<=0&&!(seen&&seen.q===q.q&&seen.name===q.name));
       if(j){seen=j;if(r)judge(true);open(j,u);after(j);}
       if(r){feel(u,dt);const over=r.t>r.j.T+(r.torn||r.jumped>-9?LATE:AFTER)||r.jumped>-9&&r.t>.45&&u.ground;if(judge(over)||over)r=null;}
-      // (In practice he waits until you hang, and then a moment more for your other pick.)
-      if(C.due!==null){C.due=C.waits&&!walking()&&!now().stand&&(!u.hang||u.footed)&&C.due>lead()+.05?max(min(C.due,WAIT),C.due-dt):C.due-dt;if(C.due<=lead()&&(C.next!=='land'||walking()||C.due<=R.SWING))plan();}
+      // (In practice he waits until you hang, and high enough, and then a moment more for your other pick.)
+      if(C.due!==null){C.due=C.waits&&!walking()&&!now().stand&&(!u.hang||u.footed||u.y-low<(now().high||0))&&C.due>R.WARN+.05?max(min(C.due,WAIT),C.due-dt):C.due-dt;if(C.due<=R.WARN)plan();}
       // ---------- what is said: what you just felt, for a while; on his walk what comes ----------
-      if(told>0&&(told-=dt)<=0){if(then>=0){C.part=then;then=-1;walked=0;if(!now().swap)C.next=now().move;}say(walking()?'':now().say);}
+      if(told>0&&(told-=dt)<=0){if(then>=0){C.part=then;then=-1;walked=0;if(!now().swap&&C.due!==null){C.next=now().move;home();}}say(walking()?'':now().say);}
       if(told>0)return;
       if(!walking()){const s=now().high&&u.hang&&!u.footed&&u.y-low<now().high&&!r?'Higher: <kbd>W</kbd>, and the next grip':now().say;if(s!==C.line)say(s);return;}
       if(!C.top&&u.ground&&u.y>(o.top===undefined?1e9:o.top)-.5){C.top=C.ok[C.i]=true;C.log[C.i].push({t:clock,rise:u.y});say('You are up! That was all of it',true);told=8;return;}
       const n=u.hang&&(u.nx||u.nz)?{x:u.nx,z:u.nz}:u,l=hypot(n.x,n.z)||1,q=M.jolts().find(q=>q.wait<q.warn&&q.wait>-q.T);
       if(intro>0){intro-=dt;if(intro<3.6)say(now().warn);return;}
       if(q){say(u.ground&&!u.footed&&q.name!=='up'&&q.name!=='down'&&u.y<(o.top===undefined?1e9:o.top)-1.2?'You only stand: hold the wall, or he throws you off!':word(q,{x:n.x/l,z:n.z/l}));quiet=1.6;}else if(C.beat&&(quiet-=dt)<=0)say('');
+    }
+    // For the gauge (giant-gauge.js): what he does: {name: '' he stands, near, on, to: the way you are pulled, left: 0..1 of his stand, soft: he goes back softly, between two exercises}.
+    const G={name:'',near:0,on:false,to:null,left:1,soft:false};
+    function sign(){
+      const q=M.tell(),short=C.rest<1.5&&walking();Object.assign(G,{name:q?q.name:short?C.next:'',near:q?q.near:0,on:!!q&&q.on,to:q?q.to:null,soft:!q&&!walking()&&hypot(...M.S.v)>.3,left:0});
+      if(!G.name&&C.due!==null)G.left=max(0,min(1,(C.due-R.WARN)/max(.1,C.rest-R.WARN)));return G;
     }
     // What the room has seen happen.
     function tell(what,d){
@@ -256,19 +264,19 @@ const carryCourse=(()=>{
       if(what==='torn'){r.torn=r.torn||d;r.caught=false;}else if(what==='bump')r.bump=max(r.bump,d);else if(what==='fell')r.fell=max(r.fell,d);else if(what==='thrown')r.thrown=true;
     }
     to(o.i||0);
-    return Object.assign(C,{M,LIST,step,tell,to,soon,go:()=>C.i<LIST.length-1&&(to(C.i+1),true),back:()=>C.i>0&&(to(C.i-1),true)});
+    return Object.assign(C,{M,LIST,step,tell,sign,to,soon,go:()=>C.i<LIST.length-1&&(to(C.i+1),true),back:()=>C.i>0&&(to(C.i-1),true)});
   }
-  return Object.assign(course,{LIST,WALK,LIFT,EVERY,BACK,SOON,word});
+  return Object.assign(course,{LIST,WALK,WORD,STAND,LIFT,EVERY,BACK,SOON,word});
 })();
 
 // ---------- you, when the wall does not hold you ----------
-// p: the player's body as game.js keeps it. o: {level: LEDGES, KINDS, SPOTS, ledgeAt, floorAt, WAY_UP; climb(): the climbSystem; keys(): those held; put(i): you stand on ledge i;
+// p: the player's body as game.js keeps it. o: {level: LEDGES, KINDS, SPOTS, ledgeAt, inTree, floorAt, WAY_UP; climb(): the climbSystem; keys(): those held; put(i): you stand on ledge i;
 // i: which situation to begin with}. body(dt): first of all in each step: he moves; drag: what acts on you now; free(dt): that, on a body that walks or flies;
 // dark: 0..1: the short fade when you fell, or go to another place, or have no health left (die).
 function carryPlay(p,o){
   const R=carryRules,L=o.level,{hypot,max,min}=Math,course=carryCourse({top:L.WAY_UP,i:o.i}),M=course.M;
   // DARK, LIGHT: it gets dark and light again in so long (s). DEEP: a fall this deep is over (m). AWAY: s on another ledge than the one you practise on.
-  const DARK=.16,LIGHT=.3,DEEP=7.5,AWAY=.7;
+  const DARK=.16,LIGHT=.3,DEEP=7.5,AWAY=.7,STILL=[0,0,0];
   const S={course,M,stand:0,dark:0,fade:'',held:p.y,away:0,falls:0,torn:0,pull:R.NEAR,thrown:0,stood:0},u={};
   const start=()=>course.walking?S.stand:L.SPOTS[course.spot];
   function you(){
@@ -278,7 +286,7 @@ function carryPlay(p,o){
       x:p.x,y:p.y,z:p.z,vy:p.vy,nx:n?n.x:0,nz:n?n.z:0,stam:s.stam,h:s.carry});
   }
   function body(dt){
-    if(course.place){course.place=false;if(course.walking)S.stand=L.SPOTS.ring;S.fade=S.fade||'out';}
+    if(course.place){course.place=false;if(course.walking)S.stand=L.SPOTS.ring;S.fade='out';}
     if(S.fade==='out'){S.dark=min(1,S.dark+dt/DARK);if(S.dark>=1){S.fade='in';o.put(start());S.held=p.y;S.away=0;}}
     else if(S.fade==='in'){S.dark=max(0,S.dark-dt/LIGHT);if(!S.dark)S.fade='';}
     course.step(dt,you());S.stood=u.ground?S.stood+dt:0;
@@ -302,5 +310,7 @@ function carryPlay(p,o){
   }
   // From the climbing (climb.js): torn off, back at the wall.
   function on(e,d){if(e==='swept'){course.tell('torn',d.why);S.torn=d.why==='edge'?0:R.CATCH;S.pull=R.NEAR;if(d.why==='stand')S.stood=R.BALANCE+1;}else if(e==='bump')course.tell('bump',d.v);else if(e==='launch')course.tell('launch',d);}
-  return Object.assign(S,{body,free,on,share:d=>R.share(M.throws(d)),you:u,die(){S.fade=S.fade||'out';},get drag(){return M.S.drag;}});
+  // drag: what acts on you while you climb: nothing you would feel in your hands, with a firm pick in a tree.
+  Object.defineProperty(S,'drag',{get:()=>L.inTree&&o.climb().state.hands.some(h=>h.st==='stuck'&&h.deep&&L.inTree(h.at))?STILL:M.S.drag});
+  return Object.assign(S,{body,free,on,share:d=>R.share(M.throws(d)),you:u,die(){S.fade=S.fade||'out';}});
 }

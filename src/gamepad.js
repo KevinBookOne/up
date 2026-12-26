@@ -260,8 +260,8 @@ function padPlay(o){
   }
   // A short soft knock in your hands when a pick bites, a bomb goes off, you are hurt, the wind shoves you, the giant moves: with its sound (audio.js). Strong, weak, ms.
   const KNOCK={climbCrack:deep=>[0,deep?.4:.25,55],bombBoom:(v=1)=>[.6*v,.5*v,260],hurt:(v=0)=>[.25+.3*v,.3,130],windShove:(v=1)=>[.12*v,.34*v,620],
-    // (The giant: he starts, his foot lands, he drags you.)
-    giant:(what,v=1)=>({tear:[.3*v,.45*v,320],land:[.55*v,.4*v,260],thud:[.18*v,.12*v,150],drag:[.1*v,.38*v,130]}[what]||[0,0,0])};
+    // (The giant: up: heavy and low, down: light and quick, along: both; his foot lands; he drags you.)
+    giant:(what,v=1)=>({lift:[.62*v,.05*v,460],drop:[0,.6*v,300],sweep:[.26*v,.36*v,340],land:[.8*v,.4*v,300],thud:[.18*v,.12*v,150],drag:[.1*v,.38*v,130]}[what]||[0,0,0])};
   function knock(strongMagnitude,weakMagnitude,duration){
     const a=using&&raw&&raw.vibrationActuator;if(!a||!a.playEffect||!duration)return;
     try{const r=a.playEffect('dual-rumble',{duration,strongMagnitude:Math.min(1,strongMagnitude),weakMagnitude:Math.min(1,weakMagnitude)});if(r&&r.catch)r.catch(()=>{});}catch{}

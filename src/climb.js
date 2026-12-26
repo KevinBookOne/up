@@ -276,7 +276,7 @@ function climbSystem(p,o){
     }
     const l=hypot(a.normal.x,a.normal.z)||1,deep=h.deep;
     R.rest(h,0);
-    Object.assign(h,{st:'stuck',deep,at:{x:a.point.x,y:a.point.y,z:a.point.z},n:{x:a.normal.x/l,z:a.normal.z/l},ny:a.normal.y,lean:a.lean,tile:a.tile});
+    Object.assign(h,{st:'stuck',deep,at:{x:a.point.x,y:a.point.y,z:a.point.z},n:{x:a.normal.x/l,z:a.normal.z/l},ny:a.normal.y,lean:a.lean,tile:a.tile,from:null});
     S.bites++;S.stop=R.STOP;
     const v=-p.vy;
     emit('bite',{i,deep,at:a.point,n:a.normal,kind:a.kind,v:S.mode==='free'?v:0});
@@ -386,11 +386,11 @@ function climbSystem(p,o){
   }
 
   // ---------- on the wall ----------
-  // Follows a pick that has slid with the body: back onto the wall's face. False if it has run off it.
-  function trace(h){
+  // Follows a pick that has slid with the body: back onto the wall's face. False if it has run off it. flat, roof: it stays in rock that slopes less than this, up and under.
+  function trace(h,flat=R.FLAT,roof=flat){
     ray.origin.set(h.at.x+h.n.x*.4,h.at.y,h.at.z+h.n.z*.4);ray.direction.set(-h.n.x,0,-h.n.z);
     o.rayHit(ray,hit);
-    if(!(hit.dist<.9)||abs(hit.ny)>=R.FLAT||hit.nx*h.n.x+hit.nz*h.n.z<.7)return false;
+    if(!(hit.dist<.9)||hit.ny>=flat||-hit.ny>=roof||hit.nx*h.n.x+hit.nz*h.n.z<.7)return false;
     pt.copy(ray.origin).addScaledVector(ray.direction,hit.dist);
     const s=o.surface(pt,{x:hit.nx,y:hit.ny,z:hit.nz});
     if(R.strikes(s.kind)!=='stick')return false;
@@ -400,13 +400,13 @@ function climbSystem(p,o){
   }
   // The body and every pick go down d metres (less than 0: up; and across by dx, dz) together, scratching the stone.
   // True if the feet came to a floor; 'roof': on the way up a pick came under one: it holds there.
-  function slideDown(d,dx=0,dz=0){
+  function slideDown(d,dx=0,dz=0,flat){
     const x=p.x,y=p.y,z=p.z,r=shift(dx,-d,dz);let roof=false;
     for(const [i,h] of S.hands.entries()){
       if(h.st!=='stuck')continue;
       const from={x:h.at.x,y:h.at.y,z:h.at.z};
       h.at.x+=p.x-x;h.at.y-=d<0?y-p.y:max(0,y-p.y);h.at.z+=p.z-z;
-      if(!trace(h)){if(d<0&&hit.dist<.9&&hit.ny<0){h.at=from;roof=true;}else{out(h);emit('out',{i,torn:true,at:from});}}
+      if(!trace(h,flat,d<0?R.FLAT:flat)){if(d<0&&hit.dist<.9&&hit.ny<0){h.at=from;roof=true;}else{out(h);emit('out',{i,torn:true,at:from});}}
       else emit('scratch',{i,from,to:h.at,n:h.n,ny:h.ny});
     }
     return roof?'roof':r.down;
@@ -428,11 +428,12 @@ function climbSystem(p,o){
     if(S.mode==='scrape'){if(d[0]*n.x+d[2]*n.z<carryRules.EASY)return false;free({x:n.x*carryRules.FLY,y:-S.sv,z:n.z*carryRules.FLY});emit('swept',{why:'tired'});return true;}
     const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z},{firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);
     spend(r.cost);if(r.bump)emit('bump',{v:r.bump});
+    const goes=!!(r.ds||r.dy);for(const q of list)if(!goes||!h.on||!q.from)q.from={x:q.n.x,z:q.n.z};h.on=goes;
     if(r.ds||r.dy){
-      const x=p.x,y=p.y,z=p.z,s=slideDown(-r.dy,rx*r.ds,rz*r.ds);if(s==='roof')h.w=0;else if(s&&r.dy<0){S.footed=onFloor();h.w=0;}
+      const x=p.x,y=p.y,z=p.z,s=slideDown(-r.dy,rx*r.ds,rz*r.ds,carryRules.STEEP);if(s==='roof')h.w=0;else if(s&&r.dy<0){S.footed=onFloor();h.w=0;}
       h.way[0]+=p.x-x;h.way[1]+=p.y-y;h.way[2]+=p.z-z;
-      // (A pick that is dragged over an edge comes out: the rock there turns away from you. What faces you only stops you.)
-      if(hypot(h.u,h.w)>.6)for(const [i,q] of S.hands.entries())if(q.st==='stuck'&&q.n.x*n.x+q.n.z*n.z<.6&&(q.n.x*rx+q.n.z*rz)*h.u+q.ny*h.w>0){const at={...q.at};out(q,0);emit('out',{i,torn:true,at});}
+      // (A pick that is dragged over an edge comes out: the rock turns away there, from where it was in as he began. What faces you only stops you.)
+      if(hypot(h.u,h.w)>.6)for(const [i,q] of S.hands.entries())if(q.st==='stuck'&&q.n.x*q.from.x+q.n.z*q.from.z<.6&&(q.n.x*rx+q.n.z*rz)*h.u+q.ny*h.w>0){const at={...q.at};out(q,0);emit('out',{i,torn:true,at});}
     }
     const why=r.torn||(stuck().length?'':'edge');
     for(const [i,q] of S.hands.entries())if(q.st==='stuck'&&(why||r.light&&!q.deep)){const at={...q.at};out(q,0);emit('out',{i,torn:true,at});}
@@ -483,8 +484,10 @@ function climbSystem(p,o){
     const room=top+R.PARK-e;vy=min(vy,cap(room));
     if(S.footed&&vy<0)vy=0;
     S.v.x=n.x*vn+rx*vt;S.v.z=n.z*vn+rz*vt;S.v.y=vy;
-    const x=p.x,y=p.y,z=p.z;
+    const x=p.x,y=p.y,z=p.z,rests=!!o.carry&&S.footed&&!push;
     shift(S.v.x*dt,vy*dt,S.v.z*dt);
+    // (On a wall that moves you rest by holding on: the pick never draws you off your feet, over the edge of a narrow ledge.)
+    if(rests&&!onFloor()){Object.assign(p,{x,y,z});S.v.x=S.v.y=S.v.z=0;}
     if(hypot(p.x-x,p.z-z)<hypot(S.v.x,S.v.z)*dt*.5){S.v.x*=.5;S.v.z*=.5;}
     // Rock overhead stops the body.
     if(vy>.05&&p.y-y<vy*dt*.3)S.v.y=0;

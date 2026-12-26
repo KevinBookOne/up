@@ -607,12 +607,12 @@ const audio = (() => {
         }};
     })(),
     // ---------- the walking giant (giant-sound.js) ----------
-    // giant(what, v): groan, tear, land, thud, each played as one source; ('drag': nothing to hear, a controller feels it: gamepad.js); giantAir(level, pitch 0..1): the
+    // giant(what, v, pan -1..1): rise, sink, creak, lift, drop, sweep, land, thud, wings, each played as one source; ('drag': nothing to hear, a controller feels it: gamepad.js); giantAir(level, pitch 0..1): the
     // wind as he moves, 0 ends it.
     ...(()=>{
       const kept=new Map(),buffer=what=>{const x=giantSound.next(what);let b=kept.get(x);if(!b){b=ctx.createBuffer(1,x.length,giantSound.RATE);b.getChannelData(0).set(x);kept.set(x,b);}return b;};let air=null;
       return {
-        giant(what,v=1){if(!ctx||!playing||muted||!(v>.05)||!giantSound.KINDS[what])return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer(what);g.gain.value=3*v;s.connect(g).connect(bus);s.start();},
+        giant(what,v=1,pan=0){if(!ctx||!playing||muted||!(v>.05)||!giantSound.KINDS[what])return;const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(what);g.gain.value=3*v;q.pan.value=Math.max(-1,Math.min(1,pan));s.connect(g).connect(q).connect(bus);s.start();},
         giantAir(level,pitch=0){
           const t=ctx?ctx.currentTime:0;
           if(!(level>0)||!ctx||!playing||muted){if(air){air.g.gain.setTargetAtTime(0,t,.07);air.s.stop(t+.5);air=null;}return;}

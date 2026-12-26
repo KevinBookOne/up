@@ -1,7 +1,7 @@
 'use strict';
 // WHAT YOU SEE OF THE WALKING GIANT (giant-leg.js, giant-room.js): the leg you climb, his other leg, the clouds, the plain 150 m below, and all
-// that shows how he moves: vines, falls of water, motes in the air, cloud shadows that run over the rock. All of it is told in his leg's frame: the world
-// goes the other way (O: how far he has come). buildGiantScene: once; level.outside: {step(dt, course), view(camera, dt), burst(at,n,k)}: from then on. Browser only.
+// that shows how he moves: what grows on him (giant-grow.js), falls of water, drops, dust, leaves, loose stones, birds, the shadow of his arm, cloud shadows that run over the rock. All of it is told in his leg's frame: the world
+// goes the other way (O: how far he has come). buildGiantScene: once; level.outside: {step(dt, his motion), view(camera, motion), crumble(at, n, how), lands(k)}: from then on. Browser only.
 function buildGiantScene(scene,shared,level){
   const V=THREE.Vector3,L=giantLeg,{rock,normal,noise}=level,{min,max,abs,sin,cos,hypot,PI,floor,exp,sqrt,atan2,tanh,pow}=Math,GROUND=-150,OTHER=-47;
   let seed=9241;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),R=(a,b)=>a+(b-a)*rand();
@@ -9,8 +9,8 @@ function buildGiantScene(scene,shared,level){
   // (The level's own light for what others put in: bombs, sticks, jars.)
   const {U,common,lightsGLSL}=stoneScene(scene,shared,{boxes:[],lights:[[0,-900,0,0,0,0,.01]],fog:HAZE,fogDensity:.0016,sun:new V(0,0,0),shaftDir:new V(0,1,0),hole:{x0:900,z0:900,x1:901,z1:901},roof:900,egg:new V(0,-1000,0),
     bounce:[.62,.62,.54],floorStep:1000,cull:{xz:999,y0:-999,y1:999},rand:level.rand});
-  // O: how far he has come; V: how fast; swing: how far what hangs swings out (short, long, the trees' crowns); foot, foot2: where his feet are on the plain; dust: s since one landed, how hard.
-  Object.assign(U,{O:{value:new V()},sun:{value:SUN},boom:{value:new THREE.Vector4()},swing:{value:[new V(),new V(),new V()]},foot:{value:new V()},foot2:{value:new V(OTHER,0,0)},dust:{value:new THREE.Vector4(0,0,99,0)}});
+  // O: how far he has come; V: how fast; arm: z of the arm between you and the sun, how low it hangs; foot, foot2: where his feet are on the plain; dust: s since one landed, how hard.
+  Object.assign(U,{O:{value:new V()},sun:{value:SUN},boom:{value:new THREE.Vector4()},arm:{value:new THREE.Vector2(-60,40)},foot:{value:new V()},foot2:{value:new V(OTHER,0,0)},dust:{value:new THREE.Vector4(0,0,99,0)}});
   const world=`uniform vec3 O,sun;
     // The clouds' shadows at a place of the world: large ones on the plain, ragged edges close by.
     float cloudy(vec3 w,float near){vec2 q=w.xz-sun.xz/sun.y*w.y;float a=tex(q*.0021+t*.0006).r*.7+tex(q*.0075+.3).g*.3,b=tex(q*.0135+.17).r*.62+tex(q*.041).g*.38;return mix(smoothstep(.36,.45,a),smoothstep(.345,.43,b),near);}
@@ -26,10 +26,10 @@ function buildGiantScene(scene,shared,level){
 
   // ---------- his stone ----------
   // slab: how far it is from the slab's edge (m), which one. size: how coarse its grain is (his far parts).
-  const stone=(size=1)=>new THREE.ShaderMaterial({uniforms:{...U,shift:{value:new V()}},
-    vertexShader:`uniform vec3 shift;attribute vec3 sh;attribute vec2 slab;varying vec3 p,q,nrm,s;varying vec2 b;void main(){q=position;p=position+shift;nrm=normal;s=sh;b=slab;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  const stone=(size=1)=>new THREE.ShaderMaterial({uniforms:{...U,shift:{value:new V()},lean:{value:0}},
+    vertexShader:`uniform vec3 shift;uniform float lean;attribute vec3 sh;attribute vec2 slab;varying vec3 p,q,nrm,s;varying vec2 b;void main(){q=position;p=position+shift;p.x+=lean*smoothstep(-8.,-128.,p.y);nrm=normal;s=sh;b=slab;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fragmentShader:common+world+`
-      uniform sampler2D colorMap;varying vec3 p,q,nrm,s;varying vec2 b;const float K=${(1/size).toFixed(4)};
+      uniform sampler2D colorMap;uniform vec2 arm;varying vec3 p,q,nrm,s;varying vec2 b;const float K=${(1/size).toFixed(4)};
       vec3 tri(vec3 v,vec3 w){return texture2D(colorMap,v.zy).rgb*w.x+texture2D(colorMap,v.xz).rgb*w.y+texture2D(colorMap,v.xy).rgb*w.z;}
       vec4 trit(vec3 v,vec3 w){return tex(v.zy)*w.x+tex(v.xz)*w.y+tex(v.xy)*w.z;}
       void main(){
@@ -53,8 +53,9 @@ function buildGiantScene(scene,shared,level){
         // Moss on what faces up, along the joints, in the damp.
         float up=max(nrm.y,0.),moss=smoothstep(.5,.68,trit(v*.09,w).r*.52+fine.a*.36+up*.42+(1.-smoothstep(.0,.7,e))*.13-.03);
         a=mix(a*2.35,vec3(.25,.34,.11)*(.6+.8*trit(v*1.5,w).r),moss*.9);
-        float c=cloudy(p+O,near),day=max(0.,dot(N,sun))*s.z*c;
-        vec3 l=mix(vec3(1.0,.9,.68),vec3(.98,1.04,1.08),N.y*.5+.5)*mix(.5,1.,s.x)*(.7+.3*c)*(1.+close*(.75*dot(N,normalize(nrm*.7+vec3(-.25,.8,.3)))-.3))+vec3(1.6,1.32,.92)*day*(1.-.38*close);
+        // (His arm swings against his leg, between it and the sun.)
+        float gone=(26.-p.x)/sun.x,c=cloudy(p+O,near)*(1.-.82*(1.-smoothstep(3.6,5.4,abs(p.z+sun.z*gone-arm.x)))*smoothstep(-3.,1.,p.y+sun.y*gone-arm.y)*step(p.x,25.)),day=max(0.,dot(N,sun))*s.z*c;
+        vec3 l=mix(vec3(1.0,.9,.68),vec3(.98,1.04,1.08),N.y*.5+.5)*mix(.5,1.,s.x)*(.7+.3*c)*(1.+close*(.75*dot(N,normalize(nrm*.7+vec3(-.25,.8,.3)))-.3))+vec3(1.6,1.32,.92)*day*(1.-.52*close);
         gl_FragColor=vec4(air(a*l,far),1.);
       }`});
   const geometry=(pos,nrm,sh,slab,idx)=>{const g=new THREE.BufferGeometry();for(const [k,a,n] of [['position',pos,3],['normal',nrm,3],['sh',sh,3],['slab',slab,2]])if(a)g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));g.setIndex(idx);if(!nrm)g.computeVertexNormals();return g;};
@@ -164,48 +165,8 @@ function buildGiantScene(scene,shared,level){
       fragmentShader:`varying float k;varying vec3 c;void main(){gl_FragColor=vec4(c,k);}`}));
     o.frustumCulled=false;o.renderOrder=4;scene.add(o);}
 
-  // ---------- vines: they hang from the ledges and here and there, and swing out as he moves ----------
-  {const pos=[],hold=[],out=[],how=[],idx=[];
-    const vine=(x,y,z,n,len)=>{const m=Math.ceil(len/.22),b0=pos.length/3,ph=rand(),long=len>2.1?1:0,wob=R(.03,.09),leafy=rand()<.75;
-      const put=(side,s,w,c)=>{pos.push(side*w,s,ph*6+s*2.);hold.push(x,y,z,len);out.push(n[0],n[2],wob);how.push(c,long,ph);};
-      for(let j=0;j<=m;j++){const s=len*j/m,w=.017*(1-.6*j/m);put(-1,s,w,0);put(1,s,w,0);if(j){const a=b0+(j-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
-      if(leafy)for(let j=1;j<=m;j++)for(const side of [-1,1]){if(rand()<.35)continue;const s=len*(j-.3*rand())/m,b=pos.length/3,w=R(.07,.13);put(side*.1,s,.05,1);put(side,s+.05,w,1);put(side,s-.06,w,1);put(side*2,s+.01,w,1);idx.push(b,b+1,b+2,b+1,b+3,b+2);}};
-    const from=(f,y,len)=>{const w=level.wallAt(f,y);if(abs(w.n[1])<.9)vine(w.x+w.n[0]*.04,y,w.z+w.n[2]*.04,w.n,len);};
-    for(const q of level.LIPS)for(let i=0;i<7;i++)from(q.f+(rand()-.5)*2*q.w/7.6/L.deg*.9,q.y-R(.12,.4),R(.9,3.2));
-    for(let i=0;i<34;i++)from(rand()*360,R(4,37),R(1.2,3.4));for(let i=0;i<46;i++)from(rand()*360,-.35,R(1.5,4.5));for(let i=0;i<12;i++)from(rand()*360,37.6,R(1,3));
-    const g=new THREE.BufferGeometry();for(const [k,a,n] of [['position',pos,3],['hold',hold,4],['wall',out,3],['how',how,3]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));g.setIndex(idx);
-    const o=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,
-      vertexShader:`uniform vec3 swing[3];uniform float t;attribute vec4 hold;attribute vec3 wall,how;varying vec3 c,p;
-        void main(){float s=position.y,k=s/hold.w;vec3 S=how.y>.5?swing[1]:swing[0];S+=vec3(sin(t*1.3+how.z*40.),0.,cos(t*1.1+how.z*50.))*.05;
-          // Not into the rock; slack where he drops away under it.
-          vec3 n=vec3(wall.x,0.,wall.y);float i=dot(S.xz,n.xz);S-=n*min(0.,i)*.9;vec3 d=normalize(vec3(S.x,-1.+min(0.,S.y)*.0+max(0.,S.y)*1.3,S.z)*vec3(pow(k,.35),1.,pow(k,.35))+vec3(0.,-.02,0.));
-          vec3 side=normalize(cross(d,n)+1e-3);p=hold.xyz+d*s+side*(position.x+sin(position.z)*wall.z*(1.+2.*max(0.,S.y)))+n*(.05+.05*sin(position.z*1.7));
-          c=how.x>.5?vec3(.20,.33,.09)*(.7+.7*how.z):vec3(.27,.25,.13);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-      fragmentShader:common+world+`varying vec3 c,p;void main(){vec3 N=normalize(cross(dFdx(p),dFdy(p)));float day=abs(dot(N,sun))*cloudy(p+O,1.);gl_FragColor=vec4(air(c*(vec3(.62,.68,.7)+vec3(1.,.9,.6)*day),length(cameraPosition-p)),1.);}`}));
-    o.frustumCulled=false;scene.add(o);}
-
-  // ---------- the old trees: trunk and roots, branches, leaves; the crown swings late ----------
-  // from: how high over your feet a corner is (m): what is over a metre up sways.
-  {const pos=[],nrm=[],tint=[],from=[],idx=[],v=new V(),A2=new V(),B2=new V(),BARK=[.34,.26,.18],OLD=[.42,.36,.28];
-    const limb=(pts,q,c,seg=9)=>{const path=new THREE.CatmullRomCurve3(pts.map(a=>new V(a[0],a[1],a[2]))),n=max(5,Math.ceil(path.getLength()/.16)),F=path.computeFrenetFrames(n),b0=pos.length/3,rad=u=>{const k=u*(pts.length-1),i=min(pts.length-2,floor(k));return pts[i][3]+(pts[i+1][3]-pts[i][3])*(k-i);};
-      for(let i=0;i<=n;i++){const u=i/n;path.getPoint(u,v);const r=rad(u);for(let j=0;j<=seg;j++){const a=j/seg*2*PI,k=r*(1+.13*noise(cos(a)*1.4+q.f,i*.5,sin(a)*1.4)+.07*cos(a*5+i*.35));A2.copy(F.normals[i]).multiplyScalar(cos(a)).addScaledVector(F.binormals[i],sin(a));pos.push(v.x+A2.x*k,v.y+A2.y*k,v.z+A2.z*k);nrm.push(A2.x,A2.y,A2.z);const d=.75+.5*abs(noise(cos(a)*3+q.f,i*.9,sin(a)*3)),m=max(0,A2.y)*max(0,noise(v.x*1.3,v.y*1.3,v.z*1.3)+.35);tint.push(c[0]*d*(1-m*.5),c[1]*d*(1+m*.35),c[2]*d*(1-m*.4));from.push(v.y-q.y,0);}
-        if(i)for(let j=0;j<seg;j++){const a=b0+(i-1)*(seg+1)+j,b=a+seg+1;idx.push(a,b,a+1,a+1,b,b+1);}}};
-    const leaf=(x,y,z,s,q)=>{const b=pos.length/3,a=new V(R(-1,1),R(-.5,.6),R(-1,1)).normalize(),c=new V(R(-1,1),R(-.3,1),R(-1,1)).cross(a).normalize(),n=a.clone().cross(c),g=R(.6,1.35),y0=rand();
-      for(const [i,j] of [[-1,0],[0,-.55],[1,0],[0,.55]]){pos.push(x+a.x*s*i+c.x*s*j,y+a.y*s*i+c.y*s*j,z+a.z*s*i+c.z*s*j);nrm.push(n.x,n.y+.5,n.z);tint.push((.22+.12*y0)*g,(.33+.05*y0)*g,.09*g);from.push(y-q.y,1);}idx.push(b,b+1,b+2,b,b+2,b+3);};
-    for(const q of level.TREES){
-      const l=q.line,[nx,nz]=q.n;limb(l,q,BARK);
-      // Roots that hold on to the rock.
-      for(const [s,u] of [[1,.5],[-1,.35],[.7,-.8],[-.8,-.7],[.1,-1]]){const p=[];for(let k=0;k<7;k++){let x=l[1][0]+nz*s*k*.24+R(-.05,.05),y=l[1][1]+u*k*.22+R(-.06,.06),z=l[1][2]-nx*s*k*.24+R(-.05,.05);for(let m=0;m<4;m++){const d=rock(x,y,z)-.03,g=normal(x,y,z,.12);x-=g[0]*d;y-=g[1]*d;z-=g[2]*d;}p.push([x,y,z,k?.15*(1-k/7.5):.3]);}limb(p,q,OLD,5);}
-      // Branches, and their leaves.
-      const tips=[];for(const [i,dx,dy,dn,len] of [[5,.9,.5,.3,1.3],[6,-1,.35,.5,1.5],[6,.3,.5,-.5,1],[7,.8,.6,.5,1.2],[7,-.7,.8,-.1,1.1],[8,.1,1,.2,.9],[4,.2,.2,1,1]]){const a=l[i],p=[];for(let k=0;k<5;k++){const u=k/4*len;p.push([a[0]+(nz*dx+nx*dn)*u+R(-.07,.07)*k,a[1]+dy*u-.12*u*u*(dy<.6?1:0)+R(-.05,.05)*k,a[2]+(-nx*dx+nz*dn)*u+R(-.07,.07)*k,a[3]*.5*(1-k*.2)+.012]);}limb(p,q,BARK,5);tips.push(p[2],p[3],p[4],p[4]);}
-      for(const t of tips)for(let k=0;k<26;k++){const r=.68*Math.cbrt(rand()),a=rand()*2*PI,h=R(-1,1),w=sqrt(1-h*h);leaf(t[0]+cos(a)*w*r,t[1]+h*r*.62+.1,t[2]+sin(a)*w*r,R(.09,.2),q);}
-    }
-    const g=new THREE.BufferGeometry();for(const [k,a,n] of [['position',pos,3],['normal',nrm,3],['tint',tint,3],['from',from,2]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));g.setIndex(idx);
-    const o=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,vertexShader:`uniform vec3 swing[3];uniform float t;attribute vec3 tint;attribute vec2 from;varying vec3 p,n,c;varying float l;
-        void main(){float k=clamp((from.x-.5)/3.4,0.,1.);p=position+(vec3(swing[2].x,-.35*length(swing[2].xz),swing[2].z)+vec3(0.,swing[2].y*.5,0.))*k*k*1.25;l=from.y;p+=l*.028*vec3(sin(t*2.3+position.x*5.+position.y*3.),sin(t*2.9+position.z*7.),cos(t*2.1+position.y*6.))*(1.+2.*length(swing[2]));
-          n=normal;c=tint;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-      fragmentShader:common+world+`varying vec3 p,n,c;varying float l;void main(){vec3 N=normalize(n);if(l>.5&&!gl_FrontFacing)N=-N;float day=(l>.5?.35+.65*abs(dot(N,sun)):max(0.,dot(N,sun)))*cloudy(p+O,1.);vec3 a=c*(.7+.6*tex(p.xy*1.7+p.z).r);gl_FragColor=vec4(air(a*(mix(vec3(.55,.55,.46),vec3(.85,.96,1.05),N.y*.5+.5)+vec3(1.9,1.6,1.05)*day),length(cameraPosition-p)),1.);}`}));
-    o.frustumCulled=false;scene.add(o);}
+  // ---------- all that grows on him (giant-grow.js) ----------
+  const grow=giantGrow(scene,level,{U,common,world});
 
   // ---------- thin falls of water: each drop flies on as it left the rock, and he moves away from it ----------
   const FALLS=[[46,33.5,1.75],[-140,35,1.8],[-38,19,1.6]].map(([f,y,T])=>{const w=level.wallAt(f,y),n=w.n,N=34,g=new THREE.BufferGeometry(),pos=new Float32Array((N+1)*6),k=new Float32Array((N+1)*4),idx=[];
@@ -217,43 +178,96 @@ function buildGiantScene(scene,shared,level){
   const past=[];let clock=0;
   const before=ago=>{const T=clock-ago;let i=past.length-1;while(i>0&&past[i][0]>T)i--;const a=past[i],b=past[i+1]||a,k=b===a?0:max(0,min(1,(T-a[0])/(b[0]-a[0]||1)));return [0,1,2,3,4,5].map(j=>a[1+j]+(b[1+j]-a[1+j])*k);};
 
-  // ---------- pebbles and crumbs that fall ----------
-  const PEB=170,pebbles=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.ShaderMaterial({uniforms:U,vertexShader:`varying vec3 p,n;void main(){n=mat3(instanceMatrix)*normal;p=(instanceMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader:common+world+`varying vec3 p,n;void main(){vec3 N=normalize(n);gl_FragColor=vec4(vec3(.50,.45,.37)*(.5+.25*N.y+.8*max(0.,dot(N,sun))),1.);}`}),PEB);
-  pebbles.frustumCulled=false;scene.add(pebbles);const bits=Array.from({length:PEB},()=>({on:false,p:[0,0,0],v:[0,0,0],s:.05,a:0,w:0,t:0}));let turn=0;const X=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),A=new V(),Z=new V();
-  // n of them come loose at a place [x,y,z] on the rock, up to `wide` m round it; v: how fast; size: k times.
-  function crumble(at,n,{wide=.4,v=.8,size=1,out=[0,0]}={}){for(let i=0;i<n;i++){const b=bits[turn=(turn+1)%PEB];Object.assign(b,{on:true,p:[at[0]+R(-wide,wide),at[1]+R(-wide,wide)*.5,at[2]+R(-wide,wide)],v:[R(-v,v)+out[0],R(-.2,.6)*v,R(-v,v)+out[1]],s:R(.012,.05)*size*(rand()<.15?2:1),a:rand()*6,w:R(-14,14),t:0});
+  // ---------- what is loose: stones, dust, leaves, drops ----------
+  // KIND: G: its weight, AIR: how the wind takes it (1/s), TUG: it feels him strain before he moves, STAY: s it lasts; how it is lit, its colours.
+  const KIND={stone:{G:1,AIR:.04,STAY:5,tint:()=>{const k=R(.8,1.15);return [.50*k,.45*k,.37*k];}},dust:{G:.1,AIR:4.6,TUG:1,STAY:1.5,tint:()=>{const k=R(.85,1.2);return [.80*k,.72*k,.55*k];}},
+    leaf:{G:.3,AIR:2.8,TUG:.6,STAY:4,tint:()=>{const k=R(.8,1.3),y=rand();return [(.24+.3*y)*k,.36*k,.09*k];}},drop:{G:1,AIR:.12,TUG:.5,STAY:2.2,tint:()=>[.72,.84,.92]},vine:{G:.55,AIR:1.5,STAY:4,tint:()=>{const k=R(.8,1.25);return [.17*k,.32*k,.08*k];}}};
+  const PEB=430,LOOSE=5,homes=level.RESTS.flatMap((q,k)=>q.kind==='tree'?[]:Array.from({length:LOOSE},()=>{const f=q.f+R(-1,1)*q.w*.75/8/L.deg,w=level.wallAt(f,q.y+1.2),o=R(.35,1.15),x=w.x+w.n[0]*o,z=w.z+w.n[2]*o,y=level.floorAt(x,z,q.y+.5);return abs(y-q.y)<.3?[x,y,z,R(.028,.062)]:null;}).filter(Boolean)),ALL=PEB+homes.length;
+  const tints=new THREE.InstancedBufferAttribute(new Float32Array(ALL*3),3),ball=new THREE.IcosahedronGeometry(1,0);ball.setAttribute('tint',tints);
+  const pebbles=new THREE.InstancedMesh(ball,new THREE.ShaderMaterial({uniforms:U,vertexShader:`attribute vec3 tint;varying vec3 p,n,c;void main(){n=mat3(instanceMatrix)*normal;c=tint;vec3 q=position;q.xz*=.55+.45*q.y;p=(instanceMatrix*vec4(q,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:common+world+`varying vec3 p,n,c;void main(){vec3 N=normalize(n);gl_FragColor=vec4(c*(.62+.25*N.y+.8*max(0.,dot(N,sun))),1.);}`}),ALL);
+  pebbles.frustumCulled=false;scene.add(pebbles);const bits=Array.from({length:PEB},()=>({on:false,p:[0,0,0],v:[0,0,0],s:.05,a:0,w:0,t:0,k:KIND.stone}));let turn=0;const X=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),A=new V(),Z=new V(),UP=new V(0,1,0),E2=new V(0,1,0);
+  const paint=(i,c)=>{tints.setXYZ(i,...c);tints.needsUpdate=true;};
+  // Loose stones that lie on his ledges: they roll off as he moves, and are there again some time later.
+  const stones=homes.map((h,i)=>{paint(PEB+i,KIND.stone.tint());return {home:h,on:false,rest:true,p:h.slice(0,3),v:[0,0,0],s:h[3],a:rand()*6,w:0,t:0,k:KIND.stone,roll:true};});
+  // n of them come loose at a place [x,y,z] on the rock, up to `wide` m round it; v: how fast; size: k times; kind: of KIND.
+  function crumble(at,n,{wide=.4,v=.8,size=1,out=[0,0],kind='stone'}={}){for(let i=0;i<n;i++){const at_=turn=(turn+1)%PEB,b=bits[at_],k=KIND[kind],small={dust:.22,leaf:1.1,drop:.3}[kind]||1;Object.assign(b,{on:true,k,p:[at[0]+R(-wide,wide),at[1]+R(-wide,wide)*.5,at[2]+R(-wide,wide)],v:[R(-v,v)+out[0],R(-.2,.6)*v,R(-v,v)+out[1]],s:R(.012,.05)*size*small*(rand()<.15?2:1),a:rand()*6,w:R(-14,14),t:0});paint(at_,k.tint());
     const d=rock(...b.p);if(d<b.s){const m=normal(...b.p,.12);for(let j=0;j<3;j++)b.p[j]+=m[j]*(b.s+.03-d);}}}
-  function fall(dt,drag){for(const b of bits){if(!b.on)continue;b.t+=dt;b.a+=b.w*dt;b.v[1]-=20.5*dt;for(let j=0;j<3;j++){b.v[j]+=drag[j]*dt;b.p[j]+=b.v[j]*dt;}
-    if(b.p[1]<-16||b.t>5){b.on=false;continue;}const d=rock(...b.p);if(d<b.s&&hypot(b.p[0],b.p[2])<12.8){const m=normal(...b.p,.12),v=b.v[0]*m[0]+b.v[1]*m[1]+b.v[2]*m[2];for(let j=0;j<3;j++){b.p[j]+=m[j]*(b.s-d);if(v<0)b.v[j]=(b.v[j]-m[j]*v*1.35)*.82;}if(hypot(...b.v)<.35&&m[1]>.6)b.on=false;}}}
+  function fall(dt,drag,tug,u){
+    const move=b=>{const k=b.k;b.t+=dt;b.a+=b.w*dt;for(let j=0;j<3;j++){b.v[j]+=(drag[j]+(k.TUG?(tug[j]-drag[j])*k.TUG:0)-(j===1?20.5*k.G:0)+k.AIR*(-u[j]-b.v[j]))*dt;b.p[j]+=b.v[j]*dt;}
+      if(b.p[1]<-16||b.t>k.STAY){b.on=false;return;}
+      const d=rock(...b.p);if(d<b.s&&hypot(b.p[0],b.p[2])<12.8){if(k===KIND.drop){b.on=false;return;}const m=normal(...b.p,.12),v=b.v[0]*m[0]+b.v[1]*m[1]+b.v[2]*m[2],f=b.roll?.985:k.AIR>1?.99:.82;for(let j=0;j<3;j++){b.p[j]+=m[j]*(b.s-d);if(v<0)b.v[j]=(b.v[j]-m[j]*v*1.35)*f;}
+        if(b.roll)b.w=hypot(b.v[0],b.v[2])/b.s;if(hypot(...b.v)<.35&&m[1]>.6&&!b.roll)b.on=false;}};
+    for(const b of bits)if(b.on)move(b);
+    for(const b of stones){
+      if(b.on){move(b);if(!b.on){b.rest=false;b.t=0;}continue;}
+      if(!b.rest){b.t+=dt;if(b.t>7&&hypot(...u)<.1){b.rest=true;b.p=b.home.slice(0,3);b.v=[0,0,0];b.t=0;}continue;}
+      // They tremble as he strains, and go once it is more than they can bear.
+      if(b.t<1)b.t+=dt;if(hypot(b.p[0]-eye[0],b.p[1]-eye[1],b.p[2]-eye[2])>18)continue;const h=hypot(drag[0],drag[2]);if(h>9||drag[1]>24){b.on=true;b.t=0;}else{const e=hypot(tug[0],tug[1],tug[2])>1?.004:0;b.p[0]=b.home[0]+R(-e,e);b.p[2]=b.home[2]+R(-e,e);}}
+  }
+  // Where he is wet: drops come off the cracks and the undersides of his ledges.
+  const wet=[...level.LIPS.map(q=>[q.f+R(-6,6),q.y-R(.5,1.4)]),...Array.from({length:70},()=>[rand()*360,R(1,37)])].map(([f,y])=>{const w=level.wallAt(f,y);return {at:[w.x+w.n[0]*.05,w.y,w.z+w.n[2]*.05],n:w.n,every:R(.09,.3),t:rand()};});
+  // Close to you, on the rock you look at: dust and torn bits of green go the way all goes.
+  let eye=[0,0,-12],sift=0,torn=0;
+  function near(dt,M,drag,u){
+    const q=M.tell(),v=hypot(...u),pull=hypot(...drag),f=atan2(eye[0],-eye[2])/L.deg;
+    const spot=(w,h)=>{const g=level.wallAt(f+R(-w,w)/8/L.deg,min(45,eye[1]+R(-h,h)));return [g.x+g.n[0]*.03,g.y,g.z+g.n[2]*.03];};
+    sift+=dt*(q&&!q.on?40+110*q.near:v>.6?min(170,28*v):0);while(sift>1){sift--;crumble(spot(1.1,.8),1,{wide:.05,v:.15,size:1,kind:'dust'});}
+    torn+=dt*(pull>14?70:v>4?14:0);while(torn>1){torn--;const c=grow.crowns.map(l=>l[floor(rand()*l.length)]).filter(p=>hypot(p[0]-eye[0],p[1]-eye[1],p[2]-eye[2])<13);if(c.length&&rand()<.6)crumble(c[0],1,{wide:.5,v:.3,size:1.6,kind:'leaf'});else crumble(spot(1.4,1),1,{wide:.05,v:.2,size:.8,kind:'leaf'});}
+    for(const w of wet){if(hypot(w.at[0]-eye[0],w.at[1]-eye[1],w.at[2]-eye[2])>7)continue;w.t-=dt;if(w.t<0){w.t=w.every*R(.6,1.4);crumble(w.at,1,{wide:.03,v:.12,size:1,kind:'drop'});}}
+  }
+
+  // ---------- birds: they sit in his trees, and leave them as he is about to lift his leg ----------
+  const birds=grow.perches.map((h,i)=>({h,p:[h.x,h.y,h.z],v:[0,0,0],st:'sits',t:rand()*9,go:R(0,.35),yaw:rand()*6}));
+  const flock=(()=>{const g=new THREE.InstancedBufferGeometry(),P=[[0,.02,-.11],[.035,.01,0],[-.035,.01,0],[0,-.03,0],[0,.03,.12], [.03,.02,-.05],[.03,.02,.05],[.26,.02,.02], [-.03,.02,-.05],[-.03,.02,.05],[-.26,.02,.02], [0,.03,.1],[.04,.03,.2],[-.04,.03,.2]];
+    g.setAttribute('position',new THREE.Float32BufferAttribute(P.flat(),3));g.setIndex([0,1,3,0,3,2,0,2,1,1,4,3,3,4,2,2,4,1,5,6,7,8,10,9,11,12,13]);const at=new THREE.InstancedBufferAttribute(new Float32Array(birds.length*4),4),how=new THREE.InstancedBufferAttribute(new Float32Array(birds.length*2),2);g.setAttribute('at',at);g.setAttribute('how',how);g.instanceCount=birds.length;
+    const o=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,vertexShader:`attribute vec4 at;attribute vec2 how;varying vec3 c;void main(){vec3 q=position;float w=abs(q.x)/.26,a=how.x;q.y+=w*w*a*.24;q.x*=mix(.28,1.,how.y)*(1.-.25*w*abs(a));q*=1.5;float s=sin(at.w),k=cos(at.w);q.xz=vec2(q.x*k+q.z*s,-q.x*s+q.z*k);c=mix(vec3(.10,.09,.10),vec3(.80,.78,.72),step(q.y,-.02)+.25*w);gl_Position=projectionMatrix*viewMatrix*vec4(at.xyz+q,1.);}`,
+      fragmentShader:`varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}`}));o.frustumCulled=false;scene.add(o);
+    return ()=>{birds.forEach((b,i)=>{const f=b.st==='sits'?0:1;at.setXYZW(i,b.st==='gone'?0:b.p[0],b.st==='gone'?-900:b.p[1]+.05,b.p[2],b.yaw);how.setXY(i,f?sin(b.t*31):0,f);});at.needsUpdate=how.needsUpdate=true;};})();
+  // -> true: some have just gone up near you.
+  function fly(dt,M,u){
+    const q=M.tell();let up=false;
+    for(const b of birds){b.t+=dt;
+      if(b.st==='sits'){const k=grow.bend;b.p=[b.h.x+k[0]*.6,b.h.y+k[1]*.6,b.h.z+k[2]*.6];
+        if(q&&q.name==='up'&&!q.on&&q.near>b.go){const l=hypot(b.h.x,b.h.z);b.st='flies';b.t=0;b.v=[b.h.x/l*R(3,5)+R(-2,2)-u[0],R(3.5,6),b.h.z/l*R(3,5)+R(-2,2)-u[2]];if(hypot(b.p[0]-eye[0],b.p[1]-eye[1],b.p[2]-eye[2])<14)up=true;}}
+      else if(b.st==='flies'){// (They fly in the world: he moves away under them.)
+        for(let j=0;j<3;j++)b.p[j]+=(b.v[j]-u[j])*dt;b.v[1]+=(1.2*sin(b.t*2)-b.v[1]*.35)*dt;b.yaw=atan2(-b.v[0],-b.v[2]);if(b.t>7){b.st='gone';b.t=0;}}
+      else if(b.t>4&&!q&&hypot(...u)<.05){b.st='comes';b.t=0;b.from=[b.h.x*2.4+R(-4,4),b.h.y+R(4,8),b.h.z*2.4+R(-4,4)];}
+      else if(b.st==='comes'){const k=L.ease(min(1,b.t/2.2));for(let j=0;j<3;j++)b.p[j]=b.from[j]+([b.h.x,b.h.y,b.h.z][j]-b.from[j])*k;b.yaw=atan2(b.from[0]-b.h.x,b.from[2]-b.h.z);if(b.t>2.2){b.st='sits';b.yaw=rand()*6;}}
+    }
+    return up;
+  }
 
   // ---------- each step, each frame ----------
-  // The pendulums of what hangs: S: how far out (as a slope), W: how fast.
-  const hang=[[1.5,0,0,0,0,0,0],[2.6,0,0,0,0,0,0],[4.4,0,0,0,0,0,0]];let step2=null,foot2=[OTHER,0,0],landed=99;
-  // His other leg comes after: when this one stands still, it steps ahead of it. (Softly: you only feel its thud.)
+  let step2=null,foot2=[OTHER,0,0],still=0,stood=0;
+  // His other leg comes after: when this one has landed and stands, it goes up, ahead, down as well. (Softly: you only feel its thud.) -> true: it lands.
   function walk(dt,M){
-    const at=M.S.at,still=hypot(M.S.v[0],M.S.v[2])<.05;
-    if(step2){step2.t+=dt;const u=min(1,step2.t/1.15),k=L.ease(u);foot2[2]=step2.from+(step2.to-step2.from)*k;foot2[1]=5*4*u*(1-u)*(1-.3*u);if(u>=1){step2=null;foot2[1]=0;landed=0;return true;}}
-    else if(still&&at[2]<foot2[2]-9&&M.S.t>1){step2={t:0,from:foot2[2],to:at[2]-8};}
+    const {at,v}=M.S;still=hypot(v[0],v[2])<.05&&at[1]<3.1&&abs(v[1])<.05?still+dt:0;
+    // (He leans over: his foot stays where it is.)
+    if(at[1]>.4)stood+=(at[0]-stood)*(1-exp(-dt*3));
+    if(step2){step2.t+=dt;const u=min(1,step2.t/2.7),k=L.ease(max(0,min(1,(u-.24)/.5)));foot2[2]=step2.from+(step2.to-step2.from)*k;foot2[1]=8*L.ease(min(1,u/.32))*(1-L.ease(max(0,min(1,(u-.68)/.32))));if(u>=1){step2=null;foot2[1]=0;return true;}}
+    else if(still>.9&&at[2]<foot2[2]-9)step2={t:0,from:foot2[2],to:at[2]-8};
     return false;
   }
-  function step(dt,M,shake=0){
-    clock+=dt;const S=M.S,d=S.drag;
-    for(const h of hang){const l=h[0],w=sqrt(20.5/l);for(let j=0;j<3;j++){const g=d[j]/20.5+(shake?shake*sin(clock*(23+7*j)+j*2)*.9:0);h[4+j]+=(w*w*(g-h[1+j])-.55*w*h[4+j])*dt;h[1+j]+=h[4+j]*dt;}}
-    const l=past[past.length-1];if(!l||clock-l[0]>.012){past.push([clock,...S.at,...S.v]);if(past.length>190)past.shift();}
-    fall(dt,d);landed+=dt;U.dust.value.z+=dt;
-    return walk(dt,M);
+  // -> {thud: his other foot has landed, birds: some have flown up near you}.
+  const came={thud:false,birds:false};
+  function step(dt,M){
+    clock+=dt;const S=M.S,tug=M.tug(),l=past[past.length-1];if(!l||clock-l[0]>.012){past.push([clock,...S.at,...S.v]);if(past.length>190)past.shift();}
+    grow.step(dt,tug,S.v);near(dt,M,S.drag,S.v);fall(dt,S.drag,tug,S.v);U.dust.value.z+=dt;came.birds=fly(dt,M,S.v);came.thud=walk(dt,M);return came;
   }
   function view(camera,M){
     const S=M.S;U.O.value.fromArray(S.at);U.flow.value.set(-S.v[0],-S.v[1],-S.v[2]);
-    hang.forEach((h,i)=>U.swing.value[i].set(2.2*tanh(h[1]/2.2),1.2*tanh(h[2]/1.2),2.2*tanh(h[3]/2.2)));
-    U.foot.value.set(S.at[0],max(0,S.at[1]),S.at[2]);U.foot2.value.set(foot2[0],foot2[1],foot2[2]);
+    eye=[camera.position.x,camera.position.y,camera.position.z];grow.view(camera,M);flock();
+    U.foot.value.set(stood,max(0,S.at[1]),S.at[2]);mine.uniforms.lean.value=stood-S.at[0];const far=S.at[2]-foot2[2];U.arm.value.set(-24-1.15*far,42-S.at[1]*.5+foot2[1]*.5);U.foot2.value.set(foot2[0],foot2[1],foot2[2]);
     his.uniforms.shift.value.set(foot2[0]-OTHER-S.at[0],foot2[1]-S.at[1],foot2[2]-S.at[2]);hips[0].material.uniforms.shift.value.copy(his.uniforms.shift.value).multiplyScalar(.5);
     // The water: node i left the rock so long ago.
     if(past.length)for(const f of FALLS){for(let i=0;i<=f.N;i++){const q=f.T*pow(i/f.N,.8),b=before(q),w=.02+.05*q,o=i*6;
       const x=f.at[0]+(f.v[0]+b[3])*q-(S.at[0]-b[0]),y=f.at[1]+(f.v[1]+b[4])*q-10.25*q*q-(S.at[1]-b[1]),z=f.at[2]+(f.v[2]+b[5])*q-(S.at[2]-b[2]),dx=z-camera.position.z,dz=-(x-camera.position.x),l=hypot(dx,dz)||1;
       f.pos[o]=x-dx/l*w;f.pos[o+1]=y;f.pos[o+2]=z-dz/l*w;f.pos[o+3]=x+dx/l*w;f.pos[o+4]=y;f.pos[o+5]=z+dz/l*w;}f.g.attributes.position.needsUpdate=true;}
-    bits.forEach((b,i)=>{if(!b.on)Z.setScalar(0);else Z.setScalar(b.s);X.compose(A.fromArray(b.p),Q.setFromEuler(E.set(b.a,b.a*.7,0)),Z);pebbles.setMatrixAt(i,X);});pebbles.instanceMatrix.needsUpdate=true;
+    const lay=(b,i)=>{const k=b.k,on=b.on||b.rest,s=on?b.s*(b.rest?min(1,b.t):1):0;
+      if((k===KIND.drop||k===KIND.dust||k===KIND.vine)&&on){const v=hypot(...b.v),d=k===KIND.dust;if(k===KIND.vine)Z.set(.009,.09+s*4.5,.009);else Z.set(s*(d?.62:.45),s*(1+v*(d?2.6:.55)),s*(d?.62:.45));Q.setFromUnitVectors(UP,E2.set(b.v[0],b.v[1],b.v[2]).divideScalar(v||1));}else{Q.setFromEuler(E.set(b.a,b.a*.7,0));if(k===KIND.leaf)Z.set(s*1.5,s*.12,s*.8);else Z.setScalar(s);}
+      X.compose(A.fromArray(b.p),Q,Z);pebbles.setMatrixAt(i,X);};
+    bits.forEach(lay);stones.forEach((b,i)=>lay(b,PEB+i));pebbles.instanceMatrix.needsUpdate=true;
   }
-  level.outside={step,view,crumble,U,GROUND,OTHER,lands(k=1){U.dust.value.set(U.O.value.x,U.O.value.z-8,0,k);},get swing(){return hang[1].slice(1,4);},get foot2(){return foot2;}};
+  level.outside={step,view,crumble,grow,U,GROUND,OTHER,lands(k=1){U.dust.value.set(U.O.value.x,U.O.value.z-8,0,k);},get foot2(){return foot2;},get stood(){return stood;}};
 }

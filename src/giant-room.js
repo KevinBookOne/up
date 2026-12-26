@@ -6,13 +6,15 @@ function giantRoom(scene,p,fight,level){
   const {min,max,exp,abs,sin,cos,hypot,random}=Math,R=carryRules,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},the=()=>typeof game!=='undefined'?game:null,keys=()=>the()&&the().keys;
   if(typeof giantSound!=='undefined'&&typeof audio!=='undefined')giantSound.ready();
   // rock: the climbing room under the bombs and ropes: its chips and dust, its shaking.
-  let room=null,rock=null;const G=carryPlay(p,{level,climb:()=>room.climb,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);},thrown(){say('pickSlip');J.jolt=max(J.jolt,1);out.crumble([p.x,p.y+.2,p.z],8,{wide:.4});}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
+  let room=null,rock=null;const G=carryPlay(p,{level,climb:()=>room.climb,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);},thrown(){say('pickSlip');J.jolt=max(J.jolt,1);along();}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
+  // Torn or thrown off: bits of vine, leaves, dust and crumbs fly the way you do.
+  function along(){const at=[p.x,p.y+1.2,p.z],how={wide:.7,v:1.2,out:[p.vx,p.vz]};out.crumble(at,24,{...how,kind:'leaf',size:.75});out.crumble(at,14,{...how,wide:.9,kind:'vine'});out.crumble(at,46,{...how,kind:'dust',size:1.3});out.crumble(at,10,how);}
   // jolt: the view shakes; lean: which way it leans (the way you are pulled); hum: how hard he trembles.
   const J={jolt:0,lean:[0,0,0],hum:0,grit:0};
   level.moves={drag:()=>G.drag,share:G.share,on(e,d){
       G.on(e,d);if(e==='launch')return;
       if(e==='bump'){say('ropeBump',min(1,d.v/2.4));J.jolt=max(J.jolt,.9);if(rock.fx)for(const h of room.climb.state.hands)if(h.st==='stuck')rock.fx.dust(h.at,h.n,5);}
-      else{say('pickSlip');say('climbOut');J.jolt=max(J.jolt,1);out.crumble([p.x,p.y+1.6,p.z],14,{wide:.5});}},
+      else{say('pickSlip');say('climbOut');J.jolt=max(J.jolt,1);if(e==='swept')along();}},
     // The picks plough through the stone.
     scratch(d){if(random()<.5){rock.fx.chips(d.to,d.n,2,{speed:1.8});if(random()<.4)rock.fx.dust(d.to,d.n,1);}if(random()<.22)fight.spark(at.set(d.to.x+d.n.x*.05,d.to.y,d.to.z+d.n.z*.05),'rock',2);if(random()<.12)out.crumble([d.to.x+d.n.x*.08,d.to.y,d.to.z+d.n.z*.08],1,{wide:.05});}};
   // The walls that stab (spikes.js), on his walk only: these do take your health; without any you are back where you last rested, with all of it. A fall costs none.
@@ -66,42 +68,53 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
   }
 
   // ---------- each step ----------
-  // last: the jolt told of; mark: which of its sounds have been.
-  let last=null,ok=0,wind=0;
+  // last: the move that was told of; far: s until the thud of his foot, 150 m below, has come up to you.
+  let last=null,ok=0,wind=0,landed=0,far=0;
   function body(dt){G.body(dt);return room.body(dt);}
   // (On a rope he moves away from under you as well.)
   function hold(dt){if(room.sticks&&room.sticks.swinging){const d=G.drag;p.vx+=d[0]*dt;p.vy+=d[1]*dt;p.vz+=d[2]*dt;}room.hold(dt);}
-  // Where small stones come loose: on the rock over you.
+  // Dust off the edges of his ledges near you.
+  function dust(){for(const q of level.LEDGES)if(hypot(q.x-p.x,q.y-p.y-1.5,q.z-p.z)<8)for(let i=0;i<5;i++)out.crumble([q.x*1.06,q.y+.05,q.z*1.06],3,{wide:.9,v:.3,kind:'dust',size:1.3});}
+  // Small stones come loose on the rock over you.
   function trickle(n,k=1){for(let i=0;i<n;i++){const f=Math.atan2(p.x,-p.z)/giantLeg.deg+(random()-.5)*34,w=level.wallAt(f,min(45,p.y+2.5+random()*4));out.crumble([w.x+w.n[0]*.1,w.y,w.z+w.n[2]*.1],2,{wide:.25,v:.5*k,size:k});if(rock.fx&&random()<.4)rock.fx.dust(w,{x:w.n[0],z:w.n[2]},2);}}
+  // From which side it is heard: to: a way [x,y,z].
+  const side=to=>to[0]*cos(p.yaw)-to[2]*sin(p.yaw);
+  const BEFORE={up:'rise',down:'sink'},AS={up:'lift',down:'drop'};
   function update(dt){
-    const j=M.jolts(.05)[0],d=G.drag,near=j&&j.wait<j.warn&&j.wait>0,on=j&&j.wait<=0,h=room.climb.state.carry,dragged=!!h&&!h.keys;
-    if(near&&(!last||last.q!==j.q||last.name!==j.name)){
-      last=j;j.torn=false;if(j.name==='land')J.hush=1;else{say('giant','groan',1);trickle(5,.8);}
-    }
-    if(on&&last&&!last.torn){last.torn=true;J.hush=0;const f=j.name==='land';say('giant',f?'land':'tear',1);J.jolt=max(J.jolt,f?1.5:1.2);trickle(f?12:8,1.3);if(f)out.lands(1);}
-    // He trembles before he moves; the view leans a little the way you will be pulled, more as it pulls.
-    J.hum+=((near&&j.name!=='land'?1:on?.7:0)-J.hum)*(1-exp(-dt*8));
-    const l=j?hypot(...j.dv)||1:1,to=near?.42:on?1:0;for(let i=0;i<3;i++)J.lean[i]+=((j&&to?-j.dv[i]/l*to:0)-J.lean[i])*(1-exp(-dt*(on?13:6)));
-    if(out.step(dt,M,J.hum)){say('giant','thud',.55);J.jolt=max(J.jolt,.35);}
-    if(near&&random()<dt*9)trickle(1,.7);
-    // A move ends with a dull thud. (Not the soft way back.)
-    const v=hypot(...M.S.v);if(J.fast>4&&v<.3&&last&&last.name!=='land'&&last.torn){say('giant','thud',.7);J.jolt=max(J.jolt,.45);last={...last,name:''};}J.fast=v<.3?0:max(J.fast||0,v);
+    const q=M.tell(),S=M.S,h=room.climb.state.carry,dragged=!!h&&!h.keys,v=hypot(...S.v);
+    // He strains, and goes: each way has its own voice, from the side he goes to.
+    if(q&&(!last||last.q!==q.q)){last={q:q.q,name:q.name,on:false};say('giant',BEFORE[q.name]||'creak',1,-.85*side(q.to));trickle(4,.8);}
+    if(q&&q.on&&!last.on){last.on=true;say('giant',AS[q.name]||'sweep',1,-.6*side(q.to));J.jolt=max(J.jolt,1.2);trickle(q.name==='down'?2:8,1.3);dust();}
+    J.hum+=((q?q.on?.7:q.near:0)-J.hum)*(1-exp(-dt*8));
+    // How the view gives way: a little before, all of it as he starts, some of it as long as he moves.
+    const k=!q?0:q.on?max(min(1,hypot(...S.drag)/26),.42*min(1,v/6)):.42*q.near;for(let i=0;i<3;i++)J.lean[i]+=((q?q.to[i]*k:0)-J.lean[i])*(1-exp(-dt*(q&&q.on?12:5)));
+    // His foot comes down: he shakes at once, the dust runs out far below, and then you hear it.
+    if(S.landed!==landed){landed=S.landed;J.jolt=max(J.jolt,1.7);out.lands(1);far=.3;trickle(10,1.3);dust();}
+    if(far>0&&(far-=dt)<=0)say('giant','land',1);
+    const e=out.step(dt,M);if(e.thud){say('giant','thud',.55);J.jolt=max(J.jolt,.35);}if(e.birds)say('giant','wings',1);
+    // A move ends with a dull thud. (Not the soft way back; down has its own.)
+    if(J.fast>4&&v<.3&&last&&last.name){if(last.name!=='down'){say('giant','thud',.6);J.jolt=max(J.jolt,.4);}last.name='';}J.fast=v<.3?0:max(J.fast||0,v);
     if(dragged&&(J.grit-=dt)<=0){J.grit=.11;say('giant','drag',min(1,.35+hypot(h.u,h.w)*.13));}
     J.jolt*=exp(-dt*4.6);
-    wind+=((J.hush?0:min(1,v/12))-wind)*(1-exp(-dt*(J.hush?14:5)));
+    wind+=(min(1,v/12)-wind)*(1-exp(-dt*5));
     const n=C.ok.filter(Boolean).length+C.part*.5;if(n>ok)say('climbPeak');ok=n;
     walls.update(dt);room.update(dt);draw();
   }
 
   // ---------- each frame ----------
-  let clock=0,then=performance.now();
+  let clock=0,then=performance.now();const gauge=giantGauge();
   function view(camera){
     const now=performance.now(),dt=min(.1,(now-then)/1000);then=now;clock+=dt;room.view(camera);
-    // Down and to the side of the pull, a little; the shaking of a very large thing: slow and wide, not a rattle.
-    const [x,y,z]=J.lean,c=cos(p.yaw),s=sin(p.yaw),side=x*c-z*s,ahead=-x*s-z*c,k=J.jolt,t=clock*31,m=J.hum*.0035;
-    camera.position.x+=x*.09+sin(t)*k*.022+sin(clock*61)*m;camera.position.y+=y*.1+sin(t*1.27+1)*k*.03+sin(clock*73+1)*m;camera.position.z+=z*.09+sin(t*.83+2)*k*.022;
-    camera.rotation.z-=side*.045-sin(t*.71)*k*.008;camera.rotation.x+=(y*.035-ahead*.02)+sin(t*.93+1)*k*.007;
-    out.view(camera,M);walls.view();say('giantAir',C.M&&(the()?the().active:true)?.12+.88*wind:0,wind);
+    // The view gives way to the pull: up: it presses you down, your eyes sink and dip; down: they are lifted; along: they are thrown over, and roll; off the wall: it
+    // goes away from you; on: it comes close. And the shaking of a very large thing: slow and wide, not a rattle.
+    const [x,y,z]=J.lean,c=cos(p.yaw),s=sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=J.jolt,t=clock*31,m=J.hum*.0035,a=ahead>0?.17:.32;
+    camera.position.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.022+sin(clock*61)*m;camera.position.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.03+sin(clock*73+1)*m;camera.position.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.022;
+    camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
+    {const e=camera.position,d=level.rock(e.x,e.y,e.z);if(d<.2){const g=level.normal(e.x,e.y,e.z,.1);e.x+=g[0]*(.2-d);e.y+=g[1]*(.2-d);e.z+=g[2]*(.2-d);}}
+    out.view(camera,M);walls.view();
+    {const q=C.sign(),S=M.S,u=G.you,l=hypot(p.x,p.z)||1,n=u.nx||u.nz?{x:u.nx,z:u.nz}:{x:p.x/l,z:p.z/l},T=M.tell();
+      gauge.draw(dt,{sign:q,word:carryCourse.WORD[q.name]||'',y:S.at[1],ahead:out.foot2[2]-S.at[2],y2:out.foot2[1],lean:S.at[0]-out.stood,f:Math.atan2(p.x,-p.z),t:T?T.t:0,mark:q.to?gaugeRules.mark(q.to,n,p.yaw,p.pitch,u):null});}
+    say('giantAir',C.M&&(the()?the().active:true)?.12+.88*wind:0,wind);
   }
   return Object.assign(Object.create(room),{giant:G,course:C,jolt:J,list,key,body,hold,update,view,drag:G.free,halt(){room.halt();say('giantAir',0);}});
 }
