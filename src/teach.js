@@ -7,7 +7,7 @@
 // ---------- rules (pure, Node-testable) ----------
 const teachRules=(()=>{
   // The first topic of each: its page opens by itself, the first time you are ever in the room.
-  const ROOMS={climb:['grip','ledge','run','energy','crystal','bubble','creature'],bomb:['bomb','creature'],safe:['shield','upgrade','rifle'],rope:['stick','swing'],worm:['worm'],turret:['turret','creature'],spikes:['spikes','creature'],flower:['flower','creature'],diamond:['diamond','creature'],chute:['chute'],giant:['giant'],horse:['horse','chute']};
+  const ROOMS={climb:['grip','ledge','run','energy','crystal','bubble','creature'],bomb:['bomb','creature'],safe:['shield','upgrade','rifle'],rope:['stick','swing'],worm:['worm'],turret:['turret','creature'],spikes:['spikes','creature'],flower:['flower','creature'],diamond:['diamond','creature'],chute:['chute'],giant:['giant'],horse:['horse','chute'],ring:['ring','chute']};
   const k=s=>s.split(' ').map(q=>`<kbd>${q}</kbd>`).join('');
   // Where the tutorial's words are not true in the room: line: the card's; 0, 1, 2: that line of the help. (clip: another video.)
   const WORDS={

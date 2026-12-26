@@ -649,6 +649,24 @@ const audio = (() => {
           air.g.gain.setTargetAtTime(3*level,t,.12);air.s.playbackRate.setTargetAtTime(.8+.65*pitch,t,.15);
         }};
     })(),
+    // ---------- the wind ring (ring-sound.js) ----------
+    // ring(what, v): take, wind, throw, catch, hold, down, each played as one source (take: it winds up right after it); ringHum(near 0..1, pan, climb 0..1): the hum of the nearest; ringAir(level, pitch 0..1): the wind of your flight; 0 ends either.
+    ...(()=>{
+      const kept=new Map(),buffer=what=>{const x=ringSound.next(what);let b=kept.get(x);if(!b){b=ctx.createBuffer(1,x.length,ringSound.RATE);b.getChannelData(0).set(x);kept.set(x,b);}return b;};let air=null,hum=null,live=[];
+      const loop=(what,pan)=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),p=ctx.createStereoPanner();s.buffer=buffer(what);s.loop=true;f.type='lowpass';f.Q.value=.3;p.pan.value=pan;g.gain.setValueAtTime(0,ctx.currentTime);s.connect(f).connect(g).connect(p).connect(bus);s.start();return {s,f,g,p};};
+      const end=(l,t)=>{l.g.gain.setTargetAtTime(0,t,.1);l.s.stop(t+.7);return null;},once=(what,v,late=0)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer(what);g.gain.value=3*v;s.connect(g).connect(bus);s.start(ctx.currentTime+late);live.push(s);};
+      return {
+        // (null: what is still to come is not heard: you are elsewhere.)
+        ring(what,v=1){if(!ctx)return;if(what===null){for(const s of live)try{s.stop();}catch{}live=[];return;}if(!playing||muted||!ringSound.KINDS[what])return;if(what==='take'||what==='throw')live=[];once(what,v);if(what==='take')once('wind',v);},
+        ringHum(near,pan=0,climb=0){
+          const t=ctx?ctx.currentTime:0;if(!(near>.012)||!ctx||!playing||muted){if(hum)hum=end(hum,t);return;}
+          if(!hum)hum=loop('hum',.7*pan);hum.g.gain.setTargetAtTime(3*near*(1-.5*climb),t,.1);hum.f.frequency.setTargetAtTime(500+6500*Math.min(1,near),t,.12);hum.p.pan.setTargetAtTime(.7*Math.max(-1,Math.min(1,pan)),t,.1);hum.s.playbackRate.setTargetAtTime(1+.8*climb,t,.1);
+        },
+        ringAir(level,pitch=0){
+          const t=ctx?ctx.currentTime:0;if(!(level>.004)||!ctx||!playing||muted){if(air)air=end(air,t);return;}
+          if(!air)air=loop('air',0);air.g.gain.setTargetAtTime(3*level,t,.1);air.f.frequency.setTargetAtTime(1200+9000*pitch,t,.12);air.s.playbackRate.setTargetAtTime(.75+.6*pitch,t,.12);
+        }};
+    })(),
     // ---------- the spikes hidden in the wall ----------
     // spikes(what, look, near 0..1, pan -1..1). what: rattle (the warning, .7 s), stab (they shoot out), back (they slide home), hit (they
     // struck a body: the same for all looks, on top of stab). Each is worked out the first time it is heard (plain arithmetic, a few ms),

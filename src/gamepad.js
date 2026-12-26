@@ -277,7 +277,9 @@ function padPlay(o){
     // (The giant: up: heavy and low, down: light and quick, along: both; his foot lands; he drags you.)
     giant:(what,v=1)=>({lift:[.62*v,.05*v,460],drop:[0,.6*v,300],sweep:[.26*v,.36*v,340],land:[.8*v,.4*v,300],thud:[.18*v,.12*v,150],drag:[.1*v,.38*v,130]}[what]||[0,0,0]),
     // (The wind horse: each hoof, the burst.)
-    horse:(what,v=1)=>({hoof:[0,.13*v,35],burst:[.12,.4,420],leap:[.1,.25,160]}[what]||[0,0,0])};
+    horse:(what,v=1)=>({hoof:[0,.13*v,35],burst:[.12,.4,420],leap:[.1,.25,160]}[what]||[0,0,0]),
+    // (The wind ring: it winds up, throws, catches.)
+    ring:what=>({take:[.05,.22,1500],throw:[.5,.7,420],catch:[.12,.3,700],down:[.1,.2,90]}[what]||[0,0,0])};
   function knock(strongMagnitude,weakMagnitude,duration){
     const a=using&&raw&&raw.vibrationActuator,auto=o.auto&&o.auto();if(!a||!a.playEffect||!duration||auto&&auto.speed>1)return;
     try{const r=a.playEffect('dual-rumble',{duration,strongMagnitude:Math.min(1,strongMagnitude),weakMagnitude:Math.min(1,weakMagnitude)});if(r&&r.catch)r.catch(()=>{});}catch{}

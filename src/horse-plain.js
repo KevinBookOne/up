@@ -79,17 +79,7 @@ function buildHorsePlain(scene,shared,level){
   })();
 
   // ---------- far off: the giant ----------
-  // 10,000 m high, 40 km away: he walks round you. (A sheet 1200 m off, behind the hills.)
-  const FAR=1200,LONG=12.927,giant=(()=>{
-    const tex=new THREE.TextureLoader().load(far_giant);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;const step={value:0};
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),shader({transparent:true,depthWrite:false,uniforms:{map:{value:tex},step},vertexShader:'varying vec2 u;varying vec3 p;void main(){u=uv;vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader:`uniform sampler2D map;uniform float step;varying vec2 u;varying vec3 p;
-        vec4 one(float i){vec2 q=vec2((mod(i,12.)+clamp(u.x,.006,.994))/12.,(1.-floor(i/12.)+clamp(u.y,.004,.996))/2.);vec4 c=texture2D(map,q);return vec4(c.rgb*c.a,c.a);}
-        void main(){float i=floor(step),k=step-i;vec4 c=mix(one(i),one(mod(i+1.,24.)),smoothstep(0.,1.,k));if(c.a<.01)discard;c.rgb/=c.a;
-          // Air between him and you: more of it low down.
-          vec3 v=normalize(p-cameraPosition);c.rgb=mix(c.rgb*vec3(.86,.90,.98),FAR+vec3(.20,.10,-.06)*pow(max(0.,dot(v,sun)),4.),.16+.45*exp(-u.y*7.));gl_FragColor=vec4(c.rgb,c.a);}`}));
-    m.frustumCulled=false;m.renderOrder=-8;const H=FAR*Math.tan(14.2*PI/180)*304/258;m.scale.set(H*176/304,H,1);scene.add(m);return {m,step,at:-.42,t:0};
-  })();
+  const giant=farGiant(scene,shader);
 
   // ---------- each picture ----------
   const cast=(a,b)=>{const k=min(1,max(0,(a-b)));return k*k*(3-2*k);};let shed=0,age=99,ring=null,mark=0,prints=0;const trail=[];
@@ -111,7 +101,22 @@ function buildHorsePlain(scene,shared,level){
     const h=horse.h,on=horse.state.st!=='none',b=horse.state.born;mark-=dt*(1+h.v*.12);if(on&&mark<=0){mark=.22;trail.unshift({x:h.x,z:h.z,k:.35+.65*min(1,h.v/14)});if(trail.length>TRAIL-1)trail.pop();}
     for(let i=0;i<TRAIL;i++){const e=i?trail[i-1]:on?{x:h.x,z:h.z,k:(.35+.65*min(1,h.v/14))*b}:null,v=U.trail.value[i];if(e){if(i)e.k*=exp(-dt*1.1);v.set(e.x,e.z,e.k,0);}else v.set(0,0,0,0);}
     // The giant.
-    giant.t+=dt;giant.at+=dt*.0126;giant.step.value=(giant.t/LONG*24)%24;const c=camera.position,a=giant.at;giant.m.position.set(c.x-sin(a)*FAR,c.y-14,c.z-cos(a)*FAR);giant.m.rotation.y=a;
+    giant.view(camera,dt);
   }
   level.outside={view,lands,lift,foot:body,giant};
+}
+
+// ---------- the walking giant, far off ----------
+// 10,000 m high, 40 km away: he walks round you. (A sheet 1200 m off, behind the hills.) shader: buildPlain's; at: where he is as it begins (bearing), pace: how fast he goes round you (rad/s).
+function farGiant(scene,shader,at=-.42,pace=.0126){
+  const FAR=1200,LONG=12.927;
+  const tex=new THREE.TextureLoader().load(far_giant);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;const step={value:0};
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),shader({transparent:true,depthWrite:false,uniforms:{map:{value:tex},step},vertexShader:'varying vec2 u;varying vec3 p;void main(){u=uv;vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:`uniform sampler2D map;uniform float step;varying vec2 u;varying vec3 p;
+      vec4 one(float i){vec2 q=vec2((mod(i,12.)+clamp(u.x,.006,.994))/12.,(1.-floor(i/12.)+clamp(u.y,.004,.996))/2.);vec4 c=texture2D(map,q);return vec4(c.rgb*c.a,c.a);}
+      void main(){float i=floor(step),k=step-i;vec4 c=mix(one(i),one(mod(i+1.,24.)),smoothstep(0.,1.,k));if(c.a<.01)discard;c.rgb/=c.a;
+        // Air between him and you: more of it low down.
+        vec3 v=normalize(p-cameraPosition);c.rgb=mix(c.rgb*vec3(.86,.90,.98),FAR+vec3(.20,.10,-.06)*pow(max(0.,dot(v,sun)),4.),.16+.45*exp(-u.y*7.));gl_FragColor=vec4(c.rgb,c.a);}`}));
+  m.frustumCulled=false;m.renderOrder=-8;const H=FAR*Math.tan(14.2*Math.PI/180)*304/258;m.scale.set(H*176/304,H,1);scene.add(m);
+  const G={m,step,at,t:0,view(camera,dt){G.t+=dt;G.at+=dt*pace;step.value=(G.t/LONG*24)%24;const c=camera.position,a=G.at;m.position.set(c.x-Math.sin(a)*FAR,c.y-14,c.z-Math.cos(a)*FAR);m.rotation.y=a;}};return G;
 }

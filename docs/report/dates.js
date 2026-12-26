@@ -1,5 +1,7 @@
 // Made by posters.sh, do not edit. video: [date and time of the file, width, height]
 const DATES = {
+  'tutorial/ring.mp4': ['2026-12-26 17:33:50', 640, 360],
+  'ring.mp4': ['2026-12-26 17:33:50', 1280, 720],
   'pick-marks.mp4': ['2026-12-26 16:56:10', 1280, 720],
   'horse.mp4': ['2026-12-26 15:32:30', 1280, 720],
   'tutorial/horse.mp4': ['2026-12-26 15:32:15', 640, 360],

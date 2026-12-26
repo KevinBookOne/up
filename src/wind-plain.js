@@ -3,7 +3,7 @@
 // level.look: its light, for all that others put into it (climb.js, chute.js, rope-stick.js); level.plain: {view(camera, dt), life: how alive the machine is, 0..1}.
 // Its grass bends in the wind of the wall: windBend (wind-wall.js).
 // Another level may stand on it (horse-room.js): without FOOT and HEART; SIDE, DOTS: how wide its map of the shade is (m), how many dots; sight: how far its camera reaches; PLAIN: {glsl: float under(vec2 q): how much sun
-// something over it lets through there, vec2 tread(vec2 q): how the grass is pressed, float trod(vec2 q): where none is left; U: their uniforms}. level.plain.kit: what makes stones look like these.
+// something over it lets through there, vec2 tread(vec2 q): how the grass is pressed, float trod(vec2 q): where none is left; U: their uniforms}; HIGH: for one that is seen from high up (ring-plain.js): {wide: how far the ground goes (m), air: how thick the air is (for each m), land: glsl: vec3 land(vec3 g, vec2 q): what grows farther off}. level.plain.kit: what makes stones look like these.
 function buildPlain(scene,shared,level){
   const V=THREE.Vector3,L=level,{min,max,abs,sin,cos,hypot,PI,sqrt,floor,round}=Math,F=L.rock,SUN=new V(.60,.60,.53).normalize();
   let seed=907;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),A=(a,b)=>a+(b-a)*rnd(),still=m=>{m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);return m;};
@@ -34,7 +34,7 @@ function buildPlain(scene,shared,level){
     vec4 spot(vec2 q){vec4 s=textureLod(shade,clamp(q/${SIDE}.+.5,.001,.999),0.);s.r*=under(q);s.g=max(s.g,trod(q));return s;}
     // The shadows of clouds, going slowly over the plain.
     float clouds(vec2 q){return mix(.62,1.,smoothstep(.30,.46,textureLod(tiles,q*.0032+t*vec2(.0007,.0003),0.).r));}
-    vec3 haze(vec3 c,vec3 p){float d=length(cameraPosition-p),k=1.-exp(-max(0.,d-6.)*.0019);vec3 v=(p-cameraPosition)/max(d,.01);return mix(c,FAR+vec3(.20,.10,-.06)*pow(max(0.,dot(v,sun)),4.),k);}
+    vec3 haze(vec3 c,vec3 p){float d=length(cameraPosition-p),k=1.-exp(-max(0.,d-6.)*${L.HIGH?L.HIGH.air:'.0019'});vec3 v=(p-cameraPosition)/max(d,.01);return mix(c,FAR+vec3(.20,.10,-.06)*pow(max(0.,dot(v,sun)),4.),k);}
     vec3 flash(vec3 p,vec3 N){return vec3(3.,1.7,.7)*boom.w*max(0.,1.-length(boom.xyz-p)/16.)*(.35+.65*max(0.,dot(N,normalize(boom.xyz-p))));}
   `,DEEP=`// What is farther off than the camera reaches is still drawn.
     vec4 deep(vec4 c){if(${L.sight?'false':'c.w>70.'}){float a=-projectionMatrix[2][2]+projectionMatrix[3][2]/70.;c.z=c.w*mix(a,.99999,1.-70./c.w);}return c;}
@@ -75,15 +75,16 @@ function buildPlain(scene,shared,level){
       float k=(1.-smoothstep(.03,.12+.05*tex(q*.4).r,w))*(1.-smoothstep(e*.6,e,r));return vec2(k,(1.-smoothstep(0.,.9,w))*(1.-smoothstep(e*.6,e,r)))*(.35+.65*pow(.5+.5*sin(r*.55-t*2.6+i),3.));}
   `;
   {
-    const g=new THREE.BufferGeometry(),p=[],id=[],n=112,m=84;for(let j=0;j<=m;j++)for(let i=0;i<n;i++){const r=1000*(j/m)**2.7,a=(i+j%2*.5)/n*2*PI;p.push(cos(a)*r,0,sin(a)*r);}
+    const g=new THREE.BufferGeometry(),p=[],id=[],[n,m,wide,bow]=L.HIGH?[180,150,L.HIGH.wide,3.2]:[112,84,1000,2.7];for(let j=0;j<=m;j++)for(let i=0;i<n;i++){const r=wide*(j/m)**bow,a=(i+j%2*.5)/n*2*PI;p.push(cos(a)*r,0,sin(a)*r);}
     for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,c=a+n,d=b+n;j%2?id.push(a,b,d,a,d,c):id.push(a,b,c,b,d,c);}g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(id);
     still(new THREE.Mesh(g,shader({side:THREE.DoubleSide,vertexShader:`varying vec3 p;void main(){vec2 q=position.xz+cameraPosition.xz;p=vec3(q.x,ground(q),q.y);gl_Position=deep(projectionMatrix*viewMatrix*vec4(p,1.));}`,
-      fragmentShader:GREEN+`varying vec3 p;void main(){
+      fragmentShader:GREEN+(L.HIGH?L.HIGH.land:'')+`varying vec3 p;void main(){
         float r=length(p-cameraPosition);vec4 s=abs(p.x)<${SIDE/2-1}.&&abs(p.z)<${SIDE/2-1}.?texture2D(shade,p.xz/${SIDE}.+.5):vec4(1.,0.,0.,1.);float un=under(p.xz);s.r*=un;s.g=max(s.g,trod(p.xz));
         vec4 a=mix(tex(p.xz*.31),vec4(.46),smoothstep(25.,110.,r)),b=mix(tex(p.xz*1.27+.3),vec4(.46),smoothstep(8.,40.,r)),c=tex(p.xz*.09);float w=ground(p.xz);vec3 N=normalize(vec3(w-ground(p.xz+vec2(.5,0.)),.5,w-ground(p.xz+vec2(0.,.5)))*2.+vec3(a.r-.5,0.,a.a-.5)*.55+vec3(b.r-.5,0.,b.a-.5)*.45);
         vec3 g=green(p.xz)*(.62+.5*b.r+.34*(a.g-.5));
         // Bare earth between the blades near you and round the stones.
         float bare=max(s.g,smoothstep(.62,.78,c.r*.6+a.r*.4)*.8);g=mix(g,vec3(.40,.33,.22)*(.6+.8*b.r),max(bare*.85,(1.-smoothstep(3.,14.,r))*.30));
+        ${L.HIGH?'g=land(g,p.xz);':''}
         float l=s.r*clouds(p.xz);vec3 k=WARM*(.12+.92*max(0.,dot(N,sun)))*l+BLUE*(.62+.38*s.a)*mix(.6,1.,s.a)*mix(.62,1.,un);
         vec3 o=g*(k+flash(p,N));vec2 v=vein(p.xz);o=mix(o,vec3(.10,.03,.02),v.x*.6);o+=life*(vec3(1.35,.16,.05)*v.x+vec3(.34,.035,.012)*v.y*v.y);
         gl_FragColor=vec4(haze(o,p),1.);}`})));

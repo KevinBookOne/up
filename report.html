@@ -435,7 +435,7 @@ const PLANNED = [
   {name: 'Who the giant is', q: 'an old ancient battle rock giant that is still on it\'s duty even if the war is over', note: 'He walks his round and keeps watch, but the enemy is long gone. Everything on him tells this: scars of war under moss and trees, machines still at work, his wind wall still up.'},
   {name: 'Night at the top of the giant', q: 'when you climb him to a certain altitude, it will slowly turn to night, there will be stars and moon on the sky', q2: 'the ancient robot has lights itself, so you can still see', note: 'Night begins around his waist, so that you see the core glow. His core, his eyes and his machines light your way. Done on his page; it comes into the climb next.', open: [['See the night', 'docs/concepts/stone-giant/index.html']]},
   {name: 'More old machine parts on the giant', q: 'more old machine parts for details, on its shoulders, on random parts, to make it look more balanced and ancient tech', q2: 'like its head, but with different style, purpose and usage', note: 'You chose the veteran (D), but with the fighter\'s working wheel in his left shoulder, and more such wheels on legs and hands. Done.', open: [['Before and after', 'docs/concepts/stone-giant/index.html'], ['See him walk', 'docs/concepts/stone-giant/walk.html?view=turn']]},
-  {name: 'The distance on the giant looks good too', q: 'if the scene is too far, it just looks like shit, can we make it look better even if far away?', note: 'Trees, rock and meadows between you and the far land. Being built.'},
+  {name: 'The distance on the giant looks good too', q: 'if the scene is too far, it just looks like shit, can we make it look better even if far away?', note: 'Trees, rock and meadows between you and the far land. First pictures: before and after. Being finished.', img: 'docs/concepts/giant-distance/first.jpg'},
   {name: 'Better pickaxe marks on the wall', q: 'for the trace that the pickaxe leaves on the wall, I want it rebuilt better, give me some options', note: 'You chose Hot (D): the line glows as you slide, then stays dark. Being built.', open: [['See them', 'docs/concepts/pick-marks/index.html']]},
   {name: 'Old armour on the giant', q: 'armour, it also makes the giant look better', note: 'Pickaxes bounce off it, so you have to climb round it. You chose a mix: mostly scales (C), with fortress plates (B) as strong points. He wears it now. His left leg is closed all round, the way goes up his right leg.', open: [['See them', 'docs/concepts/giant-armour/index.html']]},
   {name: 'The giant leaves footprints', q: 'everytime it walks, it leaves behind a big footprint', note: 'A kilometre and a half long. The old ones turn into lakes. Done.', open: [['See them', 'docs/concepts/stone-giant/index.html']]},
@@ -522,6 +522,10 @@ const CARDS = [
     q: ['if the giant moves, and you are sticking your pickaxe on it, you will carry its momentum', 'make sure I can feel all of the situations'],
     media: ['moving-giant.mp4', 'autoplay.mp4', 'tutorial/giant.mp4'], open: [['Open', 'index.html?level=giant']],
     more: ['Twelve situations, one by one: <kbd>E</kbd> next, <kbd>Q</kbd> back, <kbd>3</kbd> he moves at once. The last one is his walk: up to the top, with places to rest and walls that stab.']},
+  {kind: 'gadgets', name: 'Ring of wind', chip: 'test', line: 'Walk in. It spins faster and faster, throws you up, and you fly once round everything.',
+    q: ['there will be something that I can just fly up and view the giant, kind of like mario galaxy\'s star that send you flying'],
+    media: ['ring.mp4', 'tutorial/ring.mp4'], open: [['Open', 'index.html?level=ring']],
+    more: ['Look round with the mouse while you fly, drift with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. A second ring catches you. Later it carries you twice round the giant.']},
   {kind: 'gadgets', name: 'Wind horse', chip: 'test', line: 'Call it with <kbd>4</kbd> and ride to the giant. When his foot comes down, jump from the saddle onto him.',
     q: ['gives a player a horse that he can summon when pressing 3 or 4, it\'s an item, and it\'s used to catch up onto the giant', 'I like the wind one'],
     media: ['horse.mp4', 'tutorial/horse.mp4'], open: [['Open', 'index.html?level=horse']],
@@ -673,6 +677,9 @@ const ASIDE = [
 const LOG = [
   ['2026-12-25', 'creatures', 'The pop sounds like wet mud. Your pick; made by an AI.', 'before-after/pop-sound.mp4', ['Open', 'index.html?level=bomb']],
   ['2026-12-25', 'game', 'Play with a controller, best with a PS5 one. L2 and R2 are your two pickaxes.', ''],
+  ['2026-12-26', 'gadgets', 'The ring of wind: walk in, and it throws you up and once round everything.', 'ring.mp4', ['Open', 'index.html?level=ring']],
+  ['2026-12-26', 'climbing', 'Your pickaxe leaves a glowing line in the rock, and slides with a sound of running grit.', 'pick-marks.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'rooms', 'The giant wears his old armour, starts at night, and is lighter for your computer.', '', ['See him', 'docs/concepts/stone-giant/walk.html']],
   ['2026-12-26', 'rooms', 'Fly freely round the giant and look at him from everywhere.', '', ['Fly', 'docs/concepts/stone-giant/walk.html?view=fly']],
   ['2026-12-26', 'rooms', 'The whole giant at full size, to climb: from the grass to his head, with the night. A test, to feel how big he is.', '', ['Open', 'index.html?level=full']],
   ['2026-12-26', 'rooms', 'If the giant steps on you, you are dead. Get out of his shadow in time.', '', ['Open', 'index.html?level=horse']],
@@ -1282,7 +1289,7 @@ const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
 // Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
 const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
 const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
-const SOUND = ['horse.mp4', 'autoplay.mp4', 'moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const SOUND = ['ring.mp4', 'pick-marks.mp4', 'horse.mp4', 'autoplay.mp4', 'moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
 const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
 // A video that plays: silent, for ever, or only its seconds from .. to.
 function clip(m, props) {
