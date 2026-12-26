@@ -116,7 +116,7 @@ function giantLevel(){
   const K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'],LEANS=-.3;
   const level={
     name:'giant',title:'GIANT',goal:'Climb his leg to the top',note:'Test room: you climb a leg of the walking giant. He moves, and you slide the other way.',
-    live:false,bloomLuma:true,kit:[],egg:null,start:LEDGES[0],far:2600,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,noCrystals:true,
+    live:false,bloomLuma:true,kit:[],egg:null,start:LEDGES[0],sight:2600,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,noCrystals:true,
     LAND:TOP,TOP:46,WAY_UP:TOP,RING,HOLE,THIGH,BOX,LIPS,TREES,RESTS,LEDGES,KINDS,SPOTS,inTree,LEANS,field,rock,F,normal,wallAt,stand,noise,rand,centre:()=>[0,0],
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<LEANS}),
     bombs:Infinity,places:()=>['gun',null],
