@@ -1,7 +1,7 @@
 // The world around the stone giant, for walk.html and film.js. All of it is as big as in life (trees 15 to 25 m, clouds at 1700 m, mountains up to 2500 m), only he is not: 10,000 m.
 // Every picture is made from the time alone, so that a clip can be made picture by picture.
 // face, core: which ones he starts with. renderer: the game's own (src/full-room.js: draw(t,'climb',w,o)); without it, one of its own.
-const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,renderer:given}={})=>{
+const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMOUR */,renderer:given}={})=>{
   const {sin,cos,atan2,atan,PI,abs,max,min,floor,exp,hypot,round,sqrt}=Math,V3=THREE.Vector3,D=PI/180,TAU=2*PI,cl=(x,a=0,b=1)=>max(a,min(b,x)),ease=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k);},mod=(s,l)=>((s%l)+l)%l;
   let seed=77;const rnd=(a=0,b=1)=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const SIZE=10,W=giantSized(SIZE),TILE=65536;   // how big he is; the land repeats after so many metres, both ways: it has no end
@@ -124,7 +124,7 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,renderer:given}={
       fragmentShader:'varying vec3 vC,vW;void main(){gl_FragColor=vec4(show(air(vC,vW)),1.);}'}));m.frustumCulled=false;return m;},woodsFar=grove(),woodsNear=grove(2*RIM+100);scene.add(woodsFar);close.add(woodsNear);
 
   // ---------- the giant ----------
-  const giant=stoneGiant({size:SIZE,look:{uniforms:U,glsl},face,core,tech}),shadeScene=new THREE.Scene(),twin=new THREE.Mesh(giant.mesh.geometry,giant.depth);twin.frustumCulled=false;twin.matrixAutoUpdate=false;shadeScene.add(twin);if(giant.head)shadeScene.add(giant.head.shade);/* HEAD */if(giant.core)shadeScene.add(giant.core.shade);/* CORE */if(giant.tech)shadeScene.add(giant.tech.shade);/* TECH */if(giant.plants)shadeScene.add(...giant.plants.shades);/* PLANTS */scene.add(giant.group);
+  const giant=stoneGiant({size:SIZE,look:{uniforms:U,glsl},face,core,tech,armour/* ARMOUR */}),shadeScene=new THREE.Scene(),twin=new THREE.Mesh(giant.mesh.geometry,giant.depth);twin.frustumCulled=false;twin.matrixAutoUpdate=false;shadeScene.add(twin);if(giant.head)shadeScene.add(giant.head.shade);/* HEAD */if(giant.core)shadeScene.add(giant.core.shade);/* CORE */if(giant.tech)shadeScene.add(giant.tech.shade);/* TECH */if(giant.armour)shadeScene.add(giant.armour.shade);/* ARMOUR */if(giant.plants)shadeScene.add(...giant.plants.shades);/* PLANTS */scene.add(giant.group);
 
   // ---------- NIGHT (night.js): dark.set(0..1), dark.at(height) ----------
   const dark=giantNight(THREE,{uniforms:U,giant,renderer,scene,close,over,lamp,SIZE});dark.dress(glsl);dark.land({paint,shader,ALL,TILE});renderer.setRenderTarget(null);

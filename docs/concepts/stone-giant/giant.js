@@ -364,12 +364,13 @@ const giantLook=THREE=>({uniforms:{grainMap:{value:giantGrain(THREE)},time:{valu
 // look: the world's own light (see giantLook); without it he has a plain one. way: see giantWalk.pose, in metres. walk: his step, speed and lengths in metres and seconds.
 // tech: his old machines ('A' .. 'D', '-': none); later: tech.kind('B') at once, or tech.ask('B') and every picture tech.work(ms). tech.lights: [part, place, colour, strength, reach] of each of their lights.   // TECH
 // face, core: which one he starts with ('A' ..); later: head.set('B') at once, or head.ask('B') and every picture head.work(ms): then nothing stops while it is made; core.kind('B').
-const stoneGiant=({seed=20261,look,size=1,step,face='A',core:kind='A',tech:machines='-'}={})=>{let tech=null;/* TECH */
+const stoneGiant=({seed=20261,look,size=1,step,face='A',core:kind='A',tech:machines='-',armour:plates='-'/* ARMOUR */}={})=>{let tech=null;/* TECH */
   const l=look||giantLook(THREE),walk=giantSized(size,step),core=typeof giantCore==='undefined'?null:giantCore(THREE,{kind,look:l,big:size>2});   // CORE
   const m=giantModel(THREE,core?{uniforms:{...l.uniforms,...core.uniforms},glsl:l.glsl+giantGap.glsl}:l,seed,size),joints={};if(core)m.group.add(core.group);/* CORE */giantWalk.PARTS.forEach((n,i)=>joints[n]=m.joints[i]);
   const pose=(t,way)=>{const p=walk.pose(t,way);m.set(p);if(core)core.set({...p,s:p.s/size},t*walk.slow);/* CORE */if(tech)tech.set(p,t*walk.slow);/* TECH */if(!look)m.uniforms.time.value=t;return p;};pose(0);
   const head=typeof giantHead==='undefined'?null:giantHead(THREE,{kind:face,look:{body:m,joint:joints.head,pace:walk.slow}});   // HEAD: head.set, head.live(t,camera) once a picture
   if(typeof giantTech!=='undefined'){tech=giantTech(THREE,{kind:machines,look:l,body:m,head});pose(0);}   // TECH: his old machines: tech.kind('B'), '-' for none
-  return {head,core,tech,group:m.group,pose,height:walk.HEIGHT,size,walk,joints,uniforms:m.uniforms,mesh:m.mesh,depth:m.depth,plants:m.plants,triangles:m.triangles};
+  const armour=typeof giantArmour==='undefined'?null:giantArmour(THREE,{kind:plates,body:m,tech});   // ARMOUR: his old plates: armour.kind('M'), '-' for none; or armour.ask('M') and every picture armour.work(ms). armour.at('shinL',[x,y,z]): is this place armour?
+  return {head,core,tech,armour/* ARMOUR */,group:m.group,pose,height:walk.HEIGHT,size,walk,joints,uniforms:m.uniforms,mesh:m.mesh,depth:m.depth,plants:m.plants,triangles:m.triangles};
 };
 if(typeof module!=='undefined')module.exports={giantWalk,giantSized,giantShapes};
