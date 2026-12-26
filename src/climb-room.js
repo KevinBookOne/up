@@ -189,7 +189,7 @@ function climbRoom(scene,p,fight,level){
     if(fx)fx.draw();
     if(level.panels)level.panels.draw(clock);
     if(level.drawJars)level.drawJars();
-    play('climbScrape',s.mode==='save'?1:s.mode==='scrape'?min(1,.55+s.sv*.05):s.mode==='hang'&&s.carry&&!s.carry.keys?min(1,.35+hypot(s.carry.u,s.carry.w)*.16):s.mode==='hang'&&!s.footed&&s.hands.some(h=>h.st==='stuck'&&!h.deep)&&!s.hands.some(h=>h.st==='stuck'&&h.deep)?.12:0);
+    play('climbScrape',s.mode==='save'?1:s.mode==='scrape'?min(1,.55+s.sv*.05):s.mode==='hang'&&s.carry&&!s.carry.keys?min(1,.35+hypot(s.carry.u,s.carry.w)*.16):s.mode==='hang'&&!s.footed&&s.hands.some(h=>h.st==='stuck'&&!h.deep)&&!s.hands.some(h=>h.st==='stuck'&&h.deep)?.12:0,!!s.carry);
   }
   return {body,hold:climb.hold,mouse,key,look,view,update,freeLook:true,halt(){climb.halt();play('climbScrape',0);},climb,arms,gun,fx,mark,events,go,
     get time(){return time;},get topAt(){return topAt;},get last(){return last;},shake};

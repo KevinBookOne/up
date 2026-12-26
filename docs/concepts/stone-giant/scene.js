@@ -125,6 +125,7 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
 
   // ---------- the giant ----------
   const giant=stoneGiant({size:SIZE,look:{uniforms:U,glsl},face,core,tech,armour/* ARMOUR */}),shadeScene=new THREE.Scene(),twin=new THREE.Mesh(giant.mesh.geometry,giant.depth);twin.frustumCulled=false;twin.matrixAutoUpdate=false;shadeScene.add(twin);if(giant.head)shadeScene.add(giant.head.shade);/* HEAD */if(giant.core)shadeScene.add(giant.core.shade);/* CORE */if(giant.tech)shadeScene.add(giant.tech.shade);/* TECH */if(giant.armour)shadeScene.add(giant.armour.shade);/* ARMOUR */if(giant.plants)shadeScene.add(...giant.plants.shades);/* PLANTS */scene.add(giant.group);
+  const light0=typeof giantLight==='undefined'?null:giantLight(THREE,{giant,twin,renderer}),fields=light0?[light0.woods(woodsFar,9216),light0.woods(woodsNear,2*RIM+100,4)]:[];   // LIGHT (light.js): only what is seen, only as fine as it is seen
 
   // ---------- NIGHT (night.js): dark.set(0..1), dark.at(height) ----------
   const dark=giantNight(THREE,{uniforms:U,giant,renderer,scene,close,over,lamp,SIZE});dark.dress(glsl);dark.land({paint,shader,ALL,TILE});renderer.setRenderTarget(null);
@@ -251,6 +252,7 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
     puffs.material.uniforms.lens.value.set(cam.near,cam.far);puffs.material.uniforms.sunV.value.copy(SUN).transformDirection(cam.matrixWorldInverse);
     const part=mod(t/PASS,1),thick=feet?max(1-ease(0,.055,part),ease(.945,1,part)):0;mist.material.uniforms.thick.value=thick;mist.visible=thick>0;front.visible=ring||feet;
 
+    if(light0){light0.before();for(const f of fields)f(cam);}   // LIGHT
     dark.live(t,cam,frame.height);   // NIGHT: his lights where they are now, the core's shadow map
     // His shadow, then all that is far, then what is right before you (with its own measure of depth), then the clouds over the one and under the other.
     if(!given)renderer.info.reset();if(!(climb&&o.still)){light(U.shadeMat.value,6200,5000);renderer.setRenderTarget(shade);renderer.clear();renderer.render(shadeScene,lamp);}if(fine){light(U.fineMat.value,small,feet?2000:aim.y,climb||fly?eye:null);renderer.setRenderTarget(shadeFine);renderer.clear();renderer.render(shadeScene,lamp);}else U.fineMat.value.set(0,0,0,-1,0,0,0,-1,0,0,0,-1,0,0,0,1);
@@ -259,5 +261,5 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
     renderer.setRenderTarget(climb?o.target:null);renderer.render(over,cam);if(given){renderer.autoClear=true;renderer.setClearColor(0,1);}
     stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;stats.puffs=n;
   }
-  return {night:dark,waist/* NIGHT */,draw,size,stats,orbit,flying/* FLY */,gap,face:near1,giant,earth,walk:W,renderer,cam,loop,LOOP,U,glsl,SKIN,RIVER,SUN,shader,TILE,twin};
+  return {light:light0/* LIGHT */,night:dark,waist/* NIGHT */,draw,size,stats,orbit,flying/* FLY */,gap,face:near1,giant,earth,walk:W,renderer,cam,loop,LOOP,U,glsl,SKIN,RIVER,SUN,shader,TILE,twin};
 };

@@ -296,24 +296,38 @@ const audio = (() => {
     }
     sinkLoop.env.gain.setTargetAtTime(.8*level,t,.08);
   }
-  // The two pickaxes' scrape down the stone (climb.js), louder the faster (level 0..1; 0 stops it).
-  let climbLoop=null;
-  function climbScrape(level){
+  // The two pickaxes' scrape down the stone (climb.js): running grit (assets/slide-loop.js, chosen by the owner in docs/concepts/slide-sounds), an endless take: the faster,
+  // the louder, the brighter and the quicker. level 0..1; 0 stops it. Without the take: noise through a band, as before.
+  let climbLoop=null,slideMade=null;
+  function slideTake(){
+    if(!slideMade&&typeof SLIDE_LOOPS!=='undefined'){
+      const b=atob(SLIDE_LOOPS.L4),x=(slideMade=ctx.createBuffer(1,b.length,24000)).getChannelData(0);
+      for(let i=0;i<x.length;i++){const v=b.charCodeAt(i)/127.5-1;x[i]=(v<0?-1:1)*(Math.pow(256,Math.abs(v))-1)/255;}
+    }
+    return slideMade;
+  }
+  function climbScrape(level,carried){
     if(!ctx||!playing||muted)level=0;
     if(!(level>.01)){
       if(!climbLoop)return;
-      const {src,env}=climbLoop,t=ctx.currentTime;climbLoop=null;
-      env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);env.gain.linearRampToValueAtTime(0,t+.08);src.stop(t+.1);
+      // (The slide is over, the grit it has loosened runs on for a moment; at a pause it is silent at once.)
+      const {src,env,band,take}=climbLoop,t=ctx.currentTime,on=take&&playing&&!muted;climbLoop=null;
+      env.gain.cancelScheduledValues(t);env.gain.setValueAtTime(env.gain.value,t);
+      if(on){env.gain.setTargetAtTime(0,t+.05,.24);band.frequency.setTargetAtTime(3200,t,.2);src.stop(t+1.4);}else{env.gain.linearRampToValueAtTime(0,t+.08);src.stop(t+.1);}
       return;
     }
-    const t=ctx.currentTime;
+    const t=ctx.currentTime,k=Math.min(1,level);
     if(!climbLoop){
-      const src=ctx.createBufferSource(),band=ctx.createBiquadFilter(),env=ctx.createGain();
-      src.buffer=noise;src.loop=true;band.type='bandpass';band.frequency.value=2900;band.Q.value=1.4;
-      src.connect(band).connect(env).connect(bus);env.gain.setValueAtTime(0,t);src.start(t,Math.random()*2);
-      climbLoop={src,env};
+      const src=ctx.createBufferSource(),band=ctx.createBiquadFilter(),env=ctx.createGain(),take=slideTake();
+      src.buffer=take||noise;src.loop=true;
+      if(take){band.type='lowpass';band.frequency.value=1800+9000*k;src.playbackRate.value=.84+.3*k;}else{band.type='bandpass';band.frequency.value=2900;band.Q.value=1.4;}
+      src.connect(band).connect(env).connect(bus);env.gain.setValueAtTime(0,t);src.start(t,Math.random()*(take?take.duration:2));
+      climbLoop={src,env,band,take};
     }
-    climbLoop.env.gain.setTargetAtTime(1.1*level,t,.03);
+    const {src,env,band,take}=climbLoop;
+    if(!take){env.gain.setTargetAtTime(1.1*k,t,.03);return;}
+    // (A light grip that creeps is heard too: .12 of the speed is .4 of the sound. carried: on the giant, over his voice.)
+    env.gain.setTargetAtTime((carried?2.7:1.6)*Math.pow(k,.7),t,.04);band.frequency.setTargetAtTime(1800+9000*k,t,.06);src.playbackRate.setTargetAtTime(.84+.3*k,t,.08);
   }
   // ---------- the creatures (creatureMade) ----------
   // A loop of one of them: level, and more for its filter. At 0 it ends within .15 s; asked for no more (the game stands
