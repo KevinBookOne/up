@@ -35,7 +35,7 @@ function climbRoom(scene,p,fight,level){
     else if(e==='bounce'){shake.k=max(shake.k,1);play('climbBounce');fight.spark(at.copy(d.at).addScaledVector(d.n,.05),'rock',16);}
     else if(e==='launch'){play('climbLaunch',min(1,d.v/8.5));if(level.moves)level.moves.on(e,d);}
     else if(e==='hop')play('climbLaunch',.25);
-    else if(e==='out')play('climbOut');
+    else if(e==='out'){if(!(d&&d.torn&&level.moves))play('climbOut');}// (torn off the giant: no sound)
     else if(e==='save'){shake.k=max(shake.k,min(2.2,.8+d.v*.07));}
     else if(e==='slip'){shake.k=max(shake.k,1);play('pickSlip');}
     else if(e==='scratch'){if(fx){fx.scratch(d.i,d.from,d.to,d.n);if(climb.state.mode!=='hang'&&Math.random()<.35){fx.chips(d.to,d.n,1);fx.dust(d.to,d.n,1);}if(level.moves&&climb.state.carry&&!climb.state.carry.keys)level.moves.scratch(d);}}

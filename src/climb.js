@@ -456,7 +456,8 @@ function climbSystem(p,o){
     const n=S.n||list[0].n,rx=n.z,rz=-n.x,k=keys();
     let up=+k.has('KeyW')-k.has('KeyS'),side=sideways(n);
     if(S.footed&&up<0)up=0;
-    const C=S.carry,q=C?C.keys:1;if(!q||S.pinned&&S.footed)up=side=0;// (dragged along, or pressed on: carried)
+    const C=S.carry,q=C?C.keys:1;if(!q||S.pinned&&S.footed)up=side=0;// (dragged along, or pressed on, you climb slower: carried)
+    const against=v=>C&&C.drags&&v<0?carryRules.AGAINST:1,qs=q*against(side*(C?C.u:0)),qu=q*against(up*(C?C.w:0));
     const push=up||side,l=hypot(up,side)||1;
     // In to the wall without a bounce.
     const flat=list.filter(h=>h.n.x*n.x+h.n.z*n.z>.9);
@@ -471,7 +472,7 @@ function climbSystem(p,o){
     vn+=(130*on-22*vn)*dt;
     // Along it: the keys speed the body up; without them it swings out and stops.
     const toward=(v,to,calm)=>to&&v*to>=0&&abs(v)<=abs(to)?v+Math.sign(to-v)*min(abs(to-v),R.ACC*dt):to+(v-to)*exp(-dt/calm);
-    vt=toward(vt,q*side/l*R.ACROSS,side?.06:.15);vy=toward(vy,q*up/l*(up>0?R.UP:R.DOWN),.06);
+    vt=toward(vt,qs*side/l*R.ACROSS,side?.06:.15);vy=toward(vy,qu*up/l*(up>0?R.UP:R.DOWN),.06);
     if(!side&&abs(vt)<.01)vt=0;if(!up&&abs(vy)<.01)vy=0;
     // The arms' reach: slower toward the limit, along it at the limit, drawn back in beyond it.
     const e=p.y+R.EYE;let top=-Infinity,far=-1,most=R.ARM-.04;
@@ -714,7 +715,7 @@ function climbArms(layer){
         const k=S.hands[a.i],sg=a.i?1:-1;a.hit=max(0,a.hit-h);
         const strike=a.hit>0||k.st==='wind'&&k.hit>=0&&k.hit-k.t<R_SNAP;
         const to=strike?HIT:k.st==='wind'?(k.t>.2?HIGH:RAISE):k.st==='stuck'||k.st==='gun'||k.st==='bomb'||k.st==='rope'?LOW:CARRY,fast=strike||k.st==='wind';
-        const jolt=(S.warn||S.carry&&!S.carry.keys)&&k.st==='stuck'?1:k.charged&&k.st==='wind'?.25:0;
+        const jolt=(S.warn||S.carry&&S.carry.drags)&&k.st==='stuck'?1:k.charged&&k.st==='wind'?.25:0;
         for(let j=0;j<6;j++){
           const bob=k.st==='free'?[sin(s)*.009*walk*sg,(sin(s+(a.i?0:1.2))**2-.5)*.012*walk,0,cos(2*s)*.012*walk,0,0][j]+(j===1?sin(i.clock*1.8+a.i)*.0015:0):0;
           spring(a.pose[j],to[j]+bob,strike?4200:fast?1500:420,strike?110:fast?64:36,h);

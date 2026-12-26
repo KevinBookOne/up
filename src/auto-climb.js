@@ -158,7 +158,7 @@ function autoClimb(o){
     C.say='brace';let t=0,on=0;const mid=()=>{const [a,b]=s.hands.map(h=>h.st==='stuck'?h.at:null),u=a||b||p,v=b||a||p;return {x:(u.x+v.x)/2,y:max(u.y,v.y)+.1,z:(u.z+v.z)/2};};look(()=>at(mid()));still();
     while(!until()&&hangs()){
       yield;t+=dt;const w=g.coming(),n=out();
-      if(push&&w&&w.wait<0&&s.carry&&!s.carry.keys){on+=dt;if(on>.12){const x=w.pull[0]*n.z-w.pull[2]*n.x,y=w.pull[1];climb(abs(y)>.5?-y:0,abs(x)>.5?-x:0);}}else{on=0;still();}
+      if(push&&w&&w.wait<0&&s.carry&&s.carry.drags){on+=dt;if(on>.12){const x=w.pull[0]*n.z-w.pull[2]*n.x,y=w.pull[1];climb(abs(y)>.5?-y:0,abs(x)>.5?-x:0);}}else{on=0;still();}
       if(!w&&t>.8){const q=towards();if(q)look({x:q.x,y:q.y+.3,z:q.z});t=-R1(.6,1.4);}
       if(t>-.05&&t<0)look(()=>at(mid()));
     }

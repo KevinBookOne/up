@@ -52,7 +52,8 @@ const carryRules=(()=>{
   // KEYS: pushing against it: so much of the way. STEEP: a pick that is dragged stays in rock that slopes less than this (|normal.y|; to strike it in: climb.js, FLAT). PRESS: pressed on, that much of it adds to the hold; HARD: from here on you hardly move
   // (SLOW: so much) and hanging costs nothing (m/s2). LOOSE: pulled off, so much of it is taken from the hold. TIRE: so
   // much of what hanging costs elsewhere: here his moves take the rest.
-  const KEYS=.64,STEEP=.8,PRESS=.8,HARD=8,SLOW=.25,LOOSE=.2,TIRE=.25;
+  // CREEP: dragged along you still climb, by W A S D, so much of your usual speed; AGAINST: of that, against the way you slide.
+  const CREEP=.36,AGAINST=.2,KEYS=.64,STEEP=.8,PRESS=.8,HARD=8,SLOW=.25,LOOSE=.2,TIRE=.25;
   // Pulled off. By two firm picks you swing out on your arms (ARMS: so far at most, BACK, CALM: how fast it comes back, how soon it is still) and it costs
   // energy, WORK for every m/s2 over EASY a second. By one: it holds ONE, and tears once it was pulled over that by TEAR m/s; a light one LIGHT and SLIP.
   const ARMS=.62,BACK=7,CALM=.42,GIVE=.9,WORK=1.85,EASY=10,ONE=14,TEAR=2.1,LIGHT=5,SLIP=.9;
@@ -60,8 +61,8 @@ const carryRules=(()=>{
   // JAR: energy that being torn off costs.
   const RIP=4.4,FLY=3,CATCH=.5,NEAR=.24,JAR=18;
   // Your hands on him. u, w: the slide along the wall and up (m/s); out: how far the body has swung out (m); strain: over what the pick
-  // holds, so far (m/s); keys: how much W A S D still do; free: hanging costs nothing now; way: how far you were dragged, all in all [x,y,z].
-  const hands=()=>({u:0,w:0,out:0,vo:0,strain:0,slip:0,keys:1,free:false,press:0,pull:0,way:[0,0,0]}),R={ds:0,dy:0,cost:0,torn:'',light:false,bump:0};
+  // holds, so far (m/s); keys: how much W A S D still do, drags: you are being dragged; free: hanging costs nothing now; way: how far you were dragged, all in all [x,y,z].
+  const hands=()=>({u:0,w:0,out:0,vo:0,strain:0,slip:0,keys:1,drags:false,free:false,press:0,pull:0,way:[0,0,0]}),R={ds:0,dy:0,cost:0,torn:'',light:false,bump:0};
   // One step. f: what acts on you, taken apart at the wall: {s: along it, y: up, n: out of it} (m/s2); i: {firm, light: picks, side, up: the
   // keys, stam}. -> {ds, dy: dragged so far, cost: energy, torn: '' or why all comes out ('pull', 'light', 'tired'), light: only the light pick does, bump: m/s back at the wall}.
   function hold(h,f,i,dt){
@@ -88,7 +89,7 @@ const carryRules=(()=>{
     if(N>1){R.cost+=WORK*max(0,pull-EASY)*dt;if(pull>EASY&&i.stam-R.cost<=0)R.torn='tired';}
     else if(h.strain>(N?TEAR:SLIP))R.torn=N?'pull':'light';
     if(N&&i.light&&h.slip>SLIP)R.light=true;
-    h.free=press>HARD;h.keys=now>.05?0:h.free?SLOW:1;
+    h.free=press>HARD;h.drags=now>.05;h.keys=h.drags?CREEP:h.free?SLOW:1;
     return R;
   }
 
@@ -137,7 +138,7 @@ const carryRules=(()=>{
     if(o.low&&e>OFF&&q.been>BALANCE&&!o.blocked(x,z)){q.torn=CATCH;q.pull=AWAY;go({vx:x*TOSS,vy:HOP,vz:z*TOSS});return;}
     if(!o.edge(x,z)){const f=(e-FEET)*STAGGER*dt;p.vx+=x*f;p.vz+=z*f;}else{const v=p.vx*x+p.vz*z;if(v>0){p.vx-=x*v;p.vz-=z*v;}}
   }
-  return {SLOWLY,HEAVY,WEIGHED,PINNED,SKIM,SKIP,HOPS,afoot,feet,CLOG,DRAWN,LOFT,OUTWARD,FLOATS,GLIDE,EASIER,LEAN,AIR,GUST,BEAR,SINK,blown,heavy,gust,WAYS,START,SHARP,SOFT,WARN,LANDS,THUD,HOLD,RUB,COST,FAR,KEYS,STEEP,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,WITH,THROWS,EASE,SOONER,share,FEET,STAGGER,EDGE,BOB,OFF,TOSS,HOP,AWAY,BALANCE,
+  return {CREEP,AGAINST,SLOWLY,HEAVY,WEIGHED,PINNED,SKIM,SKIP,HOPS,afoot,feet,CLOG,DRAWN,LOFT,OUTWARD,FLOATS,GLIDE,EASIER,LEAN,AIR,GUST,BEAR,SINK,blown,heavy,gust,WAYS,START,SHARP,SOFT,WARN,LANDS,THUD,HOLD,RUB,COST,FAR,KEYS,STEEP,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,WITH,THROWS,EASE,SOONER,share,FEET,STAGGER,EDGE,BOB,OFF,TOSS,HOP,AWAY,BALANCE,
     grow,speed,way,go,soft,hands,hold,tires,face,does};
 })();
 

@@ -27,10 +27,10 @@ function fullBody(p,o){
 
   // ---------- the parts near you ----------
   // RIM: parts so near have rock round you (m); SEAM: with another part that near he stands; EARLY: and as long as you are not that high yet: you have just got on.
-  const RIM=94,SEAM=150,EARLY=90;let look=0;
+  const RIM=94,STAY=26,SEAM=150,EARLY=90;let look=0;
   function neighbours(){
-    const f=frame();S.list=[];S.seam=false;t1.copy(middle()).applyMatrix4(f);const w=t1.clone(),q=new V3();
-    for(let n=0;n<o.parts.length;n++){q.copy(w).applyMatrix4(e.copy(stand(n)).invert());if(near.close(n,q,RIM))S.list.push(n);if(n!==S.here&&S.here>=0&&near.close(n,q,SEAM))S.seam=true;}
+    const f=frame(),was=S.list;S.list=[];S.seam=false;t1.copy(middle()).applyMatrix4(f);const w=t1.clone(),q=new V3();
+    for(let n=0;n<o.parts.length;n++){q.copy(w).applyMatrix4(e.copy(stand(n)).invert());/* (A part that is near you stays so until it is clearly farther: as he moves it comes and goes at the rim, and each time all its fine rock was thrown away at once and made anew: a hole one saw through him by.) */if(near.close(n,q,was&&was.includes(n)?RIM+STAY:RIM))S.list.push(n);if(n!==S.here&&S.here>=0&&near.close(n,q,SEAM))S.seam=true;}
     S.low=w.y<80;
   }
   const g=new Float64Array(16);
@@ -108,7 +108,7 @@ function fullBody(p,o){
   // The next of his moves is told WARN s before; it goes on until he stands still again (carry.js: go).
   function beat(){
     const w=S.walk,t=down(its());for(const [at,name,far] of BEATS){const u=w.u-t+at,wait=(u-w.u)/(SPEED*w.rate);if(wait<=0||wait>C3.WARN||u<=J.next+1e-6)continue;
-      const q=C3.go(name,far),m=stand(S.here).elements;for(const c of q.changes)c.dv=own(m,[-c.dv[0],c.dv[1],-c.dv[2]]);J.next=u;M.add(q,wait);return;}
+      const q=C3.go(name,far),f=own(stand(S.here).elements,[0,0,1]),l=hypot(f[0],f[2])||1,X=f[0]/l,Z=f[2]/l;/* JOURNEY: up and down are yours, as you stand on him, and forward is level, however his foot or his shin is tilted just then: each move one way only, as on the practice leg (tests/bots/same.js) */for(const c of q.changes){const [x,y,z]=c.dv;c.dv=[-x*Z-z*X,y,x*X-z*Z];}J.next=u;M.add(q,wait);return;}
   }
   function ride(dt){
     const w=S.walk;drag[0]=drag[1]=drag[2]=0;air.fill(0);if(S.here<0||w.rate<=0){if(M.S.moves.length)M.S.moves.length=0;M.S.v.fill(0);M.S.drag.fill(0);M.S.air.fill(0);M.S.blow.fill(0);M.S.heave=0;J.next=-Infinity;return;}
@@ -201,7 +201,7 @@ function fullScene(scene,shared,renderer,level){
 // The climbing room's, with the parachute; this adds where you are on him (fullBody), the places, the readout. game.js: body, hold, key, look, view, update, halt.
 function fullPlay(scene,p,fight,level){
   const R=fullRules,{min,max,exp,abs,hypot}=Math,W=level.world,PL=R.PLACES,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};let room=null;
-  const body=level.body=fullBody(p,{parts:W.parts,index:W.index,home:W.home,walk:W.walk,earth:W.earth,metal:W.metal,build:W.builders.build,show:W.cubes.show,hide:W.cubes.hide,space:()=>level.space,thrown(){say('pickSlip');F.jolt=max(F.jolt,1);}}),S=body.S;
+  const body=level.body=fullBody(p,{parts:W.parts,index:W.index,home:W.home,walk:W.walk,earth:W.earth,metal:W.metal,build:W.builders.build,show:W.cubes.show,hide:W.cubes.hide,space:()=>level.space,thrown(){F.jolt=max(F.jolt,1);/* (no sound as one flies off: the owner's wish) */}}),S=body.S;
   level.setField(body.F);level.eye=p;
   // What his walk does to you (carry.js; climb.js asks for it).
   level.moves={drag:body.carry,blow:body.blow,heave:body.heave,share:body.share,on(e,d){if(e==='swept')body.swept(d.why);if(e!=='launch')rides(e,d);},scratch(d){if(base.fx&&Math.random()<.5){base.fx.chips(d.to,d.n,2,{speed:1.8});if(Math.random()<.4)base.fx.dust(d.to,d.n,1);}}};
@@ -251,7 +251,7 @@ function fullPlay(scene,p,fight,level){
   // ---------- how his walk is heard and felt (as in giant-room.js) ----------
   // jolt: the view shakes, slowly; lean: how far it gives way to the pull; wind: he is under way. far: s until the thud of his foot has come up to you.
   const F={jolt:0,lean:[0,0,0],hum:0,grit:0,wind:0,last:null,clock:0,landed:0,far:0,fast:0,sink:0},BEFORE={up:'rise',down:'sink'},AS={up:'lift',down:'drop'},side=to=>to[0]*Math.cos(p.yaw)-to[2]*Math.sin(p.yaw);
-  const rides=(e,d)=>{if(e==='bump'){say('ropeBump',min(1,d.v/2.4));F.jolt=max(F.jolt,.9);if(base.fx)for(const h of C.hands)if(h.st==='stuck')base.fx.dust(h.at,h.n,5);}else{say('pickSlip');say('climbOut');F.jolt=max(F.jolt,1);}};
+  const rides=(e,d)=>{if(e==='bump'){say('ropeBump',min(1,d.v/2.4));F.jolt=max(F.jolt,.9);if(base.fx)for(const h of C.hands)if(h.st==='stuck')base.fx.dust(h.at,h.n,5);}else F.jolt=max(F.jolt,1);};
   const flesh=carryBody();
   function feel(dt){
     const M=body.jolts.M,q=M.tell(),v=hypot(...M.S.v),h=C.carry,big=q?min(1,q.v/11):0;
@@ -262,7 +262,7 @@ function fullPlay(scene,p,fight,level){
     if(M.S.landed!==F.landed){F.landed=M.S.landed;F.jolt=max(F.jolt,.5+1.2*max(big,.4));F.far=min(3,.3+body.high()/2500);}
     if(F.far>0&&(F.far-=dt)<=0)say('giant','land',max(.35,1-body.high()/14000));
     if(F.fast>3&&v<.3&&F.last&&F.last.name){if(F.last.name!=='down'){say('giant','thud',.5);F.jolt=max(F.jolt,.35);}F.last.name='';}F.fast=v<.3?0:max(F.fast,v);
-    if(h&&!h.keys&&(F.grit-=dt)<=0){F.grit=.11;say('giant','drag',min(1,.35+hypot(h.u,h.w)*.13));}
+    if(h&&h.drags&&(F.grit-=dt)<=0){F.grit=.11;say('giant','drag',min(1,.35+hypot(h.u,h.w)*.13));}
     F.jolt*=exp(-dt*4.6);F.wind+=(S.walk.rate*(S.here<0?0:1)-F.wind)*(1-exp(-dt*1.5));if(level.sway)level.sway.step(dt,M.tug(),M.S.v);
   }
   // As in giant-room.js: the view gives way to the pull, and shakes, slow and wide; never into the rock.

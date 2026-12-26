@@ -6,7 +6,7 @@ function giantRoom(scene,p,fight,level){
   const {min,max,exp,abs,sin,cos,hypot,random}=Math,R=carryRules,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},the=()=>typeof game!=='undefined'?game:null,keys=()=>the()&&the().keys;
   if(typeof giantSound!=='undefined'&&typeof audio!=='undefined')giantSound.ready();
   // rock: the climbing room under the bombs and ropes: its chips and dust, its shaking.
-  let room=null,rock=null;const G=carryPlay(p,{level,climb:()=>room.climb,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);},thrown(){say('pickSlip');J.jolt=max(J.jolt,1);along();}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
+  let room=null,rock=null;const G=carryPlay(p,{level,climb:()=>room.climb,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);},thrown(){J.jolt=max(J.jolt,1);along();/* (no sound as one flies off: the owner's wish) */}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
   // Torn or thrown off: bits of vine, leaves, dust and crumbs fly the way you do.
   function along(){const at=[p.x,p.y+1.2,p.z],how={wide:.7,v:1.2,out:[p.vx,p.vz]};out.crumble(at,24,{...how,kind:'leaf',size:.75});out.crumble(at,14,{...how,wide:.9,kind:'vine'});out.crumble(at,46,{...how,kind:'dust',size:1.3});out.crumble(at,10,how);}
   // jolt: the view shakes; lean: which way it leans (the way you are pulled); hum: how hard he trembles.
@@ -14,7 +14,7 @@ function giantRoom(scene,p,fight,level){
   level.moves={drag:()=>G.drag,blow:()=>G.blow,heave:()=>M.S.heave,share:G.share,on(e,d){
       G.on(e,d);if(e==='launch')return;
       if(e==='bump'){say('ropeBump',min(1,d.v/2.4));J.jolt=max(J.jolt,.9);if(rock.fx)for(const h of room.climb.state.hands)if(h.st==='stuck')rock.fx.dust(h.at,h.n,5);}
-      else{say('pickSlip');say('climbOut');J.jolt=max(J.jolt,1);if(e==='swept')along();}},
+      else{J.jolt=max(J.jolt,1);if(e==='swept')along();}},
     // The picks plough through the stone.
     scratch(d){if(random()<.5){rock.fx.chips(d.to,d.n,2,{speed:1.8});if(random()<.4)rock.fx.dust(d.to,d.n,1);}if(random()<.12)out.crumble([d.to.x+d.n.x*.08,d.to.y,d.to.z+d.n.z*.08],1,{wide:.05});}};
   // The walls that stab (spikes.js), on his walk only: these do take your health; without any you are back where you last rested, with all of it. A fall costs none.
@@ -83,7 +83,7 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
   const side=to=>to[0]*cos(p.yaw)-to[2]*sin(p.yaw);
   const BEFORE={up:'rise',down:'sink'},AS={up:'lift',down:'drop'};
   function update(dt){
-    const q=M.tell(),S=M.S,h=room.climb.state.carry,dragged=!!h&&!h.keys,v=hypot(...S.v);
+    const q=M.tell(),S=M.S,h=room.climb.state.carry,dragged=!!h&&h.drags,v=hypot(...S.v);
     // He strains, and goes: each way has its own voice, from the side he goes to.
     if(q&&(!last||last.q!==q.q)){last={q:q.q,name:q.name,on:false};say('giant',BEFORE[q.name]||'creak',1,-.85*side(q.to));trickle(4,.8);}
     if(q&&q.on&&!last.on){last.on=true;say('giant',AS[q.name]||'sweep',1,-.6*side(q.to));J.jolt=max(J.jolt,1.2);trickle(q.name==='down'?2:8,1.3);dust();}
