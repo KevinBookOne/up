@@ -119,6 +119,10 @@ const tutorialRules=(()=>{
         'It winds up, throws you far, and a second ring sets you down.',
         `*Look round with the mouse. ${k('W A S D')}: drift.`,
         'Nothing can hurt you on the way.']],
+      ['wheel','The great wheel',1,'Each step he takes turns the wheel.',[
+        'Brown iron holds your picks. Smooth green iron does not.',
+        '*Stand between two teeth: it carries you up.',
+        'The rod: cross while it is out.']],
       ['bomb','Bombs',1,`${k('E')} takes the bombs.`,[
         'Lit, it ticks, then breaks rock, bars and creatures.',
         `*${k('E')}: take them. ${k('B')}: in hand. Click: light, then throw.`,
@@ -161,7 +165,7 @@ const tutorialRules=(()=>{
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','diamond','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','giant','horse','ring','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','diamond','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','giant','horse','ring','wheel','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it

@@ -663,6 +663,25 @@ const audio = (() => {
           air.g.gain.setTargetAtTime(3*level,t,.12);air.s.playbackRate.setTargetAtTime(.8+.65*pitch,t,.15);
         }};
     })(),
+    // ---------- the giant's machines (wheel-sound.js) ----------
+    // iron(what, v, pan): groan, turn, clack, out, in, stop, chain, tick, grip, each played as one source, from its side; farther off: duller (wheelSound.dull).
+    // (No filter node here: after a sample of 24 kHz that ends within one of its blocks Chrome's filter runs away, up to where all is noise.)
+    ...(()=>{
+      const kept=new Map(),buffer=(what,far)=>{const x=wheelSound.next(what);let b=kept.get(x);if(!b)kept.set(x,b=[]);if(!b[far]){const a=far?wheelSound.dull(x):x;b[far]=ctx.createBuffer(1,a.length,wheelSound.RATE);b[far].getChannelData(0).set(a);}return b[far];};
+      return {iron(what,v=1,pan=0){if(!ctx||!playing||muted||!(v>.03)||!wheelSound.KINDS[what])return;const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(what,v<.6?1:0);g.gain.value=3*v;q.pan.value=.75*Math.max(-1,Math.min(1,pan));s.connect(g).connect(q).connect(bus);s.start();}};
+    })(),
+    // ---------- his parts (parts/kit-sound.js) ----------
+    // part(x: samples, {v, pan, pitch, wait, rate}): once, wait s from now; partLoop(key, x, v, pan, pitch): round and round, v 0 ends it.
+    ...(()=>{
+      const kept=new Map(),buffer=(x,rate)=>{let b=kept.get(x);if(!b){b=ctx.createBuffer(1,x.length,rate);b.getChannelData(0).set(x);kept.set(x,b);}return b;},loops={};
+      return {
+        part(x,{v=1,pan=0,pitch=1,wait=0,rate=24000}={}){if(!ctx||!playing||muted||!(v>.01))return;const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(x,rate);s.playbackRate.value=pitch;g.gain.value=3*v;q.pan.value=.75*Math.max(-1,Math.min(1,pan));s.connect(g).connect(q).connect(bus);s.start(ctx.currentTime+wait);},
+        partLoop(key,x,v=0,pan=0,pitch=1,rate=24000){
+          const t=ctx?ctx.currentTime:0;let l=loops[key];if(!(v>.004)||!ctx||!playing||muted){if(l){l.g.gain.setTargetAtTime(0,t,.08);l.s.stop(t+.6);loops[key]=null;}return;}
+          if(!l){const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(x,rate);s.loop=true;g.gain.setValueAtTime(0,t);s.connect(g).connect(q).connect(bus);s.start();l=loops[key]={s,g,q};}
+          l.g.gain.setTargetAtTime(3*v,t,.07);l.q.pan.setTargetAtTime(.75*Math.max(-1,Math.min(1,pan)),t,.07);l.s.playbackRate.setTargetAtTime(pitch,t,.1);
+        }};
+    })(),
     // ---------- the wind ring (ring-sound.js) ----------
     // ring(what, v): take, wind, throw, catch, hold, down, each played as one source (take: it winds up right after it); ringHum(near 0..1, pan, climb 0..1): the hum of the nearest; ringAir(level, pitch 0..1): the wind of your flight; 0 ends either.
     ...(()=>{

@@ -1,5 +1,14 @@
 // Made by posters.sh, do not edit. video: [date and time of the file, width, height]
 const DATES = {
+  'his-parts/wheel.mp4': ['2026-12-27 03:42:19', 1280, 720],
+  'his-parts/weights.mp4': ['2026-12-27 03:39:14', 1280, 720],
+  'his-parts/tendon.mp4': ['2026-12-27 03:38:29', 1280, 720],
+  'his-parts/screw.mp4': ['2026-12-27 03:38:29', 1280, 720],
+  'his-parts/clock.mp4': ['2026-12-27 03:38:29', 1280, 720],
+  'his-parts/buckets.mp4': ['2026-12-27 03:38:29', 1280, 720],
+  'his-parts/bellows.mp4': ['2026-12-27 03:38:29', 1280, 720],
+  'his-parts/bell.mp4': ['2026-12-27 03:38:29', 1280, 720],
+  'before-after/swing-with-him.mp4': ['2026-12-27 03:34:40', 1920, 540],
   'before-after/climb-while-dragged.mp4': ['2026-12-26 23:36:58', 1920, 540],
   'before-after/roller-coaster.mp4': ['2026-12-26 21:39:27', 1920, 540],
   'tutorial/edges.mp4': ['2026-12-26 18:54:53', 640, 360],

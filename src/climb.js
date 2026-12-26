@@ -169,7 +169,7 @@ const climbRules = (() => {
 // crumbling tiles, keys(): the held keys (a Set), on(event,data): sounds and effects, beside(p,n): on curved
 // rock, the wall next to the body (caveKit), which it then follows; without it the wall is the pick's plane; bubble(): the
 // crystal's bubble that holds the body (bubbleHold, crystal.js), or null; carry(): on a wall that moves, what drags at the body
-// just now ([x,y,z], m/s2; carry.js); share(d): there, how much of its energy a jump the way d costs (0..1); tires(hands): how much of what hanging costs it costs there (edge.js)}.
+// just now ([x,y,z], m/s2; carry.js); share(d): there, how much of its energy a jump the way d costs (0..1); tires(hands): how much of what hanging costs it costs there (edge.js); front(): true: all he holds is a thing that moves with him; edge(x,y,z): false: no edge to climb onto there (parts/kit-play.js)}.
 // The game's step calls body(dt) first; when it answers true the system has the body and hold(dt) moves it.
 function climbSystem(p,o){
   const R=climbRules,{min,max,abs,hypot,ceil,exp,sin,cos}=Math,V=THREE.Vector3,K=o.space,H=1.8;
@@ -223,7 +223,8 @@ function climbSystem(p,o){
         else{
           // Only under a rim (the overhang's next course): out from under it, and on up.
           const d=K.pushOut(p.x,p.z,y+K.STEP,y+H,K.R||.35),x=K.pos[0],z=K.pos[1];
-          if(d<=.3&&!K.insideBody(x,y,z,H)&&(!B||B.fits(x,y,z))){p.x=x;p.z=z;p.y=y;}else{r.up=true;dy=0;}
+          // (K.soft: so far at once, no more: parts/kit.js.)
+          if(d<=.3&&!K.insideBody(x,y,z,H)&&(!B||B.fits(x,y,z))){if(K.soft&&d>K.soft()){const k=K.soft()/d,a=p.x+(x-p.x)*k,b=p.z+(z-p.z)*k;if(!K.insideBody(a,p.y,b,H)){p.x=a;p.z=b;}dy=0;}else{p.x=x;p.z=z;p.y=y;}}else{r.up=true;dy=0;}
         }
       }else if(dy<0){
         const y=p.y+dy/n,f=under(B);
@@ -232,6 +233,7 @@ function climbSystem(p,o){
         if(o.beside&&K.insideBody(p.x,y,p.z,H)){
           const d=K.pushOut(p.x,p.z,y+K.STEP,y+H,K.R),x=K.pos[0],z=K.pos[1];
           if(d>.3||K.insideBody(x,y,z,H)||B&&!B.fits(x,y,z)){r.down=true;break;}
+          if(K.soft&&d>K.soft()){const k=K.soft()/d,a=p.x+(x-p.x)*k,b=p.z+(z-p.z)*k;if(!K.insideBody(a,p.y,b,H)){p.x=a;p.z=b;}break;}
           p.x=x;p.z=z;
         }
         p.y=y;
@@ -356,10 +358,10 @@ function climbSystem(p,o){
   function ledge(up=R.MANTLE,at=null){
     const B=bubble();let best=null;
     for(let k=0;k<16;k++)for(const r of [.5,.7,.9,1.1]){
-      const a=k/16*Math.PI*2,x=p.x+cos(a)*r,z=p.z+sin(a)*r;if(at&&!at(x,z))continue;const f=K.floorAt(x,z,p.y+up,0);
-      if(f<p.y+.3||K.insideBody(x,f,z,H)||best&&best.r<=r||B&&!(B.fits(x,f,z)&&B.fits(p.x,f,p.z)))continue;
+      const a=k/16*Math.PI*2,x=p.x+cos(a)*r,z=p.z+sin(a)*r;if(at&&!at(x,z))continue;const f=K.over?K.over(x,z,p.y+up,p.y+.3):K.floorAt(x,z,p.y+up,0);// (over: as floorAt, not lower than that: parts/kit.js)
+      if(f<p.y+.3||best&&best.r<=r||K.insideBody(x,f,z,H)||o.edge&&!o.edge(x,f,z)||B&&!(B.fits(x,f,z)&&B.fits(p.x,f,p.z)))continue;
       // The whole footprint on it, so the body does not teeter on the edge.
-      if(K.floorAt(x+cos(a)*.15,z+sin(a)*.15,f)<f-(o.beside?.14:.01))continue;
+      if((K.over?K.over(x+cos(a)*.15,z+sin(a)*.15,f+K.STEP,f-.15):K.floorAt(x+cos(a)*.15,z+sin(a)*.15,f))<f-(o.beside?.14:.01))continue;
       let clear=true;
       for(let y=p.y;y<f&&clear;y+=.12)clear=!K.insideBody(p.x,y,p.z,H);
       // Nor may rock stand in the way over the edge.
@@ -448,9 +450,10 @@ function climbSystem(p,o){
     const list=stuck();
     if(!list.length)return;
     // On curved rock the body keeps to the wall beside it, not to the plane of its picks, and turns with it.
-    const was=S.n||list[0].n,by=o.beside?o.beside(p,was):null;
+    const was=S.n||list[0].n,F=!!o.front&&o.front(),by=o.beside&&!F?o.beside(p,was):null;
     if(o.beside){
-      const to=by?by.n:list[0].n,q=1-exp(-dt*9),x=was.x+(to.x-was.x)*q,z=was.z+(to.z-was.z)*q,l=hypot(x,z)||1;
+      // (front: all he holds moves with him: then he stays before his picks, and nothing beside him turns him: parts/kit-play.js.)
+      const to=by?by.n:F&&list[1]?{x:(list[0].n.x+list[1].n.x)/2,z:(list[0].n.z+list[1].n.z)/2}:list[0].n,q=1-exp(-dt*9),x=was.x+(to.x-was.x)*q,z=was.z+(to.z-was.z)*q,l=hypot(x,z)||1;
       S.n={x:x/l,z:z/l};
     }
     const n=S.n||list[0].n,rx=n.z,rz=-n.x,k=keys();
@@ -465,7 +468,7 @@ function climbSystem(p,o){
     if(o.beside){
       // At OFF from the rock; under a brow no further in than half a metre past the picks.
       const at=list.reduce((a,h)=>a+(h.at.x-p.x)*n.x+(h.at.z-p.z)*n.z,0)/list.length+R.OFF;
-      on=max(by?R.OFF-by.gap:-1,at-.5,-.4);
+      on=max(by?R.OFF-by.gap:-1,at-(F?0:.5),-.4);
     }
     if(C)on+=C.out;
     let vn=S.v.x*n.x+S.v.z*n.z,vt=S.v.x*rx+S.v.z*rz,vy=S.v.y;

@@ -425,7 +425,7 @@ const PLANNED = [
   {name: 'The stone giant, end of stage two', q: 'it needs to be very very big, walking on an endless grassland', q2: 'like climbing an actual mountain', note: 'No face, no toenails, moss all over, tall and long. From the ground you see only his leg; the rest is in the clouds. In 3D now, with his walk; not in the game yet.', img: 'docs/concepts/stone-giant/walk.jpg', open: ['His walk and the pictures', 'docs/concepts/stone-giant/index.html']},
   {name: 'Places only his momentum gets you past', q: 'there should be some parts that we can only pass by using the giant\'s momentum to fly up', note: 'A belt of smooth iron that no pickaxe holds in, too high to jump. When his foot comes down you let go, he throws you up, and you catch the rock above it. Being built.'},
   {name: 'Swinging on the rope while the giant moves', q: 'let me feel the flow of the giant moving when I am on the rope', note: 'His moves swing you: he goes forward, you trail behind and come back; he lifts, you get heavy; he comes down, you float. Being built, small giant room first.'},
-  {name: 'Parts of the giant to climb: a wheel, a clock, a weight system', q: 'a wheel that when I climb on it, it will turn; a clock that will move by itself, and I can hang on it', q2: 'go up only if the wheel spins', note: 'Your drawing: two toothed rails, a wheel between them, a rope over it with a weight on each end. All of it goes up, but only while the wheel spins. Five more are being built beside these: a bell you swing, a chain of buckets, tendons that shoot you up, a great screw, a lung that blows. Each gets its own test room.', img: 'docs/concepts/giant-parts/drawing-weights.png'},
+  {name: 'Parts of the giant to climb: a wheel, a clock, a weight system', q: 'a wheel that when I climb on it, it will turn; a clock that will move by itself, and I can hang on it', q2: 'go up only if the wheel spins', note: 'Your drawing: two toothed rails, a wheel between them, a rope over it with a weight on each end. All eight can be played now, each in its own test room. Next: you say which ones go onto the giant.', open: [['Wheel', 'index.html?level=part-wheel'], ['Clock', 'index.html?level=part-clock'], ['Weights', 'index.html?level=part-weights'], ['Bell', 'index.html?level=part-bell'], ['Buckets', 'index.html?level=part-buckets'], ['Tendons', 'index.html?level=part-tendon'], ['Screw', 'index.html?level=part-screw'], ['Lung', 'index.html?level=part-bellows']], img: 'docs/concepts/giant-parts/drawing-weights.png'},
   {name: 'Climbing the giant while he moves', q: 'if it moves up, you will slide down; if it moves left, you will slide right', note: 'His movement drags at your pickaxes. You feel it coming and set both picks in time. Trees and bulging rocks on him are places to rest. Its test room is ready.', open: [['Open its test room', 'index.html?level=giant']]},
   {name: 'The wind wall round the giant', q: 'a big circle around the giant, you can\'t walk out of it, kind of like a wind shield', q2: 'you can see the wall only if you get close to it', note: 'It moves with him. Near it you hear the wind, then you see it, and it pushes you back. Its test room is ready; next it goes round the giant.', open: [['Open its test room', 'index.html?level=wind']]},
   {name: 'The game plays by itself', q: '自動遊玩模式', note: 'One key, and your climber climbs alone: holds on as he moves, rests, climbs on. Look around, watch it faster, or take over at any moment. Done in the giant\'s leg room; the whole giant comes later.', open: [['Open, then press P', 'index.html?level=giant']]},
@@ -683,6 +683,14 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-27', 'rooms', 'A wheel that turns under your weight. Climb faster than it turns, or swing yourself up.', 'his-parts/wheel.mp4', ['Open', 'index.html?level=part-wheel']],
+  ['2026-12-27', 'rooms', 'A giant clock that moves by itself. Hang on its hands and let them carry you up.', 'his-parts/clock.mp4', ['Open', 'index.html?level=part-clock']],
+  ['2026-12-27', 'rooms', 'The weight system from your drawing: it goes up only while the wheel spins. Ride one weight down, then the other.', 'his-parts/weights.mp4', ['Open', 'index.html?level=part-weights']],
+  ['2026-12-27', 'rooms', 'His alarm bell: swing it with your own weight, let go, and fly.', 'his-parts/bell.mp4', ['Open', 'index.html?level=part-bell']],
+  ['2026-12-27', 'rooms', 'An endless chain of buckets, up on one side, down on the other. A beam tips them on the way.', 'his-parts/buckets.mp4', ['Open', 'index.html?level=part-buckets']],
+  ['2026-12-27', 'rooms', 'His tendons snap tight as he walks and shoot you up from rope to rope.', 'his-parts/tendon.mp4', ['Open', 'index.html?level=part-tendon']],
+  ['2026-12-27', 'rooms', 'A great screw in his spine that winds you upwards.', 'his-parts/screw.mp4', ['Open', 'index.html?level=part-screw']],
+  ['2026-12-27', 'rooms', 'His lung breathes in and out: it lifts you, and its air blows you up.', 'his-parts/bellows.mp4', ['Open', 'index.html?level=part-bellows']],
   ['2026-12-25', 'creatures', 'The pop sounds like wet mud. Your pick; made by an AI.', 'before-after/pop-sound.mp4', ['Open', 'index.html?level=bomb']],
   ['2026-12-25', 'game', 'Play with a controller, best with a PS5 one. L2 and R2 are your two pickaxes.', ''],
   ['2026-12-26', 'climbing', 'Autoplay shows three bots: one plays well, one plays badly, one tries to break it (P, then the left and right arrow).', '', ['Open', 'index.html?level=giant']],
@@ -698,7 +706,7 @@ const LOG = [
   ['2026-12-26', 'rooms', 'If the giant steps on you, you are dead. Get out of his shadow in time.', '', ['Open', 'index.html?level=horse']],
   ['2026-12-26', 'rooms', 'Your wind horse: call it with <kbd>4</kbd>, ride to the shadow of his foot, jump from the saddle onto him.', 'horse.mp4', ['Open', 'index.html?level=horse']],
   ['2026-12-26', 'rooms', 'Night on the giant: sunset at his hips, the core glows at his waist, stars, moon and lamps above.', '', ['See it', 'docs/concepts/stone-giant/index.html']],
-  ['2026-12-26', 'sounds', 'The giant has a real voice: a moving mountain, and now and then a lonely whale. His footstep is short and dull.', '', ['Listen', 'docs/concepts/giant-roar/index.html']],
+  ['2026-12-26', 'game', 'The giant has a real voice: a moving mountain, and now and then a lonely whale. His footstep is short and dull.', '', ['Listen', 'docs/concepts/giant-roar/index.html']],
   ['2026-12-26', 'climbing', 'The giant\'s legs take turns now. Before, his right leg sometimes stepped twice.', '', ['Open', 'index.html?level=giant']],
   ['2026-12-26', 'climbing', 'The arrow and the rings on the giant are gone: you find out yourself. The picture of his leg stays.', 'moving-giant.mp4', ['Open', 'index.html?level=giant']],
   ['2026-12-26', 'rooms', 'Fixed: the walls of the tutorial are back. They were gone since noon.', '', ['Open', 'index.html?level=tutorial']],
@@ -1291,7 +1299,7 @@ $('.choices').append(...CHOICES.map(c => el('li' + (c.pick ? '.made' : ''), {}, 
 // The clips of a choice play only while you see them.
 const plays = new IntersectionObserver(l => l.forEach(({target: v, isIntersecting: on}) => { if (!on) return v.pause(); v.muted = true; if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); }), {rootMargin: '80px'});
 if (!STILL) $$('.choices video').forEach(v => plays.observe(v));
-$('.ideas').append(...PLANNED.map(p => el('li', {}, el('h4', {}, p.name), [p.q, p.q2].filter(Boolean).map(q => el('p.quote', {}, el('q', {}, q))), p.note && el('p', {}, p.note), p.img && el('img', {src: p.img, alt: 'Drawing: ' + p.name, loading: 'lazy'}), p.open && el('p', {}, link(p.open)))));
+$('.ideas').append(...PLANNED.map(p => el('li', {}, el('h4', {}, p.name), [p.q, p.q2].filter(Boolean).map(q => el('p.quote', {}, el('q', {}, q))), p.note && el('p', {}, p.note), p.img && el('img', {src: p.img, alt: 'Drawing: ' + p.name, loading: 'lazy'}), p.open && el('p', {}, (Array.isArray(p.open[0]) ? p.open : [p.open]).flatMap((o, i) => i ? [' · ', link(o)] : [link(o)])))));
 
 // ---------- pictures and videos ----------
 const FILES = 'recordings/', POSTERS = 'docs/report/posters/', asMedia = m => typeof m === 'string' ? {src: m} : m;
@@ -1415,11 +1423,11 @@ const viewer = (() => {
 
 // ---------- the log ----------
 {
-  const host = $('#days'), FIRST = 10, days = [...new Set(LOG.map(l => l[0]))];
+  const host = $('#days'), FIRST = 10, days = [...new Set(LOG.map(l => l[0]))].sort().reverse();
   for (const d of days) {
     const list = LOG.filter(l => l[0] === d), date = new Date(d + 'T12:00'), ol = el('ol', {id: 'd' + d});
     list.forEach(([, kind, text, v, a], i) => {
-      const spot = el('span'), li = el('li', {hidden: i >= FIRST}, icon(kind, ''), el('div', {}, el('p', {}, el('span', {html: text}), a && link(a)), el('small', {}, KINDS[kind])), spot); ol.append(li);
+      const spot = el('span'), li = el('li', {hidden: i >= FIRST}, icon(KINDS[kind] ? kind : 'game', ''), el('div', {}, el('p', {}, el('span', {html: text}), a && link(a)), el('small', {}, KINDS[kind] || KINDS.game)), spot); ol.append(li);
       if (v) Promise.resolve(glance({src: v}) || look({src: v})).then(see => spot.replaceWith(shot({src: v}, see, () => viewer.file(v), text.replace(/<[^>]+>/g, ''))));
     });
     const more = list.length > FIRST && el('button.btn.more', {type: 'button', 'aria-expanded': 'false', onclick: e => { const open = more.getAttribute('aria-expanded') === 'true'; $$('li', ol).forEach((l, i) => l.hidden = open && i >= FIRST); more.setAttribute('aria-expanded', !open); more.textContent = open ? `Show all ${list.length}` : 'Show fewer'; if (open) ol.closest('.day').scrollIntoView(); }}, `Show all ${list.length}`);
