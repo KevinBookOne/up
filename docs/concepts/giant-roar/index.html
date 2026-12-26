@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Choose the giant's sounds</title>
 <style>
@@ -30,19 +31,19 @@
 <body>
 <main>
   <h1>The giant's sounds</h1>
-  <p>Click one to hear it. Choose one roar and one footstep. A to F and 1 to 4 are made by an AI.</p>
-  <h3>His footstep</h3>
+  <p>Click one to hear it. All but G and the old ones are made from sounds of an AI.</p>
+  <h3>His footstep: you chose 8</h3>
   <div class="looks"></div>
-  <h3>His roar</h3>
+  <h3>His roar: you chose F, and now and then C</h3>
   <div class="looks"></div>
   <h3>The roar you know</h3>
   <div class="looks"></div>
 </main>
 <script>
-  const L = [[['1', '1', 'Heavy earth', 'A deep blow into soft ground, then clods fall back.', 'land'], ['2', '2', 'Falling cliff', 'A hard crack, then far thunder rolls away. My pick.', 'land'],
-    ['3', '3', 'The ground gives way', 'A long, crushing rumble.', 'land'], ['4', '4', 'Rockslide', 'Tons of stone crash, and pebbles trickle.', 'land'], ['step-now', 'Now', 'The dong', 'To compare.', 'land']], [['A', 'A', 'Old iron ship', 'A huge iron hull bends and groans.'], ['B', 'B', 'War horn', 'A cracked horn, blown deep inside him.'], ['C', 'C', 'Lonely whale', 'A long, sad call in a stone cave.'],
-    ['D', 'D', 'Old beast', 'A deep, rough roar from a chest as big as a hill. My pick.'], ['E', 'E', 'Waking machine', 'A growling engine and heavy gears.'], ['F', 'F', 'Moving mountain', 'Rock grinds on rock, almost like a voice.']],
-    [['G', 'G', 'Today\'s voice, louder', 'The same stone groan. In the game until you choose.'], ['now', 'Before', 'As it was', 'To compare.']]];
+  const L = [[['5', '5', 'Sack of sand', 'One short, dull thump.', 'land'], ['6', '6', 'Tree trunk on moss', 'A soft, padded thud. The shortest.', 'land'], ['7', '7', 'Far cannon', 'Round and low, as if through fog.', 'land'],
+    ['8', '8', 'Dull earth', 'A muffled blow into the ground, and a few crumbs.', 'land'], ['9', '9', 'Only a tremble', 'No blow at all, the ground just shakes.', 'land'], ['step-now', 'Now', 'The dong', 'To compare.', 'land']], [['A', 'A', 'Old iron ship', 'A huge iron hull bends and groans.'], ['B', 'B', 'War horn', 'A cracked horn, blown deep inside him.'], ['C', 'C', 'Lonely whale', 'A long, sad call in a stone cave.'],
+    ['D', 'D', 'Old beast', 'A deep, rough roar from a chest as big as a hill.'], ['E', 'E', 'Waking machine', 'A growling engine and heavy gears.'], ['F', 'F', 'Moving mountain', 'Rock grinds on rock, almost like a voice.']],
+    [['G', 'G', 'Today\'s voice, louder', 'The same stone groan.'], ['now', 'Before', 'As it was', 'To compare.']]];
   document.querySelectorAll('.looks').forEach((box, n) => box.innerHTML = L[n].map(([id, k, name, line, still = 'step']) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video src="${id}.mp4" poster="${still}.jpg" preload="metadata" playsinline></video><i></i></button><span class="mark ${id}">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join(''));
   const films = [...document.querySelectorAll('.film')], stop = b => { const v = b.firstChild; v.pause(); b.classList.remove('playing'); };
   for (const b of films) {

@@ -83,11 +83,13 @@ const padRules=(()=>{
     if(n==='LT')return c.swap?'M2':'M0';if(n==='RT')return c.swap?'M0':'M2';
     return c.rope&&n==='Up'?'ShiftLeft':c.rope===2&&n==='Down'?'ControlLeft':PLAY[n];
   }
+  // LONG: the cross up, held so long (s), is key 4, where there is a horse to call (c.horse).
+  const LONG=.4;
   // Your hands on it. step(q: as read gives it, or null, c, dt, dead) -> {keys: [[key, down]..] in order, does: what is no key, look: [x, y] px}.
   // A button keeps what it was pressed for; where that would mean something else it is let go, and counts again from its next press.
   function hands(){
     const was=BUTTONS.map(()=>false),held=BUTTONS.map(()=>null),on=new Set(),rim={rim:0},AGAIN=[.4,.12];
-    let mode='',steps=[],way='',free=false,wait=0,both=false,tilt=false;
+    let mode='',steps=[],way='',free=false,wait=0,both=false,tilt=false,long=0;
     function step(q,c,dt,dead=DEAD){
       const keys=[],does=[],want=new Set();let turn=[0,0];
       if(c.mode!==mode){for(const k of on)keys.push([k,false]);on.clear();held.fill(null);mode=c.mode;steps=[];way='';free=false;rim.rim=0;}
@@ -103,6 +105,7 @@ const padRules=(()=>{
         if(!down)held[i]=null;else if(!was[i]){held[i]=a;if(a&&a[0]==='!'&&a!=='!way')does.push(a.slice(1));}else if(held[i]!==a)held[i]=null;
         was[i]=down;if(held[i]&&held[i][0]!=='!')want.add(held[i]);
       });
+      long=c.horse&&held[12]==='Digit1'?long+dt:0;if(long>=LONG)want.add('Digit4');
       // Ways on a page and in the menu: the cross (on a page it is keys, above) or the left stick, once it has been in the middle there.
       if(q&&(mode==='page'||mode==='menu')){
         const s=flick(...q.l,way);if(!s)free=true;
@@ -130,8 +133,10 @@ const padRules=(()=>{
   const KEYS={Space:'A',Ctrl:'B',E:'X',R:'Y',Q:'LB',F:'RB',X:'R3',Tab:'Back',Esc:'Start',1:'Up',2:'Left',3:'Right',B:'Down',Shift:'L3'},LEFT='L stick';
   // What stands for a key on the page: '': nothing (one name for several keys), null: no button, the key stays. m: {before: the key right
   // before it, after: the words behind it, swap: as in action}.
-  function label(key,kind,{before='',after='',swap=false}={}){
+  function label(key,kind,{before='',after='',next='',swap=false}={}){
     if(key==='WASD'||key==='W')return LEFT;
+    if(key==='4')return 'Hold '+name('Up',kind);
+    if(key==='A'&&next==='D'&&!before)return '← →';
     if('ASD'.includes(key))return before&&'WAS'.includes(before)?'':key==='A'?'←':key==='D'?'→':null;
     if(key==='Mouse')return 'R stick';
     if(key==='LMB'||key==='RMB')return name((key==='LMB')===(swap||/^\s*:?\s*put it down/.test(after))?'RT':'LT',kind);
@@ -160,7 +165,7 @@ const padRules=(()=>{
     if(s)l.push(s);return any?l:null;
   }
   // The belt's tags (hud.js), by their keys: the same on every pad.
-  const tags=()=>({1:'↑',2:'←',3:'→',B:'↓',X:'R3'});
+  const tags=()=>({1:'↑',2:'←',3:'→',B:'↓',X:'R3',4:'⇑'});// (⇑: hold it.)
   return {BUTTONS,DEAD,USE,PIXEL,stick,look,walk,flick,trigger,touch,other,read,use,action,hands,menu,kind,name,label,words,tags};
 })();
 
@@ -185,7 +190,7 @@ body.pad main .at{color:#fff1df;outline:2px solid #ffe6c2;outline-offset:2px;box
   }
   function key(e){
     const b=e.previousSibling,a=e.nextSibling;
-    set(e,R.label(e.textContent,kind,{before:b&&b.nodeName==='KBD'?b.textContent:'',after:a&&a.nodeType===3?a.data:'',swap:swap()}));
+    set(e,R.label(e.textContent,kind,{before:b&&b.nodeName==='KBD'?b.textContent:'',after:a&&a.nodeType===3?a.data:'',next:a&&a.nodeName==='KBD'?a.textContent:'',swap:swap()}));
   }
   function text(t){
     const p=t.parentElement;if(!p||p.closest('kbd,[data-pad],script,style,template'))return;
@@ -228,7 +233,7 @@ function padPlay(o){
     const rope=!s||c.active?0:s.swinging?2:s.state.rope&&s.state.rope.hand>=0?1:0;
     // (Off the wall and the rope. Weapons off the rack and the turret go by the left button.)
     const l=[c.state.gun.hand,d.pouch?d.pouch.state.hand:-1,s?s.state.hand:-1,o.fight.state.weapon!=='none'||o.turret.state.mode==='hand'?0:-1];
-    return {mode,rope,swap:!c.active&&rope<2&&l.includes(0)&&!l.includes(1),auto:auto?auto.on:undefined};
+    return {mode,rope,swap:!c.active&&rope<2&&l.includes(0)&&!l.includes(1),auto:auto?auto.on:undefined,horse:!!d.horse};
   }
 
   // ---------- as the keyboard and the mouse do it ----------
@@ -270,7 +275,9 @@ function padPlay(o){
   // A short soft knock in your hands when a pick bites, a bomb goes off, you are hurt, the wind shoves you, the giant moves: with its sound (audio.js). Strong, weak, ms.
   const KNOCK={climbCrack:deep=>[0,deep?.4:.25,55],bombBoom:(v=1)=>[.6*v,.5*v,260],hurt:(v=0)=>[.25+.3*v,.3,130],windShove:(v=1)=>[.12*v,.34*v,620],
     // (The giant: up: heavy and low, down: light and quick, along: both; his foot lands; he drags you.)
-    giant:(what,v=1)=>({lift:[.62*v,.05*v,460],drop:[0,.6*v,300],sweep:[.26*v,.36*v,340],land:[.8*v,.4*v,300],thud:[.18*v,.12*v,150],drag:[.1*v,.38*v,130]}[what]||[0,0,0])};
+    giant:(what,v=1)=>({lift:[.62*v,.05*v,460],drop:[0,.6*v,300],sweep:[.26*v,.36*v,340],land:[.8*v,.4*v,300],thud:[.18*v,.12*v,150],drag:[.1*v,.38*v,130]}[what]||[0,0,0]),
+    // (The wind horse: each hoof, the burst.)
+    horse:(what,v=1)=>({hoof:[0,.13*v,35],burst:[.12,.4,420],leap:[.1,.25,160]}[what]||[0,0,0])};
   function knock(strongMagnitude,weakMagnitude,duration){
     const a=using&&raw&&raw.vibrationActuator,auto=o.auto&&o.auto();if(!a||!a.playEffect||!duration||auto&&auto.speed>1)return;
     try{const r=a.playEffect('dual-rumble',{duration,strongMagnitude:Math.min(1,strongMagnitude),weakMagnitude:Math.min(1,weakMagnitude)});if(r&&r.catch)r.catch(()=>{});}catch{}

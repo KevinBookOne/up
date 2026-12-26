@@ -16,32 +16,13 @@ function windLevel(){
     return h+smoothstep(170.,520.,r)*(10.+10.*sin(q.x*.013+.7)*sin(q.y*.011+2.1)+4.*sin(q.x*.031+q.y*.027));}`;
 
   // ---------- the stones ----------
-  // Each kind once, about 1 m: cut by planes, a little uneven. n: planes, flat, tall: its proportions, big: half the size of its box.
-  let seed=4242;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),A=(a,b)=>a+(b-a)*rnd();
-  function kind(n,wide,tall,deep,rough=1){
-    const P=[];for(let i=0;i<n;i++){const y=1-2*(i+.5)/n+A(-.12,.12),a=i*2.39996+A(-.3,.3),s=Math.sqrt(max(0,1-y*y));P.push([s*cos(a),y,s*sin(a),A(.72,1)]);}
-    const big=max(wide,tall,deep)*1.12,box={x0:-wide*1.2,x1:wide*1.2,y0:-tall*1.2,y1:tall*1.2,z0:-deep*1.2,z1:deep*1.2,cell:min(big/9,min(wide,tall,deep)/2.6)},least=min(wide,tall,deep);
-    return {box,field:caveField(y=>(x,z)=>{const a=x/wide,b=y/tall,c=z/deep;let d=-9;for(const q of P){const e=a*q[0]+b*q[1]+c*q[2]-q[3]*.86;if(e>d-.1)d=smax(d,e,.1);}d*=least;if(abs(d)<.3)d+=rough*(.05*noise(x*2.1,y*2.1+n,z*2.1)+.02*noise(x*5,y*5,z*5));return d*.8;},box)};
-  }
-  const KINDS=[kind(15,1,.8,.85),kind(11,1.25,.5,.95),kind(18,.8,1,.75),kind(13,1,.62,.6),
-    // The old stones: tall, a little tilted; and one that has fallen.
-    kind(9,.5,1.75,.42,.5),kind(10,.52,1.45,.44,.5),kind(9,1.6,.36,.42,.6)];
-  const STONES=[];
-  const stone=(k,x,z,s,turn,sink,lean=0)=>{
-    const b=KINDS[k].box,q={k,x,z,s,turn,lean,c:cos(turn),n:sin(turn),y:ground(x,z)+b.y1/1.2*s*(1-sink)};q.reach=hypot(max(b.x1,b.y1*abs(lean)*1.5),b.z1)*s;STONES.push(q);return q;};
+  const {KINDS,STONES,stone,A,rnd,from,about,FAR}=plainStones(4242,ground,noise);
   // A ring of old stones, half of it gone, and one alone; the rocks: near you a few you will meet, more farther off, in groups.
   for(const [i,k,s] of [[0,4,1],[1,5,1.05],[2,4,.86],[4,5,1.15],[5,6,1],[7,4,1.1]]){const a=.4+i/9*2*PI;stone(k,-24+6.2*sin(a),13+6.2*cos(a),s*1.12,a+A(-.3,.3),k===6?.5:.6,k===6?0:A(-.12,.12));}
   stone(5,37,-13,1.5,.7,.6,.1);stone(4,-13,-39,1.45,2.1,.6,-.09);
   for(const [x,z,s] of [[16,15,1.5],[-15,30,1.2],[31,22,1.9],[-35,-12,2.1],[14,-29,1.7],[40,5,1.3],[-6,40,1.6],[-41,14,1],[22,-37,1.2]]){stone(floor(rnd()*4),x,z,s,A(0,6.3),A(.6,.85));for(let i=0;i<3;i++){const a=A(0,6.3),d=s*A(1.1,1.9);stone(floor(rnd()*4),x+d*sin(a),z+d*cos(a),s*A(.16,.42),A(0,6.3),A(.5,.8));}}
   for(let i=0;i<46;i++){const a=A(0,6.3),d=48+92*rnd()**.8,x=d*sin(a),z=d*cos(a),s=A(.5,2.3);stone(floor(rnd()*4),x,z,s,A(0,6.3),A(.6,.9));if(i%2)stone(floor(rnd()*4),x+s*A(1,1.6),z+A(-.6,.6),s*A(.2,.45),A(0,6.3),.7);}
-  // Metres from stone q, right in its box, roughly outside it.
-  function from(q,x,y,z){
-    const a=x-q.x,c=z-q.z,h=(y-q.y)/q.s,u=(a*q.c-c*q.n)/q.s-h*q.lean,w=(a*q.n+c*q.c)/q.s,b=KINDS[q.k].box,o=hypot(max(0,abs(u)-b.x1),max(0,abs(h)-b.y1),max(0,abs(w)-b.z1));
-    return (o>.25?o:max(o*.8,KINDS[q.k].field.at(u,h,w)))*q.s*.94;
-  }
-  // Where which stones are: FAR m round each; farther off F says no more than FAR.
-  const CELL=6,FAR=3,cells=new Map(),key=(i,j)=>i*4096+j;
-  for(const q of STONES){const r=q.reach+FAR;for(let i=floor((q.x-r)/CELL);i<=floor((q.x+r)/CELL);i++)for(let j=floor((q.z-r)/CELL);j<=floor((q.z+r)/CELL);j++){const k=key(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(q);}}
+  const stonesAt=about();
 
   // ---------- the foot ----------
   // Toes to the south (z). TOP: where the leg is broken off; HEART: the hollow with the machine's heart, open to the front.
@@ -77,7 +58,7 @@ function windLevel(){
     const g=(y-ground(x,z))*.96;let d=min(g,max(FAR,y-6.5));
     const far=hypot(max(0,abs(x)-7.2),max(0,abs(z-1.5)-9.4),max(0,y-11.6));
     if(far>.01)d=min(d,far+.2);else if(inFoot(x,y,z))d=min(footField.at(x,y,z),max(d,g>0?-9:g));
-    const l=y<9&&cells.get(key(floor(x/CELL),floor(z/CELL)));if(l)for(const q of l){if(hypot(x-q.x,z-q.z)-q.reach<d)d=min(d,from(q,x,y,z));}
+    const l=y<9&&stonesAt(x,z);if(l)for(const q of l){if(hypot(x-q.x,z-q.z)-q.reach<d)d=min(d,from(q,x,y,z));}
     return d;
   }
   const kit=caveKit(rock,{top:60,bottom:-3}),M=kit.movement;
@@ -104,6 +85,37 @@ function windLevel(){
     buildScene:(scene,shared)=>buildPlain(scene,shared,level),
   };
   return level;
+}
+
+// ---------- the stones of a plain ----------
+// seed, ground(x, z), noise. KINDS: each kind once, STONES: those that lie about, stone(kind, x, z, size, turn, how deep it is sunk, lean): one more, A(a, b), rnd: its dice; from(q, x, y, z): metres from one; about(): which are near, once all lie:
+// (x, z) -> list or undefined, FAR m round each. (The rooms wind and horse have them.)
+function plainStones(seed,ground,noise){
+  const {abs,min,max,hypot,sin,cos,floor}=Math,{smax}=caveMath,CELL=6,FAR=3;
+  // Each kind once, about 1 m: cut by planes, a little uneven. n: planes, flat, tall: its proportions, big: half the size of its box.
+  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),A=(a,b)=>a+(b-a)*rnd();
+  function kind(n,wide,tall,deep,rough=1){
+    const P=[];for(let i=0;i<n;i++){const y=1-2*(i+.5)/n+A(-.12,.12),a=i*2.39996+A(-.3,.3),s=Math.sqrt(max(0,1-y*y));P.push([s*cos(a),y,s*sin(a),A(.72,1)]);}
+    const big=max(wide,tall,deep)*1.12,box={x0:-wide*1.2,x1:wide*1.2,y0:-tall*1.2,y1:tall*1.2,z0:-deep*1.2,z1:deep*1.2,cell:min(big/9,min(wide,tall,deep)/2.6)},least=min(wide,tall,deep);
+    return {box,field:caveField(y=>(x,z)=>{const a=x/wide,b=y/tall,c=z/deep;let d=-9;for(const q of P){const e=a*q[0]+b*q[1]+c*q[2]-q[3]*.86;if(e>d-.1)d=smax(d,e,.1);}d*=least;if(abs(d)<.3)d+=rough*(.05*noise(x*2.1,y*2.1+n,z*2.1)+.02*noise(x*5,y*5,z*5));return d*.8;},box)};
+  }
+  const KINDS=[kind(15,1,.8,.85),kind(11,1.25,.5,.95),kind(18,.8,1,.75),kind(13,1,.62,.6),
+    // The old stones: tall, a little tilted; and one that has fallen.
+    kind(9,.5,1.75,.42,.5),kind(10,.52,1.45,.44,.5),kind(9,1.6,.36,.42,.6)];
+  const STONES=[];
+  const stone=(k,x,z,s,turn,sink,lean=0)=>{
+    const b=KINDS[k].box,q={k,x,z,s,turn,lean,c:cos(turn),n:sin(turn),y:ground(x,z)+b.y1/1.2*s*(1-sink)};q.reach=hypot(max(b.x1,b.y1*abs(lean)*1.5),b.z1)*s;STONES.push(q);return q;};
+  // Metres from stone q, right in its box, roughly outside it.
+  function from(q,x,y,z){
+    const a=x-q.x,c=z-q.z,h=(y-q.y)/q.s,u=(a*q.c-c*q.n)/q.s-h*q.lean,w=(a*q.n+c*q.c)/q.s,b=KINDS[q.k].box,o=hypot(max(0,abs(u)-b.x1),max(0,abs(h)-b.y1),max(0,abs(w)-b.z1));
+    return (o>.25?o:max(o*.8,KINDS[q.k].field.at(u,h,w)))*q.s*.94;
+  }
+  function about(){
+    const cells=new Map(),key=(i,j)=>i*4096+j;
+    for(const q of STONES){const r=q.reach+FAR;for(let i=floor((q.x-r)/CELL);i<=floor((q.x+r)/CELL);i++)for(let j=floor((q.z-r)/CELL);j<=floor((q.z+r)/CELL);j++){const k=key(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(q);}}
+    return (x,z)=>cells.get(key(floor(x/CELL),floor(z/CELL)));
+  }
+  return {KINDS,STONES,stone,A,rnd,from,about,FAR};
 }
 
 // ---------- the play (game.js: body, hold, mouse, key, look, view, update, halt) ----------

@@ -2,12 +2,14 @@
 // THE PLAIN of the WIND WALL room (wind-room.js), as seen (browser only): sky, hills, grass, stones, the broken foot with the machine's red heart. Colours: docs/concepts/stone-giant/walk.jpg.
 // level.look: its light, for all that others put into it (climb.js, chute.js, rope-stick.js); level.plain: {view(camera, dt), life: how alive the machine is, 0..1}.
 // Its grass bends in the wind of the wall: windBend (wind-wall.js).
+// Another level may stand on it (horse-room.js): without FOOT and HEART; SIDE, DOTS: how wide its map of the shade is (m), how many dots; sight: how far its camera reaches; PLAIN: {glsl: float under(vec2 q): how much sun
+// something over it lets through there, vec2 tread(vec2 q): how the grass is pressed, float trod(vec2 q): where none is left; U: their uniforms}. level.plain.kit: what makes stones look like these.
 function buildPlain(scene,shared,level){
   const V=THREE.Vector3,L=level,{min,max,abs,sin,cos,hypot,PI,sqrt,floor,round}=Math,F=L.rock,SUN=new V(.60,.60,.53).normalize();
   let seed=907;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),A=(a,b)=>a+(b-a)*rnd(),still=m=>{m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);return m;};
 
-  // ---------- where the sun comes to on the ground, and where no grass grows: a map of 256 m, 25 cm to a dot ----------
-  const N=1024,SIDE=256,map=new Uint8Array(N*N*4);for(let i=0;i<N*N;i++)map[i*4]=255;
+  // ---------- where the sun comes to on the ground, and where no grass grows: a map of 256 m, 25 cm to a dot (or as the level says) ----------
+  const N=L.DOTS||1024,SIDE=L.SIDE||256,map=new Uint8Array(N*N*4);for(let i=0;i<N*N;i++)map[i*4]=255;
   const lit=(x,y,z)=>{let t=.12;while(t<16){const d=F(x+SUN.x*t,y+SUN.y*t,z+SUN.z*t);if(d<.015)return 0;t+=max(.1,d*.9);if(y+SUN.y*t>12)break;}return 1;};
   function shadeRound(x,z,r,high){
     const far=high/SUN.y,at=v=>floor((v/SIDE+.5)*N),x0=min(x-r,x-SUN.x*far-r*.7),z0=min(z-r,z-SUN.z*far-r*.7);
@@ -16,11 +18,11 @@ function buildPlain(scene,shared,level){
       map[k]=255*lit(X,y+.1,Z);map[k+1]=255*min(1,max(0,1.35-F(X,y+.6,Z)/.28));map[k+3]=255*min(1,.25+max(0,F(X,y+.5,Z))/.62);}
   }
   for(let i=0;i<N*N;i++)map[i*4+3]=255;
-  shadeRound(0,1.5,10.5,10.5);for(const q of L.STONES)shadeRound(q.x,q.z,q.reach+.6,q.s*L.KINDS[q.k].box.y1*1.7);
+  if(L.FOOT)shadeRound(0,1.5,10.5,10.5);for(const q of L.STONES)shadeRound(q.x,q.z,q.reach+.6,q.s*L.KINDS[q.k].box.y1*1.7);
   // (Its edges a little soft.)
   {const o=map.slice();for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=(j*N+i)*4;if(!o[k+2])continue;for(const c of [0,3])map[k+c]=(o[k+c]*4+(o[k+c-4]+o[k+c+4]+o[k+c-N*4]+o[k+c+N*4])*2+o[k+c-N*4-4]+o[k+c-N*4+4]+o[k+c+N*4-4]+o[k+c+N*4+4])/16;}}
   const shade=new THREE.DataTexture(map,N,N);shade.magFilter=shade.minFilter=THREE.LinearFilter;shade.needsUpdate=true;
-  const U={...shared,...windBend.U,shade:{value:shade},sun:{value:SUN},life:{value:1},pulse:{value:0},boom:{value:new THREE.Vector4(0,0,0,0)}};
+  const U={...shared,...windBend.U,shade:{value:shade},sun:{value:SUN},life:{value:1},pulse:{value:0},boom:{value:new THREE.Vector4(0,0,0,0)},...(L.PLAIN?L.PLAIN.U:{})};
   shared.partBounce.value.set(.30,.36,.18);shared.partHaze.value.set(.66,.77,.86);
 
   // ---------- light and air ----------
@@ -28,13 +30,14 @@ function buildPlain(scene,shared,level){
     const vec3 WARM=vec3(1.42,1.27,.98),BLUE=vec3(.50,.58,.66),FAR=vec3(.66,.77,.86);
     vec4 tex(vec2 u){return texture2D(tiles,u);}
     ${L.GROUND}
-    vec4 spot(vec2 q){return textureLod(shade,clamp(q/${SIDE}.+.5,.001,.999),0.);}
+    ${L.PLAIN?L.PLAIN.glsl:'float under(vec2 q){return 1.;}float trod(vec2 q){return 0.;}vec2 tread(vec2 q){return vec2(0.);}'}
+    vec4 spot(vec2 q){vec4 s=textureLod(shade,clamp(q/${SIDE}.+.5,.001,.999),0.);s.r*=under(q);s.g=max(s.g,trod(q));return s;}
     // The shadows of clouds, going slowly over the plain.
     float clouds(vec2 q){return mix(.62,1.,smoothstep(.30,.46,textureLod(tiles,q*.0032+t*vec2(.0007,.0003),0.).r));}
     vec3 haze(vec3 c,vec3 p){float d=length(cameraPosition-p),k=1.-exp(-max(0.,d-6.)*.0019);vec3 v=(p-cameraPosition)/max(d,.01);return mix(c,FAR+vec3(.20,.10,-.06)*pow(max(0.,dot(v,sun)),4.),k);}
     vec3 flash(vec3 p,vec3 N){return vec3(3.,1.7,.7)*boom.w*max(0.,1.-length(boom.xyz-p)/16.)*(.35+.65*max(0.,dot(N,normalize(boom.xyz-p))));}
   `,DEEP=`// What is farther off than the camera reaches is still drawn.
-    vec4 deep(vec4 c){if(c.w>70.){float a=-projectionMatrix[2][2]+projectionMatrix[3][2]/70.;c.z=c.w*mix(a,.99999,1.-70./c.w);}return c;}
+    vec4 deep(vec4 c){if(${L.sight?'false':'c.w>70.'}){float a=-projectionMatrix[2][2]+projectionMatrix[3][2]/70.;c.z=c.w*mix(a,.99999,1.-70./c.w);}return c;}
   `;
   // (lamps: the light on what others put here: the sun's share.)
   const lightsGLSL='vec3 lamps(vec3 p,vec3 N){vec2 s=vec2(spot(p.xz).r,clouds(p.xz));return WARM*(.25+.75*max(0.,dot(N,sun)))*mix(1.,s.x,1.-smoothstep(.3,1.4,p.y-ground(p.xz)))*s.y*.62+flash(p,N);}';
@@ -68,7 +71,7 @@ function buildPlain(scene,shared,level){
   // ---------- the ground: a disc that goes with you, fine near you, 1000 m wide ----------
   const GREEN=`vec3 green(vec2 q){vec4 a=tex(q*.0085+.1),b=tex(q*.043+.4);float k=a.r*.6+b.r*.4;vec3 c=mix(vec3(.225,.325,.095),vec3(.435,.500,.150),smoothstep(.30,.68,k));return mix(c,vec3(.56,.51,.25),.65*smoothstep(.52,.74,b.g*.45+a.g*.55));}
     // The veins out of the foot: the way r m out, thin and crooked, and what runs along them.
-    vec2 vein(vec2 q){float r=length(q);if(r>27.||r<5.)return vec2(0.);float a=atan(q.x,q.y)+.10*sin(r*.55+1.)+.09*(tex(q*.05).r-.5)*6.,n=a*11./6.2831853,i=floor(n+.5),w=abs(n-i)*6.2831853/11.*r,e=9.+17.*fract(sin(i*12.9)*43.7);
+    vec2 vein(vec2 q){float r=length(q);if(r>27.||r<5.${L.FOOT?'':'||true'})return vec2(0.);float a=atan(q.x,q.y)+.10*sin(r*.55+1.)+.09*(tex(q*.05).r-.5)*6.,n=a*11./6.2831853,i=floor(n+.5),w=abs(n-i)*6.2831853/11.*r,e=9.+17.*fract(sin(i*12.9)*43.7);
       float k=(1.-smoothstep(.03,.12+.05*tex(q*.4).r,w))*(1.-smoothstep(e*.6,e,r));return vec2(k,(1.-smoothstep(0.,.9,w))*(1.-smoothstep(e*.6,e,r)))*(.35+.65*pow(.5+.5*sin(r*.55-t*2.6+i),3.));}
   `;
   {
@@ -76,12 +79,12 @@ function buildPlain(scene,shared,level){
     for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,c=a+n,d=b+n;j%2?id.push(a,b,d,a,d,c):id.push(a,b,c,b,d,c);}g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(id);
     still(new THREE.Mesh(g,shader({side:THREE.DoubleSide,vertexShader:`varying vec3 p;void main(){vec2 q=position.xz+cameraPosition.xz;p=vec3(q.x,ground(q),q.y);gl_Position=deep(projectionMatrix*viewMatrix*vec4(p,1.));}`,
       fragmentShader:GREEN+`varying vec3 p;void main(){
-        float r=length(p-cameraPosition);vec4 s=abs(p.x)<127.&&abs(p.z)<127.?texture2D(shade,p.xz/${SIDE}.+.5):vec4(1.,0.,0.,1.);
+        float r=length(p-cameraPosition);vec4 s=abs(p.x)<${SIDE/2-1}.&&abs(p.z)<${SIDE/2-1}.?texture2D(shade,p.xz/${SIDE}.+.5):vec4(1.,0.,0.,1.);float un=under(p.xz);s.r*=un;s.g=max(s.g,trod(p.xz));
         vec4 a=mix(tex(p.xz*.31),vec4(.46),smoothstep(25.,110.,r)),b=mix(tex(p.xz*1.27+.3),vec4(.46),smoothstep(8.,40.,r)),c=tex(p.xz*.09);float w=ground(p.xz);vec3 N=normalize(vec3(w-ground(p.xz+vec2(.5,0.)),.5,w-ground(p.xz+vec2(0.,.5)))*2.+vec3(a.r-.5,0.,a.a-.5)*.55+vec3(b.r-.5,0.,b.a-.5)*.45);
         vec3 g=green(p.xz)*(.62+.5*b.r+.34*(a.g-.5));
         // Bare earth between the blades near you and round the stones.
         float bare=max(s.g,smoothstep(.62,.78,c.r*.6+a.r*.4)*.8);g=mix(g,vec3(.40,.33,.22)*(.6+.8*b.r),max(bare*.85,(1.-smoothstep(3.,14.,r))*.30));
-        float l=s.r*clouds(p.xz);vec3 k=WARM*(.12+.92*max(0.,dot(N,sun)))*l+BLUE*(.62+.38*s.a)*mix(.6,1.,s.a);
+        float l=s.r*clouds(p.xz);vec3 k=WARM*(.12+.92*max(0.,dot(N,sun)))*l+BLUE*(.62+.38*s.a)*mix(.6,1.,s.a)*mix(.62,1.,un);
         vec3 o=g*(k+flash(p,N));vec2 v=vein(p.xz);o=mix(o,vec3(.10,.03,.02),v.x*.6);o+=life*(vec3(1.35,.16,.05)*v.x+vec3(.34,.035,.012)*v.y*v.y);
         gl_FragColor=vec4(haze(o,p),1.);}`})));
   }
@@ -110,7 +113,7 @@ function buildPlain(scene,shared,level){
   `;
   L.KINDS.forEach((k,i)=>{
     const all=L.STONES.filter(q=>q.k===i),old=i>=4,f=k.field.at,m=new THREE.InstancedMesh(shape(caveMesh(k.field,f),f,grad(f)),shader({defines:old?{OLD:1}:{},vertexShader:`attribute vec2 sh;varying vec3 p,n,o,r;varying vec2 s;varying float id;void main(){vec4 w=instanceMatrix*vec4(position,1.);p=w.xyz;n=normalize(mat3(instanceMatrix)*normal);o=position*length(instanceMatrix[1].xyz);r=normal;s=sh;id=fract(instanceMatrix[3].x*.37);gl_Position=deep(projectionMatrix*viewMatrix*w);}`,
-      fragmentShader:STONE+`varying vec3 r;void main(){vec3 N=normalize(n);float up=N.y,h=p.y-ground(p.xz),l=clouds(p.xz)*mix(textureLod(shade,(p.xz+sun.xz*.9)/${SIDE}.+.5,0.).r,1.,smoothstep(.4,1.1,h));
+      fragmentShader:STONE+`varying vec3 r;void main(){vec3 N=normalize(n);float up=N.y,h=p.y-ground(p.xz),l=clouds(p.xz)*mix(textureLod(shade,(p.xz+sun.xz*.9)/${SIDE}.+.5,0.).r,1.,smoothstep(.4,1.1,h))*under(p.xz);
         #ifdef OLD
         // Cut into its broad side long ago: a coil and three bars, worn; something of the red is still in them.
         vec2 c=o.xy-vec2(0.,.55);if(abs(o.x)>.9)c=vec2(o.y,o.x-.9);float R=length(c),e=abs(fract(R*7.5-atan(c.y,c.x)/6.2831853)-.5)/7.5,g=(1.-smoothstep(.012,.03,e))*step(R,.30)*step(.03,R);g=max(g,(1.-smoothstep(.012,.028,abs(fract((c.y+.62)*6.)-.5)/6.))*step(abs(c.x),.2)*step(abs(c.y+.62),.25));
@@ -129,7 +132,7 @@ function buildPlain(scene,shared,level){
   });
   // The foot: fitted blocks with dark joints, red veins from the heart down and out.
   const h=L.HEART,foot=(x,y,z)=>L.footField.at(x,y,z);
-  {
+  if(L.FOOT){
     const box=L.FOOT,m=caveMesh(L.footField,foot);
     // (Without the ground it stands in.)
     const id=[];for(let i=0;i<m.idx.length;i+=3){let k=false;for(let j=0;j<3;j++){const q=m.idx[i+j]*3;if(m.pos[q+1]>L.ground(m.pos[q],m.pos[q+2])+.05)k=true;}if(k)id.push(m.idx[i],m.idx[i+1],m.idx[i+2]);}m.idx=id;
@@ -148,14 +151,17 @@ function buildPlain(scene,shared,level){
           gl_FragColor=vec4(haze(z,p),1.);}`})));
   }
   // The heart: a red coal that beats, two broken iron rings that turn round it, splinters that float.
+  let rings=[],bits=[];
+  if(h){
   const heart=new THREE.Group();heart.position.set(h.x,h.y,h.z);scene.add(heart);
   const coal=new THREE.Mesh(new THREE.IcosahedronGeometry(.62,3),shader({vertexShader:'varying vec3 q,m,v;void main(){q=position;vec4 e=modelViewMatrix*vec4(position*(1.+.05*sin(position.x*9.+t*2.)*life+.05*pulse),1.);v=-e.xyz;m=normalMatrix*normalize(position);gl_Position=deep(projectionMatrix*e);}',
     fragmentShader:'varying vec3 q,m,v;void main(){float c=abs(dot(normalize(m),normalize(v)));vec4 a=tex(q.xy*.55+q.z*.3+t*.02),b=tex(q.zy*1.3-t*.03);float k=a.r*.6+b.r*.5,w=smoothstep(.52,.80,b.g*.6+a.g*.4);vec3 z=mix(vec3(.62,.03,.015),vec3(1.5,.42,.12),smoothstep(.35,.75,k)*(.5+.5*pulse));z+=vec3(1.4,.7,.3)*w*.7;gl_FragColor=vec4(mix(vec3(.055,.045,.042)*(.5+c+k),z*(.6+.6*c),life),1.);}'}));
   const halo=new THREE.Mesh(new THREE.PlaneGeometry(1,1),shader({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;vec4 e=modelViewMatrix*vec4(0.,0.,0.,1.);e.xy+=position.xy*4.4;e.z+=.7;gl_Position=deep(projectionMatrix*e);}',fragmentShader:'varying vec2 u;void main(){float r=length(u);gl_FragColor=vec4(vec3(1.,.13,.04)*pow(max(0.,1.-r),2.4)*life*(.55+.3*pulse),1.);}'}));
   const iron=shader({vertexShader:'varying vec3 m,q,v;void main(){q=position;vec4 e=modelViewMatrix*vec4(position,1.);v=(modelMatrix*vec4(position,1.)).xyz;m=normalize(mat3(modelMatrix)*normal);gl_Position=deep(projectionMatrix*e);}',
     fragmentShader:`varying vec3 m,q,v;void main(){vec3 N=normalize(m);float g=tex(q.xy*.9+q.z).r;vec3 d=vec3(${h.x.toFixed(2)},${h.y.toFixed(2)},${h.z.toFixed(2)})-v;gl_FragColor=vec4(haze(vec3(.23,.20,.18)*(.5+g)*(WARM*max(0.,dot(N,sun))+BLUE*.7+vec3(3.4,.42,.14)*life*(.7+.3*pulse)*max(0.,dot(N,normalize(d)))),v),1.);}`});
-  const rings=[[1.02,.085,4.9],[1.34,.07,5.5]].map(([r,w,a])=>{const g=new THREE.TorusGeometry(r,w,5,34,a);g.scale(1,1,1.9);const m=new THREE.Mesh(g,iron);heart.add(m);return m;});heart.add(coal,halo);
-  const bits=Array.from({length:7},(_,i)=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(A(.07,.17),0),iron);m.userData={a:i*.9+A(0,.5),r:A(.95,1.5),y:A(-.7,.8),w:A(.2,.45)};heart.add(m);return m;});
+  rings=[[1.02,.085,4.9],[1.34,.07,5.5]].map(([r,w,a])=>{const g=new THREE.TorusGeometry(r,w,5,34,a);g.scale(1,1,1.9);const m=new THREE.Mesh(g,iron);heart.add(m);return m;});heart.add(coal,halo);
+  bits=Array.from({length:7},(_,i)=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(A(.07,.17),0),iron);m.userData={a:i*.9+A(0,.5),r:A(.95,1.5),y:A(-.7,.8),w:A(.2,.45)};heart.add(m);return m;});
+  }
 
   // ---------- grass: tufts that are always round you ----------
   // wide: the field's side (m), n: tufts, blades in each, tall, thick (m).
@@ -167,7 +173,7 @@ function buildPlain(scene,shared,level){
       float big=(.72+.5*tuft.z)*blade.z*(1.-smoothstep(${(wide*.36).toFixed(1)},${(wide*.5).toFixed(1)},r))*(1.-s.g)*smoothstep(${from.toFixed(1)},${(from*1.5+.01).toFixed(1)},r)*(.55+.9*tex2(m));
       float a=blade.x+tuft.w*6.28;vec2 o=vec2(sin(a),cos(a)),e=vec2(o.y,-o.x);
       // Its own lean, a breeze that goes over the plain in waves, and the wall's wind.
-      float w=textureLod(tiles,m*.021-t*vec2(.035,.02),0.).r;vec2 k=o*blade.w+vec2(.75,.45)*(w-.38)*1.1,f=windLean(m,tuft.w*6.28);float hard=min(1.,length(f));k=k*(1.-.6*hard)+f+hard*.16*vec2(sin(t*19.+tuft.z*40.+m.x),cos(t*17.+tuft.w*50.+m.y));
+      float w=textureLod(tiles,m*.021-t*vec2(.035,.02),0.).r;vec2 k=o*blade.w+vec2(.75,.45)*(w-.38)*1.1,f=windLean(m,tuft.w*6.28)+tread(m);float hard=min(1.,length(f));k=k*(1.-.6*hard)+f+hard*.16*vec2(sin(t*19.+tuft.z*40.+m.x),cos(t*17.+tuft.w*50.+m.y));
       float l=length(k),low=1./sqrt(1.+l*l*.9);float tall=${tall.toFixed(2)}*big;
       vec2 v=o*blade.y+k*h*h*tall*low;float wide=${thick.toFixed(4)}*(1.+r*${(.055).toFixed(3)});
       p=vec3(m.x+v.x+e.x*position.x*wide,ground(m)+h*tall*low-.02,m.y+v.y+e.y*position.x*wide);
@@ -184,10 +190,10 @@ function buildPlain(scene,shared,level){
 
   // ---------- each picture ----------
   let clock=0,turn=0;
-  level.plain={life:1,U,view(camera,dt){
+  level.plain={life:h?1:0,U,kit:{shader,STONE,shape,grad,still,lit,rnd,A},view(camera,dt){
     const life=level.plain.life;clock+=dt*(.25+.75*life);turn+=dt*life;U.life.value=life;const b=(clock/2.4)%1;U.pulse.value=life*(Math.exp(-b*5)+.6*Math.exp(-(((b-.22)%1+1)%1)*7))*min(1,b*14);
-    rings[0].rotation.set(1.2+.1*sin(turn*.7),turn*.55,.3);rings[1].rotation.set(.5,-turn*.36,1.1+.12*sin(turn*.5));
+    if(!h)return;rings[0].rotation.set(1.2+.1*sin(turn*.7),turn*.55,.3);rings[1].rotation.set(.5,-turn*.36,1.1+.12*sin(turn*.5));
     for(const m of bits){const q=m.userData,a=q.a+turn*q.w;m.position.set(q.r*sin(a),q.y*(.55+.45*life)+.09*sin(turn+q.a*3),q.r*cos(a));m.rotation.set(turn*q.w,q.a+turn*.3,0);}
   }};
-  level.sceneStats={stones:L.STONES.length,foot:L.footField.V.length};
+  level.sceneStats={stones:L.STONES.length,foot:L.footField?L.footField.V.length:0};
 }

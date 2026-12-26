@@ -2,9 +2,11 @@
 // THE GIANT'S SOUNDS (giant-room.js). Before he moves: rise: a groan that climbs: he will lift; sink: one that falls: he will come down; creak: stone on stone:
 // ahead or to a side, heard from there. As he goes: lift, drop: the air, up or down the scale, sweep: along. land: his foot comes down; thud: a softer one: a move
 // ends, or his other foot far below; wings: birds go up; air: the wind as he moves, a loop. Plain arithmetic on samples, no files (Node-tested); audio.js plays them.
+// His voice and his footsteps are real takes (assets/giant-roar.js, GIANT_ROAR: chosen by the owner in docs/concepts/giant-roar): a mountain moves, and now and then,
+// as a surprise, a lonely whale. Without that file: worked out here, all of it.
 // ready(): works them all out (about .2 s), as the room is made.
 const giantSound=(()=>{
-  const {sin,exp,sqrt,PI,max,min,round,pow,tanh}=Math,RATE=24000;
+  const {sin,exp,sqrt,PI,max,min,round,pow,tanh,abs}=Math,RATE=24000;
   // What: seconds, how many different ones, how loud: the rms of its loudest 50 ms (air: of all of it).
   const KINDS={rise:[1.05,2,.22],sink:[1.05,2,.22],creak:[1.05,3,.21],lift:[1.25,2,.115],drop:[1.25,2,.115],sweep:[1.25,2,.115],land:[1.6,2,.16],thud:[1,2,.06],wings:[1.1,2,.035],air:[6,1,.03]};
   // (Dice of its own: recordings replay the game's.)
@@ -52,9 +54,16 @@ const giantSound=(()=>{
     const k=level/loud(o,air?s:.05),n=o.length,top=level*3.6;for(let i=0;i<n;i++)o[i]=top*tanh(o[i]*k/top)*(air?1:min(1,(n-1-i)/(RATE*.01)));
     return o;
   }
+  // The takes: one byte a sample (mu-law) into -1..1. RARE: how often the whale, never again within the next APART roars, never the first.
+  const RARE=.16,APART=5,TAKES={rise:'often',sink:'often',creak:'often',land:'step',thud:'step'},taken={};let since=0;
+  const real=what=>typeof GIANT_ROAR!=='undefined'&&what in TAKES;
+  function take(kind,what){const k=kind+what;if(!taken[k]){const b=atob(GIANT_ROAR[kind][what]),x=new Float32Array(b.length);for(let i=0;i<x.length;i++){const v=b.charCodeAt(i)/127.5-1;x[i]=(v<0?-1:1)*(pow(256,abs(v))-1)/255;}taken[k]=x;}return taken[k];}
+  function voice(what){let kind=TAKES[what];if(kind==='often'){since++;if(since>APART&&rnd()<RARE){kind='rare';since=0;}}return take(kind,what);}
+  // How fast one is played: a real take a little different each time (times).
+  const pace=what=>real(what)?R(.94,1.05):1;
   const made={},last={};
   // One of them, never the same twice in a row; its samples stay the same array.
-  function next(what){const l=made[what]||(made[what]=[]),n=KINDS[what][1],i=last[what]=((last[what]??-1)+1+(n>2?rnd()*(n-1)|0:0))%n;return l[i]||(l[i]=make(what));}
-  const ready=()=>{for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++)(made[k]||(made[k]=[]))[i]||(made[k][i]=make(k));};
-  return {RATE,KINDS,next,ready,loud};
+  function next(what){if(real(what))return voice(what);const l=made[what]||(made[what]=[]),n=KINDS[what][1],i=last[what]=((last[what]??-1)+1+(n>2?rnd()*(n-1)|0:0))%n;return l[i]||(l[i]=make(what));}
+  const ready=()=>{if(real('rise'))for(const k in TAKES){take(TAKES[k],k);if(TAKES[k]==='often')take('rare',k);}for(const k in KINDS)if(!real(k))for(let i=0;i<KINDS[k][1];i++)(made[k]||(made[k]=[]))[i]||(made[k][i]=make(k));};
+  return {RATE,KINDS,RARE,APART,next,pace,real,ready,loud};
 })();

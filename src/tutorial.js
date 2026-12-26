@@ -110,6 +110,11 @@ const tutorialRules=(()=>{
         'His foot goes up, ahead, down. Then he stands: climb.',
         '*Before he moves: hold on with both pickaxes, also at rest.',
         '<em>His step can tear you off.</em> Click: catch the wall.']],
+      ['horse','The wind horse',1,`${k('4')}: call your horse.`,[
+        'As fast as the wind.',
+        `*${k('4')}: call it, send it away. ${k('E')}: get on, off.`,
+        `${k('W')} faster, ${k('S')} slower, ${k('A D')} turn. ${k('Shift')}: a burst.`,
+        `${k('Space')}: jump off. Click: catch.`]],
       ['bomb','Bombs',1,`${k('E')} takes the bombs.`,[
         'Lit, it ticks, then breaks rock, bars and creatures.',
         `*${k('E')}: take them. ${k('B')}: in hand. Click: light, then throw.`,
@@ -152,7 +157,7 @@ const tutorialRules=(()=>{
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','diamond','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','giant','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','diamond','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','giant','horse','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it

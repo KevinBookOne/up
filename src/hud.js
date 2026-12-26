@@ -1,6 +1,6 @@
 'use strict';
 // THE SCREEN (docs/concepts/hud: the look of B, "Belt", in the places of C): health and energy, two bars on a leather
-// strap, bottom left; bottom right what you carry, each thing always at its place with its key on it: 1 the pickaxes, 2 and 3 the two places of your bag, in brass; X the rope sticks, B the bombs; then your crystals. What is in your hand is lit, higher, and named. 
+// strap, bottom left; bottom right what you carry, each thing always at its place with its key on it: 1 the pickaxes, 2 and 3 the two places of your bag, in brass; X the rope sticks, B the bombs, 4 the wind horse; then your crystals. What is in your hand is lit, higher, and named. 
 // For every level made of climbRoom (climb-room.js), which gives it the
 // body's numbers and draws it once a frame. Each tool tells of itself:
 //   screenHud.item(id, read): read() -> {n, max: how many are left (max: of how many; none: just n), hand: in the hand now,
@@ -11,9 +11,9 @@
 // All in the letters' pixels (--u, assets/pixel-font.js). A canvas is drawn again only when something on it has changed.
 const hudRules = (() => {
   const {min,max,ceil}=Math;
-  // ROOM: the places in the bag; LOOSE: what needs none (as bagRules), with its key, from the pickaxes outward. FULL: a whole bar. LOW: health that blinks, TIRED:
+  // ROOM: the places in the bag; LOOSE: what needs none (as bagRules), with its key, from the pickaxes outward; CALLED: what comes when you call it. FULL: a whole bar. LOW: health that blinks, TIRED:
   // energy too low for a jump off the wall. TRAIL: s the health just lost stays white, then it goes in FALL a second.
-  const ROOM=2,LOOSE={rope:'X',bomb:'B'},FULL=100,LOW=30,TRAIL=.45,FALL=60;
+  const ROOM=2,LOOSE={rope:'X',bomb:'B'},CALLED={horse:'4'},FULL=100,LOW=30,TRAIL=.45,FALL=60;
   // How much of a bar w pixels long is full: at least one while there is some left.
   const fill=(v,w)=>v<=0?0:max(1,min(w,Math.round(w*v/FULL)));
   // What the number says: never 0 while there is some left.
@@ -22,7 +22,7 @@ const hudRules = (() => {
   // here is in both hands (a big diamond).
   function belt(items,places,full=false){
     const on=id=>(items.find(q=>q.id===id)||{}).on||null,held=full||items.some(q=>q.on&&q.on.hand);
-    return [...places.map((id,i)=>({key:String(i+2),id:id&&on(id)?id:null,on:id?on(id):null})).reverse(),{key:'1',id:'pick',on:{hand:!held}},...Object.keys(LOOSE).filter(on).map(id=>({key:LOOSE[id],id,on:on(id)}))];
+    return [...places.map((id,i)=>({key:String(i+2),id:id&&on(id)?id:null,on:id?on(id):null})).reverse(),{key:'1',id:'pick',on:{hand:!held}},...Object.entries({...LOOSE,...CALLED}).filter(([id])=>on(id)).map(([id,key])=>({key,id,on:on(id)}))];
   }
   // The white of a loss: s: {seen: the health shown white, wait}.
   function trail(s,hp,dt){
@@ -51,7 +51,7 @@ const screenHud = (() => {
     4:'11011110111101111111000110001100011',5:'11111110001100011110000110001111110',6:'01110110001100011110110111101101110',7:'11111000110001100110001100110001100',
     8:'01110110111101101110110111101101110',9:'01110110111101101111000110001101110',x:'00000000001000101010001000101010001',B:'11110110111101111110110111101111110',X:'11011110110111000100011101101111011','/':'00001000110001000110011000100011000','%':'11001110010001000100010001001110011',
     // (A controller's buttons.)
-    '↑':'00100011101111110101001000010000100','↓':'00100001000010010101111110111000100','←':'00000001000110011111011000010000000','→':'00000001000011011111001100010000000',R:'11110110111101111110110101101111011'};
+    '↑':'00100011101111110101001000010000100','⇑':'00100011101111100100001000000011111','↓':'00100001000010010101111110111000100','←':'00000001000110011111011000010000000','→':'00000001000011011111001100010000000',R:'11110110111101111110110101101111011'};
   const END=['.##...##.','#..#.#..#','#...#...#','#..#.#..#','.##...##.'];
   // way: 0 from x on, 1 up to it.
   function num(g,s,x,y,c,k=1,way=0){
@@ -103,11 +103,13 @@ const screenHud = (() => {
     }};
   // (One pickaxe, its head up.)
   Object.assign(ICONS,{pick:(g,x,y)=>sprite(g,['.....kkkkkk.............','...kkhhhhhhkkk..........','..khhllllllhhhkkkkk.....','.khlkkkkkkkllkooookkk...','khlk......kkkkpoooohhk..','klk.........kopkkkkllhk.','kk.........kopk....kkllk','..........kopk.......klk','.........kopk.........kk','........kopk............','.......kopk.............','......kopk..............','.....kopk...............','....kopk................','...kopk.................','..kopk..................','..kkk...................'],IRON,x,y+1)});
-  const NAMES={pick:'Pickaxes',gun:'Handgun',pistol:'Pistol',rifle:'Rifle',flame:'Flamethrower',rocket:'Rockets',bomb:'Bombs',rope:'Rope sticks',turret:'Turret'};
+  // (The wind horse: pale, its mane blown back.)
+  Object.assign(ICONS,{horse:(g,x,y)=>sprite(g,['..............k.k.......','.............kwkwk......','........kkkkkwwwwkk.....','......kkmmmwwwwwwwwk....','....kkmmkkwwwweywwwwkk..','...kmmkkmmwwwwyywwwwwwk.','..kmk.kmmmwwwwwwwwwwwwwk','..kk.kmmkwwwwwwwwwwwwnwk','....kmmkmwwwwwwkkwwwwwk.','...kmkkmmwwwwwwk.kkwwk..','...kk.kmmwwwwwwwk..kk...','.....kmmkwwwwwwwk.......','....kmmkmwwwwwwwwk......','....kkkkmwwwwwwwwwk.....','.......kkkkkkkkkkkk.....'],{k:'#0b0806',w:'#efe6cc',m:'#b9a57e',y:'#ffb347',e:'#5a3a1c',n:'#5a3a1c'},x,y+3)});
+  const NAMES={pick:'Pickaxes',gun:'Handgun',pistol:'Pistol',rifle:'Rifle',flame:'Flamethrower',rocket:'Rockets',bomb:'Bombs',rope:'Rope sticks',turret:'Turret',horse:'Wind horse'};
 
   // ---------- the two canvases ----------
   // Sizes in letter pixels. TOP: how high above the screen's foot all of it ends (--bars, for what stands over it).
-  const LEFT=[200,52],RIGHT=[248,70],TOP=68;
+  const LEFT=[200,52],RIGHT=[286,70],TOP=68;
   // named: what stands on the tags in place of the keys (a controller, gamepad.js), or null.
   let page=null,named=null;
   function make(){
