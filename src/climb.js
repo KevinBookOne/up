@@ -422,7 +422,8 @@ function climbSystem(p,o){
   // The wall moves: it drags body and picks over the rock, presses you on, or pulls you off. True: nothing holds you any more.
   function carried(dt){
     const d=o.carry(),n=S.n||stuck()[0].n,rx=n.z,rz=-n.x,k=keys(),list=stuck(),firm=list.filter(h=>h.deep).length,h=S.carry||(S.carry=carryRules.hands());
-    if(S.footed){S.carry=null;return false;}
+    // (On your feet a firm pick holds you; a light one is torn out, and you only stand: carryPlay.)
+    if(S.footed){S.carry=null;if(firm||hypot(d[0],d[2])<=carryRules.OFF)return false;for(const [i,q] of S.hands.entries())if(q.st==='stuck'){const at={...q.at};out(q,0);emit('out',{i,torn:true,at});}land();emit('swept',{why:'stand'});return true;}
     // (Sliding down without energy, any pull takes you.)
     if(S.mode==='scrape'){if(d[0]*n.x+d[2]*n.z<carryRules.EASY)return false;free({x:n.x*carryRules.FLY,y:-S.sv,z:n.z*carryRules.FLY});emit('swept',{why:'tired'});return true;}
     const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z},{firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);

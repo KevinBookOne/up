@@ -6,7 +6,7 @@ function giantRoom(scene,p,fight,level){
   const {min,max,exp,abs,sin,cos,hypot,random}=Math,R=carryRules,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},the=()=>typeof game!=='undefined'?game:null,keys=()=>the()&&the().keys;
   if(typeof giantSound!=='undefined'&&typeof audio!=='undefined')giantSound.ready();
   // rock: the climbing room under the bombs and ropes: its chips and dust, its shaking.
-  let room=null,rock=null;const G=carryPlay(p,{level,climb:()=>room.climb,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
+  let room=null,rock=null;const G=carryPlay(p,{level,climb:()=>room.climb,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);},thrown(){say('pickSlip');J.jolt=max(J.jolt,1);out.crumble([p.x,p.y+.2,p.z],8,{wide:.4});}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
   // jolt: the view shakes; lean: which way it leans (the way you are pulled); hum: how hard he trembles.
   const J={jolt:0,lean:[0,0,0],hum:0,grit:0};
   level.moves={drag:()=>G.drag,share:G.share,on(e,d){
