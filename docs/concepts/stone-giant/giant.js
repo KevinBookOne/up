@@ -198,7 +198,7 @@ const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof 
   }
   // HAND: its stones come cut to measure and with their own chance; what the old hand drew of the common chance is still drawn, so that the rest of him stays stone by stone the same.
   const own=(part,o)=>{for(let i=o.draws;i>0;i--)rnd();const was=seed;seed=first+o.seed;stone(part,o.planes,o.middle,o);seed=was;};
-  for(const m of [1,-1]){let s=giantShapes(Z,m);if(CORE)s=giantGap.shapes(s);/* CORE: the waist opens */for(const n in s){const mid=/pelvis|waist|chest|head/.test(n);if(mid&&m<0)continue;const part=mid?n:n+(m>0?'L':'R'),was=[pos,nor,info,idx].map(a=>a.length);for(const o of s[n])if(o.planes)own(part,o);/* HAND */else (o.tube?tube:boulder)(part,/foot|toes|shin/.test(n)?{fine:5,...o}:o);
+  for(const m of [1,-1]){let s=giantShapes(Z,m);if(CORE)s=giantGap.shapes(s);/* CORE: the waist opens */for(const n in s){const mid=/pelvis|waist|chest|head/.test(n);if(mid&&m<0)continue;const part=mid?n:n+(m>0?'L':'R'),was=[pos,nor,info,idx].map(a=>a.length);for(const o of s[n])if(o.planes)own(part,o);/* HAND */else if(o.vault){const was=seed;tube(part,o);seed=was;for(let i=o.draws;i>0;i--)rnd();}/* CORE: the open waist has its own chance too */else (o.tube?tube:boulder)(part,/foot|toes|shin/.test(n)?{fine:5,...o}:o);
     if(n==='head'&&typeof giantHead!=='undefined')[pos,nor,info,idx].forEach((a,i)=>{a.length=was[i];});}}   // HEAD: head.js makes it. The old one is built and thrown away, so that every other rock stays as it was.
 
   // Every triangle in four: the finer relief is pushed out of the rock on the graphics card (see relief).

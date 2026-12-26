@@ -9,35 +9,57 @@ const giantCores=[
 
 // ==================== 1. the gap ====================
 const giantGap=(()=>{
-  // A vault: its corners at the height y0, hollowed by hx (seen from the front) and hz (from the side); side 1: up into the chest, -1: down into the hips. rx, rz: his half width and depth there.
-  const vault=(side,y0,hx,hz,rx,rz)=>{const Q=.6,top=y0+side*(hx+hz+Q*Q*hx),f=(x,z)=>y0+side*(hx*(1-(x/rx)**2)+hz*(1-(z/rz)**2));
+  const {sin,cos,atan2,hypot,abs,max,min,PI}=Math,D=PI/180,add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=hypot(...a);return a.map(v=>v/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  // A vault: its corners at the height y0, hollowed by hx (seen from the front) and hz (from the side); side 1: up into the chest, -1: down into the hips. rx, rz: his half width and depth there; front: how high its front rim is in the middle, and how much more at its corners; gate: a second low place: where round him, how much lower.
+  const vault=(side,y0,hx,hz,rx,rz,front,gate)=>{const Q=.6,soft=k=>{k=max(0,min(1,k));return k*k*(3-2*k);},f=(x,z)=>{const h=y0+side*(hx*(1-(x/rx)**2)+hz*(1-(z/rz)**2))+(gate?gate[1]*soft(1.6-abs(atan2(x/rx,z/rz)/D-gate[0])/22)*soft(hypot(x/rx,z/rz)*2.5):0);return h+(front[0]+front[1]*(x/rx)**2-h)*soft((z/rz+.05)/.6);},top=y0+side*(hx+hz+Q*Q*hx);
     return {side,f,top,rx,rz,
       // One slab's end: flat, along the vault where the slab stands; and a piece broken off its rim.
-      planes(p,rnd){const u=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);},through=(n,x,z,d)=>[n,n[0]*x+n[1]*f(x,z)+n[2]*z+d,1],[x,,z]=p,out=u([x/rx**2,0,z/rz**2]),t=rnd(-1.1,1.1);
-        const main=through(u([-2*hx*x*Q/rx**2+rnd(-.08,.08),-side,-2*hz*z*Q/rz**2+rnd(-.08,.08)]),x*Q,z*Q,rnd(-3,3));return side*(p[1]-y0)<58?[main,through(u([out[0]-t*out[2],-side*rnd(1.3,2.6),out[2]+t*out[0]]),x,z,-rnd(2,9))]:[main];},
+      planes(p,rnd){const through=(n,x,z,d)=>[n,n[0]*x+n[1]*f(x,z)+n[2]*z+d,1],[x,,z]=p,X=x*Q,Z=z*Q,gx=(f(X+1,Z)-f(X-1,Z))/2,gz=(f(X,Z+1)-f(X,Z-1))/2,out=unit([x/rx**2,0,z/rz**2]),t=rnd(-1.1,1.1);
+        const main=through(unit([side*gx+rnd(-.08,.08),-side,side*gz+rnd(-.08,.08)]),X,Z,rnd(-3,3));return side*(p[1]-y0)<58?[main,through(unit([out[0]-t*out[2],-side*rnd(1.3,2.6),out[2]+t*out[0]]),x,z,-rnd(2,9))]:[main];},
       // The dark kernel behind the slabs follows the vault; its last ring closes to a point.
-      bed(p,last){if(last){p[0]=p[2]=0;p[1]=top+side*18;}else p[1]=side*Math.max(side*p[1],side*f(p[0],p[2])+17);}};};
-  const chest=vault(1,28,47,20,76,54),hips=vault(-1,98,54,22,96,60);
+      bed(p,last){if(last){p[0]=p[2]=0;p[1]=top+side*18;}else p[1]=side*max(side*p[1],side*f(p[0],p[2])+17);}};};
+  const chest=vault(1,22,26,20,86,62,[72,-60]),hips=vault(-1,100,26,32,88,60,[18,24],[128,-26]);
+
+  // ---------- the hands that hold the core: a few long stones that grow from both rims and bend in, tip to tip, open to the front ----------
+  // Each: where round him it stands (0: front, 90: his left), how much it leans on its way, where its tip ends (height), how wide it begins and ends (half), and 1: whole, 0: its tip broken off, between: cracked through there.
+  const UP=[[83,-3,699,27,11,1],[127,9,703,29,13,.40],[-172,-5,717,30,17,0],[-121,-9,702,28,12,1],[-79,2,701,27,11,1]],DOWN=[[90,-2,675,21,10,1],[177,3,671,24,12,.42],[-150,3,662,24,15,0],[-114,-4,677,25,12,1],[-78,0,671,25,12,1]];
+  function fingers(part,list){let k=part==='chest'?5:23;const rnd=(a=-1,b=1)=>{k=k+0x6D2B79F5|0;let t=Math.imul(k^k>>>15,1|k);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
+    const up=part==='chest',home=up?687:565,out=[];
+    // The middle line, from inside the rock to the tip: [height, half width there, half depth]; every stone lies on it.
+    const line=up?[[776,92,67],[738,86,61],[699,72,53]]:[[588,90,66],[632,88,62],[677,72,53]],at=(a,y)=>{const [A,B,C]=line,u=(y-A[0])/(C[0]-A[0]),m=(B[0]-A[0])/(C[0]-A[0]),q=i=>{const l=(u-m)*(u-1)/((0-m)*(0-1)),n=u*(u-1)/(m*(m-1)),r=u*(u-m)/(1-m);return A[i]*l+B[i]*n+C[i]*r;},s=sin(a),c=cos(a),r=((abs(s)/q(1))**2.5+(abs(c)/q(2))**2.5)**(-1/2.5);return [s*r,y,c*r];};
+    list.forEach(([deg,lean,tip,w0,w1,kind],i)=>{const n=kind>0&&kind<1?2:1,broken=!kind;const a0=deg*D,a1=a0+lean*D,y0=line[0][0],K=n===2?[0,kind,1]:[0,1],bow=rnd(-.05,.05),P=u=>at(a0+(a1-a0)*u+bow*sin(PI*u),y0+(tip-y0)*u),wide=u=>w0+(w1-w0)*u**1.15,thick=u=>19-11.5*u**.85;
+      const frame=u=>{const T=unit(add(P(min(1,u+.05)),P(max(0,u-.05)),-1)),p=P(u),O0=unit([p[0]/line[1][1]**2,0,p[2]/line[1][2]**2]),O=unit(add(O0,T,-dot(O0,T)));return {p,T,O,S:cross(T,O)};},cuts=K.map(u=>{const {p,T}=frame(u),e=unit(add(T,[rnd(),rnd(),rnd()],.22));return [e,dot(e,p)];});
+      for(let j=0;j<n;j++){const u0=K[j],u1=K[j+1],A=frame(u0),B=frame(u1),M=frame((u0+u1)/2),last=j===n-1,pl=[],wall=(n,p,s=1)=>{const e=unit(n);pl.push([e,dot(e,p),s]);},tilt=()=>[rnd()*.07,rnd()*.07,rnd()*.07];
+        for(const u of [u0+(u1-u0)*.12,(u0+u1)/2,u1-(u1-u0)*.1]){const G=frame(u);wall(add(G.O,tilt()),add(G.p,G.O,thick(u)*rnd(.95,1.05)));}   // its back, bent
+        wall(add(M.O.map(v=>-v),tilt()),add(M.p,M.O,-thick((u0+u1)/2)*.95));   // its inner side
+        for(const s of [1,-1]){const a=add(A.p,A.S,s*wide(u0)),b=add(B.p,B.S,s*wide(u1)),E=unit(add(b,a,-1)),q=M.S.map(v=>v*s),nn=add(q,E,-dot(q,E)),mid=add(add([0,0,0],a,.5),b,.5);wall(add(nn,tilt()),mid);
+          for(const o of [1,-1]){const u=(u0+u1)/2,c=add(mid,M.O,o*thick(u));wall(add(add(unit(nn),M.O,o*rnd(.9,1.3)),tilt()),add(c,unit(nn),-wide(u)*rnd(.22,.42)));}}
+        const [e0,d0]=cuts[j],[e1,d1]=cuts[j+1];pl.push([e0.map(v=>-v),-d0-(j?.9:0),0]);
+        if(!last)pl.push([e1,d1-.9,0]);
+        else if(broken){wall(add(B.T,add([0,0,0],B.S,rnd(.5,.8)*(i%2?1:-1))),B.p);wall(add(add(B.T,B.S,-rnd(.7,1.1)*(i%2?1:-1)),B.O,.4),add(B.p,B.T,2));}   // broken off
+        else{const h=i%2?1:-1;wall(add(B.T,tilt()),B.p);wall(add(B.T,B.S,h*rnd(.9,1.3)),add(B.p,B.S,h*wide(u1)*.35));wall(add(B.T,B.S,-h*rnd(1.6,2.4)),add(B.p,B.S,-h*wide(u1)*.7));wall(add(B.T,B.O,rnd(1.1,1.6)),add(B.p,B.O,thick(u1)*.35));wall(add(B.T,B.O,-rnd(.8,1.2)),add(B.p,B.O,-thick(u1)*.6));}   // a worn point, askew
+        out.push({seed:(up?3100:3700)+i*37+j*11,planes:pl.map(([n,d,s])=>[n,d-n[1]*home,s]),middle:add(M.p,[0,-home,0]),fine:5,worn:1.6,rough:.95,chips:last?1:2});}});
+    return out;}
   return {chest,hips,
-    shapes(s){s.waist=[];
-      s.chest[0]={...s.chest[0],vault:chest,rough:1.4,chips:0,ring:[[44,0,0,76,54,2.9],[66,0,0,84,62,2.9],[100,0,0,115,80,3],[134,0,-2,122,80,3],[170,0,-6,98,62,2.7],[202,0,-6,50,42,2.5]],rows:[[82,8,0],[113,7,38],[143,5,-32],[177,6,30]]};
-      s.pelvis[0]={...s.pelvis[0],vault:hips,rough:1.4,chips:0,ring:[[-84,0,2,60,52,2.6],[-56,0,0,90,64,2.8],[-16,0,0,113,76,3],[20,0,0,110,71,3.1],[56,0,0,102,64,3.3],[96,0,0,96,60,3.4]],rows:[[-62,6,30],[-20,7,0],[44,8,0]]};
-      s.chest.push({rock:[4,chest.top+11,-3],half:[25,17,21],corner:2.6,faces:15});s.pelvis.push({rock:[-5,hips.top-11,4],half:[26,17,21],corner:2.6,faces:15});
+    shapes(s){s.waist=[];   // draws: what these parts once took of the common chance; it is still taken, so that the rest of him stays stone by stone the same
+      s.chest[0]={...s.chest[0],vault:chest,draws:844,rough:1.4,chips:0,ring:[[34,0,0,84,60,2.6],[58,0,0,92,66,2.7],[86,0,0,105,75,2.8],[112,0,0,118,81,3],[134,0,-2,122,80,3],[170,0,-6,98,62,2.7],[202,0,-6,50,42,2.5]],rows:[[84,8,0],[113,7,38],[143,5,-32],[177,6,30]]};
+      s.pelvis[0]={...s.pelvis[0],vault:hips,draws:686,rough:1.4,chips:0,ring:[[-84,0,2,60,52,2.6],[-56,0,0,90,64,2.8],[-16,0,0,113,76,3],[12,0,0,111,75,3],[32,0,0,103,70,2.9],[60,0,0,93,64,2.8],[100,0,0,80,56,2.7]],rows:[[-64,6,30],[-24,7,0],[32,8,0]]};
+      s.chest.push({rock:[4,chest.top+11,-3],half:[25,17,21],corner:2.6,faces:15},...fingers('chest',UP));s.pelvis.push({rock:[-5,hips.top-11,4],half:[26,17,21],corner:2.6,faces:15},...fingers('pelvis',DOWN));
       // The thighs begin lower, so that no swing brings them up through the bowl.
       s.thigh[0]={...s.thigh[0],rock:[0,-20,0],half:[50,44,56]};s.thigh[1]={...s.thigh[1],ring:s.thigh[1].ring.map((r,i)=>i?r:[8,...r.slice(1)])};return s;},
     // What hung from his waist hangs higher now; the long fall of water passes beside the core, not before it.
     hangs:l=>l.map(([p,o,...r])=>p==='chest'?[p,r[0]>200?[106,o[1],58]:[o[0],Math.max(o[1],96),o[2]*.96],...r]:[p,o,...r]),
     // No trees grow in there.
-    bare:(part,x,y,z)=>part==='pelvis'&&y>8&&Math.abs(x)<110&&Math.abs(z)<72,
-    // On his rock: the core's light, which fades with distance, and red veins from the rims into the cracks. rest: where he stands still (chest from 733 up, hips from 628 down).
+    bare:(part,x,y,z)=>part==='pelvis'&&y>-12&&(x/78)**2+(z/56)**2<1,
+    // On his rock: the core's light, which fades with distance, and red veins from the rims into the cracks. rest: where he stands still (his rims: chest 742, hips 618).
     glsl:`uniform vec4 coreAt;
-    float coreNear(vec3 rest,float j){return j<.5?exp(-max(0.,628.-rest.y)/32.):abs(j-2.)<.5?exp(-max(0.,rest.y-733.)/32.):0.;}
+    float coreNear(vec3 rest,float j){return j<.5?exp(-abs(618.-rest.y)/30.):abs(j-2.)<.5?exp(-abs(rest.y-742.)/30.):0.;}
     // 1 on the faces that look at the core from near: nothing grows there.
     float coreBare(vec3 rest,vec3 n,float j){vec3 d=vec3(0.,688.,0.)-rest;float r=length(d);return (j<.5||abs(j-2.)<.5)?smoothstep(180.,140.,r)*smoothstep(-.45,.0,dot(n,d)/r):0.;}
     // c: his rock as it is lit without the core, col: its own colour. Daylight comes in where the waist was; the core's red is strongest right over (or under) it and fades to the sides, deepest in the cracks.
     vec3 coreOnRock(vec3 c,vec3 col,vec3 w,vec3 N,vec3 rest,float j,float open,float crack,mat4 him){mat3 M=mat3(him);float big=length(M[0]);vec3 R=normalize(N*M),e=((him*vec4(coreAt.xyz,1.)).xyz-w)*M/(big*big);
       float m=length(e),near=coreNear(rest,j),deep=(1.-open)*(1.-open),face=max(0.,dot(R,e/m)),over=exp(-dot(e.xz,e.xz)/2200.),lit=pow(face,3.)*(.14+over)/(1.+m*m/9000.)*mix(.4,1.,open),day=smoothstep(230.,90.,m)*(.35+.65*face)*mix(.15,1.,open);
-      vec4 g=grain(rest*vec3(.040,.016,.040)+9.);float line=abs(g.a-.5+.09*(grain(rest/5.).a-.5))/max(.3,length(g.xyz-dot(g.xyz,R)*R)),vein=max(min(1.,near*(deep*1.1+crack*(j<.5?.55:1.)*smoothstep(.12,.5,near))),smoothstep(.022,.006,line)*smoothstep(.10,.75,near)*(j<.5?.40:.55));
+      vec4 g=grain(rest*vec3(.040,.016,.040)+9.);float line=abs(g.a-.5+.09*(grain(rest/5.).a-.5))/max(.3,length(g.xyz-dot(g.xyz,R)*R)),vein=max(min(1.,near*(deep*1.1+crack*.45*smoothstep(.12,.5,near))),smoothstep(.022,.006,line)*smoothstep(.10,.75,near)*.36);
       return mix(c+col*vec3(.32,.30,.25)*day,c*.15,min(1.,vein*1.9))+coreAt.w*(col*vec3(4.4,.26,.10)*lit*(.35+1.3*grain(rest/7.+5.).a)+vec3(.6,.012,.006)*deep*over*smoothstep(150.,60.,m)+vec3(1.5,.030,.014)*vein*vein);}
     `};
 })();
@@ -69,10 +91,10 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
   // 1 as a foot lands, then slowly down to 0; one beat a step.
   const beat=t=>{const u=((t/W.STEP)%1+1)%1;return u<.13?ease(0,.13,u):(1-(u-.13)/.87)**2.2;};
   // The middle of the gap at the time t, and how far he is before or behind an even walk.
-  const middle=t=>{const p=W.pose(t),c=p.at.chest,h=p.at.pelvis,a=W.spin(c.slice(3),[0,giantGap.chest.top,0]),b=W.spin(h.slice(3),[0,giantGap.hips.top,0]);return {at:[0,1,2].map(i=>(c[i]+a[i])*.49+(h[i]+b[i])*.51+(i===2?p.s-GO*t:0)),c,h};};
+  const middle=t=>{const p=W.pose(t),c=p.at.chest,h=p.at.pelvis,a=W.spin(c.slice(3),[0,112,0]),b=W.spin(h.slice(3),[0,3,0]);return {at:[0,1,2].map(i=>(c[i]+a[i])*.49+(h[i]+b[i])*.51+(i===2?p.s-GO*t:0)),c,h};};
   const q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),e1=new THREE.Euler(),v1=new V3(),v2=new V3(),m1=new THREE.Matrix4(),turn=(x,y,z,o='YXZ')=>q1.setFromEuler(e1.set(x,y,z,o)),place=(m,x,y,z,q,s=1)=>m.compose(v1.set(x,y,z),q,v2.set(s,s,s));
 
-  // ---------- the five: build() makes the bits, move() puts them; glow: half width, half height, strength; up: how far above the middle it hangs, so that his front rim hides little of it from below ----------
+  // ---------- the five: build() makes the bits, move() puts them; glow: half width, half height, strength; fit: how much smaller all of it, so that it stays clear of the long stones; up: how far above the middle it hangs, so that his front rim hides little of it from below ----------
   const KINDS={
     A:{up:12,glow:[92,76,.95],build(g){
       // An oval lump of ember; black cracks run through it aslant, as in the drawing: the borders between long slanting pieces, here wide, there closed.
@@ -83,7 +105,7 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
         const up=own[d[0][1]]*.9-3.6*ease(-.15,.9,f)+.8*ease(6,2,gap),n=unit(p);return p.map((v,i)=>v+n[i]*up);});
       g.add(0,EMBER,s.P,s.F,i=>crack[i]);},
       move(b,t,w){place(b[0],0,0,0,turn(.05*sin(w+1),.16*sin(w),.07*sin(w-.8)),1+.02*beat(t));}},
-    B:{up:9,glow:[72,72,.9],build(g){const s=stone(sides(13,[16,18,16]),{fine:10,k:22,rough:.5});g.add(0,EMBER,s.P,s.F,()=>[-2,0,.36]);
+    B:{up:9,fit:.74,glow:[72,72,.9],build(g){const s=stone(sides(13,[16,18,16]),{fine:10,k:22,rough:.5});g.add(0,EMBER,s.P,s.F,()=>[-2,0,.36]);
       // Each ring turns about its own upright line by half a turn a stride. One half of it is the other one turned round, so after a stride it looks the same again.
       [[60,8.5,5,[[-88,-50],[-48.4,14],[40,88]]],[45,7,4.2,[[-88,-12],[8,52],[53.6,88]]],[32,5,3.4,[[-60,-6],[-4,88]]]].forEach(([R,wide,thick,arcs],r)=>{for(const [a0,a1] of arcs){
         const n=round((a1-a0)*D*R/1.6),m=28,rows=[],more=[];for(let i=0;i<=n;i++){const row=[];for(let j=0;j<m;j++){const u=j/m*TAU,p=(v,e)=>sign(v)*abs(v)**(2/e),x=thick*p(cos(u),7),z=wide*p(sin(u),7),end=i===0?1:i===n?-1:0,a=(a0+(a1-a0)*i/n)*D+end*(lump(x/4+a0,z/4,r)*.9)*4.5/R;
@@ -91,15 +113,14 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
         const s=sweep(rows);for(const k of [1,-1])g.add(r+1,CARVED,s.P.map(p=>[p[0]*k,p[1],p[2]*k]),s.F,i=>more[i]||[0,2,0]);}});
       for(const [r,R,a,h] of [[1,60,27,4.2],[1,61,20,2.6],[2,45,-2,2.4]]){const s=stone(sides(12,[h,h*1.3,h*1.2]),{fine:4,rough:.3,at:[R*cos(a*D),R*sin(a*D),0]});for(const k of [1,-1])g.add(r,ROCK,s.P.map(p=>[p[0]*k,p[1],p[2]*k]),s.F);}},
       move(b,t,w){place(b[0],0,0,0,turn(.2*sin(w),w,.1),1+.05*beat(t));[[.10,.22,1],[-.2,1.30,-1],[.25,-.75,1]].forEach(([x,z,k],i)=>{turn(x+.05*sin(w+i),0,z+.06*sin(w-.5+i));q2.setFromAxisAngle(v1.set(0,1,0),k*w/2+[.5,1.1,.2][i]);place(b[i+1],0,0,0,q1.multiply(q2));});}},
-    C:{up:4,glow:[84,74,.9],build(g){const pl=sides(12,[24,28,22],.34),hot=pl.map(()=>rnd(-2.2,2.2)),s=stone(pl,{fine:26,k:70,rough:.55});g.add(0,EMBER,s.P,s.F,(i,p)=>[-2,hot[pl.reduce((b,[n,l],j)=>dot(n,p)/l>b[0]?[dot(n,p)/l,j]:b,[0,0])[1]],.08]);
-      // His waist as it was: three rows of slabs, each cut in the middle between it and its neighbours; some are lost, all are worn smaller.
-      const all=[],row=[8,7,8];row.forEach((n,r)=>{for(let i=0;i<n;i++){const a=(r*23+8+i*360/n+rnd(-9,9))*D;all.push([63*sin(a),(r-1)*28+rnd(-5,5),45*cos(a)]);}});
-      this.at=[];all.forEach((c,i)=>{if([1,4,8,9,11,12,14,18,21].includes(i))return;const k=rnd(.66,.90),tilt=(v,q)=>unit(v.map(x=>x+rnd(-q,q))),pl=all.filter(e=>e!==c).map(e=>{const n=minus(e,c),l=hypot(...n);return [tilt(n.map(v=>v/l),.15),max(9,l/2*k)];}),h=rnd(11.5,16);
-        pl.push([tilt(unit([c[0]/63**2,0,c[2]/45**2]),.15),rnd(7,10)],...sides(9,[h*1.15,h*.85,h*.9],.35));const s=stone(pl,{fine:11,k:28,rough:1.1});this.at.push(c);g.add(this.at.length,ROCK,s.P,s.F);});
-      for(let i=0;i<8;i++){const a=rnd(0,TAU),h=rnd(2,4.2),s=stone(sides(12,[h,h*rnd(.7,1.2),h]),{fine:4,rough:.25});this.at.push([rnd(44,66)*sin(a),rnd(-28,28),rnd(34,46)*cos(a)]);g.add(this.at.length,ROCK,s.P,s.F);}},
+    C:{up:4,glow:[84,74,.9],build(g){const pl=sides(12,[22.5,26.5,20.5],.34),hot=pl.map(()=>rnd(-2.2,2.2)),s=stone(pl,{fine:26,k:70,rough:.55});g.add(0,EMBER,s.P,s.F,(i,p)=>[-2,hot[pl.reduce((b,[n,l],j)=>dot(n,p)/l>b[0]?[dot(n,p)/l,j]:b,[0,0])[1]],.08]);
+      // What is left of his waist: [where round him (0: front, 90: his left), how high, how far out sideways, how big]. At the sides and behind they hang between the long stones of his rims.
+      this.at=[];for(const [a,y,r,h] of [[20,24,56,11],[-16,35,50,8],[-36,25,65,10.5],[108,21,42,9],[152,39,43,7.5],[-161,13,54,9],[63,-11,54,8.5],[-42,-17,57,9],[131,-15,59,9.5],[-104,8,49,7.5],[8,-37,52,8.5],[-30,-41,60,12],[46,-34,52,9.5],[-108,-31,41,9.5],[142,-38,44,8.5]]){
+        const s=stone([...sides(11,[h*rnd(1,1.3),h*rnd(.8,1.05),h*rnd(.85,1.1)],.38)],{fine:11,k:28,rough:1.1});this.at.push([r*sin(a*D),y,r*.76*cos(a*D)]);g.add(this.at.length,ROCK,s.P,s.F);}
+      for(const [a,y,r] of [[94,-15,45],[59,-22,41],[176,-2,47],[155,-16,45],[-64,-11,47],[-121,26,40],[-160,-25,45],[60,18,52]]){const h=rnd(2,4.2),s=stone(sides(12,[h,h*rnd(.7,1.2),h]),{fine:4,rough:.25});this.at.push([r*sin(a*D),y,r*.76*cos(a*D)]);g.add(this.at.length,ROCK,s.P,s.F);}},
       // They come in as his weight comes down and drift out again; each a little later than the one before, and later than the core.
-      move(b,t,w,{lag}){place(b[0],0,0,0,turn(.1*sin(w),.35*sin(w-.5),.12*sin(w+1)),1+.03*beat(t));this.at.forEach(([x,y,z],i)=>{const late=(i*.37)%1*.5,far=1.10-.15*beat(t-late-.1)+.03*sin(w*1+i),d=lag((i*.37)%1),p=i*2.1;place(b[i+1],x*far+d[0],y*(1+.05*sin(w+i))+d[1]-2.2*beat(t-late)+1.2*sin(w+p),z*far+d[2],turn(.10*sin(w+p),.12*sin(w+p*1.7),.10*cos(w+p)));});}},
-    D:{up:4,glow:[60,92,.72],threads:1,build(g){
+      move(b,t,w,{lag}){place(b[0],0,0,0,turn(.1*sin(w),.35*sin(w-.5),.12*sin(w+1)),1+.03*beat(t));this.at.forEach(([x,y,z],i)=>{const late=(i*.37)%1*.5,far=1.06-.12*beat(t-late-.1)+.02*sin(w*1+i),d=lag((i*.37)%1),p=i*2.1;place(b[i+1],x*far+d[0],y*(1+.05*sin(w+i))+d[1]-2.2*beat(t-late)+1.2*sin(w+p),z*far+d[2],turn(.10*sin(w+p),.12*sin(w+p*1.7),.10*cos(w+p)));});}},
+    D:{up:0,fit:.88,glow:[60,92,.72],threads:1,build(g){
       // A six-sided crystal: flat sides, two points; more: how long, how near an edge, how thick.
       const crystal=(bit,L,r,lo,hi)=>{const c=Array.from({length:6},(_,i)=>{const a=(i+rnd(-.16,.16))/6*TAU,k=rnd(.88,1.12)*r;return [k*cos(a),k*sin(a)];}),ring=(y,k)=>c.map(([x,z])=>[x*k,y,z*k]),A=ring(lo*L,.92),B=ring(hi*L,.78),up=[rnd(-.2,.2)*r,L,rnd(-.2,.2)*r],dn=[rnd(-.2,.2)*r,-L,rnd(-.2,.2)*r];
         const face=(P,E)=>{let n=unit(cross(minus(P[1],P[0]),minus(P[2],P[0])));const m=P.reduce((s,p)=>[s[0]+p[0],0,s[2]+p[2]],[0,0,0]);const F=P.length===4?[[0,1,2],[0,2,3]]:[[0,1,2]];if(n[0]*m[0]+n[2]*m[2]<0)n=n.map(v=>-v);g.add(bit,CRYSTAL,P,F.map(f=>dot(cross(minus(P[f[1]],P[f[0]]),minus(P[f[2]],P[f[0]])),n)<0?[f[0],f[2],f[1]]:f),i=>[L,E[i],r],P.map(()=>n));};
@@ -108,7 +129,7 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
       // The rock it once grew in still clings to its side.
       for(const [x,y,z,h] of [[16,3,9,8],[20,-5,1,6.5],[9,-3,17,6],[-16,-7,-4,8],[-12,-14,-10,6]]){const s=stone(sides(14,[h,h*1.2,h],.3),{fine:10,k:24,rough:.8,at:[x,y,z]});g.add(0,ROCK,s.P,s.F);}},
       move(b,t,w){place(b[0],0,0,0,turn(.03*sin(w),.35*sin(w-.4),.035*sin(w+1)));m1.copy(b[0]);this.by.forEach(([x,y,z,rz,rx],i)=>{place(b[i+1],x,y,z,turn(rx,0,-rz));b[i+1].premultiply(m1);});}},
-    E:{up:12,glow:[84,80,.85],build(g){const N=8,R=40,s=stone(sides(30,[28,28,28]),{fine:16,k:16,rough:1});g.add(0,EMBER,s.P,s.F,()=>[-2,0,.30]);
+    E:{up:8,fit:.95,glow:[84,80,.85],build(g){const N=8,R=40,s=stone(sides(30,[28,28,28]),{fine:16,k:16,rough:1});g.add(0,EMBER,s.P,s.F,()=>[-2,0,.30]);
       // A belt with signs; above and below it eight blades each, laid aslant like an iris, and a lid. more: from the pole to the belt (-1..1), across (-1..1), how deep inside.
       const shell=(p,a,r,k=1)=>[r*sin(p)*sin(a),k*r*cos(p),r*sin(p)*cos(a)],P0=19*D,P1=81*D,lay=p=>.75*(P1-p),A=[-1,-.96,-.92,-.6,-.2,.2,.6,.92,.96,1],V=[-1,-.98,-.94,...Array.from({length:17},(_,i)=>-.88+i*.11),.94,.98,1];
       const rows=[],more=[];for(const v of V){const p=P0+(P1-P0)*(v+1)/2,wide=PI/N-.45/(R*sin(p)),row=[];for(const k of [1,-1])for(const u0 of A){const u=u0*k,low=k>0&&(abs(u)>.99||abs(v)>.99)?1.4:0;row.push(shell(p,lay(p)+u*wide,k>0?R-low:R-6));more.push([v,u,k>0?0:1]);}rows.push(row);}
@@ -182,7 +203,7 @@ const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousand
   const choose=id=>{now=KINDS[id]||KINDS.A;seed=id.charCodeAt(0)*77;if(!ready[id]){const g=maker();now.build(g);ready[id]=g.done();}mesh.geometry=shade.geometry=ready[id];uniforms.size.value.set(...now.glow);glow.geometry.setDrawRange(0,now.threads?Infinity:6);api.id=id;};
   const set=(pose,t)=>{const w=TAU*t/W.STRIDE,here=[.35,.6].map(l=>middle(t-l)),s=pose.s-GO*t,at=[0,1,2].map(i=>(here[0].at[i]+here[1].at[i])/2);
     // It hangs in the middle, and comes a little late.
-    group.position.set(at[0],at[1]+now.up+1.6*sin(2*w+1),at[2]-s);const {c,h}=here[1];group.quaternion.set(...c.slice(3)).slerp(q1.set(...h.slice(3)),.5);group.updateMatrix();
+    group.position.set(at[0],at[1]+now.up+1.6*sin(2*w+1),at[2]-s);const {c,h}=here[1];group.quaternion.set(...c.slice(3)).slerp(q1.set(...h.slice(3)),.5);group.scale.setScalar(now.fit||1);group.updateMatrix();
     uniforms.phase.value=w;own.coreAt.value.set(group.position.x,group.position.y,group.position.z,now.heat?now.heat(t):.86+.36*beat(t));
     const later=[];now.move(bits,t,w,{lag:k=>{const i=round(k*3);return later[i]||(later[i]=middle(t-.6-i*.12).at.map((v,j)=>v-at[j]));}});
     if(now.threads){m1.copy(group.matrix).invert();threads.forEach(({bit,up,part,end},i)=>{   // from each tip on, spreading a little
