@@ -31,6 +31,9 @@ const teachRules=(()=>{
       creature:{0:'Come close and it wakes, <em>jumps on you and drains your energy.</em>',2:`${k('G')}: all three, awake. Lure them to a flower.`}},
     diamond:{
       creature:{0:'They come out of the hole, wave after wave, <em>and jump on you.</em>'}},
+    // (P: watching, instead of playing.)
+    giant:{
+      giant:{2:`<em>His step tears you off.</em> Click: catch. ${k('P')}: watch three bots.`}},
     turret:{
       turret:{line:`Turret: ${k('3')} in hand. Click: put it down.`,0:'It shoots by itself what comes near.',1:`${k('3')}: in hand. Click: put it down. ${k('E')}: take it back.`,2:'Here it never runs out.'},
       creature:{0:'They come out of holes in the walls, <em>many at once.</em>',2:`All dead? ${k('G')}: more.`}}};

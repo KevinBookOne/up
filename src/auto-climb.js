@@ -5,23 +5,29 @@
 //   goal(p, k): the next rest on the way up {x, y, z: where you stand on it, w: half as wide, top}, or null; k: 1, 2: another way, where the first was tried in vain; at(p): the rest you stand on, or null; done(p): you are at the end;
 //   left(): s that the rock will still keep still, by what warns and by its rhythm (0: it moves; none: Infinity); stand(): how long it keeps still, as a rule (s);
 //   coming(): what is about to move, once it can be told, or moves: {name, wait: s, less than 0: it is on, pull: the way you will be pulled [x,y,z]} or null;
+//   now(): (it may be left out) what moves just now, until it is still again: {name, pull} or null;
 //   wall(p): the way out of the nearest rock {x, z}; near(q): how bad a hold at q is, for what is beside it (m), or 0;
 //   task(): only where something is to be practised, else null: {do: 'hang', picks, high, y: from where (m), from: where to begin {x,z}} | 'light' | 'jump' (with: the move, hang) | 'stand' (hold) | 'rest' (goal),
 //   loose: let yourself fall; ok: it is done}; next(): on to the next one.
-// autoPlay: P, 1x 2x 4x, taking over, looking around: pure as well; autoSign: the words on the screen; autoSound: fewer sounds at 2x and 4x.
+// Two more bots live in the same body, with a life of their own: auto-bots.js (o.bot). autoWhy: why it came off the wall, and how often it fell: by what is to be seen.
+// autoPlay: P, 1x 2x 4x, which bot, taking over, looking around: pure as well; autoSign: the words on the screen; autoSound: fewer sounds at 2x and 4x.
 const autoRules={
   // How the view turns: SWIFT to a hold, CALM to look at something (1/s), GIVE: how softly it starts (s), MOST: never faster (rad/s: 344 degrees).
   SWIFT:15,CALM:6.2,GIVE:.04,MOST:6,
   // GRIP: s one new grip takes, all in all; GO: he must still stand so long for each metre to the next rest as you leave one (s), and EASY more; PART of his whole stand is enough. FULL: energy enough to go on.
   GRIP:1,GO:.7,EASY:1,PART:.76,FULL:97,
+  // NEAR: how much it minds what is beside a hold (less than 0: it goes there), THORNS: it does not know spikes.
+  NEAR:1,THORNS:false,
+  // PAUSE: s it hangs there and looks after each grip, besides a breath.
+  PAUSE:0,
   // On: the speeds; BACK: s without the mouse until the view goes back to the climber's own, HOME: how fast (1/s).
   SPEEDS:[1,2,4],BACK:2,HOME:3.4};
 
 function autoClimb(o){
-  // o: {p, climb, guide, keys: the keys held (a Set), press(i), lift(i): the buttons, key(code): a tap, turn(yaw, pitch): the view by so much, seed}
-  const {p,climb:c,guide:g,keys}=o,A=autoRules,R=climbRules,s=c.state,{sin,cos,atan2,hypot,abs,min,max,PI,exp,sign}=Math,WALK=['KeyW','KeyA','KeyS','KeyD'];
+  // o: {p, climb, guide, keys: the keys held (a Set), press(i), lift(i): the buttons, key(code): a tap, turn(yaw, pitch): the view by so much, seed, bot: another one of autoBots: {rules, life(body)}}
+  const {p,climb:c,guide:g,keys}=o,A={...autoRules,...(o.bot&&o.bot.rules)},R=climbRules,s=c.state,{sin,cos,atan2,hypot,abs,min,max,PI,exp,sign}=Math,WALK=['KeyW','KeyA','KeyS','KeyD','ControlLeft'];
   let seed=(o.seed||1)*7919+13;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),R1=(a,b)=>a+(b-a)*rnd();
-  const wrap=a=>a-2*PI*Math.round(a/(2*PI)),C={say:'',over:false,grips:0,misses:0};
+  const wrap=a=>a-2*PI*Math.round(a/(2*PI)),C={say:'',over:false,grips:0,misses:0,t:0,dt:1/120};
   let dt=1/120,clock=0,held=new Set(),pressed=[false,false];
 
   // ---------- the view ----------
@@ -63,9 +69,9 @@ function autoClimb(o){
     for(let row=0;row<15;row++){
       const pt=-.1+row*.1+R1(-.03,.03),was=[p.x,p.y,p.z,p.yaw,p.pitch];p.x=X;p.y=Y;p.z=Z;
       for(let k=-1.1;k<=1.1;k+=.14){
-        p.yaw=base+k+R1(-.03,.03);p.pitch=pt;const a=c.aim();if(!a.ok||a.act!=='stick'||a.dist>1.42||/^spike/.test(a.kind))continue;
+        p.yaw=base+k+R1(-.03,.03);p.pitch=pt;const a=c.aim();if(!a.ok||a.act!=='stick'||a.dist>1.42||!A.THORNS&&/^spike/.test(a.kind))continue;
         const P=a.point,x=(P.x-p.x)*n.z-(P.z-p.z)*n.x,side=abs(x-far),up=P.y-(q.y-.25+.3*min(3,idle));if(!q.no&&P.y>q.y-.15&&side<q.w*1.1&&idle<2)continue;
-        const v=-hypot(max(0,side-q.w*.4),up>0?up*1.6:up)-.45*abs(x-mine)-(a.lean?.2:0)-1.2*(g.near?g.near(P):0)-(P.y<y0+.1?.3:0)+rnd()*(.1+.3*min(3,idle));
+        const v=-hypot(max(0,side-q.w*.4),up>0?up*1.6:up)-.45*abs(x-mine)-(a.lean?.2:0)-1.2*A.NEAR*(g.near?g.near(P):0)-(P.y<y0+.1?.3:0)+rnd()*(.1+.3*min(3,idle));
         if(!b||v>b.v)b={v,x:P.x,y:P.y,z:P.z};
       }
       [p.x,p.y,p.z,p.yaw,p.pitch]=was;yield;
@@ -103,13 +109,13 @@ function autoClimb(o){
       }
       late+=dt;const now=g.left()<.3;if(!h.charged||off>(now?.5:.065))continue;
       const m=c.aim(),d=m.ok?hypot(m.point.x-spot.x,m.point.y-spot.y,m.point.z-spot.z):9;
-      if(m.act==='stick'&&(d<.2||now)&&m.dist<R.REACH-.04&&!/^spike/.test(m.kind))break;
+      if(m.act==='stick'&&(d<.2||now)&&m.dist<R.REACH-.04&&(A.THORNS||!/^spike/.test(m.kind)))break;
       if(late>.5){spot=null;tries++;}
     }
     still();yield*wait(R1(0,.05));lift(i);yield*wait(.12,()=>h.st!=='wind');
     const ok=h.st==='stuck'&&h.deep;if(!ok){C.misses++;return false;}
     // Both in: a breath, on the way up, the eyes ahead.
-    if(on()&&g.left()>2.4){ahead(R1(-.15,.15),R1(.5,.8));for(let t=R1(.04,.26);t>0&&on()&&!reach(q);t-=dt){pull(h,q);yield;}}
+    if(on()&&g.left()>2.4){ahead(R1(-.15,.15),R1(.5,.8));for(let t=R1(.04,.26)+(A.PAUSE&&A.PAUSE*rnd());t>0&&on()&&!reach(q);t-=dt){pull(h,q);yield;}}
     return true;
   }
   // A pick out, and nothing more.
@@ -181,7 +187,7 @@ function autoClimb(o){
       if(!(going?g.left()>A.GRIP+.6:ready())){going=false;if(!firm())yield*hold();yield*rest(ready);return;}
       if(!going){going=true;const k=from();sets[k]=((sets[k]||0)+1)%6;}
       if(!c.stuck){
-        const x=beside(q);if(abs(x)>max(1.6,q.w*1.2)){const n=g.wall(p);C.say='walk';look(()=>[atan2(n.x,n.z)-sign(x)*1.2,.05]);for(let t=0;t<.5&&stands();t+=dt){const m=g.wall(p);walk(m.z*sign(x)-m.x*.1,-m.x*sign(x)-m.z*.1);yield;}return;}
+        const x=beside(q),r=g.at(p),brink=()=>!!r&&hypot(r.x-p.x,r.z-p.z)>.3;if(abs(x)>max(1.6,q.w*1.2)&&!brink()){const n=g.wall(p);C.say='walk';look(()=>[atan2(n.x,n.z)-sign(x)*1.2,.05]);for(let t=0;t<.5&&stands()&&!brink();t+=dt){const m=g.wall(p);walk(m.z*sign(x)-m.x*.1,-m.x*sign(x)-m.z*.1);yield;}still();return;}
         yield*close();
       }
     }else if(!hangs()){yield;return;}
@@ -219,7 +225,7 @@ function autoClimb(o){
     }
     if(c.stuck>n){yield*loose(next());return;}
     C.say='wait';if(T.do==='jump'){if(yield*wait(6,()=>soon(T.with,.045)||!hangs()))if(hangs())o.key('Space');yield*wait(.3);return;}
-    yield*brace(()=>other()||high()<T.high-.15&&!g.coming()||c.stuck!==n,false);
+    yield*brace(()=>other()||high()<T.high-.15&&!g.coming()&&!autoMoves(g)||c.stuck!==n,false);// (he drags it down: it waits until that is over)
   }
   function*live(){
     for(let was=-1;;){
@@ -234,10 +240,11 @@ function autoClimb(o){
       yield*way(q,ready);
     }
   }
-  const life=live();
+  // What the other bots are made of: the same view, hands and feet.
+  const life=o.bot&&o.bot.life?o.bot.life({p,c,g,s,A,R,C,rnd,R1,key:o.key,look,ahead,out,face,wait,still,walk,climb,stands,hangs,firm,busy,next,beside,reach,mount,press,lift,grip,loose,close,step,hold,rest,brace,fly,towards,way,ready,practise,live,holds:l=>{held=new Set(l);},get off(){return off;},get held(){return held;}}):live();
   // Before the game's own step.
   function advance(t){
-    dt=t;clock+=t;if(C.over)return;life.next();turn();for(const k of WALK)if(held.has(k))keys.add(k);else keys.delete(k);
+    dt=C.dt=t;C.t=clock+=t;if(C.over)return;life.next();turn();for(const k of WALK)if(held.has(k))keys.add(k);else keys.delete(k);
   }
   // Hands off: no key, no button of its own is down any more; a pick that is raised only sinks again, one that strikes strikes.
   function stop(){
@@ -247,27 +254,74 @@ function autoClimb(o){
   return Object.assign(C,{step:advance,stop});
 }
 
-// ---------- P, the speeds, taking over, looking around (pure) ----------
-// o: {p, climb, guide, keys, press(i), lift(i), key(code): a tap, as yours, sway(dx, dy): the arms follow the turning view, begin(): before it starts, told(why): 'you' or 'top': it is yours again}.
+// ---------- why it came off (pure) ----------
+// Only by what is to be seen, before and after each step of the game: so it is true of every bot, and of every level with a guide. before(), after(): round each step of the climber; key(code): what it taps.
+// falls: how often it fell (LOW m or more); why: the last reason, n: how many so far.
+const autoMoves=g=>{if(g.now)return g.now();const w=g.coming();return w&&w.wait<=.02?w:null;};
+function autoWhy({p,climb:c,guide:g}){
+  const s=c.state,{abs,hypot,max}=Math,LOW=1.2,W={falls:0,why:'',n:0};
+  const snap=()=>({at:s.mode!=='free'&&!s.footed?'wall':p.ground||s.footed?'feet':'air',firm:s.hands.filter(h=>h.st==='stuck'&&h.deep).length,light:s.hands.filter(h=>h.st==='stuck'&&!h.deep).length,winds:s.hands.some(h=>h.st==='wind'),
+    mode:s.mode,stam:s.stam,stabs:s.stabs,breaks:s.breaks,tile:s.hands.some(h=>h.st==='stuck'&&h.tile>=0),hits:s.attacks,launches:s.launches,hops:s.hops,x:p.x,y:p.y,z:p.z});
+  // was: after its own last step; top: how high it last had hold; own: what it did itself to be in the air, told only if it falls; said: told, once each time it is in the air.
+  let was=null,top=p.y,own='',said=false,fell=false,t=0,jumped=-9,hit=-9,against=-9,held=0;
+  let told=-9;const tell=why=>{if(said||!why||why===W.why&&t-told<1)return;said=true;told=t;W.why=why;W.n++;};
+  // He moves: up: you are drawn up (-1..1), off: off the wall; else null.
+  function moves(){const w=autoMoves(g);if(!w)return null;const h=s.n||g.wall(p),l=hypot(h.x,h.z)||1;return {up:w.pull[1],off:(w.pull[0]*h.x+w.pull[2]*h.z)/l};}
+  // The game has taken it off the wall, or off its feet.
+  function torn(a,m){return a.mode==='scrape'||a.stam<=.5?'Out of energy':!m?'Slid off the edge':!a.firm?'Light grip: torn out':a.firm===1?m.off>.4?'One pick: torn out':'One pick: dragged off':m.off>.4?'Out of energy':'Dragged over the edge';}
+  function thrown(a,m){return a.light||a.at==='wall'?'Light grip: torn out':t-hit<1.6?'Quick click: no hold':a.winds?'Too late: thrown off':m&&m.up>.5?'No hold: lifted off':'No hold: thrown off';}
+  return Object.assign(W,{
+    key(k){if(k!=='Space')return;jumped=t;if(p.ground&&p.load&&p.load.jump<.6&&t-against>3){against=t;said=false;tell('Jumped against him');}},
+    before(dt){
+      t+=dt;const q=snap(),a=was;was=q;if(!a)return;const m=moves();
+      // (Put somewhere else: all begins anew.)
+      if(hypot(q.x-a.x,q.y-a.y,q.z-a.z)>1.5){top=q.y;own=q.at==='air'&&m?thrown(q,m):'';said=fell=false;held=0;return;}
+      if(q.hits>a.hits)hit=t;
+      if(q.stabs>a.stabs){said=false;tell('Spikes');}
+      else if(q.mode==='scrape'&&a.mode!=='scrape')tell('Out of energy');
+      else if(q.at==='air'&&a.at==='wall')tell(q.breaks>a.breaks?'The stone broke':a.tile?'Spikes':torn(a,m));
+      else if(q.at==='air'&&a.at==='feet'){if(p.vy>2&&t-jumped>.2)tell(thrown(a,m));else if(!own)own=p.vy>2?'Jumped: nothing to hold':'Walked off the edge';}
+      else if(q.at==='air'&&m&&m.up<.5&&hypot(p.vx,p.vz)>7)tell('No hold: carried off');
+      if(q.at==='air'){held=0;if(!fell&&top-q.y>LOW&&p.vy<0){fell=true;W.falls++;tell(own||'Fell');}}
+      else if((held+=dt)>.25){if(q.mode!=='scrape')said=false;own='';fell=false;top=q.y;}
+      if(q.mode==='scrape'&&!fell&&top-q.y>LOW){fell=true;W.falls++;}
+    },
+    after(){
+      const a=was,q=was=snap();if(!a||q.at!=='air'||a.at==='air')return;
+      own=q.hops>a.hops&&a.stam<climbRules.JUMP_ONE?'Too tired to jump':q.launches>a.launches||q.hops>a.hops?'Jumped: nothing to hold':'Let go with both';top=q.y;held=0;
+    },
+    anew(){was=null;top=p.y;own='';said=fell=false;held=0;}});
+}
+
+// ---------- P, the speeds, which bot, taking over, looking around (pure) ----------
+// o: {p, climb, guide, keys, press(i), lift(i), key(code): a tap, as yours, sway(dx, dy): the arms follow the turning view, begin(): before it starts, told(why): 'you' or 'top': it is yours again,
+// tidy(): nothing in its hands any more but the picks (after a bot that takes other things), bots: autoBots, if not all}.
 function autoPlay(o){
   const A=autoRules,{p}=o,{exp,max,min,PI}=Math,wrap=a=>a-2*PI*Math.round(a/(2*PI)),PIXEL=.00215,LOW=-1.54,HIGH=1.54;
   // What gives it back to you: all that moves you, all you do. (P, Tab, Esc, M and what is not of the game do not.)
   const YOURS=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','KeyQ','KeyE','KeyF','KeyG','KeyR','KeyT','KeyB','KeyX','KeyK','Digit1','Digit2','Digit3','Minus','NumpadSubtract','BracketLeft','BracketRight']);
   // yaw, pitch: so far the picture is turned away from its aim. eyes: where you look, while the mouse moves; idle: s it has not; vy, vp: on the way back.
-  const S={on:false,speed:1,yaw:0,pitch:0,climber:null,runs:0};let eyes=null,idle=0,vy=0,vp=0,nudge=0;
+  // bot: which one of bots plays; whys: for each: autoWhy; since: how many reasons it had when it began.
+  const BOTS=o.bots||(typeof autoBots!=='undefined'?autoBots:[{id:'well',name:'PLAYS WELL'}]),S={on:false,speed:1,yaw:0,pitch:0,climber:null,runs:0,bots:BOTS,bot:0,whys:[],since:0,get why(){return S.on?S.whys[S.bot]:null;}};let eyes=null,idle=0,vy=0,vp=0,nudge=0;
   function start(){
-    if(o.begin)o.begin();o.keys.clear();
-    Object.assign(S,{on:true,speed:1,yaw:0,pitch:0});eyes=null;vy=vp=nudge=0;
-    S.climber=autoClimb({p,climb:o.climb,guide:o.guide,keys:o.keys,press:o.press,lift:o.lift,key:o.key,seed:o.seed||++S.runs,turn(y,q){p.yaw+=y;p.pitch=max(LOW,min(HIGH,p.pitch+q));if(!eyes&&o.sway)o.sway(-y/PIXEL,-q/PIXEL);}});
+    Object.assign(S,{on:true,speed:1,yaw:0,pitch:0,whys:BOTS.map(()=>autoWhy(o))});eyes=null;vy=vp=nudge=0;enter(0);
   }
+  // Bot i, from where you are.
+  function enter(i){
+    const bot=BOTS[S.bot=i],why=S.whys[i];if(o.begin)o.begin();o.keys.clear();why.anew();S.since=why.n;
+    S.climber=autoClimb({p,climb:o.climb,guide:o.guide,keys:o.keys,press:o.press,lift:o.lift,key(k){why.key(k);o.key(k);},bot,seed:o.seed||++S.runs,turn(y,q){p.yaw+=y;p.pitch=max(LOW,min(HIGH,p.pitch+q));if(!eyes&&o.sway)o.sway(-y/PIXEL,-q/PIXEL);}});
+  }
+  function leave(){S.climber.stop();if(BOTS[S.bot].things&&o.tidy)o.tidy();}
   // (The view stays as you see it: that is now your aim.)
   function stop(why){
-    if(!S.on)return;S.climber.stop();p.yaw+=S.yaw;p.pitch=max(LOW,min(HIGH,p.pitch+S.pitch));Object.assign(S,{on:false,speed:1,yaw:0,pitch:0});eyes=null;if(o.told)o.told(why);
+    if(!S.on)return;leave();p.yaw+=S.yaw;p.pitch=max(LOW,min(HIGH,p.pitch+S.pitch));Object.assign(S,{on:false,speed:1,yaw:0,pitch:0});eyes=null;if(o.told)o.told(why);
   }
   return Object.assign(S,{start,stop,
     // A key goes down. True: it was for this alone; else it is yours, and counts.
     press(code){
       if(code==='KeyP'){if(S.on)S.speed=A.SPEEDS[(A.SPEEDS.indexOf(S.speed)+1)%A.SPEEDS.length];else start();return true;}
+      // The bot before, the next one: that is not taking over.
+      if(S.on&&BOTS.length>1&&(code==='ArrowLeft'||code==='ArrowRight')){leave();enter((S.bot+(code==='ArrowLeft'?BOTS.length-1:1))%BOTS.length);return true;}
       if(YOURS.has(code))stop('you');return false;
     },
     button(){stop('you');},
@@ -276,7 +330,7 @@ function autoPlay(o){
       if(!S.on)return false;if(!eyes&&(nudge+=Math.abs(dx)+Math.abs(dy))<6)return true;
       if(!eyes)eyes=[p.yaw+S.yaw,p.pitch+S.pitch];eyes[0]-=dx*PIXEL;eyes[1]=max(LOW,min(HIGH,eyes[1]-dy*PIXEL));idle=0;return true;
     },
-    step(dt){if(!S.on)return;S.climber.step(dt);if(S.climber.over)stop('top');},
+    step(dt){if(!S.on)return;const w=S.whys[S.bot];w.before(dt);S.climber.step(dt);w.after();if(S.climber.over)stop('top');},
     // Once a picture, in the time of your clock.
     frame(dt){
       if(!S.on)return;nudge=max(0,nudge-dt*20);
@@ -298,17 +352,20 @@ function autoSound(now){
 }
 
 // ---------- the words on the screen (browser only) ----------
-// draw(): once a picture. say(text, s): a line in its place.
+// draw(): once a picture. say(text, s): a line in its place. While it plays: which bot, how often it fell; P; and as it comes off, why, for WHY s.
 function autoSign(auto){
-  const css=document.createElement('style'),K='calc(var(--u,2px)*';
-  css.textContent=`#autoSign{position:fixed;right:${K}8);top:${K}7);padding:${K}4) ${K}8);pointer-events:none;background:#0b0705b8;font:400 ${K}14)/${K}16) Thin,Arial,sans-serif;letter-spacing:0;color:#d9c7ab;text-shadow:none;white-space:nowrap;opacity:0}
-.play #autoSign.on{opacity:1}body.reading #autoSign{opacity:0}#autoSign b{font-weight:400;color:#ffd08a}#autoSign span{margin-left:${K}9)}#autoSign.said{color:#ffd08a}
+  const css=document.createElement('style'),K='calc(var(--u,2px)*',WHY=2.2,ARROW='polygon(0 43%,25% 43%,25% 29%,50% 29%,50% 14%,75% 14%,75% 0,100% 0,100% 100%,75% 100%,75% 86%,50% 86%,50% 71%,25% 71%,25% 57%,0 57%)';
+  css.textContent=`#autoSign,#autoWhy{position:fixed;padding:${K}4) ${K}8);pointer-events:none;background:#0b0705b8;font:400 ${K}14)/${K}16) Thin,Arial,sans-serif;letter-spacing:0;color:#d9c7ab;text-shadow:none;white-space:nowrap;opacity:0}
+#autoSign{right:${K}8);top:${K}7);text-align:right}#autoWhy{left:50%;top:${K}52);transform:translateX(round(-50%,1px));color:#ffd08a}
+.play :is(#autoSign,#autoWhy).on{opacity:1}body.reading :is(#autoSign,#autoWhy){opacity:0}#autoSign b{font-weight:400;color:#ffd08a}#autoSign span{margin-left:${K}9)}#autoSign.said{color:#ffd08a}
+#autoSign i{display:inline-block;position:static;width:${K}4);height:${K}7);margin:0 ${K}6);border:0;box-shadow:none;transform:none;background:#fff3e0;clip-path:${ARROW}}#autoSign i+b+i{transform:scaleX(-1);margin-right:0}
 #autoSign kbd{display:inline-block;box-sizing:border-box;height:${K}13);min-width:0;margin:0 ${K}2);padding:var(--u,2px) ${K}3) 0 ${K}5);border:0;border-radius:0;background:none;color:#fff3e0;font:inherit;line-height:${K}12);text-align:center;box-shadow:0 ${K}-1) #b98a5e,${K}-1) 0 #b98a5e,var(--u,2px) 0 #b98a5e,0 var(--u,2px) #b98a5e}`;
-  document.head.appendChild(css);const e=document.createElement('aside');e.id='autoSign';document.body.appendChild(e);let was='',till=0,line='';
+  document.head.appendChild(css);const [e,w]=['autoSign','autoWhy'].map(id=>{const e=document.createElement('aside');e.id=id;document.body.appendChild(e);return e;});let was='',till=0,line='',seen=null,n=0,out=0;
   return {
     say(text,s=2.5){line=text;till=performance.now()+s*1000;},
     draw(){
-      const said=!auto.on&&performance.now()<till,now=auto.on?`<b>AUTO ${auto.speed}x</b><span><kbd>P</kbd> ${auto.speed<4?'faster':'slower'}</span><span>move: you play</span>`:said?line:'';
+      const t=performance.now(),said=!auto.on&&t<till,y=auto.why,bot=auto.bots[auto.bot],who=y&&auto.bots.length>1?`<i></i><b>${bot.name}</b><i></i><span>fell ${y.falls}x</span><br>`:'',now=auto.on?`${who}<b>AUTO ${auto.speed}x</b><span><kbd>P</kbd> ${auto.speed<4?'faster':'slower'}</span><span>move: you play</span>`:said?line:'';
+      if(y!==seen){seen=y;n=auto.since;out=0;}if(y&&y.n!==n){n=y.n;w.textContent=y.why;out=t+WHY*1000;}w.classList.toggle('on',!!y&&t<out);
       if(now===was)return;was=now;if(now)e.innerHTML=now;e.classList.toggle('on',!!now);e.classList.toggle('said',said);
     }};
 }

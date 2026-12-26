@@ -498,7 +498,7 @@ function bombRoom(scene,p,fight,level){
     });
     if(level.drawThings)level.drawThings();
   }
-  return Object.assign(Object.create(room),{key,mouse,update,view,pouch,fx,falling,stats,again,boom,bombEvents:events,hand});
+  return Object.assign(Object.create(room),{key,mouse,update,view,pouch,fx,chips:room.fx,falling,stats,again,boom,bombEvents:events,hand});
 }
 // What the room teaches (teach.js).
 function bombTeach(p,fight,level,room){

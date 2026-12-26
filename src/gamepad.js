@@ -80,6 +80,7 @@ const padRules=(()=>{
   function action(n,c){
     if(c.mode!=='play')return ({page:PAGE,menu:MENU}[c.mode]||OFF)[n]||null;
     if(c.auto&&(n==='L3'||n==='R3'))return null;
+    if(c.auto&&(n==='Left'||n==='Right'))return 'Arrow'+n;// (while it plays: the bot before, the next one)
     if(n==='LT')return c.swap?'M2':'M0';if(n==='RT')return c.swap?'M0':'M2';
     return c.rope&&n==='Up'?'ShiftLeft':c.rope===2&&n==='Down'?'ControlLeft':PLAY[n];
   }
@@ -136,6 +137,7 @@ const padRules=(()=>{
   function label(key,kind,{before='',after='',next='',swap=false}={}){
     if(key==='WASD'||key==='W')return LEFT;
     if(key==='4')return 'Hold '+name('Up',kind);
+    if(key==='←'||key==='→')return name(key==='←'?'Left':'Right',kind);
     if(key==='A'&&next==='D'&&!before)return '← →';
     if('ASD'.includes(key))return before&&'WAS'.includes(before)?'':key==='A'?'←':key==='D'?'→':null;
     if(key==='Mouse')return 'R stick';

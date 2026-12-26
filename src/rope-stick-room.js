@@ -51,7 +51,7 @@ function ropeStickRoom(scene,p,fight,level,base){
   const pouch=stickPouch(p,{stock:typeof ENDLESS!=='undefined'&&ENDLESS?Infinity:level.sticks,F:level.F,space:level.space,rayHit:level.rayHit,settle:level.settle,surface:level.surface,tiles:level.tiles,
     climb,hung:level.hung,wind:()=>level.wind,foes:()=>level.foes,keys:()=>typeof game!=='undefined'&&game?game.keys:null,on}),S=pouch.state,art=stickView(scene,fight.layer,p,pouch,level.look);
   function on(e,d){
-    events.push(e);if(events.length>300)events.shift();const fx=room.fx,shake=room.shake;
+    events.push(e);if(events.length>300)events.shift();const fx=room.chips||room.fx,shake=room.shake;
     if(e==='out'||e==='away')play('stickTake');
     else if(e==='none')play('click');
     else if(e==='throw'){play('stickThrow');art.throwing();}

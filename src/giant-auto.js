@@ -24,7 +24,7 @@ function giantAuto(level,play,o={}){
     T.ok=C.ok[C.i];return T;
   }
   return {
-    coming,left,task,stand:()=>o.calm?0:C.walking?carryCourse.STAND:2,
+    coming,now(){const q=M.tell();return q&&q.on?{name:q.name,pull:q.to}:null;},left,task,stand:()=>o.calm?0:C.walking?carryCourse.STAND:2,
     goal(p,k=0){
       const f=atan2(p.x,-p.z),side=o.side??f,low=p.y+(p.ground?1.3:.35),l=RESTS.filter(r=>r.at.y>low&&r.at.y<p.y+9.5&&abs(turn(r.a-side))<SIDE).sort((a,b)=>a.at.y-b.at.y);if(l.length)return l[k%l.length].at;
       const r=hypot(p.x,p.z)||1;return {x:p.x/r*7,y:L.WAY_UP,z:p.z/r*7,w:9,top:true};
@@ -32,6 +32,8 @@ function giantAuto(level,play,o={}){
     at(p){const i=L.ledgeAt(p);return i<4?null:{...L.LEDGES[i],i};},
     done:p=>C.walking&&p.ground&&p.y>L.WAY_UP-.5,
     wall(p){const r=hypot(p.x,p.z)||1;return {x:p.x/r,z:p.z/r};},
+    // The side of this ledge where he pulls you off the wall as he goes ahead: his rear; null: not on this one.
+    worst(p){const q=L.LEDGES[2];return p.ground&&abs(p.y-q.y)<1&&p.z<6?q:null;},
     // Not within a slide of the walls that stab, nor before the hole: he goes ahead, it goes back.
     near(q){
       let k=0;if(L.spiked&&L.spikes)for(const s of L.spikes)k=max(k,2.2-hypot(q.x-s.c[0],(q.y-s.c[1])*.8,q.z-s.c[2]));

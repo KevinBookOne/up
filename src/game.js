@@ -89,9 +89,10 @@ const game = (() => {
   // A level's own demo (CLIMBING ROOM, SAFE ROOM, Level 1): updated each step, offered each key first.
   const demo=world.demo?world.demo(scene,p,fight):null;
   // AUTOPLAY (key P), where the level tells a climber the way (world.auto: auto-climb.js); null: P does nothing.
-  const auto=world.auto&&demo&&demo.climb?autoPlay({p,climb:demo.climb,guide:world.auto,keys,press:i=>demo.mouse(i*2,true),lift:i=>demo.mouse(i*2,false),key:tap,sway:(dx,dy)=>demo.look(dx,dy),
-    begin(){tap('Digit1');p.jumpWait=0;sprintRule({reset:true});},told:why=>{p.jumpWait=0;if(why==='top')sign.say('You are at the top: you play');}}):null,sign=auto?autoSign(auto):null;
+  const auto=world.auto&&demo&&demo.climb?autoPlay({p,climb:demo.climb,guide:world.auto,keys,press:i=>demo.mouse(i*2,true),lift:i=>demo.mouse(i*2,false),key:k=>k==='Space'?tap(k):(typed({code:k}),keys.delete(k)),sway:(dx,dy)=>demo.look(dx,dy),
+    begin:bare,tidy(){typed({code:'Digit1'});keys.delete('Digit1');bare();},told:why=>{p.jumpWait=0;if(why==='top')sign.say('You are at the top: you play');}}):null,sign=auto?autoSign(auto):null;
   function tap(k){if(demo.key(k)!=='eat'&&k==='Space')p.jumpWait=.14;}
+  function bare(){tap('Digit1');p.jumpWait=0;sprintRule({reset:true});}// (only the picks in hand)
   const soften=auto?autoSound(()=>auto.speed):null;
   // How enemies die (burst.js).
   const burst=world.look&&typeof burstFx!=='undefined'?burstFx(scene,world):null;
@@ -390,6 +391,10 @@ const game = (() => {
     if(!fight.state.eggHP||e.repeat)return;
     // (Autoplay: P; any key of yours ends it, and counts.)
     if(auto&&!demo.frozen&&auto.press(e.code))return;
+    typed(e);
+  });
+  // A key of the game goes down: yours, or a bot's (auto-climb.js).
+  function typed(e){
     keys.add(e.code);
     if(rope)rope.keyDown(e.code);
     // A demo answering 'eat' keeps the key for itself (THE THROAT: no restart key, its own E and number keys).
@@ -423,7 +428,7 @@ const game = (() => {
     const slot=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);
     if(slot>=0&&WEAPONS[slot]&&!(picks&&slot))fight.select(WEAPONS[slot]);
     if(e.code==='KeyM')notify(audio.toggle()?'Sound off':'Sound on');
-  });
+  }
   addEventListener('keyup',e=>keys.delete(e.code));
   // The wheel steps through the kit's weapons, down: handgun, flamethrower, launcher; up: the other way.
   // Further wheel events during a change are ignored. With one weapon it does nothing.

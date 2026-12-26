@@ -65,6 +65,7 @@ function fullBody(p,o){
   }
   // Put down at a place of a part (part metres), the rock there is asked for; you wait for it.
   function put(n,[x,y,z],yaw=0,pitch=0){
+    J.been=0;J.x=NaN;// (just arrived)
     S.here=n;S.at.set(R.GRID*Math.round(x/R.GRID),R.GRID*Math.round((y-(R.LOW+R.TOP)/2)/R.GRID),R.GRID*Math.round(z/R.GRID));S.roll=0;S.off.set(0,0,0);S.wait=true;S.on=S.air=0;S.free=false;S.base=now().s;P.clear();soil.clear();
     Object.assign(p,{x:x-S.at.x,y:y-S.at.y,z:z-S.at.z,yaw,pitch,vx:0,vy:0,vz:0,ground:true,grace:.1,jumpWait:0,fling:false,ropeFling:false,skid:false,sliding:false,crouch:false,boost:0,kick:0,landed:0});
     neighbours();place();near.update(middle(),24);
@@ -98,8 +99,8 @@ function fullBody(p,o){
 
   // ---------- what his walk does to you ----------
   // His real acceleration is far too much for a climber (at his shin 240 m/s2, for seconds). So you get carry.js's three moves, each one way only: UP, FORWARD, DOWN, as his own foot begins to do it, and then he STANDS on it.
-  // BEATS: [when (his time after that foot has come down), which, how far (m)]; on his trunk, his arms and his head it is his left foot, and only HALF as much. SWAY: what is left of his real way: never more than this (m/s2).
-  const M=carryMotion(),C3=carryRules,STRIDE=2*R.OWN,BEATS=[[giantWalk.LIFT*STRIDE,'up',12],[giantWalk.STANCE*STRIDE,'forward',17],[4.7,'down',12]],HALF=.5,SWAY=2.2,SPEED=R.PACE,drag=[0,0,0],air=[0,0,0];
+  // BEATS: [when (his time after that foot has come down), which, how far (m)]; on his trunk, his arms and his head it is his left foot. As strong everywhere, and nothing added: the rules of the practice leg (giant-room.js), exactly. SWAY: what is left of his real way: never more than this (m/s2).
+  const M=carryMotion(),C3=carryRules,STRIDE=2*R.OWN,BEATS=[[giantWalk.LIFT*STRIDE,'up',12],[giantWalk.STANCE*STRIDE,'forward',17],[4.7,'down',12]],SWAY=0,SPEED=R.PACE,drag=[0,0,0],air=[0,0,0];
   const J={M,...C3.afoot(),pull:C3.NEAR,next:-Infinity,sign:{name:'',near:0,on:false,to:null,left:1,soft:false},foot:{y:0,ahead:0,y2:0}};
   const own=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]),spotAt=(u,c)=>{const q=o.walk.pose(u/o.walk.slow),v=R.spot(put1(q,S.here,u).elements,c);v[2]+=q.s;return v;};
   // The foot that counts: 'L' or 'R'; how long it has been down (his time).
@@ -107,7 +108,7 @@ function fullBody(p,o){
   // The next of his moves is told WARN s before; it goes on until he stands still again (carry.js: go).
   function beat(){
     const w=S.walk,t=down(its());for(const [at,name,far] of BEATS){const u=w.u-t+at,wait=(u-w.u)/(SPEED*w.rate);if(wait<=0||wait>C3.WARN||u<=J.next+1e-6)continue;
-      const k=/^(thigh|shin|foot|toes)/.test(o.parts[S.here])?1:HALF,q=C3.go(name,far*k),m=stand(S.here).elements;for(const c of q.changes)c.dv=own(m,[-c.dv[0],c.dv[1],-c.dv[2]]);J.next=u;M.add(q,wait);return;}
+      const q=C3.go(name,far),m=stand(S.here).elements;for(const c of q.changes)c.dv=own(m,[-c.dv[0],c.dv[1],-c.dv[2]]);J.next=u;M.add(q,wait);return;}
   }
   function ride(dt){
     const w=S.walk;drag[0]=drag[1]=drag[2]=0;air.fill(0);if(S.here<0||w.rate<=0){if(M.S.moves.length)M.S.moves.length=0;M.S.v.fill(0);M.S.drag.fill(0);M.S.air.fill(0);M.S.blow.fill(0);M.S.heave=0;J.next=-Infinity;return;}
