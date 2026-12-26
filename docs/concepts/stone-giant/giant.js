@@ -359,7 +359,7 @@ const stoneGiant=({seed=20261,look,size=1,step,face='A',core:kind='A',tech:machi
   const m=giantModel(THREE,core?{uniforms:{...l.uniforms,...core.uniforms},glsl:l.glsl+giantGap.glsl}:l,seed,size),joints={};if(core)m.group.add(core.group);/* CORE */giantWalk.PARTS.forEach((n,i)=>joints[n]=m.joints[i]);
   const pose=(t,way)=>{const p=walk.pose(t,way);m.set(p);if(core)core.set({...p,s:p.s/size},t*walk.slow);/* CORE */if(tech)tech.set(p,t*walk.slow);/* TECH */if(!look)m.uniforms.time.value=t;return p;};pose(0);
   const head=typeof giantHead==='undefined'?null:giantHead(THREE,{kind:face,look:{body:m,joint:joints.head,pace:walk.slow}});   // HEAD: head.set, head.live(t,camera) once a picture
-  if(typeof giantTech!=='undefined'){tech=giantTech(THREE,{kind:machines,look:l,body:m});pose(0);}   // TECH: his old machines: tech.kind('B'), '-' for none
+  if(typeof giantTech!=='undefined'){tech=giantTech(THREE,{kind:machines,look:l,body:m,head});pose(0);}   // TECH: his old machines: tech.kind('B'), '-' for none
   return {head,core,tech,group:m.group,pose,height:walk.HEIGHT,size,walk,joints,uniforms:m.uniforms,mesh:m.mesh,depth:m.depth,plants:m.plants,triangles:m.triangles};
 };
 if(typeof module!=='undefined')module.exports={giantWalk,giantSized,giantShapes};

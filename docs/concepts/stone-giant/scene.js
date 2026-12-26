@@ -1,7 +1,7 @@
 // The world around the stone giant, for walk.html and film.js. All of it is as big as in life (trees 15 to 25 m, clouds at 1700 m, mountains up to 2500 m), only he is not: 10,000 m.
 // Every picture is made from the time alone, so that a clip can be made picture by picture.
 // face, core: which ones he starts with.
-const giantScene=(canvas,{face='D',core='B',tech='-'/* TECH */}={})=>{
+const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */}={})=>{
   const {sin,cos,atan2,atan,PI,abs,max,min,floor,exp,hypot,round,sqrt}=Math,V3=THREE.Vector3,D=PI/180,TAU=2*PI,cl=(x,a=0,b=1)=>max(a,min(b,x)),ease=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k);},mod=(s,l)=>((s%l)+l)%l;
   let seed=77;const rnd=(a=0,b=1)=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const SIZE=10,W=giantSized(SIZE),TILE=65536;   // how big he is; the land repeats after so many metres, both ways: it has no end
@@ -201,6 +201,7 @@ const giantScene=(canvas,{face='D',core='B',tech='-'/* TECH */}={})=>{
     U.time.value=w;giant.group.position.set(X,0,Z);giant.group.rotation.y=turn;giant.group.updateMatrixWorld(true);twin.matrix.copy(giant.group.matrixWorld);twin.matrixWorldNeedsUpdate=true;
     ['footL','footR'].forEach((n,i)=>{const e=pose.at[n],x=e[0]*K,z=(e[2]+22)*K;U.feet.value[i].set(X+x*fz+z*fx,Z-x*fx+z*fz,max(0,(e[1]-giantWalk.SIZE.ankle)*K),0);});
     for(const [l,m] of [['L',1],['R',-1]]){const d=earth.sink(m,t),j=giant.joints;j['shin'+l].elements[5]+=d/giantWalk.SIZE.shin;j['foot'+l].elements[13]-=d;j['toes'+l].elements[13]-=d;}   // PRINTS: the ground gives way under him, his shin follows
+    if(giant.tech)giant.tech.again();   // TECH: and what turns in them
     // Your eyes.
     let clear=1e9;
     if(ring){eye.set(HILL[0],rise(0,0)+1.7,HILL[1]);const dx=X-eye.x,dz=Z-eye.z,d=hypot(dx,dz),lo=min(-.19,atan((400-eye.y)/d)-.05),hi=atan((10000-eye.y)/(d-400))+.03,m=(lo+hi)/2,yaw=atan2(dx,dz)+.03;cam.fov=(hi-lo)/.955/D;aim.set(sin(yaw)*cos(m),sin(m),cos(yaw)*cos(m)).add(eye);}

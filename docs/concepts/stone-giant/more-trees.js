@@ -39,7 +39,7 @@ const giantPlants=(THREE,o)=>{
   const BARE=PARTS.map(n=>/^(head|hand|index|middle|ring|little|thumb)/.test(n)),HEART=[0,688,0];
   // Round the core all stays bare. x, y, z: as he stands still.
   const heart=(j,x,y,z,n)=>{if(j!==0&&j!==2)return false;const d=[-x,HEART[1]-y,-z],r=hypot(...d);return r<108||r<175&&dot(n,d)/r>-.35;};
-  // Kept free for his machines (tech.js): [x, y, z, how far round], as he stands still: the outer tops of both shoulders, the middle of the back, the front of the knees.
+  // Where trees were once kept away for his machines. They grow there now, each with its own chance (so that all others stay as they were), and free(), below, hides what stands in the hollows of the machines he wears.
   const MACHINES=o.free||[[140,868,-4,45],[-140,868,-4,45],[0,790,-84,45],[68,308,64,30],[-68,308,64,30]],machine=(x,y,z,by=0)=>MACHINES.some(m=>(x-m[0])**2+(y-m[1])**2+(z-m[2])**2<(m[3]+by)**2);
   // How much the rock is green (as in wood, giant.js), and how much of that is wood: 0 none, .5 its edge, 1 deep in it.
   const green=(x,y,z,ny,nz)=>(ny+nz*.3)*.958*1.08+.42*(grain(x/90,y/90,z/90)-.5)+.42*(grain(x/26+3,y/38+3,z/26+3)-.5)+.30*(grain(x/7+5,y/7+5,z/7+5)-.5);
@@ -70,9 +70,9 @@ const giantPlants=(THREE,o)=>{
     // The tall ones take their place first; each keeps its distance.
     const M=1048576,CELL=4,order=new Float64Array(of.length),heads=new Int32Array(1<<17).fill(-1),next=new Int32Array(of.length),kept=new Float32Array(of.length*4),key=(x,y,z)=>(Math.imul(x,19349663)^Math.imul(y,83492791)^Math.imul(z,49979693))>>>0&131071;let count=0;for(let i=0;i<of.length;i++)order[i]=round(-high[i]*4096)*M+i;order.sort();
     for(const v0 of order){const at=(v0%M+M)%M,{w:whole,j,n,open,m}=of[at],h=high[at],kind=kinds[at],piece=BIG?floor(rnd(0,4)):0,i0=piece?WHOLE*3+whole*9+piece*3-3:whole*3,a=idx[i0],b=idx[i0+1],c=idx[i0+2];let u=rnd(),v=rnd();if(u+v>1){u=1-u;v=1-v;}const w=1-u-v,H=rest[PARTS[j]],x=pos[a*3]*w+pos[b*3]*u+pos[c*3]*v+H[0],y=pos[a*3+1]*w+pos[b*3+1]*u+pos[c*3+1]*v+H[1],z=pos[a*3+2]*w+pos[b*3+2]*u+pos[c*3+2]*v+H[2],r=kind===1?h*.18:h*.36,X=floor(x/CELL),Y=floor(y/CELL),Z=floor(z/CELL);let free=true;
-      for(let i=-1;i<2&&free;i++)for(let k=-1;k<2&&free;k++)for(let l=-1;l<2&&free;l++)for(let e=heads[key(X+i,Y+k,Z+l)];e>=0;e=next[e]){const o=e*4,dx=kept[o]-x,dy=kept[o+1]-y,dz=kept[o+2]-z,d=(kept[o+3]+r)*.84;if(dx*dx+dy*dy+dz*dz<d*d){free=false;break;}}if(!free||h>1.4&&machine(x,y,z,rnd(-12,3))||crushed(j,[x-H[0],y-H[1]+h*.6,z-H[2]],-1))continue;
+      for(let i=-1;i<2&&free;i++)for(let k=-1;k<2&&free;k++)for(let l=-1;l<2&&free;l++)for(let e=heads[key(X+i,Y+k,Z+l)];e>=0;e=next[e]){const o=e*4,dx=kept[o]-x,dy=kept[o+1]-y,dz=kept[o+2]-z,d=(kept[o+3]+r)*.84;if(dx*dx+dy*dy+dz*dz<d*d){free=false;break;}}const extra=free&&h>1.4&&machine(x,y,z,rnd(-12,3)),was=seed;if(!free||crushed(j,[x-H[0],y-H[1]+h*.6,z-H[2]],-1))continue;
       const e=key(X,Y,Z),p=onto(a,b,c,u,v),edge=1-ease(.45,.75,m),o=count*4;next[count]=heads[e];heads[e]=count++;kept[o]=x;kept[o+1]=y;kept[o+2]=z;kept[o+3]=r;
-      plant(j,plus(p,UP,-.12*h*(1-n[1])-.1),h,kind,{lean:[n[0]*.35*(1-n[1])+edge*rnd(-.05,.12),0,n[2]*.35*(1-n[1])-edge*rnd(.05,.32)],ao:.55+.45*open,tone:kind===2?rnd(.2,.7):max(0,min(.98,.5+1.5*(grain(x/11+70,y/11+70,z/11+70)-.5)+rnd(-.22,.22))),fall:kind===0&&(rnd()<.002||rnd()<.6&&grain(x/8+5,y/8+80,z/8+5)>.81)});}}
+      plant(j,plus(p,UP,-.12*h*(1-n[1])-.1),h,kind,{lean:[n[0]*.35*(1-n[1])+edge*rnd(-.05,.12),0,n[2]*.35*(1-n[1])-edge*rnd(.05,.32)],ao:.55+.45*open,tone:kind===2?rnd(.2,.7):max(0,min(.98,.5+1.5*(grain(x/11+70,y/11+70,z/11+70)-.5)+rnd(-.22,.22))),fall:kind===0&&(rnd()<.002||rnd()<.6&&grain(x/8+5,y/8+80,z/8+5)>.81)});if(extra)seed=was;}}
 
   // ---------- wood of the ancient ones: a limb along a line of points [x,y,z,half thickness], gnarled ----------
   // tone: 0 old bark, 1 dead and white, .4 roots.
@@ -140,13 +140,13 @@ const giantPlants=(THREE,o)=>{
   for(const t of trees){if(t.kind===9)continue;const g=group(t.j,t.p);g.trees.push(t);g.high=max(g.high,t.h);room(g,plus(t.p,UP,t.h*.5),t.h*.8);}
   for(const b of balls){let g=groups.get(b[7]);if(!g)groups.set(b[7],g={j:b[0],trees:[],balls:[],lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9],high:11});g.balls.push(b);room(g,b[1],b[2]*1.3);}
   const lots=[...groups.values()];for(const g of lots){g.far=[rows];
-    for(const t of g.trees){const c=plus(plus(t.p,UP,t.kind===1?t.h*.5:t.kind===2?t.h*.35:t.h*.62),t.lean,t.h*.5);t.c=c;t.tn=t.fall?1+rnd():t.tone;row(...c,t.kind===1?t.r:t.kind===2?t.h*.62:t.r,t.j+64*(t.kind===2?0:t.kind),t.tn,t.kind===2?0:t.h*.6,t.h,t.lean[0]*.5,1,t.lean[2]*.5,t.ao);}
-    for(const [j,p,r,tone,up,n,ao,,near] of g.balls)if(!near)row(...p,r,j+256,tone,up*.42,11,...n,ao);g.far.push(rows);
-    g.near=[rows];for(const [j,p,r,tone,up,n,ao,,near] of g.balls)if(near)row(...p,r,j+128,tone,up*.42,11,...n,ao);
-    for(const t of g.trees)if(t.kind!==1){const a0=rnd(0,6),n=t.kind?5:11;for(let i=0;i<n;i++){const a=a0+i*2.4,e=i===0?.95:i<5?.55+rnd(-.15,.15):-.15+rnd(-.25,.2),q=sqrt(1-e*e)*(i===0?0:1),d=[cos(a)*q,e,sin(a)*q],r=t.r*rnd(.30,.52)*(t.kind?1.15:1);row(...plus(t.c,[d[0]*t.r*.80,d[1]*t.h*.26,d[2]*t.r*.80]),r,t.j+128,t.tn<1?max(0,min(.98,t.tn+rnd(-.10,.10))):t.tn,t.kind?0:t.h*(.62+.2*e),t.h,...unit(plus(d,UP,.25)),t.ao*(.80+.2*e));}}g.near.push(rows);
-    g.stem=[rows];for(const t of g.trees)if(t.kind<2)row(...t.p,t.h,t.j+64*t.kind,t.tn,t.r,t.ao,...t.lean,rnd());g.stem.push(rows);
+    for(const t of g.trees){const c=plus(plus(t.p,UP,t.kind===1?t.h*.5:t.kind===2?t.h*.35:t.h*.62),t.lean,t.h*.5);t.c=c;t.tn=t.fall?1+rnd():t.tone;t.rows=[rows];row(...c,t.kind===1?t.r:t.kind===2?t.h*.62:t.r,t.j+64*(t.kind===2?0:t.kind),t.tn,t.kind===2?0:t.h*.6,t.h,t.lean[0]*.5,1,t.lean[2]*.5,t.ao);}
+    for(const b of g.balls)b[9]=-1;for(const b of g.balls){const [j,p,r,tone,up,n,ao,,near]=b;if(near)continue;b[9]=rows;row(...p,r,j+256,tone,up*.42,11,...n,ao);}g.far.push(rows);
+    g.near=[rows];for(const b of g.balls){const [j,p,r,tone,up,n,ao,,near]=b;if(!near)continue;b[9]=rows;row(...p,r,j+128,tone,up*.42,11,...n,ao);}
+    for(const t of g.trees)if(t.kind!==1){const a0=rnd(0,6),n=t.kind?5:11;for(let i=0;i<n;i++){const a=a0+i*2.4,e=i===0?.95:i<5?.55+rnd(-.15,.15):-.15+rnd(-.25,.2),q=sqrt(1-e*e)*(i===0?0:1),d=[cos(a)*q,e,sin(a)*q],r=t.r*rnd(.30,.52)*(t.kind?1.15:1);t.rows.push(rows);row(...plus(t.c,[d[0]*t.r*.80,d[1]*t.h*.26,d[2]*t.r*.80]),r,t.j+128,t.tn<1?max(0,min(.98,t.tn+rnd(-.10,.10))):t.tn,t.kind?0:t.h*(.62+.2*e),t.h,...unit(plus(d,UP,.25)),t.ao*(.80+.2*e));}}g.near.push(rows);
+    g.stem=[rows];for(const t of g.trees)if(t.kind<2)t.rows.push(rows),row(...t.p,t.h,t.j+64*t.kind,t.tn,t.r,t.ao,...t.lean,rnd());g.stem.push(rows);
     g.at=new V3().fromArray(g.lo).add(new V3().fromArray(g.hi)).multiplyScalar(.5);g.wide=.5*hypot(...g.hi.map((v,i)=>v-g.lo[i]));}
-  const night=[rows];for(const [j,p,r] of dark)row(...p,r,j+192,0,0,11,0,1,0,1);night.push(rows);
+  const night=[rows];for(const w of dark){const [j,p,r]=w;w[3]=rows;row(...p,r,j+192,0,0,11,0,1,0,1);}night.push(rows);
   const texels=Math.ceil(rows*3/W),sheet=new Float32Array(W*texels*4);sheet.set(book.subarray(0,rows*12));const map=new THREE.DataTexture(sheet,W,texels,THREE.RGBAFormat,THREE.FloatType);map.needsUpdate=true;
 
   // ==================== 4. how it looks ====================
@@ -233,5 +233,13 @@ const giantPlants=(THREE,o)=>{
   live(0);
   stats.trees=trees.length;stats.rows=rows;stats.balls=balls.length;stats.hangs=gHang.instanceCount;stats.wood=bark.i.length/3;stats.shade=gShade.attributes.id.count;stats.lots=lots.length;
   const woods=i=>{const h=rest[PARTS[info[i*4]]],k=i*3,x=pos[k]+h[0],y=pos[k+1]+h[1],z=pos[k+2]+h[2];return !BARE[info[i*4]]&&wooded(x,y,z)>.40;};   // (nothing small where the woods stand)
-  return {meshes:[leaves,stems,wood,curtains],shades:[shade],live,woods,stats};
+  // Where his machines sit nothing grows (tech.js calls this whenever he puts others on). list: {part: its number, has(p, how much wider, how far before it): is this place in there?}. What stands in there is hidden, what would hang into it is cut short.
+  const hidden=[],lengths=gHang.attributes.how.array.slice(),whole=gWood.index.array.slice();
+  function free(list=[]){const at=PARTS.map((_,j)=>list.filter(h=>h.part===j)),has=(j,...a)=>at[j].some(h=>h.has(...a)),hide=q=>{const o=q*12+3;if(sheet[o]){hidden.push(o,sheet[o]);sheet[o]=0;}};
+    for(let i=0;i<hidden.length;i+=2)sheet[hidden[i]]=hidden[i+1];hidden.length=0;
+    for(const t of trees)if(t.rows&&at[t.j].length&&(has(t.j,t.p,.3)||has(t.j,t.c,-1.5)))t.rows.forEach(hide);for(const b of balls)if(b[9]>=0&&at[b[0]].length&&has(b[0],b[1],b[2]*.5,40))hide(b[9]);for(const w of dark)if(at[w[0]].length&&has(w[0],w[1],0,40))hide(w[3]);
+    const F=gHang.attributes.from.array,H=gHang.attributes.how.array;H.set(lengths);for(let i=0;i<H.length;i+=4){const j=F[i+3];if(!at[j].length)continue;const p=[F[i],F[i+1],F[i+2]],l=lengths[i+1];if(has(j,p,.6)){H[i+1]=0;continue;}for(let k=1;k<9;k++)if(has(j,[p[0],p[1]-l*k/8,p[2]],-.5)){H[i+1]=min(l,1.6+l*(k-1)/8);break;}}
+    const X=gWood.index.array,G=gWood.attributes.grainy.array,P=gWood.attributes.position.array,seen=new Int8Array(P.length/3),inside=i=>{if(!seen[i]){const j=G[i*4+3];seen[i]=at[j].length&&has(j,[P[i*3],P[i*3+1],P[i*3+2]],.3,34)?1:-1;}return seen[i]>0;};X.set(whole);for(let i=0;i<X.length;i+=3)if(inside(X[i])||inside(X[i+1])||inside(X[i+2]))X[i+1]=X[i+2]=X[i];
+    map.needsUpdate=true;gHang.attributes.how.needsUpdate=gWood.index.needsUpdate=true;stats.hidden=hidden.length/2;}
+  return {meshes:[leaves,stems,wood,curtains],shades:[shade],live,woods,free,stats};
 };
