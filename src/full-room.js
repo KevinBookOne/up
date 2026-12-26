@@ -100,7 +100,7 @@ function fullBody(p,o){
   // His real acceleration is far too much for a climber (at his shin 240 m/s2, for seconds). So you get carry.js's three moves, each one way only: UP, FORWARD, DOWN, as his own foot begins to do it, and then he STANDS on it.
   // BEATS: [when (his time after that foot has come down), which, how far (m)]; on his trunk, his arms and his head it is his left foot, and only HALF as much. SWAY: what is left of his real way: never more than this (m/s2).
   const M=carryMotion(),C3=carryRules,STRIDE=2*R.OWN,BEATS=[[giantWalk.LIFT*STRIDE,'up',12],[giantWalk.STANCE*STRIDE,'forward',17],[4.7,'down',12]],HALF=.5,SWAY=2.2,SPEED=R.PACE,drag=[0,0,0],air=[0,0,0];
-  const J={M,torn:0,pull:C3.NEAR,stood:0,thrown:0,next:-Infinity,sign:{name:'',near:0,on:false,to:null,left:1,soft:false},foot:{y:0,ahead:0,y2:0}};
+  const J={M,...C3.afoot(),pull:C3.NEAR,next:-Infinity,sign:{name:'',near:0,on:false,to:null,left:1,soft:false},foot:{y:0,ahead:0,y2:0}};
   const own=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]),spotAt=(u,c)=>{const q=o.walk.pose(u/o.walk.slow),v=R.spot(put1(q,S.here,u).elements,c);v[2]+=q.s;return v;};
   // The foot that counts: 'L' or 'R'; how long it has been down (his time).
   const its=()=>/^(thigh|shin|foot|toes)/.test(o.parts[S.here])?leg(S.here):'L',down=(l,u=S.walk.u)=>(((u-(l==='R'?R.OWN:0))%STRIDE)+STRIDE)%STRIDE;
@@ -122,19 +122,11 @@ function fullBody(p,o){
     if(!q&&w.rate>0&&w.go){if(t<first){const all=(first+STRIDE-BEATS[2][0])/SPEED-4;G.left=max(0,min(1,((first-t)/SPEED-C3.WARN)/all));}else{const n=BEATS.find(b=>b[0]>t);if(n)G.name=n[1];}}
     const foot=l=>stand(part('foot'+l)).elements,a=foot(l),b=foot(l==='L'?'R':'L'),y=(e,[u,o])=>max(0,(e[13]-u)/(o-u))*13;J.foot.y=y(a,LOW3);J.foot.y2=y(stand(part('toes'+(l==='L'?'R':'L'))).elements,TOES);J.foot.ahead=(a[14]-b[14])/AHEAD*12;return G;
   }
-  // In the air, on your feet: as carryPlay.free. top: over this height nothing throws you off.
-  function free(dt){
-    const C=carryRules,d=drag,k=J.torn>0?J.pull:1;J.torn-=dt;J.stood=p.ground?J.stood+dt:0;const H=M.S.heave;if(p.ground)J.loft=false;if(H<=.3)J.ripe=J.stood>C.BALANCE;if(p.ground&&!H&&!d[0]&&!d[1]&&!d[2])return;
-    if(!p.ground){C.gust(p,M.S.blow,k,dt);p.vy+=(H<0?C.DRAWN*H:J.loft?C.FLOATS*H:0)*dt;p.vx+=air[0]*k*dt;p.vy+=air[1]*k*dt;p.vz+=air[2]*k*dt;return;}
-    p.eyeV+=d[1]*C.BOB*dt;if(H<0){const q=Math.exp(C.CLOG*H*dt);p.vx*=q;p.vz*=q;}
-    // (He goes down, and nothing holds you: you rise from the ground.)
-    if(H>.3&&J.ripe&&high()<R.PEAK-9&&o.out){const g=o.out(p.x,p.y+1,p.z),l=hypot(g[0],g[2])||1;Object.assign(p,{vx:g[0]/l*C.OUTWARD,vy:C.LOFT,vz:g[2]/l*C.OUTWARD,ground:false,grace:0,fling:true,ropeFling:true,skid:false,sliding:false});J.loft=true;J.torn=0;J.thrown++;if(o.thrown)o.thrown();return;}
-    const e=hypot(d[0],d[2]);if(e<=C.FEET)return;const x=d[0]/e,z=d[2]/e,L=o.space();
-    if(e>C.OFF&&J.stood>C.BALANCE&&high()<R.PEAK-9&&!L.insideBody(p.x+x*.3,p.y+.25,p.z+z*.3,1.5)){Object.assign(p,{vx:x*C.TOSS,vy:C.HOP,vz:z*C.TOSS,ground:false,grace:0,fling:true,ropeFling:true,skid:false,sliding:false});J.torn=C.CATCH;J.pull=C.AWAY;J.thrown++;if(o.thrown)o.thrown();return;}
-    if(L.floorAt(p.x+x*C.EDGE,p.z+z*C.EDGE,p.y+.4,.2)>p.y-.5){const q=(e-C.FEET)*C.STAGGER*dt;p.vx+=x*q;p.vz+=z*q;}else{const v=p.vx*x+p.vz*z;if(v>0){p.vx-=x*v;p.vz-=z*v;}}
-  }
+  // In the air, on your feet: carryRules.feet. low: over this height nothing throws you off.
+  const ways={drag,air,out(){const F=near.F,x=p.x,y=p.y+1,z=p.z,h=.4;return [F(x+h,y,z)-F(x-h,y,z),0,F(x,y,z+h)-F(x,y,z-h)];},blocked:(x,z)=>o.space().insideBody(p.x+x*.3,p.y+.25,p.z+z*.3,1.5),edge:(x,z)=>!(o.space().floorAt(p.x+x*C3.EDGE,p.z+z*C3.EDGE,p.y+.4,.2)>p.y-.5),low:true,thrown(){if(o.thrown)o.thrown();}};
+  function free(dt){ways.low=high()<R.PEAK-9;carryRules.feet(p,M.S,J,ways,dt);}
   // From the climbing: torn off.
-  function swept(why){const C=carryRules;J.torn=why==='edge'?0:C.CATCH;J.pull=C.NEAR;if(why==='stand')J.stood=C.BALANCE+1;}
+  function swept(why){const C=carryRules;J.torn=why==='edge'?0:C.CATCH;J.pull=C.NEAR;if(why==='stand'){J.been=C.BALANCE+1;J.ripe=true;J.at=M.S.t;}}
   const carry=()=>drag,blow=()=>M.S.blow,heave=()=>M.S.heave,share=d=>S.walk.rate>0?carryRules.share(M.throws(d)):1;
   return {S,near,F:near.F,stand,frame,neighbours,place,put,over,along,step,ride,high,carry,blow,heave,share,free,swept,jolts:J,sign,moves,land,middle,part,rigid,now,get trodden(){return fresh;}};
 }

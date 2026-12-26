@@ -110,7 +110,8 @@ function giantLevel(){
   }
   // Where you are put: the ring at each of its four sides, the ledges, the top. (The first is where you start.)
   const RINGS=[0,90,180,-90].map(f=>stand(f*deg,0,6,11.4).at(.55)),RESTS=[...LIPS,...TREES],LEDGES=[...RINGS,...RESTS.map(q=>stand(q.a,q.y).at(.35)),...[0,90,180,-90].map(f=>stand(f*deg,TOP,4).at(.4))];
-  const KINDS=LEDGES.map((q,i)=>i<4?'ring':i<4+RESTS.length?RESTS[i-4].kind:'top'),SPOTS={ring:0};LIPS.forEach((q,i)=>{if(q.spot)SPOTS[q.spot]=4+i;});
+  const KINDS=LEDGES.map((q,i)=>i<4?'ring':i<4+RESTS.length?RESTS[i-4].kind:'top'),SPOTS={ring:1};// (his walk begins at his side: there every move is felt; at his front he only presses you on)
+  LIPS.forEach((q,i)=>{if(q.spot)SPOTS[q.spot]=4+i;});
   let seed=6161;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'],LEANS=-.3;
