@@ -8,7 +8,7 @@
 // from a sliding one it is a small free hop. F, anywhere, draws a handgun (hanging: with the free or the lower hand) and fires it, then
 // fires it; that hand's button puts it away.
 // climbRules: the rules, pure (Node-tested); climbSystem: the hands and the body on a wall; climbFx: chips,
-// dust and scratches; climbMark: the landing mark; climbArms: the two arms; climbGun: the handgun in one hand.
+// dust and the picks' marks (pick-marks.js); climbMark: the landing mark; climbArms: the two arms; climbGun: the handgun in one hand.
 
 // ---------- rules (pure, Node-testable) ----------
 const climbRules = (() => {
@@ -594,11 +594,11 @@ function climbSystem(p,o){
   return {state:S,aim,press,lift,trigger,wield,holster,reload,jump,body,hold,halt,reset,shift,loosen,ledge,climbOn,bubble,fling(v){S.mantle=null;free(v);},get active(){return S.mode!=='free';},get stuck(){return stuck().length;}};
 }
 
-// ---------- chips, dust and scratches (browser only) ----------
-// look: the level's shader chunks and uniforms (stoneScene). chips(at,n,count,o), dust(at,n,count),
-// scratch(from,to,n,ny), update(dt), draw(), clear().
-function climbFx(scene,look){
-  const {random,min,max,hypot}=Math,N=260,M=600;
+// ---------- chips, dust and the picks' marks (browser only) ----------
+// look: the level's shader chunks and uniforms (stoneScene); level: where the rock is. chips(at,n,count,o), dust(at,n,count,o); the marks (pick-marks.js):
+// scratch(i,from,to,n): hand i's pick is dragged, mark(event,d): what climbSystem tells; update(dt), draw(), clear(), move(m): into another frame.
+function climbFx(scene,look,level){
+  const {random}=Math,N=260;
   const pos=new Float32Array(N*3),col=new Float32Array(N*4),size=new Float32Array(N),vel=new Float32Array(N*3),life=new Float32Array(N),age=new Float32Array(N).fill(9),soft=new Uint8Array(N);
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('tint',new THREE.BufferAttribute(col,4));geo.setAttribute('size',new THREE.BufferAttribute(size,1));
@@ -615,36 +615,13 @@ function climbFx(scene,look){
     life[i]=o.life*(.6+random()*.6);age[i]=0;soft[i]=o.soft?1:0;size[i]=o.size*(.6+random()*.8);
     const b=.75+random()*.4,c=o.tint;col[i*4]=c[0]*b;col[i*4+1]=c[1]*b;col[i*4+2]=c[2]*b;col[i*4+3]=1;
   }
-  const chips=(at,n,count,o={})=>{for(let i=0;i<count;i++)add(at,n,{life:.7,size:.035,tint:random()<.3?[.86,.83,.72]:[.5,.5,.42],...o});};
-  const dust=(at,n,count,o={})=>{for(let i=0;i<count;i++)add(at,n,{life:.8,size:.1,speed:.8,soft:true,tint:[.66,.63,.54],...o});};
-  // Scratches: a ring of thin pale strips on the stone that fade after a while.
-  const sp=new Float32Array(M*12),sa=new Float32Array(M*4),born=new Float32Array(M).fill(-99),idx=[];
-  for(let i=0;i<M;i++)idx.push(i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2);
-  const sg=new THREE.BufferGeometry();
-  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));sg.setAttribute('a',new THREE.BufferAttribute(sa,1));sg.setIndex(idx);
-  const lines=new THREE.Mesh(sg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,
-    vertexShader:`attribute float a;varying float k;void main(){k=a;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying float k;void main(){if(k<=.01)discard;gl_FragColor=vec4(${look&&look.scratch||'.93,.9,.8'},k);}`}));
-  lines.frustumCulled=false;scene.add(lines);
-  let cur=0,clock=0;const open=[null,null];
-  // A scratch by hand i from from to to; short moves extend the strip going on, up to 0.12 m a strip.
-  function scratch(i,from,to,n){
-    let q=open[i];
-    if(!q||clock-q.last>.05||hypot(q.from.x-to.x,q.from.y-to.y,q.from.z-to.z)>.12){q=open[i]={k:(cur=(cur+3)%M),from:{...from},last:clock};}
-    q.last=clock;
-    const dx=to.x-q.from.x,dy=to.y-q.from.y,dz=to.z-q.from.z,l=hypot(dx,dy,dz);
-    if(l<1e-5)return;
-    // Across the strip: along the wall, square to the way it runs.
-    const sx=n.z,sz=-n.x,dt=(dx*sx+dz*sz)/l,dn=dy/l,o=.014,f=q.from;
-    // The blade's own groove, and a thin line from its teeth on either side.
-    for(const [m,w,side] of [[0,.016,0],[1,.007,.06],[2,.007,-.075]]){
-    const ux=-sx*dn,uy=dt,uz=-sz*dn,ax=ux*w,ay=uy*w,az=uz*w,b=(q.k+m)*12;
-    const P=[f.x+ax,f.y+ay,f.z+az,f.x-ax,f.y-ay,f.z-az,to.x+ax,to.y+ay,to.z+az,to.x-ax,to.y-ay,to.z-az];
-    for(let j=0;j<12;j++)sp[b+j]=P[j]+[ux,uy,uz][j%3]*side+(j%3===0?n.x*o:j%3===2?n.z*o:0);
-    born[q.k+m]=clock;}
-  }
+  // Loose stone is as dark as the place (what comes with a colour of its own is not); dust: fine grains.
+  const STONE=[[.64,.59,.49],[.4,.37,.31]],tint=[0,0,0],as=c=>{const k=marks.bright();for(let i=0;i<3;i++)tint[i]=c[i]*k;return tint;};
+  const chips=(at,n,count,o)=>{for(let i=0;i<count;i++)add(at,n,{life:.7,size:.021,tint:as(STONE[random()<.35?0:1]),...o});};
+  const dust=(at,n,count,o)=>{const fine=!(o&&o.size);for(let i=fine?count*3:count;i>0;i--)add(at,n,{life:.8,size:fine?.008:.1,speed:fine?1:.8,soft:true,tint:as([.66,.63,.54]),...o});};
+  const marks=pickMarks.make(scene,look,level,{chips,dust,sparks:chips});
   function update(dt){
-    clock+=dt;
+    marks.update(dt);
     for(let i=0;i<N;i++){
       if(age[i]>=life[i])continue;
       age[i]+=dt;const k=i*3,s=soft[i];
@@ -654,13 +631,12 @@ function climbFx(scene,look){
   }
   function draw(){
     for(let i=0;i<N;i++){const t=age[i]/(life[i]||1);col[i*4+3]=t>=1?0:soft[i]?.38*(1-t):1;}
-    for(let i=0;i<M;i++){const t=clock-born[i],a=t>25?0:.75*min(1,(25-t)/6);for(let j=0;j<4;j++)sa[i*4+j]=a;}
     geo.attributes.position.needsUpdate=geo.attributes.tint.needsUpdate=geo.attributes.size.needsUpdate=true;
-    sg.attributes.position.needsUpdate=sg.attributes.a.needsUpdate=true;
+    marks.draw();
   }
-  function clear(){age.fill(9);life.fill(1);born.fill(-99);open[0]=open[1]=null;}
+  function clear(){age.fill(9);life.fill(1);marks.clear();}
   clear();
-  return {chips,dust,scratch,update,draw,clear,get scratches(){let n=0;for(let i=0;i<M;i++)if(clock-born[i]<25)n++;return n;}};
+  return {chips,dust,scratch:marks.scratch,mark:marks.on,move:marks.move,marks,update,draw,clear};
 }
 
 // ---------- the landing mark (browser only) ----------

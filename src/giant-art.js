@@ -22,7 +22,7 @@ function buildGiantScene(scene,shared,level){
   function open(x,y,z,d,far){let q=.12;while(q<far){const e=rock(x+d[0]*q,y+d[1]*q,z+d[2]*q);if(e<.01)return q/far;q+=max(.12,e*.9);if(y+d[1]*q>46||hypot(x+d[0]*q,z+d[2]*q)>12.6)return 1;}return 1;}
   const SIDES=[[1,.2,0],[-1,.2,0],[0,1,.1],[0,-1,.1],[.1,.1,1],[.1,.1,-1]],S0=SUN.toArray();
   function shade(x,y,z,n){let a=0,w=0;for(const d of SIDES){const k=max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2])+.1;a+=k*open(x+n[0]*.06,y+n[1]*.06,z+n[2]*.06,d,2.6);w+=k;}return [min(1,a/w*1.08),.4,open(x+n[0]*.12,y+n[1]*.12,z+n[2]*.12,S0,26)>=1?1:0];}
-  level.look={U,common,lightsGLSL,daylight,shade,scratch:'.74,.66,.5'};// (scratch: the pale marks the picks leave, climbFx: less white by day)
+  level.look={U,common,lightsGLSL,daylight,shade};
 
   // ---------- his stone ----------
   // slab: how far it is from the slab's edge (m), which one. size: how coarse its grain is (his far parts).

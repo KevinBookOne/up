@@ -211,7 +211,7 @@ function fullPlay(scene,p,fight,level){
   body.moves.push((m,up)=>{
     const at=q=>{if(q)[q.x,q.y,q.z]=R.spot(m,[q.x,q.y,q.z]);},way=n=>{if(!n)return;const v=R.way(m,[n.x,n.y||0,n.z]),l=hypot(v[0],v[2])||1;n.x=v[0]/l;n.z=v[2]/l;};
     for(const h of C.hands){at(h.at);way(h.n);}at(C.mantle);at(C.ledge);way(C.n);[C.v.x,C.v.y,C.v.z]=R.way(m,[C.v.x,C.v.y,C.v.z]);
-    const s=level.start;[s.x,s.y,s.z]=R.spot(m,[s.x,s.y,s.z]);chute.S.top+=up;if(chute.at){chute.at[0]=p.x;chute.at[1]=p.y;chute.at[2]=p.z;}if(base.fx)base.fx.clear();
+    const s=level.start;[s.x,s.y,s.z]=R.spot(m,[s.x,s.y,s.z]);chute.S.top+=up;if(chute.at){chute.at[0]=p.x;chute.at[1]=p.y;chute.at[2]=p.z;}if(base.fx)base.fx.move(m);
   });
 
   // ---------- the places ----------
@@ -294,7 +294,7 @@ function fullPlay(scene,p,fight,level){
     body(dt){fight.state.weapon=fight.state.from='none';if(S.wait)return true;return room.body(dt);},hold(dt){if(S.wait){p.vx=p.vy=p.vz=0;return;}climb.hold(dt);},
     key,update(dt){step(dt);vdt+=dt;if(S.here>=0&&!S.wait&&run){total+=dt;run.t+=dt;}room.update(dt);},
     view(camera){
-      const dt=min(.1,vdt);vdt=0;camera.rotation.z+=S.roll;camera.position.add(S.off);room.view(camera);sway(camera,dt);tellMove(dt);
+      const dt=min(.1,vdt);vdt=0;camera.rotation.z+=S.roll;camera.position.add(S.off);room.view(camera);sway(camera,dt);room.arms.pose(C,camera);tellMove(dt);
       dark=S.wait?min(1,dark+dt*8):max(0,dark-dt*2.2);const o=Math.round(dark*40)/40;if(veil.style.opacity!==String(o))veil.style.opacity=o;
       name=max(0,name-dt);const q=PL[at],n=min(1,name*1.5).toFixed(2);if(title.style.opacity!==n){title.style.opacity=n;title.textContent=q.title+' · '+R.many(q.high)+' m';}
       readout(dt);

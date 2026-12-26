@@ -758,6 +758,8 @@ const audio = (() => {
     zip(){sound(5200,.3,.1);sound(1500,.22,.13,0,3800);},
     // Trigger held on an empty tank: a short, dry puff.
     dry(){sound(900,.3,.08);sound(240,.22,.11,0,90);},
+    // The groove of a hard drag cools (pick-marks.js; off there: HISS). k: how hot it was.
+    climbCool(k){sound(5200,.045*k,.55);sound(2300,.03*k,.8,.06);},
     // Fire meeting ice: a quick hiss.
     melt(){sound(6800,.22,.3);sound(3000,.12,.25,.02);},
     // The handgun (gun-sound.js).

@@ -16,7 +16,7 @@ function giantRoom(scene,p,fight,level){
       if(e==='bump'){say('ropeBump',min(1,d.v/2.4));J.jolt=max(J.jolt,.9);if(rock.fx)for(const h of room.climb.state.hands)if(h.st==='stuck')rock.fx.dust(h.at,h.n,5);}
       else{say('pickSlip');say('climbOut');J.jolt=max(J.jolt,1);if(e==='swept')along();}},
     // The picks plough through the stone.
-    scratch(d){if(random()<.5){rock.fx.chips(d.to,d.n,2,{speed:1.8});if(random()<.4)rock.fx.dust(d.to,d.n,1);}if(random()<.22)fight.spark(at.set(d.to.x+d.n.x*.05,d.to.y,d.to.z+d.n.z*.05),'rock',2);if(random()<.12)out.crumble([d.to.x+d.n.x*.08,d.to.y,d.to.z+d.n.z*.08],1,{wide:.05});}};
+    scratch(d){if(random()<.5){rock.fx.chips(d.to,d.n,2,{speed:1.8});if(random()<.4)rock.fx.dust(d.to,d.n,1);}if(random()<.12)out.crumble([d.to.x+d.n.x*.08,d.to.y,d.to.z+d.n.z*.08],1,{wide:.05});}};
   // The walls that stab (spikes.js), on his walk only: these do take your health; without any you are back where you last rested, with all of it. A fall costs none.
   const health=level.health=bodyHealth({on(e){if(e==='dead')G.die();}}),thorns=new THREE.Group();scene.add(thorns);
   // Bombs (bombRoom): here they blow no rock away.
@@ -113,6 +113,8 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
     camera.position.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.022+sin(clock*61)*m;camera.position.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.03+sin(clock*73+1)*m;camera.position.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.022;
     camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
     {const e=camera.position,d=level.rock(e.x,e.y,e.z);if(d<.2){const g=level.normal(e.x,e.y,e.z,.1);e.x+=g[0]*(.2-d);e.y+=g[1]*(.2-d);e.z+=g[2]*(.2-d);}}
+    // (The picks stay in their holes, however far the view has given way.)
+    room.arms.pose(room.climb.state,camera);
     out.view(camera,M);walls.view();
     {const q=C.sign(),S=M.S;
       gauge.draw(dt,{sign:q,word:carryCourse.WORD[q.name]||'',y:S.at[1],ahead:out.foot2[2]-S.at[2],y2:out.foot2[1],lean:S.at[0]-out.stood,f:Math.atan2(p.x,-p.z)});}

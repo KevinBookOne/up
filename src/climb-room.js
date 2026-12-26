@@ -5,7 +5,7 @@
 // ---------- the room's demo (game.js: body, hold, mouse, key, look, view, update, halt) ----------
 function climbRoom(scene,p,fight,level){
   const R=climbRules,{sin,min,max,exp,abs,hypot}=Math;
-  const fx=level.look?climbFx(scene,level.look):null,mark=climbMark(scene),arms=climbArms(fight.layer),gun=climbGun(fight.layer);
+  const fx=level.look?climbFx(scene,level.look,level):null,mark=climbMark(scene),arms=climbArms(fight.layer),gun=climbGun(fight.layer);
   const shake={k:0,x:0,y:0,r:0};
   const at=new THREE.Vector3();
   const play=(name,...a)=>{if(typeof audio!=='undefined'&&audio[name])audio[name](...a);};
@@ -13,9 +13,9 @@ function climbRoom(scene,p,fight,level){
   // A point on a crumbling stone: its middle (k 0) or anywhere on it (k 1).
   const spot=(q,k)=>q.spot(k*Math.random(),Math.random()*6.283);
   // Sounds, chips, scratches and the camera's jolt for what the climbing reports.
-  function stone(at,n){shake.k=max(shake.k,.5);play('climbCrack',false);fx&&(fx.chips(at,n,12),fx.dust(at,n,3));}
+  function stone(at,n){shake.k=max(shake.k,.5);play('climbCrack',false);fx&&(fx.chips(at,n,12),fx.dust(at,n,3),fx.mark('chip',{at,n}));}
   function on(e,d){
-    if(e!=='scratch'){events.push(e);if(events.length>400)events.shift();}
+    if(e!=='scratch'){events.push(e);if(events.length>400)events.shift();if(fx)fx.mark(e,d);}
     const q=d.tile>=0&&level.tiles[d.tile],out=q&&q.n||{x:0,z:1},mid=q&&spot(q,0);
     if(e==='bite'||e==='bounce'||e==='whiff')through(e==='whiff'?R.REACH:Infinity);
     if(e==='bite'){shake.k=max(shake.k,d.deep?1:.7);play('climbCrack',d.deep);fx&&(fx.chips(d.at,d.n,d.deep?16:10),fx.dust(d.at,d.n,4));}
@@ -25,7 +25,7 @@ function climbRoom(scene,p,fight,level){
       // (level.struck: a room's crystals, climb-foes.js.)
       if(level.struck&&level.struck(d.ray,j?j.dist:Infinity))shake.k=max(shake.k,.8);
       else if(j&&j.dist<=R.SWIPE&&j.dist<level.rayDistance(d.ray)){shake.k=max(shake.k,.8);if(j.foe&&!j.shut)play('pickFlesh');targets.shoot(j,'pick');}
-      else if(d.ok&&d.kind==='bronze'){shake.k=max(shake.k,.6);play('climbBounce');fight.spark(at.copy(d.at).addScaledVector(d.n,.05),'rock',12);}
+      else if(d.ok&&d.kind==='bronze'){shake.k=max(shake.k,.6);play('climbBounce');fight.spark(at.copy(d.at).addScaledVector(d.n,.05),'rock',12);if(fx)fx.mark('bounce',d);}
       else if(d.ok)stone(d.at,d.n);
       else if(d.near)stone(d.near.at,d.near.n);
       else play('pickWhiff');

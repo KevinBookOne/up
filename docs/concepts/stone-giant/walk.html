@@ -51,6 +51,7 @@
       <button data-view="turn" aria-pressed="false">Turn him</button>
       <button data-view="waist" aria-pressed="false">At his waist</button>
       <button data-view="fly" aria-pressed="false">Fly freely</button>
+      <button id="sun">N: day</button>
     </div>
     <label>slower <input id="speed" type="range" min="-1" max="1" step="0.05" value="0" aria-label="How fast he walks: half as fast to twice as fast"> faster</label>
   </div>
@@ -61,7 +62,7 @@
   <div class="row">
     <div class="views" id="techs"><span>Machine:</span></div>
     <div class="views" id="coats"><span>Armour:</span></div><!-- ARMOUR -->
-    <label class="high">How high you are <input id="high" type="range" min="0" max="10000" step="10" value="0"><output id="hour" for="high"></output></label>
+    <label class="high">Day to night <input id="high" type="range" min="0" max="10000" step="10" value="0"><output id="hour" for="high"></output></label>
   </div>
 </main>
 <script src="../../../vendor/three.min.js"></script>
@@ -83,7 +84,8 @@
   // ?film: the picture alone, drawn only when film.js asks for it.
   // ?face=D&core=F&tech=B&view=face&high=7000: what he wears, where you stand and how high you are (so: what time it is) at the start.
   const $=id=>document.getElementById(id),canvas=$('view'),ask=new URLSearchParams(location.search),film=ask.has('film'),only=ask.has('only'),pick=(l,id,first)=>l.some(e=>e.id===id)?id:first,face=pick(giantHeads,ask.get('face'),'D'),core=pick(giantCores,ask.get('core'),'F'),techs=[{id:'-',name:'None',line:'Without machines.'},...giantTechs],tech=pick(techs,ask.get('tech'),'E'),coats=[{id:'-',name:'None',line:'Without armour.'},...giantArmours],armour=pick(coats,ask.get('armour'),'M');   // ARMOUR
-  let world,sharp=1,wide=0,high=Math.max(0,Math.min(10000,+ask.get('high')||0));
+  // Night unless ?high= says another hour (a film: day, as ever); N: day, and back.
+  const NIGHT=8600;let world,sharp=1,wide=0,high=ask.has('high')||film?Math.max(0,Math.min(10000,+ask.get('high')||0)):NIGHT;
   const fit=()=>{const r=canvas.getBoundingClientRect(),k=Math.min(devicePixelRatio,2560/r.width)*sharp,w=Math.round(r.width*k),h=Math.round(r.height*k);if(w!==wide&&w>0){wide=w;world.size(w,h);}};
   // The bar: from where it is to BUILT while he is built (as long as that took here last time), then one step for each view that is made ready.
   const BUILT=.6,strip=$('load').querySelector('i'),rest=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));let runs=null;
@@ -94,15 +96,19 @@
     world=giantScene(canvas,{face,core,tech,armour/* ARMOUR */});world.night.set(world.night.at(high));fit();if(film)return;
     // Each view has its own clock, so that you find each as you left it.
     const clock={hill:6.2,side:0,feet:9,face:10,turn:6.5,waist:5.4,fly:6.5},buttons=[...document.querySelectorAll('[data-view]')],speed=$('speed'),SAY='Ten kilometres high. The trees, the clouds and the mountains are as big as real ones.';let view='hill',wind=0,before=0,slow=0;
-    // How high you are says what time it is: day on his legs, sunset at his hips, night from the waist up. At his waist you are that high: the slider goes there by itself, and the sun sinks.
-    const WAIST=6600,HOURS=[[0,'day'],[.03,'late afternoon'],[.24,'low sun'],[.38,'sunset'],[.53,'dusk'],[.68,'nightfall'],[.86,'night'],[.985,'deep night']],slide=$('high'),hour=$('hour');let rise=null,told='';slide.value=high;slide.oninput=()=>{high=+slide.value;rise=null;};
-    const climb=dt=>{if(rise!==null){high=Math.min(rise,high+dt*Math.max(500,Math.min(2600,(rise-high)*1.6)));slide.value=high;if(high>=rise)rise=null;}const k=world.night.follow(high,dt),s=Math.round(high/10)*10,say=s.toLocaleString('en')+' m: '+HOURS.filter(h=>k>=h[0]).pop()[1];if(say!==told){hour.textContent=told=say;slide.setAttribute('aria-valuetext',say);}};
-    const turns=()=>view==='turn'||view==='face',eyes=()=>view==='face'?world.face:world.orbit,go=v=>{view=v;for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.view===v);canvas.className=turns()?'turn':v==='fly'?'fly':'';if(v!=='fly'&&document.pointerLockElement===canvas)document.exitPointerLock();$('say').textContent=turns()?'Drag to turn him. Wheel: nearer, farther.':v==='waist'?'You hang on his hip and look up at his core.':v==='fly'?'Click the picture, then fly: W A S D, mouse to look, Space up, C down, Shift fast, wheel: speed. F: full screen. N: day or night by your height. Esc: mouse back.':SAY;if(v==='waist'&&high<WAIST)rise=WAIST;};
+    // The hour is told as a height, because it is his height that brings the night (night.js): day on his legs, sunset at his hips, night from the waist up. N, the button or the slider change it.
+    const HOURS=[[0,'day'],[.03,'late afternoon'],[.24,'low sun'],[.38,'sunset'],[.53,'dusk'],[.68,'nightfall'],[.86,'night'],[.985,'deep night']],slide=$('high'),hour=$('hour'),sun=$('sun');let goal=null,told='';slide.value=high;slide.oninput=()=>{high=+slide.value;goal=null;};
+    const dark=()=>(goal===null?high:goal)>6000,turn=()=>{goal=dark()?0:NIGHT;};sun.onclick=()=>{turn();sun.blur();};
+    addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)turn();});
+    const climb=dt=>{if(goal!==null){const m=dt*2000;if(goal>high)high=Math.min(goal,Math.max(high,5000)+m);else{high-=m;if(high<5000)high=goal;}   // (Below 5,000 m nothing changes.)
+        slide.value=high;if(high===goal)goal=null;world.night.set(world.night.at(high));}
+      const k=world.night.follow(high,dt),say=HOURS.filter(h=>k>=h[0]).pop()[1],word=dark()?'N: day':'N: night';if(sun.textContent!==word)sun.textContent=word;if(say!==told){hour.textContent=told=say;slide.setAttribute('aria-valuetext',say);}};
+    const turns=()=>view==='turn'||view==='face',eyes=()=>view==='face'?world.face:world.orbit,go=v=>{view=v;for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.view===v);canvas.className=turns()?'turn':v==='fly'?'fly':'';if(v!=='fly'&&document.pointerLockElement===canvas)document.exitPointerLock();$('say').textContent=turns()?'Drag to turn him. Wheel: nearer, farther.':v==='waist'?'You hang on his hip and look up at his core.':v==='fly'?'Click the picture, then fly: W A S D, mouse to look, Space up, C down, Shift fast, wheel: speed. F: full screen. N: day or night. Esc: mouse back.':SAY;};
     for(const b of buttons)b.onclick=()=>go(b.dataset.view);
     // FLY: like a bird round him, while he walks. The farther he is, the faster; never into him, never into the ground.
-    const held=new Set(),KEYS=['KeyW','KeyA','KeyS','KeyD','Space','KeyC','ShiftLeft','ShiftRight','KeyF','KeyN','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'],speeds=[0,0,0];let pace=1,byHeight=true;
+    const held=new Set(),KEYS=['KeyW','KeyA','KeyS','KeyD','Space','KeyC','ShiftLeft','ShiftRight','KeyF','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'],speeds=[0,0,0];let pace=1;
     const look=(dx,dy)=>{const q=world.flying;q.yaw-=dx*.0022;q.pitch=Math.max(-1.5,Math.min(1.5,q.pitch-dy*.0022));},locked=()=>document.pointerLockElement===canvas;
-    addEventListener('keydown',e=>{if(view!=='fly'||!KEYS.includes(e.code)||e.ctrlKey)return;e.preventDefault();if(e.repeat)return;held.add(e.code);if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen().catch(()=>{});if(e.code==='KeyN')byHeight=!byHeight;});
+    addEventListener('keydown',e=>{if(view!=='fly'||!KEYS.includes(e.code)||e.ctrlKey)return;e.preventDefault();if(e.repeat)return;held.add(e.code);if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen().catch(()=>{});});
     addEventListener('keyup',e=>held.delete(e.code));addEventListener('blur',()=>held.clear());
     document.addEventListener('mousemove',e=>{if(view==='fly'&&(locked()||e.buttons&1&&e.target===canvas))look(e.movementX,e.movementY);});
     canvas.addEventListener('click',()=>{if(view==='fly'&&!locked()){const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}});
@@ -114,7 +120,6 @@
       const d=Math.hypot(q.x,q.z);if(d>30000){q.x*=30000/d;q.z*=30000/d;}q.y=Math.max(45,Math.min(16000,q.y));
       // Nearer to him than NEAR: no farther in; out again if he comes at you.
       const NEAR=70,now=world.gap(q.x,q.y,q.z);if(now<NEAR){if(now<before)[q.x,q.y,q.z]=was;const a=Math.hypot(q.x,q.z)||1;q.x+=q.x/a*(NEAR-now)*Math.min(1,dt*5);q.z+=q.z/a*(NEAR-now)*Math.min(1,dt*5);speeds.fill(0);}
-      if(byHeight)high=Math.min(10000,q.y);else high=0;rise=null;slide.value=high;
     };
     canvas.onpointerdown=e=>{if(turns())canvas.setPointerCapture(e.pointerId);};
     canvas.onpointermove=e=>{if(!turns()||!(e.buttons&1))return;const o=eyes(),k=Math.min(1,.25+o.far/12000);o.yaw-=e.movementX*.006*k;o.pitch=Math.max(view==='face'?-1:-.24,Math.min(1.45,o.pitch+e.movementY*.004*k));};
