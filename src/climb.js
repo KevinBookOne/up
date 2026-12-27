@@ -210,15 +210,19 @@ function climbSystem(p,o){
   // Moves the body by (dx,dy,dz) in short steps, never into rock. {up: stopped by rock overhead, down: came
   // to a floor}. In the bubble its inside is the limit, all round.
   function shift(dx,dy,dz){
-    const n=max(1,ceil(max(abs(dx),abs(dy),abs(dz))/.08)),r={up:false,down:false},B=bubble();
+    const n=max(1,ceil(max(abs(dx),abs(dy),abs(dz))/.08)),r={up:false,down:false},B=bubble(),brow=!!K.brow&&S.mode!=='mantle',near=(x,z,y=p.y)=>K.F(x,y+R.EYE,z);
     for(let i=0;i<n;i++){
       if(dx||dz){
         K.slideCircle(p.x,p.z,p.x+dx/n,p.z+dz/n,p.y,H,moved);if(B)B.wall(moved,p.y);
-        const y=B?max(p.y,B.low(moved.x,moved.z)):p.y;if(!K.insideBody(moved.x,y,moved.z,H)){p.x=moved.x;p.y=y;p.z=moved.z;}
+        const y=B?max(p.y,B.low(moved.x,moved.z)):p.y;
+        // (K.brow: a step at whose end the rock would throw him farther back than he was is not made: else he hangs there trembling, in and out. Nor one that takes his eyes right up to it.)
+        if(brow&&((moved.x-p.x)*dx+(moved.z-p.z)*dz<0||near(moved.x,moved.z)<min(.06,near(p.x,p.z)))&&!K.insideBody(p.x,p.y,p.z,H))dx=dz=0;
+        else if(!K.insideBody(moved.x,y,moved.z,H)){p.x=moved.x;p.y=y;p.z=moved.z;}
       }
       if(dy>0){
         const y=p.y+dy/n;
         if(B&&y>B.high(p.x,p.z)){r.up=true;dy=0;}
+        else if(brow&&near(p.x,p.z,y)<min(.04,near(p.x,p.z))){r.up=true;dy=0;}// (his eyes are up to it)
         else if(!K.insideBody(p.x,y,p.z,H))p.y=y;
         else{
           // Only under a rim (the overhang's next course): out from under it, and on up.
@@ -476,6 +480,8 @@ function climbSystem(p,o){
       const at=list.reduce((a,h)=>a+(h.at.x-p.x)*n.x+(h.at.z-p.z)*n.z,0)/list.length+R.OFF;
       on=max(by?R.OFF-by.gap:-1,at-(F?0:.5),-.4);
     }
+    // (K.brow: W held, and slanting rock overhead: he leans out, and gets up round it, as before by being thrown out from under it again and again.)
+    if(S.under>0){S.under-=dt;on=max(on,.12);}
     if(C)on+=C.out;
     let vn=S.v.x*n.x+S.v.z*n.z,vt=S.v.x*rx+S.v.z*rz,vy=S.v.y;
     vn+=(130*on-22*vn)*dt;
@@ -498,7 +504,7 @@ function climbSystem(p,o){
     if(S.footed&&vy<0)vy=0;
     S.v.x=n.x*vn+rx*vt;S.v.z=n.z*vn+rz*vt;S.v.y=vy;
     const x=p.x,y=p.y,z=p.z,rests=!!o.carry&&S.footed&&!push;
-    shift(S.v.x*dt,vy*dt,S.v.z*dt);
+    if(shift(S.v.x*dt,vy*dt,S.v.z*dt).up&&up>0&&o.space.brow)S.under=.3;
     // (On a wall that moves you rest by holding on: the pick never draws you off your feet, over the edge of a narrow ledge.)
     if(rests&&!onFloor()){Object.assign(p,{x,y,z});S.v.x=S.v.y=S.v.z=0;}
     if(hypot(p.x-x,p.z-z)<hypot(S.v.x,S.v.z)*dt*.5){S.v.x*=.5;S.v.z*=.5;}

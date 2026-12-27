@@ -104,11 +104,11 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
     J.jolt*=exp(-dt*4.6);
     wind+=(min(1,v/12)-wind)*(1-exp(-dt*5));
     const n=C.ok.filter(Boolean).length+C.part*.5;if(n>ok)say('climbPeak');ok=n;
-    walls.update(dt);room.update(dt);draw();
+    walls.update(dt);room.update(dt);draw();gone+=dt;
   }
 
   // ---------- each frame ----------
-  let clock=0,then=performance.now();const gauge=giantGauge(),flesh=carryBody(),clear=carryEye();
+  let clock=0,then=performance.now(),gone=0;const gauge=giantGauge(),flesh=carryBody(),clear=carryEye(),soft=carrySoft();
   function view(camera){
     const now=performance.now(),dt=min(.1,(now-then)/1000);then=now;clock+=dt;room.view(camera);
     // The view gives way to the pull: up: it presses you down, your eyes sink and dip; down: they are lifted; along: they are thrown over, and roll; off the wall: it
@@ -117,7 +117,7 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
     camera.position.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.022+sin(clock*61)*m;camera.position.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.03+sin(clock*73+1)*m;camera.position.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.022;
     camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
     {const s=room.climb.state,l=s.hands.filter(h=>h.st==='stuck'),n=s.n||l[0]&&l[0].n,g=n?null:level.normal(p.x,p.y+1,p.z);const on=!room.sticks.swinging,none=swingRules.STILL;/* SWING: on a rope all of you goes */flesh.step(dt,{blow:(on?M.S:none).blow,heave:on?M.S.heave:0,feet:p.ground&&s.mode==='free'||s.footed,held:l.some(h=>h.deep),n:n||{x:g[0],z:g[2]}});flesh.on(camera,p.yaw);flesh.arms(room.arms);}
-    clear.step(camera.position,level.rock,dt);// (carry.js: carryEye)
+    {const s=room.climb.state,v=room.climb.active?s.v:{x:p.vx,y:p.vy,z:p.vz};soft.step(camera.position,[p.x,p.y,p.z],[v.x,v.y,v.z],gone);gone=0;}clear.step(camera.position,level.rock,dt);// (carry.js: carrySoft, carryEye)
     // (The picks stay in their holes, however far the view has given way.)
     room.arms.pose(room.climb.state,camera);
     out.view(camera,M);walls.view();

@@ -133,7 +133,7 @@ function fullBody(p,o){
   }
   // In the air, on your feet: carryRules.feet. low: over this height nothing throws you off.
   const ways={drag,air,out(){const F=near.F,x=p.x,y=p.y+1,z=p.z,h=.4;return [F(x+h,y,z)-F(x-h,y,z),0,F(x,y,z+h)-F(x,y,z-h)];},blocked:(x,z)=>o.space().insideBody(p.x+x*.3,p.y+.25,p.z+z*.3,1.5),edge:(x,z)=>!(o.space().floorAt(p.x+x*C3.EDGE,p.z+z*C3.EDGE,p.y+.4,.2)>p.y-.5),low:true,thrown(){if(o.thrown)o.thrown();}};
-  function free(dt){ways.low=high()<R.PEAK-9;carryRules.feet(p,M.S,J,ways,dt);}
+  function free(dt){if(!ways.aside)ways.aside=carryAside(p,o.space());ways.low=high()<R.PEAK-9;carryRules.feet(p,M.S,J,ways,dt);}
   // From the climbing: torn off.
   function swept(why){const C=carryRules;J.torn=why==='edge'?0:C.CATCH;J.pull=C.NEAR;if(why==='stand'){J.been=C.BALANCE+1;J.ripe=true;J.at=M.S.t;}}
   const carry=()=>drag,blow=()=>M.S.blow,heave=()=>M.S.heave,share=d=>S.walk.rate>0?carryRules.share(M.throws(d)):1;
@@ -144,7 +144,7 @@ function fullBody(p,o){
 function fullLevel(){
   const K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'],R=fullRules;let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   // The rock as the climbing knows it (caveKit); the field comes with the giant (buildScene).
-  let F=()=>16;const kit=caveKit((x,y,z)=>F(x,y,z),{top:420,bottom:-1e4}),M=kit.movement;
+  let F=()=>16;const kit=caveKit((x,y,z)=>F(x,y,z),{top:420,bottom:-1e4,brow:.15}),M=kit.movement;
   const level={
     name:'full',title:'GIANT, FULL SIZE',goal:'Climb him',note:'Test room: the whole stone giant, ten thousand metres. He walks. Keys 2 and 3: from place to place on him.',
     live:false,bloomLuma:true,kit:[],egg:null,sight:170,start:{x:0,y:100,z:0,yaw:0,pitch:.3},SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,noCrystals:true,
@@ -289,12 +289,12 @@ function fullPlay(scene,p,fight,level){
     F.jolt*=exp(-dt*4.6);F.wind+=(S.walk.rate*(S.here<0?0:1)-F.wind)*(1-exp(-dt*1.5));level.air.step(dt,M,body);/* AIR (it also drives level.sway) */
   }
   // As in giant-room.js: the view gives way to the pull, and shakes, slow and wide; never into the rock.
-  const clear=carryEye();
+  const clear=carryEye(),soft=carrySoft();
   function sway(camera,dt){
     F.clock+=dt;const [x,y,z]=ropes.swinging?swingRules.STILL.drag/* SWING: all of you goes */:F.lean,c=Math.cos(p.yaw),s=Math.sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=F.jolt*(ropes.swinging?.25:1),t=F.clock*31,m=F.hum*.0035,sin=Math.sin,a=ahead>0?.17:.12,e=camera.position;
     e.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.022+sin(F.clock*61)*m;e.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.03+sin(F.clock*73+1)*m;e.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.022;
     camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
-    clear.step(e,level.rock,dt);// (carry.js: carryEye)
+    {const v=climb.active?C.v:{x:p.vx,y:p.vy,z:p.vz};soft.step(e,[p.x+S.at.x,p.y+S.at.y,p.z+S.at.z],[v.x,v.y,v.z],dt,S.here+'/'+S.turns);}clear.step(e,level.rock,dt);// (carry.js: carrySoft, carryEye)
     say('giantAir',.10+.5*F.wind,F.wind*.8);
   }
   // The gauge low in the picture: only while you are on him. (No marks in the middle of the picture: what comes to you, the grass, the vines, the dust, the view and the sound tell. The owner's wish.)

@@ -107,7 +107,7 @@ function giantLevel(){
   // Whether a pick at q {x,y,z} is in a tree: wood holds it fast, whatever he does (carryPlay).
   const inTree=q=>TREES.some(t=>abs(q.y-t.y-1.2)<4.6&&hypot(q.x-t.x,q.z-t.z)<3.4&&trunk(q.x,q.y,q.z,t)<min(.1,rock(q.x,q.y,q.z)));
   const belted=q=>q.y>BELT.y0-.04&&q.y<BELT.y1+(hypot(q.x,q.z)>5.4?BELT.rim+.1:.05)&&hypot(q.x,q.z)<9;// LIFT
-  const kit=caveKit(F,{top:55,bottom:-60})/* LIFT (46) */,M=kit.movement;
+  const kit=caveKit(F,{top:55,bottom:-60,brow:.15})/* LIFT (46) */,M=kit.movement;
   // The middle of the standing room at bearing a, height y, facing the leg.
   function stand(a,y,from=6,to=12.4){
     const ux=sin(a),uz=-cos(a);let lo=0,hi=0;

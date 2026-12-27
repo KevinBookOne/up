@@ -176,11 +176,11 @@ const caveChunk=(()=>{
   };
 })();
 
-// F(x,y,z): the field. o: {top: height the head is held under, bottom: lowest feet height}.
+// F(x,y,z): the field. o: {top: height the head is held under, bottom: lowest feet height, brow: over so much of |normal.y| under .9 slanting rock overhead begins to push aside (his giant's rooms; none: at once)}.
 function caveKit(F,o){
   const {min,max,abs,hypot,ceil,cos,sin,PI}=Math;
   // Body as stoneKit's. WALK: rock whose normal points at least this much up is ground, less is wall.
-  const R=.35,STEP=.35,FOOT=.3,STAND=1.8,LOW=1.25,SNAP=.3,WALK=.5,E=.07;
+  const R=.35,STEP=.35,FOOT=.3,NIGH=.31,STAND=1.8,LOW=1.25,SNAP=.3,WALK=.5,E=.07;
   const g=[0,0,0];
   // The way out of the rock at a point, unit length, in g.
   function grad(x,y,z,e=E){
@@ -211,7 +211,9 @@ function caveKit(F,o){
         if(d>=r)continue;
         grad(x,y,z);
         if(g[1]>=WALK||g[1]<-.9)continue;
-        const h=hypot(g[0],g[2]),m=min(.25,(r-d)/max(.45,h));
+        // (o.brow: rock overhead pushes nobody aside as long as it is as good as level (-.9): so a head comes up to FOOT near it. Where it begins to slant, all of what was missing to r was made up in one step: 10 cm. Here it begins with nothing and grows with the slant.)
+        const e=o.brow?min(r,NIGH+(r-NIGH)*(g[1]+.9)/o.brow):r;if(d>=e)continue;
+        const h=hypot(g[0],g[2]),m=min(.25,(e-d)/max(.45,h));
         if(m>most){most=m;mx=g[0]/h*m;mz=g[2]/h*m;}
       }
       if(!mx&&!mz)break;
@@ -321,5 +323,5 @@ function caveKit(F,o){
       else if(!p.ground||p.vy>0||stuckFor>10&&hypot(p.x-ox,p.z-oz)>.004)stuckFor=0;
     },
   };
-  return {R,STEP,FOOT,STAND,LOW,SNAP,WALK,F,grad,floorAt,ceilingAt,pushOut,pos,slideCircle,insideBody,solidAt,rayDistance,rayHit,beside,stats,free,height,movement};
+  return {R,STEP,FOOT,STAND,LOW,SNAP,WALK,brow:o.brow||0,F,grad,floorAt,ceilingAt,pushOut,pos,slideCircle,insideBody,solidAt,rayDistance,rayHit,beside,stats,free,height,movement};
 }

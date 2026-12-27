@@ -127,7 +127,7 @@ const carryRules=(()=>{
     if(H<=.3&&w<=.3){q.ripe=q.been>BALANCE;q.swept=false;}
     const wx=w>1e-3?b[0]/w:0,wz=w>1e-3?b[2]/w:0,wall=p.ground&&w>.05&&o.blocked(wx,wz),up=max(0,-H),less=max(HEAVY*up,wall?PINNED*w:0);
     if(less>.02){q.load.walk=1-less;q.load.jump=1-max(WEIGHED*up,wall?.5*w:0);p.load=q.load;if(up>.3||wall)p.run=p.runArmed=false;}else if(p.load===q.load)p.load=null;
-    if(!p.ground){const d=o.air||S.air;gust(p,b,k,dt);p.vy+=(H<0?p.swung?0:DRAWN*H:q.loft?FLOATS*H:p.swung?FLOATS*SWUNG*H:0)*dt;/* SWING: (let go of a rope you go on as fast as you were: he does not draw you back) */p.vx+=d[0]*k*dt;p.vy+=d[1]*k*dt;p.vz+=d[2]*k*dt;return;}
+    if(!p.ground){const d=o.air||S.air;gust(p,b,k,dt);p.vy+=(H<0?p.swung?0:DRAWN*H:q.loft?FLOATS*H:p.swung?FLOATS*SWUNG*H:0)*dt;/* SWING: (let go of a rope you go on as fast as you were: he does not draw you back) */p.vx+=d[0]*k*dt;p.vy+=d[1]*k*dt;p.vz+=d[2]*k*dt;if(o.aside)o.aside(dt,q.loft,S.t);return;}
     // The ground takes you along, you stagger; never over an edge.
     const d=o.drag||S.drag,e=hypot(d[0],d[2]),x=e?d[0]/e:0,z=e?d[2]/e:0,go=v=>{Object.assign(p,up0,v);q.thrown++;if(o.thrown)o.thrown();};
     p.eyeV+=d[1]*BOB*dt;if(up){const f=exp(-CLOG*up*dt);p.vx*=f;p.vz*=f;}
@@ -321,6 +321,28 @@ const carryCourse=(()=>{
   return Object.assign(course,{LIST,WALK,WORD,STAND,LIFT,EVERY,BACK,SOON,PAST,turn,word});
 })();
 
+// ---------- thrown up, round what stands out over you ----------
+// His DOWN throws you up along the wall, 14 m/s fast, and where iron slants out over you it has to take you out round it. By its own push alone (cave.js, pushOut) that began all at once: from nothing to 20 and 38 cm in a picture, and so did the view.
+// So you go out for it beforehand: AHEAD metres up your own way: how far would it push you there? You go that way at once, just as fast as brings you there in time, and never pick up speed, or lose it, faster than HARD (m/s2). It takes you where the iron would take you, only sooner: how high you fly it does not touch. Only while he throws you; it gives you no speed of your own.
+// EACH: it looks every so far; MOST: pushed farther than that at once you would not get past there (cave.js, rise); FAST: at least so fast you will be (m/s). K: the rock (caveKit). -> step(dt, thrown, t: his clock)
+function carryAside(p,K){
+  const {hypot,min,max}=Math,AHEAD=6,EACH=.12,MOST=.34,HARD=110,FAST=9,H=1.8,m={x:0,z:0},S={x:0,z:0,t:-9,sees:0};
+  return Object.assign((dt,thrown,t=0)=>{
+    if(t-S.t>.1)S.x=S.z=0;S.t=t;let ax=0,az=0,most=0;
+    if(thrown&&p.vy>3){
+      const v=max(p.vy,FAST),dx=p.vx*EACH/v,dz=p.vz*EACH/v;let x=p.x,z=p.z,X=0,Z=0;
+      for(let h=EACH;h<=AHEAD;h+=EACH){
+        const y=p.y+h,s=h/v,d=K.pushOut(x+dx,z+dz,y+K.STEP,y+H,K.R);
+        // (A roof: there you would stop.)
+        if(d>MOST||d>1e-6&&K.insideBody(K.pos[0],y,K.pos[1],H))break;
+        X+=K.pos[0]-x-dx;Z+=K.pos[1]-z-dz;x=K.pos[0];z=K.pos[1];const f=hypot(X,Z)/s;if(f>most){most=f;ax=X/s;az=Z/s;}
+      }
+    }
+    const a=ax-S.x,b=az-S.z,l=hypot(a,b),k=l>1e-9?min(1,HARD*dt/l):0;S.x+=a*k;S.z+=b*k;S.sees=most;if(!S.x&&!S.z)return;
+    K.slideCircle(p.x,p.z,p.x+S.x*dt,p.z+S.z*dt,p.y,H,m);if(!K.insideBody(m.x,p.y,m.z,H)){p.x=m.x;p.z=m.z;}
+  },{S});
+}
+
 // ---------- you, when the wall does not hold you ----------
 // p: the player's body as game.js keeps it. o: {level: LEDGES, KINDS, SPOTS, ledgeAt, inTree, floorAt, WAY_UP; climb(): the climbSystem; keys(): those held; put(i): you stand on ledge i;
 // i: which situation to begin with}. body(dt): first of all in each step: he moves; drag: what acts on you now; free(dt): that, on a body that walks or flies;
@@ -350,7 +372,7 @@ function carryPlay(p,o){
     if(!S.fade&&(S.held-p.y>DEEP||S.away>AWAY)){if(S.held-p.y>DEEP){S.falls++;course.tell('fell',S.held-p.y);}S.fade='out';}
   }
   // (What he does to whoever does not climb: carryRules.feet.)
-  const ways={out:()=>L.normal(p.x,p.y+1,p.z),blocked:(x,z)=>L.insideBody(p.x+x*.3,p.y+.25,p.z+z*.3,1.5),edge:(x,z)=>!(L.floorAt(p.x+x*R.EDGE,p.z+z*R.EDGE,p.y)>p.y-.5),low:true,thrown(){course.tell('thrown');if(o.thrown)o.thrown();}};
+  const ways={aside:L.space&&L.space.brow?carryAside(p,L.space):null,out:()=>L.normal(p.x,p.y+1,p.z),blocked:(x,z)=>L.insideBody(p.x+x*.3,p.y+.25,p.z+z*.3,1.5),edge:(x,z)=>!(L.floorAt(p.x+x*R.EDGE,p.z+z*R.EDGE,p.y)>p.y-.5),low:true,thrown(){course.tell('thrown');if(o.thrown)o.thrown();}};
   function free(dt){ways.low=p.y<(course.flies?L.BELT.y1:L.WAY_UP)-1.2;/* LIFT: over the collar, too, one only staggers */R.feet(p,M.S,S,ways,dt);}
   // From the climbing (climb.js): torn off, back at the wall.
   function on(e,d){if(e==='swept'){course.tell('torn',d.why);S.torn=d.why==='edge'?0:R.CATCH;S.pull=R.NEAR;if(d.why==='stand'){S.been=R.BALANCE+1;S.ripe=true;S.at=M.S.t;}}else if(e==='bump')course.tell('bump',d.v);else if(e==='launch')course.tell('launch',d);}
@@ -360,6 +382,22 @@ function carryPlay(p,o){
   return Object.assign(S,{body,free,on,share:d=>R.share(M.throws(d)),you:u,die(){S.fade=S.fade||'out';}});
 }
 
+// THE EYE AND THE FEET: the rock can move you a long way in one picture: up a step (as he throws you along over uneven rock: 36 cm), aside past an edge as you fall (20 cm). Your body has to, at once; your eyes come after it, softly.
+// What you do yourself is never softened: a start, a stop, a landing: whatever lies between standing still and your own speed, as it was and as it is, the eye goes with. Of what is more than that it takes so much more or less in a picture as in the one before (MORE, m/s2), what is left it makes up for within BACK s. FAR: farther in one picture is another place (m).
+function carrySoft(){
+  const {min,max,abs,exp,hypot}=Math,MORE=130,BACK=.075,FAR=1.2,MOST=.6,left=[0,0,0],at=[NaN,0,0],own=[0,0,0],went=[0,0,0];let on=null;
+  // e: the camera's place {x,y,z}: moved. P: where the body is [x,y,z], v: its own speed, frame: what both are told in: another one: it begins anew.
+  function step(e,P,v,dt,frame=0){
+    const d=P.map((q,i)=>q-at[i]),new_=frame!==on||!(hypot(...d)<FAR);on=frame;
+    if(dt>0||new_)for(let i=0;i<3;i++){
+      if(new_)left[i]=went[i]=0;
+      else{const a=own[i]*dt,b=v[i]*dt,m=MORE*dt*dt,to=max(min(0,a,b,went[i]-m),min(max(0,a,b,went[i]+m),d[i])),back=left[i]*(1-exp(-dt/BACK));went[i]=to;left[i]=max(-MOST,min(MOST,left[i]+d[i]-to-back));}
+      at[i]=P[i];own[i]=v[i];
+    }
+    e.x-=left[0];e.y-=left[1];e.z-=left[2];return left;
+  }
+  return {step,left};
+}
 // THE EYE AND THE ROCK: the view gives way to his moves, and his rock is close: so the eye is kept out of it (full-room.js, giant-room.js, in flight journey-clear.js), from every wall round it at once: in a corner one push away from the nearest wall leads into the other.
 // WISH: so far from all rock it goes, if there is room (m), softly: so fast at most (SOFT, m/s). NEED: nearer than that the picture cuts into the rock, and one sees through him (the camera's near plane is .035 m away, its corners .06 to .07; some is left for what shakes the view afterwards): never, however fast it has to go.
 function carryEye(){
