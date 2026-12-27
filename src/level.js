@@ -21,6 +21,7 @@ LEVELS.push('wheel');// HIS HIP, the climb on his machines: a chain, a rod, the 
 // PART-NAME, one of his parts alone (src/parts/NAME.js, CONTRACT.md): any name, only the one that is asked for (src/parts/kit*.js)
 try{const v=new URLSearchParams(location.search).get('level')||localStorage.getItem('cinderfall.level')||'';if(/^part-[a-z0-9]+$/.test(v))LEVELS.push(v);}catch{}
 LEVELS.push('full');// GIANT, FULL SIZE, all 10,000 m of him to climb (full-room.js, giant/, docs/concepts/stone-giant)
+LEVELS.push('journey');// THE GIANT, the journey: from his foot to his eye, five climbs on him while he walks (journey*.js, and all of 'full')
 LEVELS.push('part3','part4','part5');// The tutorial's bombs, its safe room and its drill, each alone while it is being built (tutorial.js, SPANS)
 LEVELS.push('tutorial');// TUTORIAL, the Climbing Room with a waking up, cards and a showcase on Tab (tutorial.js)
 // The other test rooms are in backups/test-rooms-2026-12-23; Level 1, the Caldera and the Temple in backups/levels-2026-12-23;
@@ -33,7 +34,7 @@ const LEVEL = (() => {
 })();
 // In the test rooms nothing you carry runs out: bombs, sticks, the bubble, the rack's weapons. (Crystals for upgrades are
 // still mined and spent.) Not in the normal stages.
-const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='edges'||LEVEL==='wheel'||/^part-/.test(LEVEL);
+const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='journey'||LEVEL==='edges'||LEVEL==='wheel'||/^part-/.test(LEVEL);
 // Remembers the choice and reloads into it.
 function chooseLevel(name){
   if(!LEVELS.includes(name)&&!/^part-[a-z0-9]+$/.test(name))return;

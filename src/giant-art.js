@@ -19,7 +19,7 @@ function buildGiantScene(scene,shared,level){
     vec3 lit(vec3 p,vec3 N,vec3 s){return mix(vec3(.27,.26,.23),vec3(.44,.52,.60),N.y*.5+.5)*mix(.4,1.,s.x)+lamps(p,N)+vec3(1.2,1.04,.78)*s.z*max(0.,dot(N,sun))+vec3(3.,1.7,.7)*boom.w*max(0.,1.-length(boom.xyz-p)/16.);}`;
 
   // ---------- light at a place of the leg ----------
-  function open(x,y,z,d,far){let q=.12;while(q<far){const e=rock(x+d[0]*q,y+d[1]*q,z+d[2]*q);if(e<.01)return q/far;q+=max(.12,e*.9);if(y+d[1]*q>46||hypot(x+d[0]*q,z+d[2]*q)>12.6)return 1;}return 1;}
+  function open(x,y,z,d,far){let q=.12;while(q<far){const e=rock(x+d[0]*q,y+d[1]*q,z+d[2]*q);if(e<.01)return q/far;q+=max(.12,e*.9);if(y+d[1]*q>56/* LIFT (46) */||hypot(x+d[0]*q,z+d[2]*q)>12.6)return 1;}return 1;}
   const SIDES=[[1,.2,0],[-1,.2,0],[0,1,.1],[0,-1,.1],[.1,.1,1],[.1,.1,-1]],S0=SUN.toArray();
   function shade(x,y,z,n){let a=0,w=0;for(const d of SIDES){const k=max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2])+.1;a+=k*open(x+n[0]*.06,y+n[1]*.06,z+n[2]*.06,d,2.6);w+=k;}return [min(1,a/w*1.08),.4,open(x+n[0]*.12,y+n[1]*.12,z+n[2]*.12,S0,26)>=1?1:0];}
   level.look={U,common,lightsGLSL,daylight,shade};
@@ -68,9 +68,9 @@ function buildGiantScene(scene,shared,level){
     for(let i=0;i<m.pos.length;i+=3){const x=m.pos[i],y=m.pos[i+1],z=m.pos[i+2],n=normal(x,y,z,.12),q=L.slab(atan2(x,-z),y,noise,y>level.WAY_UP+.4?5:0),b=boulderAt(x,y,z);N.push(...n);S.push(...shade(x,y,z,n));B.push(b?b[0]:n[1]>.6?1.2:q.edge,b?b[1]:q.id);}
     const o=new THREE.Mesh(geometry(m.pos,N,S,B,m.idx),stone());o.frustumCulled=false;scene.add(o);level.sceneStats={corners:m.pos.length/3,triangles:m.idx.length/3};}
   // The rest of him, only to look at: a leg from y0 to y1, w(y) times as thick; boulders for his feet and hips.
-  function tube(y0,y1,w,seed,dx=0){
+  function tube(y0,y1,w,seed,dx=0,less=()=>0/* LIFT */){
     const M=120,rows=Math.ceil((y1-y0)/1.1),pos=[],S=[],B=[],idx=[];
-    for(let j=0;j<=rows;j++)for(let i=0;i<=M;i++){const y=y0+(y1-y0)*j/rows,f=i/M*2*PI-PI,k=w(y),r=L.radius(f,k)+L.out(f,y*.6,noise,seed)*k*2.6+.5*noise(sin(f)*2+seed,y*.12,cos(f)*2),q=L.slab(f,y*.6,noise,seed);pos.push(dx+sin(f)*r,y,-cos(f)*r);S.push(.8,.4,1);B.push(q.edge*k*1.3,q.id);}
+    for(let j=0;j<=rows;j++)for(let i=0;i<=M;i++){const y=y0+(y1-y0)*j/rows,f=i/M*2*PI-PI,k=w(y),r=L.radius(f,k)+L.out(f,y*.6,noise,seed)*k*2.6+.5*noise(sin(f)*2+seed,y*.12,cos(f)*2)-less(y),q=L.slab(f,y*.6,noise,seed);pos.push(dx+sin(f)*r,y,-cos(f)*r);S.push(.8,.4,1);B.push(q.edge*k*1.3,q.id);}
     for(let j=0;j<rows;j++)for(let i=0;i<M;i++){const a=j*(M+1)+i,b=a+M+1;idx.push(a,a+1,b,a+1,b+1,b);}
     return geometry(pos,null,S,B,idx);
   }
@@ -84,7 +84,7 @@ function buildGiantScene(scene,shared,level){
   const below=y=>1.06+.62*L.ease(max(0,min(1,(-3-y)/42)))-.34*L.ease(max(0,min(1,(-60-y)/55)))+.35*L.ease(max(0,min(1,(-118-y)/30))),above=y=>.66+.95*L.ease(max(0,min(1,(y-46)/46)));
   const foot=x=>[boulder([x,GROUND+9,-9],[13.5,13,22],3,2.8),...[-1,-.5,0,.5,1].map((k,i)=>boulder([x+k*21.5,GROUND+4.6,-33-2.6*(2-abs(i-2))+1.6*i*(x<-1?1:1)],[5,6.4-.5*abs(i-1),8.5],11+i,2.9))];
   const mine=stone(1.7),his=stone(1.7),parts=(list,mat)=>list.map(g=>{const o=new THREE.Mesh(g,mat);o.frustumCulled=false;scene.add(o);return o;});
-  parts([tube(GROUND+6,-3.2,below,0),tube(45.6,124,above,5),...foot(0)],mine);
+  parts([tube(GROUND+6,-3.2,below,0),tube(55.6,124,above,5,0,level.setBack)/* LIFT: over the collar (45.6), set back as the rock below it */,...foot(0)],mine);
   const other=parts([tube(GROUND+6,46,y=>y<0?below(y):1.06-.36*L.ease(max(0,min(1,(y-34)/8))),21,OTHER),tube(44,124,above,27,OTHER),...foot(OTHER)],his),hips=parts([boulder([OTHER/2,142,2],[47,27,24],40,3.2)],stone(3));
 
   // ---------- the sky, the plain ----------
@@ -169,6 +169,7 @@ function buildGiantScene(scene,shared,level){
 
   // ---------- all that grows on him (giant-grow.js) ----------
   const grow=giantGrow(scene,level,{U,common,world});
+  giantBelt(scene,level,{U,common,world});// LIFT: the collar over his knee (giant-belt.js)
 
   // ---------- thin falls of water: each drop flies on as it left the rock, and he moves away from it ----------
   const FALLS=[[46,33.5,1.75],[-140,35,1.8],[-38,19,1.6]].map(([f,y,T])=>{const w=level.wallAt(f,y),n=w.n,N=34,g=new THREE.BufferGeometry(),pos=new Float32Array((N+1)*6),k=new Float32Array((N+1)*4),idx=[];
@@ -184,14 +185,16 @@ function buildGiantScene(scene,shared,level){
   // KIND: G: its weight, AIR: how the wind takes it (1/s), TUG: it feels him strain before he moves, STAY: s it lasts; how it is lit, its colours.
   const KIND={stone:{G:1,AIR:.04,STAY:5,tint:()=>{const k=R(.8,1.15);return [.50*k,.45*k,.37*k];}},dust:{G:.1,AIR:4.6,TUG:1,STAY:1.5,tint:()=>{const k=R(.85,1.2);return [.80*k,.72*k,.55*k];}},
     leaf:{G:.3,AIR:2.8,TUG:.6,STAY:4,tint:()=>{const k=R(.8,1.3),y=rand();return [(.24+.3*y)*k,.36*k,.09*k];}},drop:{G:1,AIR:.12,TUG:.5,STAY:2.2,tint:()=>[.72,.84,.92]},vine:{G:.55,AIR:1.5,STAY:4,tint:()=>{const k=R(.8,1.25);return [.17*k,.32*k,.08*k];}}};
-  const PEB=430,LOOSE=5,homes=level.RESTS.flatMap((q,k)=>q.kind==='tree'?[]:Array.from({length:LOOSE},()=>{const f=q.f+R(-1,1)*q.w*.75/8/L.deg,w=level.wallAt(f,q.y+1.2),o=R(.35,1.15),x=w.x+w.n[0]*o,z=w.z+w.n[2]*o,y=level.floorAt(x,z,q.y+.5);return abs(y-q.y)<.3?[x,y,z,R(.028,.062)]:null;}).filter(Boolean)),ALL=PEB+homes.length;
+  const PEB=430,LOOSE=5,homes=level.RESTS.flatMap((q,k)=>q.kind==='tree'?[]:Array.from({length:LOOSE},()=>{const f=q.f+R(-1,1)*q.w*.75/8/L.deg,w=level.wallAt(f,q.y+1.2),o=R(.35,1.15),x=w.x+w.n[0]*o,z=w.z+w.n[2]*o,y=level.floorAt(x,z,q.y+.5);return abs(y-q.y)<.3?[x,y,z,R(.028,.062)]:null;}).filter(Boolean)),
+    // LIFT: and on the ledge under the collar, before you and at his other sides: these he throws up along the iron, as he does you: so you see it.
+    LIFTED=homes.push(...[82,86,90,94,98,103,88,95,-6,2,9,172,180,187,-98,-91,-84].map((f,i)=>{const w=level.wallAt(f,level.BELT.y0-1),o=.5+.75*((i*.37)%1),x=w.x+w.n[0]*o,z=w.z+w.n[2]*o,y=level.floorAt(x,z,level.WAY_UP+.5);return y>level.WAY_UP-.5?[x,y,z,R(.035,.075),1]:null;}).filter(Boolean)),ALL=PEB+homes.length;
   const tints=new THREE.InstancedBufferAttribute(new Float32Array(ALL*3),3),ball=new THREE.IcosahedronGeometry(1,0);ball.setAttribute('tint',tints);
   const pebbles=new THREE.InstancedMesh(ball,new THREE.ShaderMaterial({uniforms:U,vertexShader:`attribute vec3 tint;varying vec3 p,n,c;void main(){n=mat3(instanceMatrix)*normal;c=tint;vec3 q=position;q.xz*=.55+.45*q.y;p=(instanceMatrix*vec4(q,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fragmentShader:common+world+`varying vec3 p,n,c;void main(){vec3 N=normalize(n);gl_FragColor=vec4(c*(.62+.25*N.y+.8*max(0.,dot(N,sun))),1.);}`}),ALL);
   pebbles.frustumCulled=false;scene.add(pebbles);const bits=Array.from({length:PEB},()=>({on:false,p:[0,0,0],v:[0,0,0],s:.05,a:0,w:0,t:0,k:KIND.stone}));let turn=0;const X=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),A=new V(),Z=new V(),UP=new V(0,1,0),E2=new V(0,1,0);
   const paint=(i,c)=>{tints.setXYZ(i,...c);tints.needsUpdate=true;};
   // Loose stones that lie on his ledges: they roll off as he moves, and are there again some time later.
-  const stones=homes.map((h,i)=>{paint(PEB+i,KIND.stone.tint());return {home:h,on:false,rest:true,p:h.slice(0,3),v:[0,0,0],s:h[3],a:rand()*6,w:0,t:0,k:KIND.stone,roll:true};});
+  const stones=homes.map((h,i)=>{paint(PEB+i,KIND.stone.tint());return {home:h,on:false,rest:true,p:h.slice(0,3),v:[0,0,0],s:h[3],a:rand()*6,w:0,t:0,k:KIND.stone,roll:true,lift:!!h[4],up:0/* LIFT */};});
   // n of them come loose at a place [x,y,z] on the rock, up to `wide` m round it; v: how fast; size: k times; kind: of KIND.
   function crumble(at,n,{wide=.4,v=.8,size=1,out=[0,0],kind='stone'}={}){for(let i=0;i<n;i++){const at_=turn=(turn+1)%PEB,b=bits[at_],k=KIND[kind],small={dust:.22,leaf:1.1,drop:.3}[kind]||1;Object.assign(b,{on:true,k,p:[at[0]+R(-wide,wide),at[1]+R(-wide,wide)*.5,at[2]+R(-wide,wide)],v:[R(-v,v)+out[0],R(-.2,.6)*v,R(-v,v)+out[1]],s:R(.012,.05)*size*small*(rand()<.15?2:1),a:rand()*6,w:R(-14,14),t:0});paint(at_,k.tint());
     const d=rock(...b.p);if(d<b.s){const m=normal(...b.p,.12);for(let j=0;j<3;j++)b.p[j]+=m[j]*(b.s+.03-d);}}}
@@ -202,6 +205,8 @@ function buildGiantScene(scene,shared,level){
         if(b.roll)b.w=hypot(b.v[0],b.v[2])/b.s;if(hypot(...b.v)<.35&&m[1]>.6&&!b.roll)b.on=false;}};
     for(const b of bits)if(b.on)move(b);
     for(const b of stones){
+      // LIFT: up they go as he comes down, by the same rule as you (carryRules.feet), close along the iron, each a little less high; most fall back to the ledge, some stay up there a while.
+      if(b.lift){const H=heave;if(b.rest&&H>.3&&b.t>=1){b.on=true;b.rest=false;b.t=0;b.up=R(.86,1);b.w=R(-9,9);const l=hypot(b.p[0],b.p[2])||1,o=R(.1,.5);b.v=[b.p[0]/l*o,carryRules.LOFT*b.up,b.p[2]/l*o];}else if(b.on&&b.up&&H>0)b.v[1]+=carryRules.FLOATS*H*b.up*dt;if(b.on&&b.up&&b.t>.35&&hypot(b.p[0],b.p[2])<11){const l=hypot(b.p[0],b.p[2])||1;b.v[0]-=b.p[0]/l*1.5*dt;b.v[2]-=b.p[2]/l*1.5*dt;}}
       if(b.on){move(b);if(!b.on){b.rest=false;b.t=0;}continue;}
       if(!b.rest){b.t+=dt;if(b.t>7&&hypot(...u)<.1){b.rest=true;b.p=b.home.slice(0,3);b.v=[0,0,0];b.t=0;}continue;}
       // They tremble as he strains, and go once it is more than they can bear.
@@ -253,8 +258,9 @@ function buildGiantScene(scene,shared,level){
   }
   // -> {thud: his other foot has landed, birds: some have flown up near you}.
   const came={thud:false,birds:false};
+  let heave=0;/* LIFT */
   function step(dt,M){
-    clock+=dt;const S=M.S,tug=M.tug(),l=past[past.length-1];if(!l||clock-l[0]>.012){past.push([clock,...S.at,...S.v]);if(past.length>190)past.shift();}
+    heave=M.S.heave;clock+=dt;const S=M.S,tug=M.tug(),l=past[past.length-1];if(!l||clock-l[0]>.012){past.push([clock,...S.at,...S.v]);if(past.length>190)past.shift();}
     grow.step(dt,tug,S.v);near(dt,M,S.drag,S.v);fall(dt,S.drag,tug,S.v);U.dust.value.z+=dt;came.birds=fly(dt,M,S.v);came.thud=walk(dt,M);return came;
   }
   function view(camera,M){

@@ -97,6 +97,7 @@ const giantSkin=(()=>{const all=()=>{
     // base, gap: the way out of the far surface and how far this point is from it: so it can sink back into it with distance.
     const N=CELLS+3,NN=N*N,O=N+2,OO=O*O,near=new Float32Array(O*OO);   // (made with a cell more all round, O: so that side by side they come out quite the same)
     function cube(job){
+      const wall=job.wall?journeyRock.at(job.wall):null;   // JOURNEY: here his rock is a wall made for climbing (journey-rock.js)
       const {level,at,home:[hx,hy,hz],T}=job,C=CELL[level],L=step(level),W=C*L,n=CELLS/L+3,nn=n*n,x0=at[0]-2*C,y0=at[1]-2*C,z0=at[2]-2*C,sole=job.sole??-1e9,limbs=job.limbs&&job.limbs.length?job.limbs:null,fine=level?level>1?0:.5:1;
       // Coarse first: every 8th cell (of the far levels every 4th, every 2nd), from one step before the corner: how far each stone is, and its nearest triangle.
       const lx=at[0]-W,ly=at[1]-W,lz=at[2]-W,stones=new Map(),far=FAR+W*.9;
@@ -107,14 +108,16 @@ const giantSkin=(()=>{const all=()=>{
           // (On an edge both sides are as near: the one that is seen more squarely knows which side it is.)
           if(R.d<was-1e-3||R.d<was+1e-3&&abs(R.s)>s.q[o]){s.d[o]=R.s<0?-R.d:R.d;s.t[o]=t;s.q[o]=abs(R.s);}}
       }
-      const metal=job.metal&&job.metal.length?job.metal:null;if(!stones.size&&!limbs&&!metal)return {V:null,inside:false};
-      // Where a stone is too far away to be told: outside or inside, as most corners round that room are; if none is near enough, as the cube's middle is (job.deep: the stones it lies in).
+      const metal=job.metal&&job.metal.length?job.metal:null;if(!stones.size&&!limbs&&!metal&&!wall)return {V:null,inside:false};
+      // Where a stone is too far away to be told: outside or inside, as most corners round that room are; if none is near enough, as the cube's middle is (job.deep: the stones it lies in). But where that middle is known to lie in no stone it is never rock, whatever the corners say.
+      // (Before, all went by the corners: his thigh is an open tube at the knee, the corners at its rim see it from within, and 32 m of plain air before it became rock, 50 m away from him: whoever climbed at the knee was in it.)
+      const MID=(n>>1)*(nn+n+1);
       const list=[...stones.values()],room=[];for(const [r,s] of stones){s.deep=!!job.deep&&job.deep.includes(r);
         // (A sheet, two faces back to back, has no inside: it is THIN m thick to either side.)
         s.sheet=!!job.sheets&&job.sheets.includes(r);if(s.sheet)for(let q=0;q<n*nn;q++)s.d[q]=abs(s.d[q])-THIN;}
       for(const s of list)if(!s.sheet)for(let q0=0;q0<n*nn;q0++){if(s.t[q0]!==-1)continue;let vote=0;room.length=0;room.push(q0);s.t[q0]=-2;
         for(let h=0;h<room.length;h++){const q=room[h],i=q%n,k=(q/n|0)%n,j=q/nn|0,to=p=>{if(s.t[p]===-1){s.t[p]=-2;room.push(p);}else if(s.t[p]>=0)vote+=s.d[p]<0?-1:1;};if(i)to(q-1);if(i<n-1)to(q+1);if(k)to(q-n);if(k<n-1)to(q+n);if(j)to(q-nn);if(j<n-1)to(q+nn);}
-        if(vote<0||!vote&&s.deep)for(const q of room)s.d[q]=-s.d[q];}
+        if((vote<0||!vote&&s.deep)&&!(job.deep&&!s.deep&&room.includes(MID)))for(const q of room)s.d[q]=-s.d[q];}
       const best={s:null,d:0};
       // The far surface at a point: metres, and which stone (best).
       function plain(x,y,z){
@@ -124,10 +127,11 @@ const giantSkin=(()=>{const all=()=>{
       }
       // How much the far surface looks up here.
       const upness=(x,y,z)=>max(-1,min(1,(plain(x,y+W*.4,z)-plain(x,y-W*.4,z))/(W*.8)));
-      let plates=null;const field=(x,y,z,ny,own)=>{
+      let plates=null;const field1=(x,y,z,ny,own)=>{
         const d=plain(x,y,z);let f=d<REACH[0]+.5&&d>-REACH[1]-.5?rock(d,x,y,z,hx,hy,hz,best.s?best.s.tone:.5,ny,fine,y-sole,level>2?C:0):d>0?d-REACH[0]*.9:d+REACH[1]*.9;
         if(own)for(const o of own){const l=limb(limbs,o,x,y,z);if(l<4)f=smin(f,l<1.2&&limbs[o+3]>1?l-.10*(grain(x/.9,y/3.1,z/.9)-.5)-.22*(grain(x/2.3+4,y/4+4,z/2.3+4)-.5):l,.45);}
         if(metal)f=min(f,shell(metal,plates,x,y,z,2+SHELL)-SHELL);return f;};   // (2: what lies farther off is in no list: never told as farther than that)
+      const field=wall?(x,y,z,ny,own)=>wall.at(x,y,z,()=>field1(x,y,z,ny,own)):field1;   // JOURNEY
       // Then every 4th cell in full, and the cells themselves only where the face may be.
       const Q=4,m=CELLS/Q+1+1,mm=m*m,K=new Float32Array(m*mm),U=new Float32Array(m*mm),S=C*Q;
       // Which limbs reach into each block of Q cells (and a cell more).
@@ -225,10 +229,16 @@ const giantSkin=(()=>{const all=()=>{
     }
     // What a cube is made from: {T, deep, sheets}; T null: it is full, deep in a stone of which nothing is near.
     function about(part,at,w,r){const T=near(part,at,w,r),l=deep(part,at,w);for(const q of l){let has=false;for(let t=27;t<T.length&&!has;t+=TRI)has=T[t]===q;if(!has)return {T:null,deep:l};}const s=new Set();for(let t=27;t<T.length;t+=TRI)if(sheets.has(T[t]))s.add(T[t]);return {T,deep:l,sheets:s.size?[...s]:null};}
-    return {near,deep,about,sheets,place,D,root,cells,BOX,part:n=>parts.indexOf(n)};
+    // FAST: the same bit by bit (a coarse cube takes many milliseconds): bits(..) -> f(until: performance.now()): null while there is more to do, then what about() tells.
+    let seen2=null,turn2=0;const bits=(part,[x0,y0,z0],w,r)=>{const M=cells[part],l=[],box=[],lo=v=>floor((v-r)/BOX),hi=v=>floor((v+w+r)/BOX),s=new Set();let n=0,turn=0;for(let x=lo(x0);x<=hi(x0);x++)for(let y=lo(y0);y<=hi(y0);y++)for(let z=lo(z0);z<=hi(z0);z++)if(x>-33&&x<32&&z>-33&&z<32&&y>-65&&y<64){const c=M.get(key(0,x,y,z));if(c)box.push(c);}
+      return until=>{if(!seen2)seen2=new Uint32Array(idx.length/3);if(!turn)turn=++turn2;else if(turn!==turn2){turn=++turn2;n=0;l.length=0;s.clear();}/* (another one came in between) */
+        while(n<box.length){if(performance.now()>until)return null;for(const i of box[n++]){if(seen2[i/3]===turn)continue;seen2[i/3]=turn;const a=place(idx[i]),b=place(idx[i+1]),d=place(idx[i+2]);let ok=true;for(let k=0;k<3&&ok;k++){const v=k?k>1?z0:y0:x0;ok=min(D[a+k],D[b+k],D[d+k])<v+w+r&&max(D[a+k],D[b+k],D[d+k])>v-r;}if(!ok)continue;
+          for(let q=0;q<3;q++){const p=idx[i+q];l.push(D[p*3],D[p*3+1],D[p*3+2],nor[p*3],nor[p*3+1],nor[p*3+2],info[p*4+1],info[p*4+2],info[p*4+3]);}const o=root(idx[i]);l.push(o);s.add(o);}}
+        const q=deep(part,[x0,y0,z0],w);for(const o of q)if(!s.has(o))return {T:null,deep:q};const e=[...s].filter(o=>sheets.has(o));return {T:new Float32Array(l),deep:q,sheets:e.length?e:null};};};
+    return {near,deep,about,bits,sheets,place,D,root,cells,BOX,part:n=>parts.indexOf(n)};
   }
   // His head is a mesh of its own (head.js): two indexes as one; head: the number of that part.
-  const both=(a,b,head)=>({BOX:a.BOX,cells:a.cells.map((c,i)=>i===head?b.cells[i]:c),near:(n,...r)=>(n===head?b:a).near(n,...r),about:(n,...r)=>(n===head?b:a).about(n,...r)});
+  const both=(a,b,head)=>({BOX:a.BOX,cells:a.cells.map((c,i)=>i===head?b.cells[i]:c),near:(n,...r)=>(n===head?b:a).near(n,...r),about:(n,...r)=>(n===head?b:a).about(n,...r),bits:(n,...r)=>(n===head?b:a).bits(n,...r)/* FAST */});
   return {CELLS,CELL,FAR,TRI,wide,round,make,index,both};
 };return {...all(),source:all.toString()};})();   // (source: for the workers, near.js)
 // How far from a place p on his far surface (part n, his units) the fine rock begins, looked for from outside along the way d (unit): his units, 0 if it is not told. (For what stands on him: trees.js.)

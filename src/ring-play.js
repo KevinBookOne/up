@@ -4,8 +4,8 @@
 //   at(t): [x, y, z]: the top of its round stone, middle;            out(t): which way it throws you (unit);
 //   way(t): [[x, y, z] ..]: what you fly through in between;          to(t): {x, y, z, yaw, pitch}: where your feet come down and how you look there; into(t): which way you come in (left out: from the last point);
 //   long: s of the flight, or pace: m/s in its middle;                see(q): {at: [x, y, z], or way: [x, y, z]: only which way, for what is very far off; w: how much of your look it gets, 0..1} or null: what there is to see; q: {t, T, at, to};
-//   up(t): its upright (left out: [0, 1, 0]);                         stone, land: false: no stone under it, none where you come down; open(): false: it does not take you}]
-// o: {F(x, y, z): metres to rock (left out: level.F; it keeps you off it as you drift); ready(ring): false: the second ring holds you still (the rock there is not made yet); on(what, ring): 'take', 'throw', 'free' (you looked round
+//   whole(): the points, out and into in one, from the first ring's middle to the second's, in place of way, out, into (or none);  up(t): its upright (left out: [0, 1, 0]);                         stone, land: false: no stone under it, none where you come down; open(): false: it does not take you}]
+// o: {F(x, y, z): metres to rock (left out: level.F; it keeps you off it as you drift); ready(ring): false: the second ring holds you still (the rock there is not made yet); guard(S, dt): so far off the way one is put, in your frame (m), or none; on(what, ring): 'take', 'throw', 'free' (you looked round
 // yourself), 'catch', 'down'; keys(): the held keys (tests), night(): 0 day .. 1 night, art: false: nothing drawn, page: false: nothing on the screen (tests)}.
 // room.ring: {state: S, list, flies: it has you, reset(), turn(m): your frame has turned: m: a matrix's 16 numbers, old -> new, look: ringArt's}.
 function ringPlay(scene,p,fight,level,room,o){
@@ -17,7 +17,8 @@ function ringPlay(scene,p,fight,level,room,o){
   const list=o.rings.map((q,i)=>({q,i,shut:false,run:0,drawn:0,hot:0,near:9e9}));
   const at=q=>q.at(S.clock),up=q=>q.up?q.up(S.clock):UP,mid=q=>{const a=at(q),u=up(q);return [a[0]+u[0]*R.HIGH,a[1]+u[1]*R.HIGH,a[2]+u[2]*R.HIGH];};
   const end=q=>{const a=q.to(S.clock),u=up(q);return [a.x+u[0]*R.HIGH,a.y+u[1]*R.HIGH,a.z+u[2]*R.HIGH];};
-  const course=q=>{const P=[mid(q),...q.way(S.clock),end(q)];let into=q.into&&q.into(S.clock);if(!into){const a=P[P.length-2],b=P[P.length-1],l=hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1;into=b.map((v,k)=>(v-a[k])/l);}return [P,q.out(S.clock),into];};
+  // (q.whole: all of it told at once: journey-clear.js.)
+  const course=q=>{if(q.whole)return q.whole();/* CLEAR */const P=[mid(q),...q.way(S.clock),end(q)];let into=q.into&&q.into(S.clock);if(!into){const a=P[P.length-2],b=P[P.length-1],l=hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1;into=b.map((v,k)=>(v-a[k])/l);}return [P,q.out(S.clock),into];};
   const flight=q=>{const c=course(q);return R.flight(...c,q.long||R.lasts(R.way(...c).L,q.pace));};
   const flies=()=>S.st!=='none';
 
@@ -30,7 +31,7 @@ function ringPlay(scene,p,fight,level,room,o){
   }
   // Out of it at once (another place, a restart).
   function reset(){S.st='none';S.now=S.fly=null;S.t=S.v=S.roll=0;for(const n of list)n.shut=true;say('ring',null);say('ringAir',0);}
-  function turn(m){for(const v of [S.from,S.fast,S.to]){const [x,y,z]=v;v[0]=m[0]*x+m[4]*y+m[8]*z;v[1]=m[1]*x+m[5]*y+m[9]*z;v[2]=m[2]*x+m[6]*y+m[10]*z;}}
+  function turn(m){for(const v of [S.from,S.fast,S.to]){const [x,y,z]=v;v[0]=m[0]*x+m[4]*y+m[8]*z;v[1]=m[1]*x+m[5]*y+m[9]*z;v[2]=m[2]*x+m[6]*y+m[10]*z;}if(S.st==='fly')S.turned=m;/* CLEAR */}
   const still=()=>Object.assign(p,{vx:0,vy:0,vz:0,ground:true,grace:.1,jumpWait:0,fling:false,ropeFling:false,skid:false,sliding:false,crouch:false,boost:0,landed:0,run:false,runArmed:false});
   const put=(m,u,x=0,y=0,z=0)=>{p.x=m[0]-u[0]*R.HOLD+x;p.y=m[1]-u[1]*R.HOLD+y;p.z=m[2]-u[2]*R.HOLD+z;};
 
@@ -48,8 +49,11 @@ function ringPlay(scene,p,fight,level,room,o){
     // Off the way: across it and over it, as far as rock leaves room (here, and where you are in a moment).
     const free=R.free(t,T),k=(o.keys||(()=>the()&&the().keys))(),on=c=>k&&k.has(c)?1:0;let room=R.SHIFT;
     if(F&&free>0)for(const s of [0,.2,.45]){const g=f.at(min(T,t+s),B).at;room=min(room,F(g[0],g[1],g[2])-R.BODY);}
-    R.drift(S.off,(on('KeyD')-on('KeyA'))*free,(on('KeyW')-on('KeyS'))*free,room,dt);R.sides(A.to,X);const {x:dx,y:dy}=S.off;
-    put(A.at,up(q),X.x[0]*dx+X.y[0]*dy,X.x[1]*dx+X.y[1]*dy,X.x[2]*dx+X.y[2]*dy);
+    R.drift(S.off,(on('KeyD')-on('KeyA'))*free,(on('KeyW')-on('KeyS'))*free,room,dt);
+    // CLEAR: told in another frame since the last picture: how far off the way you are goes on the same, across and over it as these are now.
+    {const m=S.turned,K=m&&R.sides(R.back(m,A.to)),q=S.off;R.sides(A.to,X);if(m){S.turned=null;for(const [a,b] of [['x','y'],['u','v']]){const w=[0,1,2].map(k=>K.x[k]*q[a]+K.y[k]*q[b]),r=[0,1,2].map(k=>m[k]*w[0]+m[k+4]*w[1]+m[k+8]*w[2]);q[a]=X.x[0]*r[0]+X.x[1]*r[1]+X.x[2]*r[2];q[b]=X.y[0]*r[0]+X.y[1]*r[1]+X.y[2]*r[2];}}}
+    const {x:dx,y:dy}=S.off;
+    const G=o.guard?o.guard(S,dt):[0,0,0];/* CLEAR: led round what is in the way */put(A.at,up(q),X.x[0]*dx+X.y[0]*dy+G[0],X.x[1]*dx+X.y[1]*dy+G[1],X.x[2]*dx+X.y[2]*dy+G[2]);
     S.roll+=(R.bank(A.to,A.bend,S.v)-.012*S.off.u*free-S.roll)*(1-exp(-dt*5));
     const a=wants(t,q,into,true),b=wants(t+.02,q,into,false);R.look(S.look,p,a,t+.02<T?[R.turn(b[0]-a[0])/.02,(b[1]-a[1])/.02]:[0,0],dt);
     if(t>=T-1.1&&t-dt<T-1.1){say('ring','catch',1);told('catch',n);}

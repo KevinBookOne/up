@@ -49,7 +49,7 @@ function ropeStickRoom(scene,p,fight,level,base){
   const parts=level.hints.length-5,room=(base||climbRoom)(scene,p,fight,level),climb=room.climb,at=new THREE.Vector3(),near=q=>1/(1+hypot(q.x-p.x,q.y-p.y-1,q.z-p.z)*.1);
   const events=[];let clock=0,loose=9;
   const pouch=stickPouch(p,{stock:typeof ENDLESS!=='undefined'&&ENDLESS?Infinity:level.sticks,F:level.F,space:level.space,rayHit:level.rayHit,settle:level.settle,surface:level.surface,tiles:level.tiles,
-    climb,hung:level.hung,wind:()=>level.wind,foes:()=>level.foes,keys:()=>typeof game!=='undefined'&&game?game.keys:null,on}),S=pouch.state,art=stickView(scene,fight.layer,p,pouch,level.look);
+    climb,hung:level.hung,wind:()=>level.wind,foes:()=>level.foes,keys:()=>typeof game!=='undefined'&&game?game.keys:null,on,ride:level.ride&&level.ride.S,sways:level.ride&&(()=>swingRules.sways(level.ride.S(),level.ride.tug())),part:level.ride&&level.ride.part/* SWING */}),S=pouch.state,art=stickView(scene,fight.layer,p,pouch,level.look);
   function on(e,d){
     events.push(e);if(events.length>300)events.shift();const fx=room.chips||room.fx,shake=room.shake;
     if(e==='out'||e==='away')play('stickTake');
@@ -61,16 +61,20 @@ function ropeStickRoom(scene,p,fight,level,base){
     else if(e==='crack')play('climbCrumble',0);
     else if(e==='pickup')play('ropePickup');
     else if(e==='grab')play('ropeGrab');
-    else if(e==='off'){play('ropeLetGo');if(d.why==='jump')loose=0;}
+    else if(e==='feet'){play('ropeBump',min(.55,d.v/16));flow.feet(d.v);if(fx)fx.dust({x:p.x-d.n[0]*d.d*.9,y:p.y+.35,z:p.z-d.n[2]*d.d*.9},{x:d.n[0],y:0,z:d.n[2]},min(7,2+d.v*.5|0));}// SWING: on your feet at the wall
+    else if(e==='off'){if(!level.ride/* SWING: (no sound as you fly off) */)play('ropeLetGo');if(d.why==='jump')loose=0;}
     else if(e==='bump'){play('ropeBump',min(1,d.v/9));shake.k=max(shake.k,min(1.2,d.v*.12));}
   }
+  // SWING: he moves, and your rope with him (level.ride: swing.js).
+  const flow=pouch.flow=level.ride?swingLook(scene,p,pouch,level,{fx:()=>room.chips||room.fx,say:play}):null;
   // ---------- hints ----------
   const own=level.hints.length-5,part=level.part,BUTTON=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'];
   level.hints.splice(own,0,'','','<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing · <kbd>Shift</kbd> up · <kbd>Ctrl</kbd> down · <kbd>Space</kbd> let go','<kbd>E</kbd> next rope · or catch the rock with a click','<kbd>Space</kbd> off the wall, onto the rope');
+  const HANGS=level.hints[own+2],MOVES={forward:'FORWARD: he leaves you behind. As he stops: <kbd>W</kbd>, then <kbd>Space</kbd>: you fly on',up:'UP: you are heavy. As he stops you are light: <kbd>Space</kbd>',down:'DOWN: you float. <kbd>Space</kbd>: up you fly'};
   level.part=q=>{
     const i=part(q);if(i>=parts)return i;// (a creature's comes first)
     if(S.hand>=0&&!S.fly){level.hints[own]=BUTTON[S.hand]+' throw · green holds, red does not · <kbd>X</kbd> away';return own;}
-    if(pouch.swinging)return own+2;
+    if(pouch.swinging){if(level.ride){const q=level.ride.tell();level.hints[own+2]=q&&MOVES[q.name]||HANGS;}return own+2;}// SWING: what he does now, and what it is good for
     if(S.rope&&climb.active)return own+4;
     if(S.rope&&S.rope.hand>=0){level.hints[own+1]='Step off to swing · '+BUTTON[S.rope.hand]+' let go';return own+1;}
     if(loose<2.5&&!q.ground&&!climb.active)return own+3;
@@ -98,12 +102,12 @@ function ropeStickRoom(scene,p,fight,level,base){
   }
   function body(dt){const b=room.body(dt);return pouch.body()||b;}
   function hold(dt){if(climb.active)room.hold(dt);else pouch.hold(dt);}
-  function update(dt){clock+=dt;loose+=dt;pouch.after(dt);room.update(dt);}
+  function update(dt){clock+=dt;loose+=dt;pouch.after(dt);if(flow)flow.step(dt);room.update(dt);}
   let then=performance.now();
   function view(camera){
     const now=performance.now(),dt=min(.1,(now-then)/1000);then=now;
-    room.view(camera);art.view(camera,clock,dt);if(level.nearFirst)level.nearFirst(p);
-    const v=hypot(p.vx,p.vy,p.vz);play('wind',pouch.swinging||p.fling&&!p.ground?max(0,min(1,(v-4)/13)):0,min(1,v/18));
+    room.view(camera);if(flow)flow.view(camera,dt);art.view(camera,clock,dt);if(level.nearFirst)level.nearFirst(p);
+    const v=hypot(p.vx,p.vy,p.vz);play('wind',pouch.swinging||!level.ride/* SWING: none as you fly off */&&p.fling&&!p.ground?max(0,min(1,(v-4)/13)):0,min(1,v/18));
   }
   return Object.assign(Object.create(room),{key,mouse,body,hold,update,view,halt(){room.halt();play('wind',0);},sticks:pouch,stickArt:art,stickEvents:events});
 }

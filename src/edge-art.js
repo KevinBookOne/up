@@ -47,18 +47,18 @@ function edgeArt(scene,o){
     b.p=q;b.n=[here.out[0],0,here.out[1]];b.v=[here.way[0]*u*f,v*f+A(-.6,.9),here.way[1]*u*f];b.u=u;b.w=v;b.f=f;b.off=off;b.grow=b.kind===2?A(.3,1.1):b.kind===1?A(0,.5):0;b.k=k;b.life=b.kind===2?A(.8,1.7):b.kind===1?A(1.3,2.9):A(.5,1.1);b.t=0;b.s=rnd();b.a=rnd();b.on=true;b.fade=1;b.lit=lights(here.out);
     b.size=b.kind===0?A(.35,1.05)*(.6+.6*k):b.kind===1?A(.035,.085):A(.6,1.5);return true;
   }
-  const SOFTER=R.SOFT*.5;let turn=0,wind=0;
+  const SOFTER=R.SOFT*.5;let turn=0,wind=0,tick=0;
   function view(camera,dt,S){
     around=around||S.around;c=S.climb||c;const e=camera.position,st=S.state,near=S.here?max(st.near,S.look,st.st?1:0):0;wind+=(near-wind)*(1-exp(-dt*4));
     if(U.murk){const m=S.here?st.st==='flies'?.62:max(st.near*.22,st.felt*.72):0,cloud=o.mist?o.mist(e):0;U.murk.value+=(m-U.murk.value)*(1-exp(-dt*(m>U.murk.value?3:1.6)));if(cloud>U.murk.value)U.murk.value=cloud;}
     // (Always drawn, if only with nothing: so its shader is there before the first gust.)
-    if(wind<=.01){g.instanceCount=0;return;}let n=0;turn=(turn+1)&3;
+    mesh.visible=typeof giantFast==='undefined'||!giantFast.on||wind>.01;/* FAST: its shader is made before play there */if(wind<=.01){g.instanceCount=0;return;}let n=0;/* FAST: where the rock is asked at most 75 times a second, however many pictures there are */tick+=dt;const D=tick>=1/75?tick:0;if(D){tick=0;turn=(turn+1)&3;}
     for(const [i,b] of bits.entries()){
       if(!b.on){b.t-=dt;if(b.t<=0){let ok=false;for(let q=0;q<3&&!ok;q++)ok=born(b,e,S);if(!ok){b.t=A(.02,.14);continue;}}else continue;}
       b.t+=dt;const k=b.t/b.life;if(k>=1){b.on=false;b.t=A(0,.08);continue;}
       // Along the rock, half of them looked after each frame; what is over the border dies away, leaves later.
-      if((i&1)===(turn&1)&&around(...b.p,here)){const off=b.off+b.grow*b.t,d=here.gap-off,q=min(1,dt*2*7),x=here.out[0],z=here.out[1];b.n[0]=x;b.n[2]=z;const w=b.v[1];b.v[0]=here.way[0]*b.u*b.f-x*d*3;b.v[2]=here.way[1]*b.u*b.f-z*d*3;b.v[1]=w+(b.w*b.f-w)*q;if(here.gap<.03){b.p[0]+=x*(.05-here.gap);b.p[2]+=z*(.05-here.gap);}
-        if((i&3)===turn){const s=st.st?0:c.sense(...here.w),a=b.kind===1?1-R.ease(3.5,7,-s):1-R.ease(.6,2.6,-s);b.fade+=(a-b.fade)*min(1,dt*4*6);b.lit=lights(here.out);if(b.kind===1&&s<0)b.f*=1-min(.5,dt*4*.5);}}
+      if(D&&(i&1)===(turn&1)&&around(...b.p,here)){const off=b.off+b.grow*b.t,d=here.gap-off,q=min(1,D*2*7),x=here.out[0],z=here.out[1];b.n[0]=x;b.n[2]=z;const w=b.v[1];b.v[0]=here.way[0]*b.u*b.f-x*d*3;b.v[2]=here.way[1]*b.u*b.f-z*d*3;b.v[1]=w+(b.w*b.f-w)*q;if(here.gap<.03){b.p[0]+=x*(.05-here.gap);b.p[2]+=z*(.05-here.gap);}
+        if((i&3)===turn){const s=st.st?0:c.sense(...here.w),a=b.kind===1?1-R.ease(3.5,7,-s):1-R.ease(.6,2.6,-s);b.fade+=(a-b.fade)*min(1,D*4*6);b.lit=lights(here.out);if(b.kind===1&&s<0)b.f*=1-min(.5,D*4*.5);}}
       const w=b.kind===1?1.7:.5;b.v[1]+=sin(b.t*9+b.s*40)*w*dt*8;for(let j=0;j<3;j++)b.p[j]+=b.v[j]*dt;
       const m=n*4,far=hypot(b.p[0]-e.x,b.p[1]-e.y,b.p[2]-e.z),a=sin(PI*min(1,k*(1.15-.15*k)))**.7*(b.kind===2?min(1,.35+b.k):min(1,.45+b.k*1.1))*(1-R.ease(WIDE*.85,WIDE*1.35,far))*b.fade;if(a<.01)continue;
       at[m]=b.p[0];at[m+1]=b.p[1];at[m+2]=b.p[2];at[m+3]=b.size*(b.kind===2?.6+.8*k:1);to[m]=b.v[0];to[m+1]=b.v[1];to[m+2]=b.v[2];to[m+3]=b.kind+b.lit;how[m]=a;how[m+1]=b.s;how[m+2]=k;how[m+3]=b.a;n++;

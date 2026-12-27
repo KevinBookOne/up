@@ -20,8 +20,11 @@ function giantGauge(){
   const R=gaugeRules,{min,max,abs,round,sin,cos,hypot,floor,PI}=Math,W=196,H=60;
   const DARK='#0b0705',BONE='#fff3e0',AMBER='#ffb347',LIGHT='#ffe0a0',BRASS='#c9a06a',DIM='#8a6a45',STONE='#a89a80',SHADE='#6f6453',FAR='#4c453a',RED='#ff5a3a';
   const css=document.createElement('style');
-  css.textContent=`#giantGauge{position:fixed;left:50%;pointer-events:none;image-rendering:pixelated;opacity:0}.play #giantGauge{opacity:1}body.reading #giantGauge{opacity:0}
-#giantGauge{top:auto;bottom:calc(var(--u,2px)*6);width:calc(var(--u,2px)*${W});height:calc(var(--u,2px)*${H});margin-left:calc(var(--u,2px)*${-W/2})}`;
+  // Side by side with your bars (hud.js) it needs a screen 620 letter pixels wide; on a narrower one it stands over them (--lift), and what is said over it (--lift2).
+  css.textContent=`:root{--narrow:calc((var(--u,2px)*620 - 100vw)*999);--lift:clamp(0px,var(--narrow),var(--u,2px)*54);--lift2:clamp(0px,var(--narrow),var(--u,2px)*18)}
+body #bagPrompt{bottom:round(max(24vh,var(--bars) + var(--u,2px)*35) + var(--lift2),1px)}
+#giantGauge{position:fixed;left:50%;pointer-events:none;image-rendering:pixelated;opacity:0}.play #giantGauge{opacity:1}body.reading #giantGauge{opacity:0}
+#giantGauge{top:auto;bottom:calc(var(--u,2px)*6 + var(--lift));width:calc(var(--u,2px)*${W});height:calc(var(--u,2px)*${H});margin-left:calc(var(--u,2px)*${-W/2})}`;
   document.head.appendChild(css);
   const make=(id,w,h)=>{const c=document.createElement('canvas');c.id=id;c.width=w;c.height=h;c.setAttribute('aria-hidden','true');document.body.insertBefore(c,document.querySelector('main'));return c.getContext('2d');},g=make('giantGauge',W,H);
   const box=(c,x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(round(x),round(y),round(w),round(h));};

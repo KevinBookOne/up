@@ -8,9 +8,9 @@
 // o: {parts: his parts' names, index (skin.js), walk: giantSized(10), earth: prints(..), home, build, show, hide, metal: metal.js, or none}. p: your body (game.js).
 function fullBody(p,o){
   const R=fullRules,{min,max,abs,hypot,exp,floor}=Math,V3=THREE.Vector3,M4=THREE.Matrix4,Q4=THREE.Quaternion,part=n=>o.parts.indexOf(n);
-  const near=giantNear({index:o.index,names:o.parts,home:o.home,build:o.build,show:o.show,hide:o.hide,limbs:(n,...a)=>giantRoots.limbs(o.parts[n],...a),root:(n,q,r)=>giantRoots.near(o.parts[n],q,r)||!!o.metal&&o.metal.near(n,q,r),metal:o.metal&&o.metal.at});
+  const near=giantNear({index:o.index,names:o.parts,home:o.home,build:o.build,show:o.show,hide:o.hide,limbs:(n,...a)=>giantRoots.limbs(o.parts[n],...a),root:(n,q,r)=>giantRoots.near(o.parts[n],q,r)||!!o.metal&&o.metal.near(n,q,r),metal:o.metal&&o.metal.at,wall:o.wall});
   // here: the part you are on, -1: the plain. at: the origin, in that part's metres. walk: rules.js. want: he shall walk (your key). seam: another part of him is near: he stands. wait: the rock round you is not there yet.
-  const S={here:-1,at:new V3(),walk:{u:R.DOWN,rate:0,go:false,to:null},want:true,seam:false,wait:true,roll:0,off:new V3(),on:0,air:0,other:0,moved:0,turns:0,list:[],along:0,base:0,low:true,free:false};
+  const S={here:-1,at:new V3(),walk:{u:R.DOWN,rate:0,go:false,to:null},want:true,seam:false,wait:true,roll:0,off:new V3(),on:0,air:0,other:0,moved:0,turns:0,list:[],along:0,base:0,low:true,free:false,always:false,calm:false};
   let pose=null,poseAt=NaN;const P=new Map(),scale=o.walk.size;
   // A part as he stands now: part metres -> his own place on the plain (metres; he goes along z). (As scene.js: the ground gives way under a foot, and his shin gets longer for it.)
   function put1(q,n,u){
@@ -54,7 +54,7 @@ function fullBody(p,o){
     const a=m.elements,c=R.spot(a,[p.x,p.y+.9,p.z]),v=R.way(a,[p.vx,p.vy,p.vz]),eye=R.spot(a,[p.x,p.y+(p.eye||1.68),p.z]),w=R.view(a,p.yaw,p.pitch,S.roll),y=p.y;
     [p.x,p.y,p.z]=[c[0],c[1]-.9,c[2]];[p.vx,p.vy,p.vz]=v;p.yaw=w.yaw;p.pitch=max(-1.54,min(1.54,w.pitch));S.roll=w.roll;
     const f=R.way(a,S.off.toArray());S.off.set(eye[0]-p.x+f[0],eye[1]-p.y-(p.eye||1.68)+f[1],eye[2]-p.z+f[2]);
-    if(here<0&&S.here>=0){S.base=now().s;S.free=false;P.delete(-1);soil.clear();}S.here=here;S.at.copy(at);for(const f of moves)f(a,p.y-y);neighbours();place();
+    if(here<0&&S.here>=0){S.base=now().s;S.free=false;P.delete(-1);soil.clear();}S.here=near.S.on=here;S.at.copy(at);for(const f of moves)f(a,p.y-y);neighbours();place();
   }
   // The origin comes along.
   function along(){const d=R.shift(p);if(!d)return false;const v=new V3(...d);turn(new M4().makeTranslation(-v.x,-v.y,-v.z),S.here,S.at.clone().add(v));S.moved++;return true;}
@@ -65,19 +65,24 @@ function fullBody(p,o){
   }
   // Put down at a place of a part (part metres), the rock there is asked for; you wait for it.
   function put(n,[x,y,z],yaw=0,pitch=0){
-    J.been=0;J.x=NaN;// (just arrived)
+    J.been=0;J.ripe=J.swept=false;/* SWING: as in carry.js */J.x=NaN;// (just arrived)
     S.here=n;S.at.set(R.GRID*Math.round(x/R.GRID),R.GRID*Math.round((y-(R.LOW+R.TOP)/2)/R.GRID),R.GRID*Math.round(z/R.GRID));S.roll=0;S.off.set(0,0,0);S.wait=true;S.on=S.air=0;S.free=false;S.base=now().s;P.clear();soil.clear();
     Object.assign(p,{x:x-S.at.x,y:y-S.at.y,z:z-S.at.z,yaw,pitch,vx:0,vy:0,vz:0,ground:true,grace:.1,jumpWait:0,fling:false,ropeFling:false,skid:false,sliding:false,crouch:false,boost:0,kick:0,landed:0});
-    neighbours();place();near.update(middle(),24);
+    neighbours();place();near.S.on=n;near.still();near.update(middle(),24);
   }
+
+  // START: the game stands still (the start card): the rock you wait for is made all the same. ms: so long at most; all: the whole first climb is asked for now, in one go.
+  let asked=0;const LINE=400;
+  function rest(ms=6,all=false){if(!S.wait)return;const t=performance.now();if(all||t-asked>250){asked=t;if(o.deep)o.deep(99);near.update(middle(),LINE,0);}while(near.left&&near.S.waiting<LINE&&(all||performance.now()-t<ms))near.feed(1);}
 
   // ---------- each step ----------
   // held: you hang on the wall; bites: the picks in it ({x,y,z}); leg of the part you are on.
   const leg=n=>{const s=n<0?'':o.parts[n];return /^(thigh|shin|foot|toes)/.test(s)?s.slice(-1):/^(pelvis|waist|chest)$/.test(s)?'L':'';};   // (Round his open middle: the left one, for only then the root there reaches the stone below.)
   function step(dt,held,bites){
     // Is the rock there?
-    if(S.wait){near.update(middle(),24);if(near.ready(8,0)&&near.ready(30,1)){S.wait=false;const y=o.space().floorAt(p.x,p.z,p.y+.8,.8);if(y>p.y-6)p.y=y;}return;}
-    if(!near.ready(2.2,0)){S.wait=true;S.hold=true;return;}
+    if(S.wait){near.update(middle(),24);if(near.ready(8,0)&&near.ready(30,1)&&(!S.whole||S.whole())/* JOURNEY: a whole climb */&&(!o.painted||o.painted())/* START: and no picture has to wait for a shader any more */){S.wait=false;if(o.deep)o.deep(2);const y=o.space().floorAt(p.x,p.z,p.y+.8,.8);if(y>p.y-6)p.y=y;}return;}
+    // (JOURNEY: nobody waits in the middle of a climb: its rock is there; a thigh that swings by has none yet, and that is no matter. Only where his own rock is missing one is lost: far outside.)
+    if(S.lost){if(near.S.own<2.2)S.lost();}else if(!near.ready(2.2,0)){S.wait=true;S.hold=true;return;}
     along();
     if((look-=dt)<=0){look=.25;neighbours();place();near.update(middle(),12,0);}near.feed(2);
     // On him: hanging, or standing on his rock. He walks only then, and only while nothing else of him is near.
@@ -90,7 +95,7 @@ function fullBody(p,o){
     }else if(on===S.here){S.air=S.other=0;S.on=on<0?0:S.on+dt;}
     // (On another part: only once you have been there for a moment, so that it does not go to and fro where two meet.)
     else{S.air=S.on=0;if((S.other+=dt)>(on<0||S.here<0?.05:.8)){S.other=0;over(on);}}
-    const was=S.walk.u,w=S.walk;S.early=S.here>=0&&high()<EARLY;w.go=S.here<0?S.free:S.want&&!S.seam&&!S.early&&(on>=0&&S.on>1.5||w.go&&on===-2&&S.air<.6);R.walk(w,dt,S.seam?leg(S.here):'');
+    const was=S.walk.u,w=S.walk;S.early=S.here>=0&&high()<EARLY;w.go=S.always?S.want:/* JOURNEY: he never stops for you */S.here<0?S.free:S.want&&!S.seam&&!S.early&&(on>=0&&S.on>1.5||w.go&&on===-2&&S.air<.6);R.walk(w,dt,S.seam&&!S.always?leg(S.here):'');
     if(w.u!==was)place();ride(dt);
     const k=exp(-dt*2.4);S.roll*=k;S.off.multiplyScalar(k);
   }
@@ -112,10 +117,13 @@ function fullBody(p,o){
   }
   function ride(dt){
     const w=S.walk;drag[0]=drag[1]=drag[2]=0;air.fill(0);if(S.here<0||w.rate<=0){if(M.S.moves.length)M.S.moves.length=0;M.S.v.fill(0);M.S.drag.fill(0);M.S.air.fill(0);M.S.blow.fill(0);M.S.heave=0;J.next=-Infinity;return;}
-    if(w.go&&w.rate>.9)beat();M.step(dt);
+    if(w.go&&w.rate>.9&&!S.calm)beat();/* JOURNEY: calm: a place where he makes no move at all */M.step(dt);
+    if(!SWAY){for(let i=0;i<3;i++){drag[i]=M.S.drag[i];air[i]=M.S.air[i];}return;}   // FAST: nothing is left of his real way: no need to find it out (three whole poses a step)
     const h=.03,c=[S.at.x+p.x,S.at.y+p.y+.9,S.at.z+p.z],a=spotAt(w.u-h,c),b=spotAt(w.u,c),e=spotAt(w.u+h,c),k=(SPEED*w.rate/h)**2,v=own(stand(S.here).elements,[0,1,2].map(i=>-(a[i]-2*b[i]+e[i])*k)),l=hypot(...v)||1,q=SWAY*(1-exp(-l/60))/l;
     for(let i=0;i<3;i++){const s=v[i]*q*w.rate;drag[i]=s+M.S.drag[i];air[i]=s+M.S.air[i];}
   }
+  // s until he moves again (JOURNEY: for autoplay: what the gauge shows).
+  J.until=()=>{const t=down(its());let u=1e9;for(const [at] of BEATS)u=min(u,((at-t)%STRIDE+STRIDE)%STRIDE);return u/(SPEED*max(.05,S.walk.rate));};
   // For the gauge (giant-gauge.js): what he does, as carryCourse.sign; and his foot as it really is: J.foot: y: how high (m of the gauge), ahead: before the other one, y2: the other's (at its toes: with those on the ground and its heel up it still stands).
   const LOW3=[627,1305],TOES=[107,647],AHEAD=3001;
   function sign(){
@@ -129,7 +137,7 @@ function fullBody(p,o){
   // From the climbing: torn off.
   function swept(why){const C=carryRules;J.torn=why==='edge'?0:C.CATCH;J.pull=C.NEAR;if(why==='stand'){J.been=C.BALANCE+1;J.ripe=true;J.at=M.S.t;}}
   const carry=()=>drag,blow=()=>M.S.blow,heave=()=>M.S.heave,share=d=>S.walk.rate>0?carryRules.share(M.throws(d)):1;
-  return {S,near,F:near.F,stand,frame,neighbours,place,put,over,along,step,ride,high,carry,blow,heave,share,free,swept,jolts:J,sign,moves,land,middle,part,rigid,now,get trodden(){return fresh;}};
+  return {S,near,F:near.F,rest,stand,frame,neighbours,place,put,over,along,step,ride,high,carry,blow,heave,share,free,swept,jolts:J,sign,moves,land,middle,part,rigid,now,get trodden(){return fresh;}};
 }
 
 // ==================== the level ====================
@@ -169,44 +177,58 @@ function fullScene(scene,shared,renderer,level){
     if(hb.getY(i)>50){const l=pure.relief(hb.getX(i)+h[0],hl.getX(i)+h[1],hl.getZ(i)+h[2],.55,2)*worn*ht.getY(i);return [p[0]+hm.getX(i)*l,p[1]+hm.getY(i)*l,p[2]+hm.getZ(i)*l];}
     const l=pure.relief(p[0]+h[0],p[1]+h[1],p[2]+h[2],hi.getZ(i),2)*worn*ease(0,-3,ht.getX(i))*(.35+.65*hi.getY(i))*(.3+.7*ease(0,3,min(hb.getY(i),ht.getZ(i))))*(1+.85*min(0,hm.getW(i)));return [p[0]+hn.getX(i)*l,p[1]+hn.getY(i)*l,p[2]+hn.getZ(i)*l];};
   const index=giantSkin.both(of(giant.mesh.geometry,A),of(giant.head.mesh.geometry,B,{real,weld:true,skip:i=>hb.getZ(i)>.5}),head),builders=giantBuilders(G,Math.max(2,Math.min(5,(navigator.hardwareConcurrency||4)-2))),cubes=giantCubes(world,scene,shared);if(giant.plants)giantRoots.plant(giant.plants,parts);
-  const middle=giantMiddle(world,{index,builders,home,cubes,parts}),pieces=giantPieces(world,cubes.U),trees=giantTrees(world,{grain:pure.grain,relief:pure.relief,home,parts,cubes,keep:fullRules.PLACES.filter(q=>q.part).map(q=>[parts.indexOf(q.part),...q.at.map(v=>v/10)]),seat:giantSeat(pure,index,home,parts),tight:j=>j>=parts.indexOf('indexL')||/^hand/.test(parts[j])?3:parts[j]==='head'?2:1}),meadow=cubes.S.meadow=middle.S.meadow=giantMeadow(world,{pure,home,parts,trees,keep:fullRules.PLACES.filter(q=>q.part).map(q=>[parts.indexOf(q.part),...q.at.map(v=>v/10)])}),grove=giantGrove(world,trees),green=giantGreen(world,cubes,[...trees.pairs,...meadow.pairs,...grove.pairs]),tufts=level.sway=cubes.S.tufts=giantTufts(world,cubes);
+  const wall=level.walls?(n,at,w)=>level.walls.find(q=>journeyRock.near(q,parts[n],at,w))||null:null;   // JOURNEY: where his rock is a wall made for climbing
+  const middle=giantMiddle(world,{index,builders,home,cubes,parts,wall}),pieces=giantPieces(world,cubes.U),trees=giantTrees(world,{grain:pure.grain,relief:pure.relief,home,parts,cubes,keep:(level.keep||fullRules.PLACES)/* JOURNEY */.filter(q=>q.part).map(q=>[parts.indexOf(q.part),...q.at.map(v=>v/10),+q.own||0]),seat:giantSeat(pure,index,home,parts),tight:j=>j>=parts.indexOf('indexL')||/^hand/.test(parts[j])?3:parts[j]==='head'?2:1}),meadow=cubes.S.meadow=middle.S.meadow=giantMeadow(world,{pure,home,parts,trees,keep:(level.keep||fullRules.PLACES).filter(q=>q.part).map(q=>[parts.indexOf(q.part),...q.at.map(v=>v/10)])}),grove=giantGrove(world,trees),green=giantGreen(world,cubes,[...trees.pairs,...meadow.pairs,...grove.pairs]),tufts=level.sway=cubes.S.tufts=giantTufts(world,cubes,level.bare?(n,...a)=>level.bare(parts[n],...a):null/* JOURNEY */);
   // His machines, as they lie while he stands on his left foot (metal.js).
   let metal=null;if(giant.tech&&giant.tech.id!=='-'){giant.pose(fullRules.DOWN/world.walk.slow);const g=giant.tech.mesh.geometry,q=n=>g.attributes[n].array,J=giant.tech.mesh.material.uniforms.joints.value,own=giant.tech.moves(),all=J.length,where=j=>{const n=j>=all-2?parts.indexOf(j===all-2?'chest':'pelvis'):own[j-parts.length];return n===undefined?[-1,null]:[n,j>=all-2?null:new M4().copy(J[n]).invert().multiply(J[j]).elements];};metal=giantMetal({pos:q('position'),info:q('info'),tech:q('tech'),idx:g.index.array,parts:parts.length,where});}
   // For the climbing room's chips, the cloth of the parachute ..: plain daylight.
   const {U,common,lightsGLSL}=stoneScene(scene,shared,{boxes:[],lights:[[0,-1e4,0,0,0,0,1]],fog:new V3(.6,.68,.78),fogDensity:0,sun:new V3(0,0,0),shaftDir:new V3(0,1,0),hole:{x0:9e4,z0:9e4,x1:9e4+1,z1:9e4+1},roof:1e4,egg:new V3(0,-1e4,0),bounce:[.34,.33,.28],floorStep:1000,cull:{xz:99,y0:-9,y1:99},rand:()=>.5});
   level.look={U,common,lightsGLSL};
-  if(giant.tech){const t=giant.tech.mesh,q=green.pairs.find(p=>p[0]===t);for(const m of q||[])giantRock.metal(m.material,cubes.U);}pieces.machines(green);world.U.nearAir.value=.10;
-  level.world={middle,pieces,trees,meadow,grove,world,giant,parts,index,home,pure,builders,cubes,metal,walk:world.walk,earth:world.earth};
+  if(giant.tech){const t=giant.tech.mesh,q=green.pairs.find(p=>p[0]===t);for(const m of q||[])giantRock.metal(m.material,cubes.U);}pieces.machines(green);if(cubes.fast)giantFast.gather(pieces,world,green,cubes.U);/* FAST */world.U.nearAir.value=.10;
+  level.world={middle,pieces,trees,meadow,grove,world,giant,parts,index,home,pure,builders,cubes,metal,wall,walk:world.walk,earth:world.earth};
+  level.air=giantAir(world,scene,{cubes,tufts,trees,green,bare:level.bare?(n,...a)=>level.bare(parts[n],...a):null});   // AIR (air.js)
   // One picture: he and his world from your eyes (as sharp as the screen), the near rock's shadow, the near rock over it.
   const here=new M4(),eyes=new M4(),eye=new V3();let wide=0,high=0,windy=0,before=performance.now(),drawn=NaN,plain=null,bark=null,turn=0;const M1=new M4(),M2=new V3(),lit={on:-2,fresh:false,tris:-1,at:new V3(1e9,0,0),mat:new M4(),limb:new M4()};
   // NIGHT (night.js): all that is drawn near you has its light from the same shaders and is told by the same number: how high you are says how late it is (day on his legs, night from the waist up). ?night=0: always day.
   const late=ask.get('night')!=='0';let dressed=false;
   const dusk=dt=>{const n=world.night;if(!dressed){dressed=true;const l=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isShaderMaterial&&/ifdef DAYLIGHT/.test(m.fragmentShader+m.vertexShader))l.add(m);});n.set(0);for(const m of l)n.adopt(m);}
     const h=max(0,level.body.high());if(!late)return;if(level.body.S.wait)n.set(n.at(h));else n.follow(h,dt);};
+  // START: after the first picture (behind the bar) none is drawn before every shader is there: drawn at once each would stop the page, and the button of the start card with it, for up to 3 s. So long nothing at all goes to the card (game.js: draw): what was drawn last stays. His rock is made meanwhile (the workers), and taken over after that.
+  let begun=false,goal=null,plays=false;level.unready=(renderer,active)=>{plays=active;if(!cubes.fast||drawn!==drawn||!level.body.S.wait||giantFast.calmed)return false;
+    if(!begun&&!document.getElementById('loading')){begun=true;const [frame,camera,scene]=goal,night=world.night,far=night.hold(true);giantFast.warm(renderer,night,[[world.scene,world.cam,far],[world.close,world.cam,far],[world.over,world.cam,frame],[green.scene,green.cam,frame],[scene,camera,frame,true],...(level.warm||[]).map(q=>[q[0],q[1],frame])]);}
+    return !giantFast.calm(renderer,active);};
   level.paint=(renderer,scene,camera,frame)=>{
-    const body=level.body,now=performance.now(),dt=min(.1,(now-before)/1000);before=now;windy+=dt;if(frame.width!==wide||frame.height!==high){wide=frame.width;high=frame.height;world.size(wide,high);}green.size(wide,high,camera);
+    const body=level.body,now=performance.now(),dt=min(.1,(now-before)/1000);
+    before=now;windy+=dt;if(frame.width!==wide||frame.height!==high){wide=frame.width;high=frame.height;world.size(wide,high);}green.size(wide,high,camera);
     camera.updateMatrixWorld();eye.setFromMatrixPosition(camera.matrixWorld);body.now();
-    here.makeTranslation(0,0,body.S.along).multiply(body.frame());builders.work(2);cubes.view(body.near,here,eye,dt);cubes.U.dotAt.value=2*Math.tan(camera.fov*Math.PI/360)/high;tufts.view();plain=plain||giantGround(world,scene,cubes,shared,body);plain.view(level.eye||eye);bark=bark||giantBark(world,cubes,body);bark.view();dusk(dt);
+    here.makeTranslation(0,0,body.S.along).multiply(body.frame());builders.work(2);cubes.view(body.near,here,eye,dt,camera);if(cubes.fast)giantFast.work(body.S.wait?12:1);/* FAST */cubes.U.dotAt.value=2*Math.tan(camera.fov*Math.PI/360)/high;tufts.view();plain=plain||giantGround(world,scene,cubes,shared,body);plain.view(level.eye||eye);bark=bark||giantBark(world,cubes,body);bark.view();dusk(dt);level.air.view(camera);/* AIR */
     // The shadows by turns: his large one, then the finer piece of it round you, and that of the near rock every third time. In between the finer one goes along with the limb you are on.
     const first=drawn!==drawn,rests=drawn===body.S.walk.u;turn=(turn+1)%6;drawn=body.S.walk.u;const still=!first&&(rests||turn%2===1),limb=()=>body.S.here<0?M1.identity():M1.multiplyMatrices(giant.group.matrixWorld,giant.uniforms.joints.value[body.S.here]);
     const kept=m=>{if(first||turn%2===1||lit.on!==body.S.here){lit.fresh=true;return false;}m.copy(lit.mat).multiply(lit.limb).multiply(limb().invert());return true;};
-    world.draw(body.S.walk.u/world.walk.slow,'climb',windy,{eye:()=>eyes.copy(here).multiply(camera.matrixWorld),fov:camera.fov,near:min(9,max(1.5,cubes.S.shown[2]*.3)),target:frame,still,kept,moved(){const q=cubes.U.eyeW.value;middle.view(q,body.near,dt);pieces.shade(q);trees.view(q,green.U.lens.value,dt);meadow.view(dt);grove.view(q);}});
+    if(first&&cubes.fast)giantFast.hand(renderer,[world.scene,world.close,world.over,world.shadeScene,green.scene,scene]);/* START */
+    world.draw(body.S.walk.u/world.walk.slow,'climb',windy,{eye:()=>eyes.copy(here).multiply(camera.matrixWorld),fov:camera.fov,near:min(9,max(1.5,(cubes.fast?cubes.S.least():cubes.S.shown[2])*.3)),target:frame,still,kept,moved(){const q=cubes.U.eyeW.value;if(cubes.fast)giantFast.gaze(camera.projectionMatrix,here,camera.matrixWorld);/* FAST */middle.view(q,body.near,dt);pieces.shade(q);trees.view(q,green.U.lens.value,dt);meadow.view(dt);grove.view(q);}});
     if(lit.fresh){lit.fresh=false;lit.on=body.S.here;lit.mat.copy(world.U.fineMat.value);lit.limb.copy(limb());}
-    const own=body.near.parts.get(body.S.here),at=own&&own.back?M2.setFromMatrixPosition(own.back):M2.set(0,0,0);if(first||turn%3===0||cubes.S.tris!==lit.tris||at.distanceToSquared(lit.at)>1e-6){lit.tris=cubes.S.tris;lit.at.copy(at);cubes.shadow(renderer,eye);}
-    renderer.setRenderTarget(frame);if(first)renderer.compile(scene,camera);/* (also what is not there yet: chips, dust: else the first hit of a pick waits for them) */renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,camera);green.draw(renderer,camera,eyes);renderer.autoClear=true;
+    const own=body.near.parts.get(body.S.here),at=own&&own.back?M2.setFromMatrixPosition(own.back):M2.set(0,0,0);if(first||turn%3===0||(cubes.S.stamp||cubes.S.tris)!==lit.tris||at.distanceToSquared(lit.at)>1e-6){lit.tris=cubes.S.stamp||cubes.S.tris;/* FAST: only what comes near you */lit.at.copy(at);cubes.shadow(renderer,eye);}
+    renderer.setRenderTarget(frame);if(first&&!cubes.fast/* START: else unready begins them, after this picture: it would stand behind them all */)renderer.compile(scene,camera);/* (also what is not there yet: chips, dust: else the first hit of a pick waits for them) */renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,camera);green.draw(renderer,camera,eyes);renderer.autoClear=true;
+    if(cubes.fast){if(first){giantFast.asleep(scene);giantFast.asleep(green.scene);goal=[frame,camera,scene];}else if(!plays)giantFast.more(renderer,1);/* START: the rest of the shaders, in the menu */}   // FAST
   };
 }
 
 // ==================== the play ====================
 // The climbing room's, with the parachute; this adds where you are on him (fullBody), the places, the readout. game.js: body, hold, key, look, view, update, halt.
 function fullPlay(scene,p,fight,level){
-  const R=fullRules,{min,max,exp,abs,hypot}=Math,W=level.world,PL=R.PLACES,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};let room=null;
-  const body=level.body=fullBody(p,{parts:W.parts,index:W.index,home:W.home,walk:W.walk,earth:W.earth,metal:W.metal,build:W.builders.build,show:W.cubes.show,hide:W.cubes.hide,space:()=>level.space,thrown(){F.jolt=max(F.jolt,1);/* (no sound as one flies off: the owner's wish) */}}),S=body.S;
+  const R=fullRules,{min,max,exp,abs,hypot}=Math,W=level.world,PL=level.PLACES||R.PLACES/* JOURNEY */,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};let room=null;
+  const body=level.body=fullBody(p,{parts:W.parts,index:W.index,home:W.home,walk:W.walk,earth:W.earth,metal:W.metal,wall:W.wall,build:W.builders.build,show:W.cubes.show,hide:W.cubes.hide,space:()=>level.space,painted:W.cubes.fast?()=>giantFast.calmed:null,deep:n=>{W.builders.S.deep=n;}/* START */,thrown(){F.jolt=max(F.jolt,1);/* (no sound as one flies off: the owner's wish) */}}),S=body.S;
+  if(typeof giantFast!=='undefined'){giantFast.asleep(fight.layer);level.warm=[[fight.layer,fight.camera,null]];}   // FAST
   level.setField(body.F);level.eye=p;
   // What his walk does to you (carry.js; climb.js asks for it).
   level.moves={drag:body.carry,blow:body.blow,heave:body.heave,share:body.share,on(e,d){if(e==='swept')body.swept(d.why);if(e!=='launch')rides(e,d);},scratch(d){if(base.fx&&Math.random()<.5){base.fx.chips(d.to,d.n,2,{speed:1.8});if(Math.random()<.4)base.fx.dust(d.to,d.n,1);}}};
+  if(level.trip&&typeof edgeMoves!=='undefined')edgeMoves(level);   // JOURNEY: the storm at the borders of a climb pulls, too (edge.js)
   if(typeof giantSound!=='undefined'&&typeof audio!=='undefined')giantSound.ready();
-  const base=climbRoom(scene,p,fight,level);room=chuteRoom(scene,p,fight,level,base);const {climb,chute}=room,C=climb.state;
+  // SWING (swing.js): rope sticks on your belt: a rope hangs from his rock and goes with him, as in the small room (giant-room.js), exactly.
+  const RM=new THREE.Matrix4(),wind={drag:null,blow:null,heave:0};level.ride={S(){const s=body.jolts.M.S;wind.drag=level.moves.drag();wind.blow=s.blow;wind.heave=s.heave;return wind;},tell:()=>S.here<0?null:body.jolts.M.tell(),tug:()=>body.jolts.M.tug(),
+    part:{of(q){body.F(q.x,q.y,q.z);return body.near.which;},here:()=>S.here,to:n=>RM.copy(body.frame()).invert().multiply(body.stand(n)).elements}};
+  const base=climbRoom(scene,p,fight,level),roped=ropeStickRoom(scene,p,fight,level,()=>base),ropes=roped.sticks,ropeHint=level.part,ropePart=q=>ropes.state.stats.throws<4?ropeHint(q):0/* (said the first times only) */;body.moves.push(ropes.turn);room=chuteRoom(scene,p,fight,level,roped);const {climb,chute}=room,C=climb.state;
   // Another frame: your hands, the ledge in reach, the parachute go with you.
   body.moves.push((m,up)=>{
     const at=q=>{if(q)[q.x,q.y,q.z]=R.spot(m,[q.x,q.y,q.z]);},way=n=>{if(!n)return;const v=R.way(m,[n.x,n.y||0,n.z]),l=hypot(v[0],v[2])||1;n.x=v[0]/l;n.z=v[2]/l;};
@@ -217,7 +239,7 @@ function fullPlay(scene,p,fight,level){
   // ---------- the places ----------
   let at=0,run=null,total=0;const runs=[];
   function go(i){
-    at=max(0,min(PL.length-1,i));const q=PL[at];climb.reset();chute.reset();if(base.fx)base.fx.clear();
+    at=max(0,min(PL.length-1,i));const q=PL[at];ropes.reset();/* SWING */climb.reset();chute.reset();if(base.fx)base.fx.clear();
     S.walk.rate=0;S.walk.to=null;S.walk.go=false;S.walk.u=R.stop(S.walk.u-R.BRAKE*.8,q.part.slice(-1)==='R'?'R':'L');
     body.put(q.part?body.part(q.part):-1,q.at,q.yaw,q.pitch);run=R.stretch(q.name,body.high());runs.push(run);Object.assign(level.start,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch});// (game.js: where it puts you when you begin)
     dark=1;name=2.6;say('climbTick');
@@ -239,6 +261,7 @@ function fullPlay(scene,p,fight,level){
   function key(code){
     if(code==='Item:next'){go(at+1);return 'eat';}
     if(code==='Item:before'){go(at-1);return 'eat';}
+    if(code==='KeyE'&&ropes.state.near&&ropes.take())return 'eat';// SWING
     // (X on a controller is E.)
     if(code==='KeyT'||code==='KeyE'){go(at);return 'eat';}
     if(code==='Minus'){total=0;runs.length=0;go(0);return 'eat';}
@@ -263,14 +286,15 @@ function fullPlay(scene,p,fight,level){
     if(F.far>0&&(F.far-=dt)<=0)say('giant','land',max(.35,1-body.high()/14000));
     if(F.fast>3&&v<.3&&F.last&&F.last.name){if(F.last.name!=='down'){say('giant','thud',.5);F.jolt=max(F.jolt,.35);}F.last.name='';}F.fast=v<.3?0:max(F.fast,v);
     if(h&&h.drags&&(F.grit-=dt)<=0){F.grit=.11;say('giant','drag',min(1,.35+hypot(h.u,h.w)*.13));}
-    F.jolt*=exp(-dt*4.6);F.wind+=(S.walk.rate*(S.here<0?0:1)-F.wind)*(1-exp(-dt*1.5));if(level.sway)level.sway.step(dt,M.tug(),M.S.v);
+    F.jolt*=exp(-dt*4.6);F.wind+=(S.walk.rate*(S.here<0?0:1)-F.wind)*(1-exp(-dt*1.5));level.air.step(dt,M,body);/* AIR (it also drives level.sway) */
   }
   // As in giant-room.js: the view gives way to the pull, and shakes, slow and wide; never into the rock.
+  const clear=carryEye();
   function sway(camera,dt){
-    F.clock+=dt;const [x,y,z]=F.lean,c=Math.cos(p.yaw),s=Math.sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=F.jolt,t=F.clock*31,m=F.hum*.0035,sin=Math.sin,a=ahead>0?.17:.12,e=camera.position;
+    F.clock+=dt;const [x,y,z]=ropes.swinging?swingRules.STILL.drag/* SWING: all of you goes */:F.lean,c=Math.cos(p.yaw),s=Math.sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=F.jolt*(ropes.swinging?.25:1),t=F.clock*31,m=F.hum*.0035,sin=Math.sin,a=ahead>0?.17:.12,e=camera.position;
     e.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.022+sin(F.clock*61)*m;e.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.03+sin(F.clock*73+1)*m;e.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.022;
     camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
-    const d=level.rock(e.x,e.y,e.z);if(d<.2){const g=level.normal(e.x,e.y,e.z,.1);e.x+=g[0]*(.2-d);e.y+=g[1]*(.2-d);e.z+=g[2]*(.2-d);}
+    clear.step(e,level.rock,dt);// (carry.js: carryEye)
     say('giantAir',.10+.5*F.wind,F.wind*.8);
   }
   // The gauge low in the picture: only while you are on him. (No marks in the middle of the picture: what comes to you, the grass, the vines, the dust, the view and the sound tell. The owner's wish.)
@@ -283,20 +307,22 @@ function fullPlay(scene,p,fight,level){
   // ---------- every step, every picture ----------
   const bites=[];let vdt=0;
   function step(dt){
-    bites.length=0;if(climb.active)for(const h of C.hands)if(h.st==='stuck')bites.push(h.at);
-    body.step(dt,climb.active,bites);feel(dt);
+    bites.length=0;if(climb.active)for(const h of C.hands)if(h.st==='stuck')bites.push(h.at);if(ropes.swinging)bites.push(ropes.state.rope.s.at);/* SWING: you hang on him by it */
+    body.step(dt,climb.active||ropes.swinging,bites);feel(dt);
     // (He stands then; you go down beside him.)
-    if(chute.open&&!p.ground&&!climb.active&&!S.wait){const f=level.floorAt(p.x,p.z,p.y,0);F.sink+=((body.near.ready(14,0)?R.sink(min(p.y-(f>-1e3?f:-99),60)):0)-F.sink)*(1-exp(-dt*(body.near.ready(14,0)?1.6:6)));const y=p.y-F.sink*dt;if(!level.insideBody(p.x,y,p.z,1.8))p.y=y;}else F.sink=0;
+    if(chute.open&&!p.ground&&!climb.active&&!S.wait&&!level.trip/* JOURNEY: there one glides back to the rock */){const f=level.floorAt(p.x,p.z,p.y,0);F.sink+=((body.near.ready(14,0)?R.sink(min(p.y-(f>-1e3?f:-99),60)):0)-F.sink)*(1-exp(-dt*(body.near.ready(14,0)?1.6:6)));const y=p.y-F.sink*dt;if(!level.insideBody(p.x,y,p.z,1.8))p.y=y;}else F.sink=0;
   }
-  level.part=()=>chute.open?3:S.seam&&!S.walk.rate?2:S.here<0?1:0;
+  level.part=()=>chute.open?3:ropePart(p)?ropePart(p)/* SWING */:S.seam&&!S.walk.rate?2:S.here<0?1:0;
   go(0);dark=1;
-  return Object.assign(Object.create(room),{full:body,drag:body.free,halt(){room.halt();say('giantAir',0);},go,runs,places:PL,get at(){return at;},get run(){return run;},
+  return Object.assign(Object.create(room),{full:body,ropePart,drag:body.free,halt(){room.halt();say('giantAir',0);},go,runs,places:PL,get at(){return at;},get run(){return run;},
     // (Until the rock round you is there you stay where you are.)
-    body(dt){fight.state.weapon=fight.state.from='none';if(S.wait)return true;return room.body(dt);},hold(dt){if(S.wait){p.vx=p.vy=p.vz=0;return;}climb.hold(dt);},
+    body(dt){fight.state.weapon=fight.state.from='none';if(S.wait)return true;return room.body(dt);},hold(dt){if(S.wait){p.vx=p.vy=p.vz=0;return;}room.hold(dt);/* SWING */},
     key,update(dt){step(dt);vdt+=dt;if(S.here>=0&&!S.wait&&run){total+=dt;run.t+=dt;}room.update(dt);},
     view(camera){
-      const dt=min(.1,vdt);vdt=0;camera.rotation.z+=S.roll;camera.position.add(S.off);room.view(camera);sway(camera,dt);
-    {const l=C.hands.filter(h=>h.st==='stuck'),n=C.n||l[0]&&l[0].n,g=n||S.here<0?null:level.normal(p.x,p.y+1,p.z,.4),m=body.jolts.M.S;flesh.step(dt,{blow:m.blow,heave:m.heave,feet:p.ground&&C.mode==='free'||C.footed,held:l.some(h=>h.deep),n:n||(g?{x:g[0],z:g[2]}:null)});flesh.on(camera,p.yaw);flesh.arms(room.arms);}
+      if(S.wait&&!vdt)body.rest();/* START */const dt=min(.1,vdt);vdt=0;camera.rotation.z+=S.roll;camera.position.add(S.off);room.view(camera);
+      {const l=C.hands.filter(h=>h.st==='stuck'),n=C.n||l[0]&&l[0].n,g=n||S.here<0?null:level.normal(p.x,p.y+1,p.z,.4),m=ropes.swinging?swingRules.STILL/* SWING */:body.jolts.M.S;flesh.step(dt,{blow:m.blow,heave:m.heave,feet:p.ground&&C.mode==='free'||C.footed,held:l.some(h=>h.deep),n:n||(g?{x:g[0],z:g[2]}:null)});flesh.on(camera,p.yaw);flesh.arms(room.arms);}
+      // (After it: sway keeps the eye out of the rock.)
+      sway(camera,dt);
       room.arms.pose(C,camera);tellMove(dt);
       dark=S.wait?min(1,dark+dt*8):max(0,dark-dt*2.2);const o=Math.round(dark*40)/40;if(veil.style.opacity!==String(o))veil.style.opacity=o;
       name=max(0,name-dt);const q=PL[at],n=min(1,name*1.5).toFixed(2);if(title.style.opacity!==n){title.style.opacity=n;title.textContent=q.title+' · '+R.many(q.high)+' m';}

@@ -453,6 +453,7 @@ const game = (() => {
     if(burst)burst.view(camera,dt);
     heat.style.opacity=p.flash;
     shaders.uniforms.t.value=time;
+    if(world.unready&&world.unready(renderer,active))return;/* START (full-room.js): its shaders are not there yet: the last picture stays */
     renderer.setRenderTarget(frame);
     // (A level with a far world of its own paints that first: full-room.js.)
     if(world.paint)world.paint(renderer,scene,camera,frame);else renderer.render(scene,camera);
@@ -484,7 +485,8 @@ const game = (() => {
     }
     redraw=false;
     // (Too slow for this machine: a coarser picture.)
-    if(active&&focused&&!still){const c=pace.tick((now-lastTime)/1000,fine);if(c){coarser=Math.max(0,coarser-c);resize();}}
+    // (START: not while a level is still being made for you (the giant: full-room.js): slow then says nothing about the machine.)
+    if(world.body&&world.body.S&&world.body.S.wait)pace.calm();else if(active&&focused&&!still){const c=pace.tick((now-lastTime)/1000,fine);if(c){coarser=Math.max(0,coarser-c);resize();}}
     const elapsed=still?0:min(.1,(now-lastTime)/1000);
     lastTime=now;
     // (Autoplay at 2x and 4x: more steps a picture, each as small as ever.)

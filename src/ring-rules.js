@@ -77,6 +77,8 @@ const ringRules=(()=>{
   const free=(t,T)=>ease(.5,1.7,t)*(1-ease(T-2.6,T-.9,t));
   // Its two sides: across the way (to its right), and over it. Straight up there is no right: nothing.
   function sides(to,o={x:[0,0,0],y:[0,1,0]}){const h=hypot(to[0],to[2]),k=min(1,h/.3)/(h||1e-9);o.x[0]=-to[2]*k;o.x[1]=0;o.x[2]=to[0]*k;o.y[0]=-to[1]*to[0]*k;o.y[1]=h*min(1,h/.3);o.y[2]=-to[1]*to[2]*k;return o;}
+  // A way told in the new frame, told in the old one (m: old -> new, 16 numbers).
+  const back=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]);/* CLEAR */
   // One step of how far off you are, towards (x, y) of -1..1, no farther than `room` metres. s: {x, y, u, v}.
   function drift(s,x,y,room,dt){
     const l=max(1,hypot(x,y)),r=min(SHIFT,max(0,room)),k=exp(-QUICK*dt);
@@ -103,5 +105,5 @@ const ringRules=(()=>{
   const takes=(m,p)=>hypot(p.x-m[0],p.z-m[2])<NEAR&&abs(p.y+.9-m[1])<TALL;
   // How it turns while it winds up, t s after it took you: rad/s; and how far its air is drawn out before you (0..1).
   const REST=1.15,spin=t=>REST+13*soft(cl((t-DRAW*.4)/(DRAW*.6+WIND)))**1.5,drawn=t=>soft(cl((t-DRAW*.5)/(DRAW*.5+WIND)));
-  return {WIDE,HIGH,HOLD,NEAR,TALL,DRAW,WIND,CATCH,SET,GO,MORE,FADE,STOP,SHIFT,QUICK,BODY,ROLL,FOV,FAST,HANDS,MILD,TURN,MOST,REST,LEAST,cl,ease,turn,soft,pace,come,lasts,way,flight,bank,free,sides,drift,look,facing,wide,takes,heed,spin,drawn};
+  return {WIDE,HIGH,HOLD,NEAR,TALL,DRAW,WIND,CATCH,SET,GO,MORE,FADE,STOP,SHIFT,QUICK,BODY,ROLL,FOV,FAST,HANDS,MILD,TURN,MOST,REST,LEAST,cl,ease,turn,soft,pace,come,lasts,way,flight,bank,free,sides,back,drift,look,facing,wide,takes,heed,spin,drawn};
 })();

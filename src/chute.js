@@ -71,7 +71,7 @@ function chuteSystem(p,o){
     const v=hypot(p.vx,p.vz),x=v>.5?p.vx/v:-sin(p.yaw),z=v>.5?p.vz/v:-cos(p.yaw);
     // It stays behind as you fly on: from that it sways.
     Object.assign(S,{open:true,t:0,f:-1,how:'',lean:[0,0],swing:[-.5*x,-.5*z],calm:[0,0],push:[0,0],turn:p.yaw,nod:0,up:max(0,min(.55,.36-p.pitch))});S.opens++;
-    p.fling=p.ropeFling=p.skid=p.sliding=false;p.boost=0;emit('open',1);
+    p.fling=p.ropeFling=p.skid=p.sliding=p.swung/* SWING */=false;p.boost=0;emit('open',1);
   }
   function fold(how){
     if(!S.open)return;
@@ -182,7 +182,7 @@ function chuteRoom(scene,p,fight,level,room){
   // On a wall, a ledge's edge, a rope, in the bubble, dead: it stays shut.
   function held(){
     const g=the(),b=g&&g.crystal&&g.crystal.hold;
-    return !!(room.climb&&room.climb.active||room.sticks&&room.sticks.swinging||p.onBubble||p.hooked||b&&b.active||g&&(g.pick&&g.pick.hanging||g.rope&&g.rope.holding)||level.health&&level.health.dead);
+    return !!(p.swung&&p.y>p.swung.y-6/* SWING: thrown off a rope you fly on: it opens only when you have fallen clearly below where you let go */||room.climb&&room.climb.active||room.sticks&&room.sticks.swinging||p.onBubble||p.hooked||b&&b.active||g&&(g.pick&&g.pick.hanging||g.rope&&g.rope.holding)||level.health&&level.health.dead);
   }
   const chute=chuteSystem(p,{F:level.F,space:level.space,held,keys:()=>the()&&the().keys,on(e,v){say('chute',e,e==='creak'?v:1);}}),art=level.look?chuteArt(scene,p,chute,level.look,level.F):null;
   function key(code){

@@ -8,7 +8,8 @@
 //   now(): (it may be left out) what moves just now, until it is still again: {name, pull} or null;
 //   wall(p): the way out of the nearest rock {x, z}; near(q): how bad a hold at q is, for what is beside it (m), or 0;
 //   task(): only where something is to be practised, else null: {do: 'hang', picks, high, y: from where (m), from: where to begin {x,z}} | 'light' | 'jump' (with: the move, hang) | 'stand' (hold) | 'rest' (goal),
-//   loose: let yourself fall; ok: it is done}; next(): on to the next one.
+//   loose: let yourself fall; ok: it is done}; next(): on to the next one;
+//   own(): (it may be left out) what it does here that is no climbing (journey-auto.js), stuck(): (too) why it cannot get on, in one line, or ''.
 // Two more bots live in the same body, with a life of their own: auto-bots.js (o.bot). autoWhy: why it came off the wall, and how often it fell: by what is to be seen.
 // autoPlay: P, 1x 2x 4x, which bot, taking over, looking around: pure as well; autoSign: the words on the screen; autoSound: fewer sounds at 2x and 4x.
 const autoRules={
@@ -241,10 +242,12 @@ function autoClimb(o){
     }
   }
   // What the other bots are made of: the same view, hands and feet.
-  const life=o.bot&&o.bot.life?o.bot.life({p,c,g,s,A,R,C,rnd,R1,key:o.key,look,ahead,out,face,wait,still,walk,climb,stands,hangs,firm,busy,next,beside,reach,mount,press,lift,grip,loose,close,step,hold,rest,brace,fly,towards,way,ready,practise,live,holds:l=>{held=new Set(l);},get off(){return off;},get held(){return held;}}):live();
+  const kit={p,c,g,s,A,R,C,rnd,R1,key:o.key,look,ahead,out,face,wait,still,walk,climb,stands,hangs,firm,busy,next,beside,reach,mount,press,lift,grip,loose,close,step,hold,rest,brace,fly,towards,way,ready,practise,live,holds:l=>{held=new Set(l);},get off(){return off;},get held(){return held;}};
+  // (JOURNEY: g.own(): what is no climbing at this place, or null: a door, a ring of wind, a gap only his move gets one over: a generator of the same view, hands and feet, for whichever bot plays. After it all begins anew: it is somewhere else.)
+  const begin=()=>o.bot&&o.bot.life?o.bot.life(kit):live();let life=begin(),own=null;
   // Before the game's own step.
   function advance(t){
-    dt=C.dt=t;C.t=clock+=t;if(C.over)return;life.next();turn();for(const k of WALK)if(held.has(k))keys.add(k);else keys.delete(k);
+    dt=C.dt=t;C.t=clock+=t;if(C.over)return;if(g.own&&!own){const f=g.own(p);if(f){lift(0);lift(1);still();own=f(kit);}}if(!own)life.next();else if(own.next().done){own=null;aim=goal=null;going=false;still();life=begin();}turn();for(const k of WALK)if(held.has(k))keys.add(k);else keys.delete(k);
   }
   // Hands off: no key, no button of its own is down any more; a pick that is raised only sinks again, one that strikes strikes.
   function stop(){
@@ -302,7 +305,7 @@ function autoPlay(o){
   const YOURS=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','KeyQ','KeyE','KeyF','KeyG','KeyR','KeyT','KeyB','KeyX','KeyK','Digit1','Digit2','Digit3','Minus','NumpadSubtract','BracketLeft','BracketRight']);
   // yaw, pitch: so far the picture is turned away from its aim. eyes: where you look, while the mouse moves; idle: s it has not; vy, vp: on the way back.
   // bot: which one of bots plays; whys: for each: autoWhy; since: how many reasons it had when it began.
-  const BOTS=o.bots||(typeof autoBots!=='undefined'?autoBots:[{id:'well',name:'PLAYS WELL'}]),S={on:false,speed:1,yaw:0,pitch:0,climber:null,runs:0,bots:BOTS,bot:0,whys:[],since:0,get why(){return S.on?S.whys[S.bot]:null;}};let eyes=null,idle=0,vy=0,vp=0,nudge=0;
+  const BOTS=o.bots||(typeof autoBots!=='undefined'?autoBots:[{id:'well',name:'PLAYS WELL'}]),S={on:false,speed:1,yaw:0,pitch:0,climber:null,runs:0,bots:BOTS,bot:0,whys:[],since:0,get why(){return S.on?S.whys[S.bot]:null;},get stuck(){return S.on&&o.guide.stuck?o.guide.stuck():'';}};let eyes=null,idle=0,vy=0,vp=0,nudge=0;
   function start(){
     Object.assign(S,{on:true,speed:1,yaw:0,pitch:0,whys:BOTS.map(()=>autoWhy(o))});eyes=null;vy=vp=nudge=0;enter(0);
   }
@@ -362,9 +365,10 @@ function autoSign(auto){
 #autoSign kbd{display:inline-block;box-sizing:border-box;height:${K}13);min-width:0;margin:0 ${K}2);padding:var(--u,2px) ${K}3) 0 ${K}5);border:0;border-radius:0;background:none;color:#fff3e0;font:inherit;line-height:${K}12);text-align:center;box-shadow:0 ${K}-1) #b98a5e,${K}-1) 0 #b98a5e,var(--u,2px) 0 #b98a5e,0 var(--u,2px) #b98a5e}`;
   document.head.appendChild(css);const [e,w]=['autoSign','autoWhy'].map(id=>{const e=document.createElement('aside');e.id=id;document.body.appendChild(e);return e;});let was='',till=0,line='',seen=null,n=0,out=0;
   return {
+    // (JOURNEY: where it is stuck: autoPlay's guide.)
     say(text,s=2.5){line=text;till=performance.now()+s*1000;},
     draw(){
-      const t=performance.now(),said=!auto.on&&t<till,y=auto.why,bot=auto.bots[auto.bot],who=y&&auto.bots.length>1?`<i></i><b>${bot.name}</b><i></i><span>fell ${y.falls}x</span><br>`:'',now=auto.on?`${who}<b>AUTO ${auto.speed}x</b><span><kbd>P</kbd> ${auto.speed<4?'faster':'slower'}</span><span>move: you play</span>`:said?line:'';
+      const t=performance.now(),said=!auto.on&&t<till,y=auto.why,bot=auto.bots[auto.bot],who=y&&auto.bots.length>1?`<i></i><b>${bot.name}</b><i></i><span>fell ${y.falls}x</span><br>${auto.stuck?`<span>${auto.stuck}</span><br>`:''}`:'',now=auto.on?`${who}<b>AUTO ${auto.speed}x</b><span><kbd>P</kbd> ${auto.speed<4?'faster':'slower'}</span><span>move: you play</span>`:said?line:'';
       if(y!==seen){seen=y;n=auto.since;out=0;}if(y&&y.n!==n){n=y.n;w.textContent=y.why;out=t+WHY*1000;}w.classList.toggle('on',!!y&&t<out);
       if(now===was)return;was=now;if(now)e.innerHTML=now;e.classList.toggle('on',!!now);e.classList.toggle('said',said);
     }};

@@ -49,7 +49,8 @@ const giantNight=(THREE,{uniforms:U,giant,renderer,scene,close,over,lamp,SIZE=10
 
   // By day and by night each material has a shader of its own (three.js keeps both). more: materials of one's own that are in none of the three scenes: adopt(m).
   const more=new Set(),texts=new Map(),mine=()=>{const l=new Set(more);for(const q of [scene,close,over])if(q)q.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isShaderMaterial&&/\bnight\b/.test(m.vertexShader+m.fragmentShader))l.add(m);});return l;};
-  let k=0,dark=null;function wear2(on){if(dark===on)return;dark=on;for(const m of mine()){const d=m.defines||(m.defines={});if(on)delete d.DAYLIGHT;else d.DAYLIGHT=1;m.needsUpdate=true;}}
+  const one=(m,on)=>{const d=m.defines||(m.defines={});if(on)delete d.DAYLIGHT;else d.DAYLIGHT=1;m.needsUpdate=true;};let held=false;
+  let k=0,dark=null;function wear2(on){on=on||held;/* START */if(dark===on)return;dark=on;for(const m of mine())one(m,on);}
   function set(v){k=cl(v);wear2(k>0);own.night.value=k;const put=(u,n,a=1)=>u.set(C[n][0](k)*a,C[n][1](k)*a,C[n][2](k)*a);
     if(k===0){U.sun.value.copy(day.sun);U.sunCol.value.copy(day.sunCol);U.skyCol.value.copy(day.skyCol);U.day.value.set(1,1,1);own.eyeWide.value=1;own.duskLine.value.set(-1e5,1);own.coreW.value.w=0;own.beamAt.value.w=0;own.dawn.value=0;if(lamp)lamp.far=FARLAMP;if(giant.tech)giant.tech.uniforms.lamps.value=low.lamps;return;}
     const e=C.sun[0](k),m=C.moon[0](k);own.sunAt.value.set(...way(SUN_WAY,e));own.moonAt.value.set(...way(MOON_WAY,m));
@@ -134,10 +135,13 @@ const giantNight=(THREE,{uniforms:U,giant,renderer,scene,close,over,lamp,SIZE=10
 
   // ==================== 6. once a picture, after he has moved and before anything is drawn ====================
   const m1=new M4(),v1=new V3(),v2=new V3(),fresh={left:2,target:null},now={k:0,sun:U.sun.value,sunCol:U.sunCol.value,skyCol:U.skyCol.value,ground:U.day.value,eye:1,core:own.coreW.value,lamps:[],beam:own.beamAt.value,beamTo:own.beamTo.value};
+  const kind=(on,cam)=>{wear2(on);const was=renderer.getRenderTarget();renderer.setRenderTarget(fresh.target);for(const q of [scene,close])if(q)renderer.compile(q,cam);renderer.setRenderTarget(was);if(over)renderer.compile(over,cam);};
+  // START (src/giant/fast.js): hold(true), after the first picture: all go on wearing the kind of the night, also by day (it looks the same), and the second picture makes none of the other kind: that is done bit by bit meanwhile. -> what all this is drawn into. hold(false): the other kind is there. one(m, on): one of them alone, for a moment.
+  function hold(v){held=v;if(v){texts.clear();for(const m of mine())texts.set(m,m.fragmentShader);fresh.left=0;}wear2(k>0);return fresh.target;}
   function live(t,cam,h=1080){
     const on=k>0;if(!fresh.left&&[...texts].some(([m,t])=>m.fragmentShader!==t))fresh.left=2;   // (somebody has changed a shader: src/giant/look.js cuts him away near you)
     // The first two pictures make both kinds of shaders ready, also of what is hidden now: so nothing stops when night falls. (By day the first one is drawn with those of the night at k = 0: it looks the same.)
-    const warm=fresh.left>0&&!api.ahead/* LIGHT: light.js has made them ahead, both kinds */,ready=on=>{wear2(on);const was=renderer.getRenderTarget();renderer.setRenderTarget(fresh.target);for(const q of [scene,close])if(q)renderer.compile(q,cam);renderer.setRenderTarget(was);if(over)renderer.compile(over,cam);};
+    const warm=fresh.left>0&&!api.ahead/* LIGHT: light.js has made them ahead, both kinds */,ready=on=>kind(on,cam);
     if(warm){if(fresh.left>1){if(on)ready(false);ready(true);}else{ready(on);texts.clear();for(const m of mine())texts.set(m,m.fragmentShader);}fresh.left--;}
     for(const n of ['stars','moon','air','beam','glare'])if(G[n])G[n].visible=warm||on;now.k=k;now.eye=own.eyeWide.value;if(!on&&!warm)return;
     const T0=t*giant.walk.slow,W=giantWalk,S=giant.group.matrixWorld,K=SIZE;
@@ -162,7 +166,7 @@ const giantNight=(THREE,{uniforms:U,giant,renderer,scene,close,over,lamp,SIZE=10
   function land({paint,shader,ALL,TILE}){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true});const [x,y,z]=way(MOON_WAY,10.5),l=hypot(x,z);
     paint(t,shader({vertexShader:ALL,fragmentShader:`varying vec2 vU;float H(vec2 p){return texture2D(tallTex,p/${TILE}.).r;}void main(){vec2 p=(vU*.5+.5)*${TILE}.,s=vec2(${(x/l).toFixed(5)},${(z/l).toFixed(5)});float h=H(p),lit=1.;for(int i=1;i<=64;i++){float d=float(i)*(60.+float(i)*2.2);lit=min(lit,smoothstep(-.02,.05,(h+d*${(y/l).toFixed(5)}-H(p+s*d))/d));}gl_FragColor=vec4(lit,0.,0.,1.);}`}));own.moonMap.value=t.texture;}
   function lens(frame,w,h){fresh.target=frame;if(G.u){G.u.deep.value=frame.depthTexture;G.u.screen.value.set(w,h);}}
-  const api={ahead:false,eyes(){if(!walls)build();if(walls)wear();return eyes;}/* LIGHT */,skip:false,mapTriangles:()=>walls?(walls.geometry.index.count+stones[0].geometry.index.count*2)/3:0,set,at,follow,get k(){return k;},adopt:m=>{more.add(m);const on=dark;dark=null;wear2(on);},live,land,lens,dress,now,uniforms:own,things:G,HEIGHTS,moon:way(MOON_WAY,12)};
+  const api={hold,one,mine,ahead:false,eyes(){if(!walls)build();if(walls)wear();return eyes;}/* LIGHT */,skip:false,mapTriangles:()=>walls?(walls.geometry.index.count+stones[0].geometry.index.count*2)/3:0,set,at,follow,get k(){return k;},adopt:m=>{more.add(m);const on=dark;dark=null;wear2(on);},live,land,lens,dress,now,uniforms:own,things:G,HEIGHTS,moon:way(MOON_WAY,12)};
   set(0);return api;
 };
 giantNight.POLE=(()=>{const f=(a,h)=>{a*=Math.PI/180;h*=Math.PI/180;return [Math.sin(a)*Math.cos(h),Math.sin(h),Math.cos(a)*Math.cos(h)];},[a,b,c]=f(258,0),[d,e,g]=f(196,58),p=[b*g-c*e,c*d-a*g,a*e-b*d],l=Math.hypot(...p);return p.map(v=>v/l);})();   // square to the galaxy's band: it rises beside the moon and leans over him

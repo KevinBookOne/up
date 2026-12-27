@@ -381,8 +381,10 @@ function climbSystem(p,o){
     if(p.y<m.y-.01)shift(0,min(m.y-p.y,3.6*dt),0);
     if(p.y>m.y-.3){
       const dx=m.x-p.x,dz=m.z-p.z,l=hypot(dx,dz),s=min(l,3.2*dt);
-      if(l>1e-6)shift(dx/l*s,0,dz/l*s);
-      if(l<.03&&p.y>=m.y-.01){S.mantle=null;p.y=m.y;land();return;}
+      // (JOURNEY: a hair short of it, held by a bump: it was seen that one can stand there: so it glides there, not down the wall.)
+      const glides=m.t>.9&&l<.09&&p.y>=m.y-.01&&!K.insideBody(m.x,m.y,m.z,H);if(l>1e-6&&!glides)shift(dx/l*s,0,dz/l*s);
+      if(glides){const k=min(1,dt*14);p.x+=dx*k;p.z+=dz*k;if(l<.012){p.x=m.x;p.z=m.z;S.mantle=null;p.y=m.y;land();return;}}
+      else if(l<.03&&p.y>=m.y-.01){S.mantle=null;p.y=m.y;land();return;}
     }
     if(m.t>1.4){S.mantle=null;if(onFloor())land();else free({x:0,y:0,z:0});}
   }
@@ -423,6 +425,8 @@ function climbSystem(p,o){
   }
   // The wind of his way (carry.js, blow), taken apart at the wall.
   const blown=(b,rx,rz,n)=>({bs:b[0]*rx+b[2]*rz,by:b[1],bn:b[0]*n.x+b[2]*n.z});
+  // Is there iron with a rail just where a pick would be dragged to?
+  function rimmed(list,x,y,z){const l=hypot(x,y,z)||1,k=1+.14/l;for(const q of list){const s=o.surface({x:q.at.x+x*k,y:q.at.y+y*k,z:q.at.z+z*k},{x:q.n.x,y:q.ny||0,z:q.n.z});if(s.rim)return true;}return false;}
   // The wall moves: it drags body and picks over the rock, presses you on, or pulls you off. True: nothing holds you any more.
   function carried(dt){
     const d=o.carry(),n=S.n||stuck()[0].n,rx=n.z,rz=-n.x,k=keys(),list=stuck(),firm=list.filter(h=>h.deep).length,h=S.carry||(S.carry=carryRules.hands());
@@ -432,6 +436,8 @@ function climbSystem(p,o){
     // (Sliding down without energy, any pull takes you.)
     if(S.mode==='scrape'){if(d[0]*n.x+d[2]*n.z<carryRules.EASY)return false;free({x:n.x*carryRules.FLY,y:-S.sv,z:n.z*carryRules.FLY});emit('swept',{why:'tired'});return true;}
     const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z,...(o.blow?blown(o.blow(),rx,rz,n):null),he:o.heave?o.heave():0},{firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);
+    // (An iron rail, surface rim: a pick that is dragged against it catches there, and you go no farther that way.)
+    if(r.ds&&rimmed(list,rx*r.ds,0,rz*r.ds)){r.ds=0;h.u=0;if(!h.rim)emit('rim',{});h.rim=true;}else if(r.ds)h.rim=false;if(r.dy&&rimmed(list,0,r.dy,0)){r.dy=0;h.w=0;}
     spend(r.cost);if(r.bump)emit('bump',{v:r.bump});
     const goes=!!(r.ds||r.dy);for(const q of list)if(!goes||!h.on||!q.from)q.from={x:q.n.x,z:q.n.z};h.on=goes;
     if(r.ds||r.dy){

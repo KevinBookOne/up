@@ -118,16 +118,16 @@ const carryRules=(()=>{
   // edge(x,z): the ground ends there, low: he may throw you here, drag, air: his pull if it is more than S says, thrown(): told.}) p.load (game.js): how much is left of your walking and jumping.
   // up: HEAVY of your steps and WEIGHED of your jump are gone. forward: without a hold you are thrown, and as often as you touch the ground, again, as long as he goes (SKIM: how fast, m/s, SKIP: how high, m/s); where the rock stands in the way you are pressed to it (PINNED: of your steps are gone).
   // down: you rise, and rise again. Thrown is only who had stood there for BALANCE s before it began; a jump in between does not count as leaving (up to HOPS s in the air), nor does a pick in the wall beside you; a climb does.
-  const HEAVY=.94,WEIGHED=.82,PINNED=.8,SKIM=8,SKIP=3.4,HOPS=1.2,afoot=()=>({torn:0,pull:1,been:0,air:0,at:-1,x:NaN,y:0,z:0,ripe:false,loft:false,swept:false,thrown:0,load:{walk:1,jump:1}});
+  const HEAVY=.94,WEIGHED=.82,PINNED=.8,SKIM=8,SKIP=3.4,HOPS=1.2,SWUNG=.5/* SWING: off a rope (p.swung) he moves you only so much */,afoot=()=>({torn:0,pull:1,been:0,air:0,at:-1,x:NaN,y:0,z:0,ripe:false,loft:false,swept:false,thrown:0,load:{walk:1,jump:1}});
   const up0={sprint:false,skid:false,sliding:false,ground:false,grace:0,fling:true,ropeFling:true};
   function feet(p,S,q,o,dt){
-    const {hypot,max,min,exp}=Math,H=S.heave,b=S.blow,w=hypot(b[0],b[2]),k=q.torn>0?q.pull:1;q.torn-=dt;
+    const {hypot,max,min,exp}=Math,H=S.heave,b=S.blow,w=hypot(b[0],b[2]),k=q.torn>0?q.pull:p.swung?SWUNG:1;q.torn-=dt;
     // (Back from the wall: who only held on where he stood has stood there all the while; who comes from elsewhere has just arrived.)
     if(S.t-q.at>.1)q.been=hypot(p.x-q.x,p.y-q.y,p.z-q.z)<1.2?q.been+S.t-q.at:0;q.at=S.t;if(p.ground){q.been+=dt;q.air=0;q.loft=false;q.x=p.x;q.y=p.y;q.z=p.z;}else if((q.air+=dt)>HOPS)q.been=0;
     if(H<=.3&&w<=.3){q.ripe=q.been>BALANCE;q.swept=false;}
     const wx=w>1e-3?b[0]/w:0,wz=w>1e-3?b[2]/w:0,wall=p.ground&&w>.05&&o.blocked(wx,wz),up=max(0,-H),less=max(HEAVY*up,wall?PINNED*w:0);
     if(less>.02){q.load.walk=1-less;q.load.jump=1-max(WEIGHED*up,wall?.5*w:0);p.load=q.load;if(up>.3||wall)p.run=p.runArmed=false;}else if(p.load===q.load)p.load=null;
-    if(!p.ground){const d=o.air||S.air;gust(p,b,k,dt);p.vy+=(H<0?DRAWN*H:q.loft?FLOATS*H:0)*dt;p.vx+=d[0]*k*dt;p.vy+=d[1]*k*dt;p.vz+=d[2]*k*dt;return;}
+    if(!p.ground){const d=o.air||S.air;gust(p,b,k,dt);p.vy+=(H<0?p.swung?0:DRAWN*H:q.loft?FLOATS*H:p.swung?FLOATS*SWUNG*H:0)*dt;/* SWING: (let go of a rope you go on as fast as you were: he does not draw you back) */p.vx+=d[0]*k*dt;p.vy+=d[1]*k*dt;p.vz+=d[2]*k*dt;return;}
     // The ground takes you along, you stagger; never over an edge.
     const d=o.drag||S.drag,e=hypot(d[0],d[2]),x=e?d[0]/e:0,z=e?d[2]/e:0,go=v=>{Object.assign(p,up0,v);q.thrown++;if(o.thrown)o.thrown();};
     p.eyeV+=d[1]*BOB*dt;if(up){const f=exp(-CLOG*up*dt);p.vx*=f;p.vz*=f;}
@@ -213,7 +213,9 @@ const carryCourse=(()=>{
       {move:'forward',stand:true,rest:true,say:'Now only stand, without a pick in the wall: he throws you off',felt:r=>r.thrown,told:()=>'Felt: without a hold you fly off'},
       {move:'forward',stand:true,rest:true,also:'tree',every:8,say:`The tree beside it: climb on (${SPACE} at the glow), and hold on there too`,felt:r=>stood(r)&&r.on==='tree',told:()=>'Felt: a tree is a rest too'}],
     ['Over the edge','hole',{move:'forward',say:'Hang by one pick beside the hole: you slide in, and fall',felt:r=>r.torn==='edge'&&r.fell>3,told:()=>'Felt: no rock, no hold'}],
-    ['His walk','ring',{move:'walk',say:'His walk, up to the top. When you rest, hold the wall, or you fly off',warn:'Spikes: do not let him drag you into them',felt:()=>false,told:()=>'You are up!'}]
+    ['His walk','ring',{move:'walk',say:'His walk, up to the top. When you rest, hold the wall, or you fly off',warn:'Spikes: do not let him drag you into them',felt:()=>false,told:()=>'You are up!'}],
+    // LIFT: no pick holds in the collar over his knee, and no jump reaches past it: flies: standing there he throws you up (giant-leg.js: BELT).
+    ['Fly up: only he gets you past','belt',{move:'down',stand:true,flies:true,also:'over',say:'Stand, no pick in the wall. He drops: up you fly! <kbd>W</kbd>: over the iron',felt:r=>r.over,told:r=>`Felt: he threw you ${m(r.flew)} up, past the iron`}]
   ].map(([name,spot,...parts])=>({name,spot,parts}));
   // His walk: [way, how far (m), s of rest after it]. A foot goes UP, FORWARD and DOWN, always so, a breath (STILL) between them; then he STANDS on it: your time to climb.
   // (No leans to a side here: the owner's wish. The rules and the gauge know them.)
@@ -233,7 +235,7 @@ const carryCourse=(()=>{
   // stam, h: carryRules.hands or null}; tell(what, d): 'torn' (d: why), 'bump', 'fell' (d: how deep). place: you must be put at its spot.
   // i, part: which one; ok: the ticks; line: what is said, good: it is about what you just felt; log: the records that ticked, for each.
   function course(o={}){
-    const M=carryMotion(),C={i:0,part:0,ok:LIST.map(()=>false),log:LIST.map(()=>[]),line:'',good:false,place:true,waits:true,due:null,rest:0,next:'',beat:0,top:false,get record(){return r;},get walking(){return walking();},get spot(){return LIST[C.i].spot;},get also(){return now().also||'-';}};
+    const M=carryMotion(),C={i:0,part:0,ok:LIST.map(()=>false),log:LIST.map(()=>[]),line:'',good:false,place:true,waits:true,due:null,rest:0,next:'',beat:0,top:false,get record(){return r;},get walking(){return walking();},get spot(){return LIST[C.i].spot;},get also(){return now().also||'-';},get flies(){return !!now().flies;}};// LIFT: flies
     let r=null,seen=null,foot=null,ground=true,walked=0,jumped=-9,low=0,clock=0,told=0,quiet=0,then=-1,intro=0,leapt=null;
     const now=()=>LIST[C.i].parts[C.part],walking=()=>now().move==='walk',say=(s,good=false)=>{C.line=s;C.good=good;};
     // (To lower his leg he must have lifted it; to swing it, a little: FLOAT.)
@@ -264,7 +266,7 @@ const carryCourse=(()=>{
     function open(j,u){
       const s=u.hang&&!u.footed;
       r={j,name:j.name,i:C.i,part:C.part,t:0,start:{hang:s,firm:s?u.firm:0,light:s?u.light:0,ground:u.ground||u.footed,held:!!u.footed&&u.firm>0},thrown:false,down:0,up:0,front:0,rear:0,out:0,bump:0,torn:'',caught:false,fell:0,pressed:0,energy:0,
-        jumped:clock-jumped<.5?jumped-clock:-9,rise:0,leap:leapt&&clock-leapt.at<R.SOONER?leapt:null,stagger:0,off:false,on:u.on,walked,stam:u.stam,way:null,sum:[0,0,0],x:u.x,z:u.z,low};
+        jumped:clock-jumped<.5?jumped-clock:-9,rise:0,leap:leapt&&clock-leapt.at<R.SOONER?leapt:null,stagger:0,off:false,on:u.on,walked,stam:u.stam,flew:0,over:false,y:u.y,/* LIFT */way:null,sum:[0,0,0],x:u.x,z:u.z,low};
     }
     function feel(u,dt){
       const h=u.h;r.t+=dt;
@@ -273,6 +275,7 @@ const carryCourse=(()=>{
       if(!u.ground&&!u.footed)r.off=true;else if(r.start.ground&&!r.off)r.stagger=max(r.stagger,hypot(u.x-r.x,u.z-r.z));
       if(r.jumped>-9)r.rise=max(r.rise,u.y-r.low);
       if(r.torn&&u.hang)r.caught=true;
+      if(now().flies&&!r.over){r.flew=max(r.flew,u.y-r.y);r.over=!!o.over&&o.over(u);}// LIFT: past it once you stand or hang over it
     }
     // over: the record is complete. (Before that only what has torn you off, or brought you back to the wall, or come to rest.)
     function judge(over){
@@ -286,9 +289,9 @@ const carryCourse=(()=>{
       if(u.ground)low=u.y;else if(ground&&u.vy>3){jumped=clock;if(r&&r.t<.5&&r.jumped===-9){r.jumped=r.t;r.low=low;}}ground=u.ground;
       const j=M.jolts().find(q=>q.wait<=0&&!(seen&&seen.q===q.q&&seen.name===q.name));
       if(j){seen=j;if(r)judge(true);open(j,u);after(j);}
-      if(r){feel(u,dt);const over=r.t>span(r.j)+(r.torn||r.jumped>-9?LATE:AFTER)||r.jumped>-9&&r.t>.45&&u.ground;if(judge(over)||over)r=null;}
+      if(r){feel(u,dt);const over=r.t>span(r.j)+(r.torn||r.jumped>-9||now().flies/* LIFT */?LATE:AFTER)||r.jumped>-9&&r.t>.45&&u.ground;if(judge(over)||over)r=null;}
       // (In practice he waits until you hang, and high enough, and then a moment more for your other pick.)
-      if(C.due!==null){C.due=C.waits&&!walking()&&!now().stand&&(!u.hang||u.footed||u.y-low<(now().high||0))&&C.due>R.WARN+.05?max(min(C.due,WAIT),C.due-dt):C.due-dt;if(C.due<=R.WARN)plan();}
+      if(C.due!==null){C.due=C.waits&&!walking()&&!now().stand&&!u.rope/* SWING */&&(!u.hang||u.footed||u.y-low<(now().high||0))&&C.due>R.WARN+.05?max(min(C.due,WAIT),C.due-dt):C.due-dt;if(C.due<=R.WARN)plan();}
       // ---------- what is said: what you just felt, for a while; on his walk what comes ----------
       if(told>0&&(told-=dt)<=0){if(then>=0){C.part=then;then=-1;walked=0;if(!now().swap&&C.due!==null){C.next=now().move;home();}}say(walking()?'':now().say);}
       if(told>0)return;
@@ -323,37 +326,61 @@ const carryCourse=(()=>{
 // i: which situation to begin with}. body(dt): first of all in each step: he moves; drag: what acts on you now; free(dt): that, on a body that walks or flies;
 // dark: 0..1: the short fade when you fell, or go to another place, or have no health left (die).
 function carryPlay(p,o){
-  const R=carryRules,L=o.level,{hypot,max,min}=Math,course=carryCourse({top:L.WAY_UP,i:o.i}),M=course.M;
+  const R=carryRules,L=o.level,{hypot,max,min}=Math,course=carryCourse({top:L.WAY_UP,i:o.i,over:u=>!!L.BELT&&u.y>L.BELT.y1-1.5&&(u.hang||u.ground)/* LIFT */}),M=course.M;
   // DARK, LIGHT: it gets dark and light again in so long (s). DEEP: a fall this deep is over (m). AWAY: s on another ledge than the one you practise on.
   const DARK=.16,LIGHT=.3,DEEP=7.5,AWAY=.7,STILL=[0,0,0];
   const S={course,M,stand:0,dark:0,fade:'',held:p.y,away:0,falls:0,...R.afoot(),pull:R.NEAR},u={};
   const start=()=>course.walking?S.stand:L.SPOTS[course.spot];
   function you(){
     const c=o.climb(),k=o.keys&&o.keys(),s=c.state,l=s.hands.filter(h=>h.st==='stuck'),n=s.n||l[0]&&l[0].n;
-    const at=p.ground&&(s.mode==='free'||s.footed)?L.ledgeAt(p):-1;
-    return Object.assign(u,{at,on:at<0?'':L.KINDS[at],hang:l.length>0&&s.mode!=='free'&&s.mode!=='mantle',footed:s.footed,firm:l.filter(h=>h.deep).length,light:l.filter(h=>!h.deep).length,ground:!!p.ground&&s.mode==='free',walks:!!k&&['KeyW','KeyA','KeyS','KeyD'].some(q=>k.has(q)),
+    const at=p.ground&&(s.mode==='free'||s.footed)?L.ledgeAt(p):-1,rope=!!(o.rope&&o.rope());// SWING: you hang on a rope
+    return Object.assign(u,{at,rope,on:at<0?'':L.KINDS[at],hang:l.length>0&&s.mode!=='free'&&s.mode!=='mantle',footed:s.footed,firm:l.filter(h=>h.deep).length,light:l.filter(h=>!h.deep).length,ground:!!p.ground&&s.mode==='free',walks:!!k&&['KeyW','KeyA','KeyS','KeyD'].some(q=>k.has(q)),
       x:p.x,y:p.y,z:p.z,vy:p.vy,nx:n?n.x:0,nz:n?n.z:0,stam:s.stam,h:s.carry});
   }
   function body(dt){
-    if(course.place){course.place=false;if(course.walking)S.stand=L.SPOTS.ring;S.fade='out';}
-    if(S.fade==='out'){S.dark=min(1,S.dark+dt/DARK);if(S.dark>=1){S.fade='in';o.put(start());S.been=0;S.x=NaN;S.held=p.y;S.away=0;}}
+    if(u.rope)S.roams=true;// SWING: who has swung off may stay where he lands
+    if(course.place){course.place=S.roams=false;if(course.walking)S.stand=L.SPOTS.ring;S.fade='out';}
+    if(S.fade==='out'){S.dark=min(1,S.dark+dt/DARK);if(S.dark>=1){S.fade='in';o.put(start());S.been=0;S.ripe=S.swept=false;/* SWING: just put here he does not throw you off in the middle of a move */S.x=NaN;S.held=p.y;S.away=0;}}
     else if(S.fade==='in'){S.dark=max(0,S.dark-dt/LIGHT);if(!S.dark)S.fade='';}
     course.step(dt,you());if(!u.ground&&p.load===S.load)p.load=null;
     // Where you stood last; a deep fall ends there, and so does practice anywhere else.
-    if(u.ground||u.hang||o.climb().active)S.held=p.y;
+    if(u.ground||u.hang||u.rope/* SWING */||o.climb().active)S.held=p.y;
     if(u.at>=0&&S.fade!=='out'&&(course.walking||u.at===start()))S.stand=u.at;
-    S.away=!course.walking&&u.ground&&u.at!==start()&&course.also!==u.on&&!S.fade?S.away+dt:0;
+    S.away=!course.walking&&u.ground&&u.at!==start()&&course.also!==u.on&&!S.fade&&!S.roams?S.away+dt:0;
     if(!S.fade&&(S.held-p.y>DEEP||S.away>AWAY)){if(S.held-p.y>DEEP){S.falls++;course.tell('fell',S.held-p.y);}S.fade='out';}
   }
   // (What he does to whoever does not climb: carryRules.feet.)
   const ways={out:()=>L.normal(p.x,p.y+1,p.z),blocked:(x,z)=>L.insideBody(p.x+x*.3,p.y+.25,p.z+z*.3,1.5),edge:(x,z)=>!(L.floorAt(p.x+x*R.EDGE,p.z+z*R.EDGE,p.y)>p.y-.5),low:true,thrown(){course.tell('thrown');if(o.thrown)o.thrown();}};
-  function free(dt){ways.low=p.y<L.WAY_UP-1.2;R.feet(p,M.S,S,ways,dt);}
+  function free(dt){ways.low=p.y<(course.flies?L.BELT.y1:L.WAY_UP)-1.2;/* LIFT: over the collar, too, one only staggers */R.feet(p,M.S,S,ways,dt);}
   // From the climbing (climb.js): torn off, back at the wall.
   function on(e,d){if(e==='swept'){course.tell('torn',d.why);S.torn=d.why==='edge'?0:R.CATCH;S.pull=R.NEAR;if(d.why==='stand'){S.been=R.BALANCE+1;S.ripe=true;S.at=M.S.t;}}else if(e==='bump')course.tell('bump',d.v);else if(e==='launch')course.tell('launch',d);}
   // drag: what acts on you while you climb: nothing you would feel in your hands, with a firm pick in a tree.
   Object.defineProperty(S,'drag',{get:()=>L.inTree&&o.climb().state.hands.some(h=>h.st==='stuck'&&h.deep&&L.inTree(h.at))?STILL:M.S.drag});
   Object.defineProperty(S,'blow',{get:()=>S.drag===STILL?STILL:M.S.blow});
   return Object.assign(S,{body,free,on,share:d=>R.share(M.throws(d)),you:u,die(){S.fade=S.fade||'out';}});
+}
+
+// THE EYE AND THE ROCK: the view gives way to his moves, and his rock is close: so the eye is kept out of it (full-room.js, giant-room.js, in flight journey-clear.js), from every wall round it at once: in a corner one push away from the nearest wall leads into the other.
+// WISH: so far from all rock it goes, if there is room (m), softly: so fast at most (SOFT, m/s). NEED: nearer than that the picture cuts into the rock, and one sees through him (the camera's near plane is .035 m away, its corners .06 to .07; some is left for what shakes the view afterwards): never, however fast it has to go.
+function carryEye(){
+  const {min,hypot}=Math,WISH=.2,NEED=.1,SOFT=1.5,H=.04,off=[0,0,0],P=[0,0,0],B=[0,0,0],last=[1e9,0,0];
+  // P away from the rock until it is so far from it, from wall to wall; where there is no such place, to where it is farthest from all. -> how far that is.
+  function out(F,to){
+    let d=F(P[0],P[1],P[2]),b=d;for(let i=0;i<3;i++)B[i]=P[i];
+    for(let n=0;n<16&&d<to;n++){
+      const x=F(P[0]+H,P[1],P[2])-F(P[0]-H,P[1],P[2]),y=F(P[0],P[1]+H,P[2])-F(P[0],P[1]-H,P[2]),z=F(P[0],P[1],P[2]+H)-F(P[0],P[1],P[2]-H),l=hypot(x,y,z);if(l<1e-5)break;
+      const s=(to-d+.004)*(n<6?1:.5)/l;P[0]+=x*s;P[1]+=y*s;P[2]+=z*s;d=F(P[0],P[1],P[2]);if(d>b){b=d;for(let i=0;i<3;i++)B[i]=P[i];}}
+    for(let i=0;i<3;i++)P[i]=B[i];return b;
+  }
+  // e: the camera's place {x, y, z}: moved. F: metres to rock. -> off: by how much.
+  function step(e,F,dt){
+    const E=[e.x,e.y,e.z],far=hypot(E[0]-last[0],E[1]-last[1],E[2]-last[2])>.6;for(let i=0;i<3;i++)P[i]=last[i]=E[i];
+    out(F,WISH);const v=P.map((q,i)=>q-E[i]-off[i]),l=hypot(...v),k=far||l<1e-6?1:min(1,SOFT*dt/l);
+    for(let i=0;i<3;i++){off[i]+=v[i]*k;P[i]=E[i]+off[i];}
+    if(F(P[0],P[1],P[2])<NEED){out(F,NEED);for(let i=0;i<3;i++)off[i]=P[i]-E[i];}
+    e.x+=off[0];e.y+=off[1];e.z+=off[2];return off;
+  }
+  return {step,off,WISH,NEED,SOFT};
 }
 
 // ---------- how it feels in your body ----------

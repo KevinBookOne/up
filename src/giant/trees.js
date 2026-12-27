@@ -82,8 +82,9 @@ const giantTrees=(world,o)=>{
   // (keep: [joint, place]: the places where one is put down on him: no crown stands in the way there.)
   // Three rows of four numbers each: place (his units), how high | joint, which one it is, half its crown, tone (above 1: autumn) | lean x, z (a heap: how high above its root, 0), its own number, how much sky it sees.
   const DOTS=2048,table=[],lots=new Map(),CELL=16;let count=0;
-  const keep=o.keep||[],X0=giant.uniforms.joints.value,seenBy=[...Array(X0.length)].map(()=>[]);for(let u=0;u<12;u++){giant.pose(u/12*2*world.walk.STRIDE);const back=new M4();X0.forEach((m,j)=>{back.copy(m).invert();for(const q of keep)if(q[0]!==j)seenBy[j].push(new V3(q[1],q[2]+.17,q[3]).applyMatrix4(X0[q[0]]).applyMatrix4(back));});}   // (at every moment of his walk: the head turns against the chest)
-  const stand=(j,p,h,k,r,tone,a,b,own,ao)=>{for(const q of keep)if(q[0]===j&&k<8&&hypot(p[0]-q[1],p[2]-q[3])<r+.55&&p[1]<q[2]+.6&&p[1]+h>q[2]-.3)return -1;if(k===8)for(const q of seenBy[j])if(hypot(p[0]-q.x,p[1]-q.y,p[2]-q.z)<r+.35)return -1;table.push(p[0],p[1],p[2],h,j,k,r,tone,a,b,own,ao);const id=count++,key=j+','+p.map(v=>floor(v/CELL)).join();let l=lots.get(key);if(!l)lots.set(key,l={j,ids:[],lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9],k:k<8?0:1});l.ids.push(id);for(let i=0;i<3;i++){l.lo[i]=min(l.lo[i],p[i]);l.hi[i]=max(l.hi[i],p[i]);}l.k=min(l.k,k<8?0:1);return id;};
+  const keep=o.keep||[],X0=giant.uniforms.joints.value,seenBy=[...Array(X0.length)].map(()=>[]),reach=[...Array(X0.length)].map(()=>[]);/* JOURNEY: reach: places no tree of another part comes to */for(let u=0;u<12;u++){giant.pose(u/12*2*world.walk.STRIDE);const back=new M4();X0.forEach((m,j)=>{back.copy(m).invert();for(const q of keep)if(q[4]===2&&q[0]!==j){const v=new V3(q[1],q[2],q[3]).applyMatrix4(X0[q[0]]).applyMatrix4(back);if(v.length()<300)reach[j].push(v);}for(const q of keep)if(q[0]!==j&&!q[4]/* JOURNEY */)seenBy[j].push(new V3(q[1],q[2]+.17,q[3]).applyMatrix4(X0[q[0]]).applyMatrix4(back));});}   // (at every moment of his walk: the head turns against the chest)
+  const keepBy=[];for(const q of keep)(keepBy[q[0]]=keepBy[q[0]]||[]).push(q);/* FAST: by part: they were all gone through for each of his trees (1.5 s of loading) */
+  const stand=(j,p,h,k,r,tone,a,b,own,ao)=>{if(k<8)for(const q of keepBy[j]||[])if(hypot(p[0]-q[1],p[2]-q[3])<r+.55&&p[1]<q[2]+.6&&p[1]+h>q[2]-.3)return -1;if(k<8)for(const q of reach[j])if(hypot(p[0]-q.x,p[2]-q.z)<r+.9&&p[1]<q.y+.6&&p[1]+h>q.y-.6)return -1;if(k===8)for(const q of seenBy[j])if(hypot(p[0]-q.x,p[1]-q.y,p[2]-q.z)<r+.35)return -1;table.push(p[0],p[1],p[2],h,j,k,r,tone,a,b,own,ao);const id=count++,key=j+','+p.map(v=>floor(v/CELL)).join();let l=lots.get(key);if(!l)lots.set(key,l={j,ids:[],lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9],k:k<8?0:1});l.ids.push(id);for(let i=0;i<3;i++){l.lo[i]=min(l.lo[i],p[i]);l.hi[i]=max(l.hi[i],p[i]);}l.k=min(l.k,k<8?0:1);return id;};
   const free=P.stats.clear||[],clear=(j,p,by)=>free.some(h=>h.part===j&&h.has(p,by));
   for(const t of P.trees){if(t.kind===9||free.length&&(clear(t.j,t.p,.3)||clear(t.j,t.c,-1.5)))continue;stand(t.j,t.p,t.h,t.kind===0?floor(rnd(0,3)):t.kind===1?3+floor(rnd(0,3)):6+floor(rnd(0,2)),t.kind===2?t.h*.75:t.r,t.tn,t.lean[0],t.lean[2],rnd(),t.ao);}
   for(const b of P.balls){const [j,p,r,tone,up,n,ao,,near]=b;if(!near||clear(j,p,r*.5))continue;stand(j,p,r*1.18,8,r*1.18,tone,up*.42,0,rnd(),ao);}
@@ -96,7 +97,7 @@ const giantTrees=(world,o)=>{
 
   // ==================== 4. how it looks ====================
   // FINE, FAR: up to where the fine and the coarse leaves are drawn (m, for a tree of 30 m: Tree.m); SMALL: so many dots high the picture gives way to the ball. A heap of an ancient tree has its own.
-  const FINE=[38,48],FAR=[125,150],SMALL=[20,32],own={...B,...U,book:{value:book},sheet:{value:sheet},lag:P.own.lag,eye:P.own.eye,ball:o.cubes.U.hole,lens:{value:new V4()},range:{value:new V4()}};
+  const FINE=[38,48],FAR=[125,150],SMALL=[20,32],own={...B,...U,book:{value:book},sheet:{value:sheet},lag:P.own.lag,eye:P.own.eye,ball:o.cubes.U.hole,lens:{value:new V4()},range:{value:new V4()},...giantAir.U/* AIR */};
   const LIT=`float lit0(vec3 p,float wide){vec3 f=(fineMat*vec4(p,1.)).xyz,q=(shadeMat*vec4(p,1.)).xyz;bool fine=f.x>.01&&f.x<.99&&f.y>.01&&f.y<.99&&f.z<1.;if(fine)q=f;else if(q.x<.002||q.x>.998||q.y<.002||q.y>.998||q.z>1.)return 1.;float s=0.;for(int i=0;i<4;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/4.)*wide/4096.;vec2 u=q.xy+vec2(cos(a),sin(a))*r;s+=step(q.z,fine?texture2D(fineMap,u).r:texture2D(shadeMap,u).r);}return s/4.;}
     float lit(vec3 p,float wide){return night>0.?lit0(p,wide)*smoothstep(0.,1.,(p.y-duskLine.x)/duskLine.y):lit0(p,wide);}`;
   const still=world.glsl.replace(/gl_FragCoord/g,'vec4(0.)').replace(/\bfwidth\(/g,'abs(').replace(/\bdFd[xy]\(/g,'abs(');
@@ -116,6 +117,11 @@ const giantTrees=(world,o)=>{
       #endif
       return t;}
     vec3 sway(vec3 w,float up,float high,int j){float a=dot(w,vec3(.0021,.0010,.0017)),s=1./(1.+.10*high);return up*(vec3(.012,0.,-.008)*sin(time*2.*s+a)+vec3(.007,0.,.010)*cos(time*3.3*s+a*2.3)+lag[j]);}
+    #ifdef HIM   // AIR (air.js): his moves (not for the trees on the plain: grove.js)
+    ${giantAir.glsl}
+    #else
+    vec3 bow(vec3 a,vec3 b,float c,float d,float e,float f){return vec3(0.);}vec3 bowHeap(vec3 a,vec3 b,vec3 c,float d,float e){return vec3(0.);}vec3 stream(vec3 a,float b){return vec3(0.);}
+    #endif
     vec3 leafy(float k,float tone){vec3 c=k>2.5&&k<5.5?mix(vec3(.018,.040,.019),vec3(.046,.078,.027),tone):mix(vec3(.022,.046,.014),vec3(.082,.108,.027),tone*tone*.6+tone*.4);if(tone>1.)c=mix(vec3(.105,.036,.016),vec3(.125,.082,.022),fract(tone));return c;}
     `;
   // What each piece of a crown is lit by: col: its colour, N: which way it looks, ao: how much it lies in the crown's own shade, s: whether the sun or the moon reaches it, thin: how much light comes through from behind.
@@ -135,8 +141,8 @@ const giantTrees=(world,o)=>{
     void turn(vec3 D,float own,float roll,out vec3 X,out vec3 Y){vec3 q=fract(vec3(own*17.3,own*39.7,own*71.9))-.5;D=normalize(D+q*.85);X=normalize(cross(abs(D.y)>.95?vec3(1.,0.,0.):vec3(0.,1.,0.),D));Y=cross(D,X);float c=cos(roll),s=sin(roll);vec3 x=X*c+Y*s;Y=Y*c-X*s;X=x;}\n`;
   const leafV=TREE+AIR+LEAF()+`void main(){Tree t=tree();if(t.out_){gl_Position=vec4(0.,0.,2.,1.);return;}
       float k=t.B.y,h=t.A.w;bool heap=k>7.5;vec3 p=position*t.S,n=normal;p.xz=t.T*p.xz;n.xz=t.T*n.xz;if(!heap)p.xz+=t.C.xy*position.y*abs(position.y)*h*.9;
-      vec3 w=(t.M*vec4(t.A.xyz+p,1.)).xyz,N=normalize(mat3(t.M)*n);float up=heap?t.C.x:position.y*h;w+=sway(w,up,heap?11.:h,t.j)*t.K;
-      float own=fract(dot(position,vec3(41.3,67.7,23.9))+t.C.z*7.),big=heap?pow(h/.9,.75):pow(h/3.,.62);vec3 at=w;
+      vec3 w=(t.M*vec4(t.A.xyz+p,1.)).xyz,N=normalize(mat3(t.M)*n);float up=heap?t.C.x:position.y*h;w+=sway(w,up,heap?11.:h,t.j)*t.K;w+=(heap?bowHeap(t.foot,t.up,p,t.S.x,t.C.z):bow(t.foot,t.up,max(0.,position.y),length(p.xz),h,t.C.z))*t.K;   // AIR
+      float own=fract(dot(position,vec3(41.3,67.7,23.9))+t.C.z*7.),big=heap?pow(h/.9,.75):pow(h/3.,.62);if(corner.w<8.)w+=stream(t.foot,own)*big*t.K;/* AIR */vec3 at=w;
       if(corner.z>0.){vec3 X,Y;turn(normalize(cameraPosition-w),own,corner.w,X,Y);X*=corner.x;Y*=corner.y;float mine=fract(own*13.7)*.75;w+=(X+Y)*corner.z*big*t.K*smoothstep(1.4,5.5,distance(w,cameraPosition))*smoothstep(mine,mine+.25,t.fade.x*2.)*(1.-smoothstep(mine,mine+.25,t.fade.y*2.-1.));N=normalize(N+(X+Y)*.42);}
       vec3 from=heap?t.mid:t.foot+t.up*h*(k<2.5?.62:position.y)*t.K;float side0=smoothstep(-.75,.45,dot(normalize(at-from+sun*.01),sun)),s=lit(at+sun*t.S.x*t.K*(heap?.5:.62)+t.up*.3,3.)*mix(.30,1.,side0);
       vW=w;vN=N;vP=position*vec3(t.S.x,h,t.S.x);vU=what.xy;/* (Leaf by leaf the next set comes in, and only then this one goes: no crown is ever thin.) */vI=vec4(what.z*mix(.62,1.,t.C.w),what.w,s,own);vT=leafy(k,t.B.w)*(.80+.42*own);vGlow=night>0.?nightGlow(at,N):vec3(0.);airy(w);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
@@ -168,13 +174,14 @@ const giantTrees=(world,o)=>{
       vec3 mid=t.mid+sway(t.mid,k==8?t.C.x:h*.55,k==8?11.:h,t.j)*t.K,D=normalize(cameraPosition-mid),L=transpose(mat3(t.M))*D/t.K;L.xz=transpose(t.T)*L.xz;float e0=asin(clamp(L.y,-1.,1.)),f=fract(atan(L.x,L.z)/6.28319+1.)*${VIEWS}.;int e=e0<.14?0:e0<.82?1:2;
       float a0=floor(f+.5),m=0.;vec3 X=normalize(cross(t.up,D)),Y=cross(D,X);vec2 F=frame(k,e,t.S.x,h);int n=(k*3+e)*${VIEWS};vec2 q=position.xy*.5+.5;q=q*.985+.0075;
       int i=n+int(mod(a0,${VIEWS}.));vU=vec4((vec2(float(i%${COLS}),float(i/${COLS}))+q)/vec2(${COLS}.,${ROWS}.),q);vec3 w=mid+(X*position.x*F.x+Y*position.y*F.y)*t.K;if(k<8)w.xz+=(mat3(t.M)*vec3(t.C.x,0.,t.C.y)).xz*(q.y*q.y-.25)*h*.6;
+      w+=(k==8?bowHeap(t.mid,t.up,(X*position.x*F.x+Y*position.y*F.y),t.S.x,t.C.z):bow(t.foot,t.up,q.y,abs(position.x)*F.x*.6,h,t.C.z))*t.K;   // AIR
       float s=lit(mid+sun*t.S.x*t.K*1.1+t.up*h*t.K*.18,4.);vW=w;vX=X;vY=Y;vD=D;vF=t.fade;vI=vec4(mix(.62,1.,t.C.w),s,t.C.z,mix(.06,.38,smoothstep(5.,46.,t.px)));vT=leafy(t.B.y,t.B.w);vGlow=night>0.?nightGlow(mid,normalize(D+t.up)):vec3(0.);airy(w);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
   const cardF=`#define HIM\n`+world.glsl+LIGHT+`uniform sampler2D snapA,snapN;varying vec3 vW,vT,vX,vY,vD,vGlow;varying vec4 vU,vI;varying vec2 vF;
     void main(){side();part(vec2(1.,vF.y));vec4 c=texture2D(snapA,vU.xy),q=texture2D(snapN,vU.xy);float a=clamp((c.a-vI.w-(1.08-vI.w)*max(0.,1.-vF.x*2.))/max(fwidth(c.a),.01)+.5,0.,1.);/* (it comes in from its thickest parts; a small one, blurred by its size, is taken whole) */if(a<.12)discard;c.rgb/=max(c.a,.05);vec3 n=q.rgb/max(q.a,.05)*2.-1.,N=normalize(vX*n.x+vY*n.y+vD*n.z);
       vec3 col=mix(vT*c.r*2.,vec3(.10,.085,.066)*(.5+c.r),c.b);float s=vI.y*mix(.30,1.,smoothstep(-.6,.45,dot(N,sun)));gl_FragColor=vec4(show(mix(lightOn(col,N,normalize(cameraPosition-vW),c.g*vI.x,s,(1.-c.b)*.8,vGlow),vAir.rgb,vAir.a)),a);}`;
 
   // ---------- one draw for each kind and set, before the ball's edge and behind it ----------
-  const pairs=[],sets=[],make=(g,v,f,range,order,on)=>{const id=new THREE.InstancedBufferAttribute(new Float32Array(64),1);id.setUsage(THREE.DynamicDrawUsage);g.setAttribute('id',id);const l=[false,true].map(near=>{const m=new THREE.ShaderMaterial({uniforms:{...own,range:{value:new V4(...range)}},defines:near?{NEARSIDE:1}:{},vertexShader:v,fragmentShader:f,side:THREE.DoubleSide,alphaToCoverage:true}),x=new THREE.Mesh(g,m);x.frustumCulled=false;x.renderOrder=order;x.userData.trees=true;x.visible=false;x.onBeforeRender=()=>{g.instanceCount=near?s.close:s.n;};return x;}),s={g,on,ids:new Float32Array(1024),n:0,close:0,rest:[]};giant.group.add(l[0]);l[1].matrixAutoUpdate=l[1].matrixWorldAutoUpdate=false;pairs.push(l);sets.push(s);return s;};
+  const pairs=[],sets=[],make=(g,v,f,range,order,on)=>{const id=new THREE.InstancedBufferAttribute(new Float32Array(64),1);id.setUsage(THREE.DynamicDrawUsage);g.setAttribute('id',id);const l=[false,true].map(near=>{const like=()=>new THREE.ShaderMaterial({uniforms:{...own,range:{value:new V4(...range)}},defines:near?{NEARSIDE:1}:{},vertexShader:v,fragmentShader:f,side:THREE.DoubleSide,alphaToCoverage:true}),m=typeof giantFast==='undefined'?like():giantFast.one('trees'+(v===leafV)+range+near,like)/* FAST */,x=new THREE.Mesh(g,m);x.frustumCulled=false;x.renderOrder=order;x.userData.trees=true;x.visible=false;x.onBeforeRender=()=>{g.instanceCount=near?s.closeNow:s.now;};return x;}),s={g,on,ids:new Float32Array(1024),n:0,close:0,rest:[],now:0,closeNow:0/* FAST: what is drawn, while the next is told bit by bit */};giant.group.add(l[0]);l[1].matrixAutoUpdate=l[1].matrixWorldAutoUpdate=false;pairs.push(l);sets.push(s);return s;};
   const HEAP=[[60,75],[230,280],[1700,2000]],fineSets=FINESETS.map((g,k)=>make(g,leafV,leafF,k<8?[-2,-1,...FINE]:[-2,-1,...HEAP[0]],1)),coarseSets=COARSE.map((g,k)=>make(g,leafV,leafF,k<8?[...FINE,...FAR]:[...HEAP[0],...HEAP[1]],1));
   const quad=()=>{const q=new THREE.InstancedBufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);return q;},cards=make(quad(),cardV,cardF,[...FAR,1e8,1e9],1),heaps=make(quad(),cardV,cardF,[...HEAP[1],...HEAP[2]],1);
 
@@ -182,15 +189,19 @@ const giantTrees=(world,o)=>{
   const patch=(m,l,frag)=>{const k=frag?'fragmentShader':'vertexShader';for(const [a,b] of l){if(!m[k].includes(a))console.error('giant: his plants have changed, trees.js does not find: '+a);m[k]=m[k].replace(a,()=>b);}m.needsUpdate=true;};
   patch(P.meshes[0].material,[['smoothstep(15.,32.,',`smoothstep(${SMALL[0]}.,${SMALL[1]}.,`],['b.kind<.5?mix(1.,.72,g):','b.kind<.5?1.-g:'],['mix(1.,.80,g));b.tone',`smoothstep(${HEAP[2][0]}.,${HEAP[2][1]}.,distance(c,cameraPosition)));b.tone`]]);
   for(const m of small){m.material.uniforms.eye=own.eye;patch(m.material,[['void main(){','uniform float eye;void main(){'],['float h=mix(12.,24.,own*own)*on;',`float h=mix(12.,24.,own*own)*on;h*=1.-smoothstep(${SMALL[0]}.,${SMALL[1]}.,h*1.15*eye/distance(w.xyz,cameraPosition));`]]);}
+  // AIR: what hangs from his edges flows with his moves.
+  Object.assign(P.meshes[3].material.uniforms,giantAir.U);patch(P.meshes[3].material,[['attribute vec4 from,how,rest;',giantAir.glsl+'attribute vec4 from,how,rest;'],['+lag[j]*v*v*1.4)*L*K;','+lag[j]*v*v*1.4+hang(p,down,normalize(mat3(M)*out0),v,L,own))*L*K;']]);
   // The wood of the ancient and the dead trees: bark in every size (rock.js).
   if(P.wood){P.wood.material.uniforms={...P.wood.material.uniforms,dotAt:o.cubes.U.dotAt};patch(P.wood.material,[['void main(){vec4 a=grain(vG','uniform float dotAt;'+giantRock.BARK+'void main(){vec4 a=grain(vG'],['float groove=smoothstep(.25,.62,a.a*.45+b.a*.35+c.a*.2);','vec3 g9;float groove=bark(vG.xzy*vec3(6.7,45.,6.7),distance(vW,cameraPosition)*dotAt,g9);n=normalize(normalize(vN)-g9.xzy*.8);']],true);}
   P.lots.forEach(l=>{l.high=0;});   // (so it draws neither the small balls nor its own stems any more)
 
   // ==================== 5. once a picture ====================
   // On the fine rock (skin.js) a tree stands somewhat higher or lower than on the far surface it was planted on: found out for those near you, a few at a time, the nearest first. The same for what hangs from an edge (vines, more-trees.js).
-  const seats=o.seat?{done:new Uint8Array(count),at:0,late:0}:null,H=P.meshes[3].geometry.attributes,hung=H.from.array.slice(),loose=o.seat?Array.from({length:hung.length/4},(_,i)=>i).filter(i=>!H.rest.array[i*4+1]):[];
-  function seat(ms){const t=performance.now();for(const l of near){if(l.d>42||performance.now()-t>ms)break;if(l.set)continue;let all=true;for(const i of l.ids){if(seats.done[i])continue;if(performance.now()-t>ms){all=false;break;}seats.done[i]=1;const q=i*12;if(table[q+5]>7.5)continue;const y=o.seat(l.j,[table[q],table[q+1],table[q+2]],[0,1,0]);if(y!==0){const y0=y===null?-.8:y;table[q+1]+=y0;book.image.data[q+1]=table[q+1];seats.late++;}}if(all)l.set=true;else break;}
-    if(seats.late&&(S.wait-=1)<0){S.wait=12;seats.late=0;book.needsUpdate=true;}
+  let S0=0;const rows9=new Set()/* FAST: rows of the book that are to go to the card */,seats=o.seat?{done:new Uint8Array(count),at:0,late:0}:null,H=P.meshes[3].geometry.attributes,hung=H.from.array.slice(),loose=o.seat?Array.from({length:hung.length/4},(_,i)=>i).filter(i=>!H.rest.array[i*4+1]):[];
+  // JOURNEY: no vine hangs before a place one climbs or glides back to (from afar they are right, from near each is a sheet some metres wide). how: which way it looks, how long, ..
+  if(keep.some(q=>q[4]))for(let i=0;i<hung.length/4;i++){const o=i*4,x=hung[o],y=hung[o+1],z=hung[o+2],j=hung[o+3],l=abs(H.how.array[o+1]),by=(X,Y,Z,r)=>hypot(x-X,z-Z)<r&&y>Y-.7&&y-l<Y+.7;if(keep.some(q=>q[0]===j&&by(q[1],q[2],q[3],2.2))||reach[j].some(q=>by(q.x,q.y,q.z,2.2))){H.how.array[o+1]=0;H.how.needsUpdate=true;H.from.array[o]=hung[o]+1e-4;S0++;}}
+  function seat(ms){const t=performance.now();for(const l of near){if(l.d>42||performance.now()-t>ms)break;if(l.set)continue;let all=true;for(const i of l.ids){if(seats.done[i])continue;if(performance.now()-t>ms){all=false;break;}seats.done[i]=1;const q=i*12;if(table[q+5]>7.5)continue;const y=o.seat(l.j,[table[q],table[q+1],table[q+2]],[0,1,0]);if(y!==0){const y0=y===null?-.8:y;table[q+1]+=y0;book.image.data[q+1]=table[q+1];seats.late++;rows9.add(floor(q/4/DOTS));/* FAST */}}if(all)l.set=true;else break;}
+    if(seats.late&&(S.wait-=1)<0){S.wait=12;seats.late=0;if(typeof giantFast!=='undefined'&&giantFast.on)for(const r of rows9)giantFast.rows(renderer,book,r,r+1);/* FAST: 4 MB else */else book.needsUpdate=true;rows9.clear();}
     // (a few of the vines at each picture, round and round, those near you)
     let some=false;for(let n=0;n<400&&loose.length;n++){const w=loose[seats.at=(seats.at+1)%loose.length],q=w*4,j=hung[q+3],e=back[j];if(H.from.array[q]!==hung[q]||hypot(e.x-hung[q],e.y-hung[q+1],e.z-hung[q+2])>42)continue;const f=H.how.array[q],nn=[sin(f),0,cos(f)],y=o.seat(j,[hung[q],hung[q+1],hung[q+2]],nn);if(y===null){H.how.array[q+1]=0;H.how.needsUpdate=true;H.from.array[q]=hung[q]+1e-4;some=true;continue;}   // (no rock there any more: it would hang in the air)
       H.from.array[q]=hung[q]+nn[0]*(y+.02)+1e-4;H.from.array[q+2]=hung[q+2]+nn[2]*(y+.02);some=true;if(performance.now()-t>ms*1.5)break;}
@@ -198,20 +209,29 @@ const giantTrees=(world,o)=>{
   const S={fine:0,coarse:0,cards:0,trees:count,look:0,wait:0},v=new V3(),back=[...Array(J)].map(()=>new V3()),inv=new M4(),near=[];
   const put=(s,i)=>{if(s.n===s.ids.length){const a=new Float32Array(s.n*2);a.set(s.ids);s.ids=a;}s.ids[s.n++]=i;};
   // Those that the edge of the near rock may touch come first (close: how many), so that the near picture is not asked for all of them.
-  let hither=false;const push=(s,i)=>{if(hither)put(s,i);else s.rest.push(i);};
+  let hither=false,lot=null;const push=(s,i)=>{if(s.lots&&s.last!==lot){s.last=lot;s.lots.push(lot);}/* FAST */if(hither)put(s,i);else s.rest.push(i);};
   // eye: yours in his world; shown: how far the near rock goes; lens: as in look.js (giantGreen). Which tree belongs to which set is told anew ten times a second; how far each has gone over into the next, each tells itself.
-  function view(eye,lens,dt){
-    own.lens.value.copy(lens);S.look-=dt;if(S.look>0){if(seats&&near.length)seat(1.2);return;}S.look=.1;const g=giant.group.matrixWorld,X=B.joints.value,ball=own.ball.value.w,px=own.eye.value||1000,k9=px*10;
+  // FAST: a kind of tree of which none is in the picture is not drawn. (lots: where its trees stand.)
+  const on9=typeof giantFast!=='undefined'&&giantFast.on,world9=new M4(),at9=new V3(),ofJoint=[];
+  const inView=l=>{const T=giantFast.round;if(l.round!==T){l.round=T;let m=ofJoint[l.j];if(!m)m=ofJoint[l.j]={round:-1,m:new M4()};if(m.round!==T){m.round=T;m.m.multiplyMatrices(giant.group.matrixWorld,B.joints.value[l.j]);}at9.copy(l.at).applyMatrix4(m.m);l.seen=giantFast.there(at9.x,at9.y,at9.z,l.r*10+5);}return l.seen;};
+  function view(eye,lens,dt){tell(eye,lens,dt);if(!on9||!S.first)return;for(let i=0;i<sets.length;i++){const s=sets[i];if(!s.lotsNow||!s.now)continue;let seen=false;for(const l of s.lotsNow)if(inView(l)){seen=true;break;}pairs[i][0].visible=s.outNow&&seen;pairs[i][0].userData.close=s.closeNow>0&&seen;}}
+  function tell(eye,lens,dt){
+    // FAST: bit by bit: some .6 ms a picture.
+    own.lens.value.copy(lens);S.look-=dt;const bits=typeof giantFast!=='undefined'&&giantFast.on&&dt>0&&S.first,end=performance.now()+(bits?.6:1e9);if(!job){if(S.look>0){if(seats&&near.length)seat(bits?.6:1.2);return;}S.look=.1;S.first=true;job=told(eye.clone(),end);}
+    job.end=end;while(!job.next().done)if(performance.now()>end)return;job=null;
+  }
+  let job=null;function*told(eye){
+    const g=giant.group.matrixWorld,X=B.joints.value,ball=own.ball.value.w,px=own.eye.value||1000,k9=px*10;
     for(let j=0;j<J;j++)back[j].copy(eye).applyMatrix4(inv.multiplyMatrices(g,X[j]).invert());
-    for(const s of sets){s.n=0;s.rest.length=0;}near.length=0;
+    for(const s of sets){s.n=0;s.rest.length=0;s.out=false;s.lots=[];}near.length=0;cards.out=heaps.out=true;
     for(const l of list){const e=back[l.j],d=hypot(e.x-l.at.x,e.y-l.at.y,e.z-l.at.z)-l.r;if(d*SMALL[0]>7*px)continue;l.d=d;near.push(l);}
-    near.sort((a,b)=>a.d-b.d);
+    yield;near.sort((a,b)=>a.d-b.d);yield;
     // (Where all of a lot are so far away that they are pictures, none is asked by itself.)
-    const bulk=[];for(const l of near){const e=back[l.j];if(l.plain&&l.d*10*sqrt(3/l.high)>FAR[1]+6){bulk.push(l.all);continue;}for(const i of l.ids){const q=i*12,h=table[q+3],k=table[q+5],heap=k>7.5,d=hypot(e.x-table[q],e.y-table[q+1]-(heap?0:h*.5),e.z-table[q+2])*10,m=d*sqrt((heap?1:3)/h);
-      const a=heap?HEAP[0]:FINE,b=heap?HEAP[1]:FAR,slack=6;hither=d<92+h*13;if(m<a[1]+slack)push(fineSets[k],i);if(m>a[0]-slack&&m<b[1]+slack)push(coarseSets[k],i);if(m>b[0]-slack){if(heap){if(m<HEAP[2][1])push(heaps,i);}else if(h*k9/d>SMALL[0]*.9)push(cards,i);}}}
+    const bulk=[];let k0=0;for(const l of near){if((k0+=l.ids.length)>64){k0=0;yield;}const e=back[l.j];lot=l;if(l.plain&&l.d*10*sqrt(3/l.high)>FAR[1]+6){bulk.push(l.all);continue;}for(const i of l.ids){const q=i*12,h=table[q+3],k=table[q+5],heap=k>7.5,d=hypot(e.x-table[q],e.y-table[q+1]-(heap?0:h*.5),e.z-table[q+2])*10,m=d*sqrt((heap?1:3)/h);
+      const a=heap?HEAP[0]:FINE,b=heap?HEAP[1]:FAR,slack=6;hither=d<92+h*13;const out=d+(heap?1.3:.72)*h*10>ball-10;/* FAST: any of it behind the ball's edge? */if(m<a[1]+slack){push(fineSets[k],i);if(out)fineSets[k].out=true;}if(m>a[0]-slack&&m<b[1]+slack){push(coarseSets[k],i);if(out)coarseSets[k].out=true;}if(m>b[0]-slack){if(heap){if(m<HEAP[2][1])push(heaps,i);}else if(h*k9/d>SMALL[0]*.9)push(cards,i);}}}
     for(const s of sets){s.close=s.n;for(const i of s.rest)put(s,i);}
     {let n=cards.n;for(const a of bulk)n+=a.length;if(n>cards.ids.length){const a=new Float32Array(n+4096);a.set(cards.ids.subarray(0,cards.n));cards.ids=a;}for(const a of bulk){cards.ids.set(a,cards.n);cards.n+=a.length;}}
-    sets.forEach((s,i)=>{let id=s.g.attributes.id;if(id.array.length<s.n){id=new THREE.InstancedBufferAttribute(new Float32Array(s.ids.length),1);id.setUsage(THREE.DynamicDrawUsage);s.g.setAttribute('id',id);}id.array.set(s.ids.subarray(0,s.n));id.clearUpdateRanges();id.addUpdateRange(0,s.n);id.needsUpdate=s.n>0;pairs[i][0].visible=s.n>0;pairs[i][0].userData.close=s.close>0;});
+    yield;sets.forEach((s,i)=>{s.now=s.n;s.closeNow=s.close;s.outNow=s.out;s.lotsNow=s===cards||s===heaps?null:s.lots;s.lots=null;s.last=null;let id=s.g.attributes.id;if(id.array.length<s.n){id=new THREE.InstancedBufferAttribute(new Float32Array(s.ids.length),1);id.setUsage(THREE.DynamicDrawUsage);s.g.setAttribute('id',id);s.g._maxInstanceCount=undefined;/* FAST: as in meadow.js */}id.array.set(s.ids.subarray(0,s.n));id.clearUpdateRanges();id.addUpdateRange(0,s.n);id.needsUpdate=s.n>0;pairs[i][0].visible=s.n>0&&(s.out||typeof giantFast==='undefined'||!giantFast.on);pairs[i][0].userData.close=s.close>0;});
     S.fine=fineSets.reduce((a,s)=>a+s.n,0);S.coarse=coarseSets.reduce((a,s)=>a+s.n,0);S.cards=cards.n+heaps.n;
   }
   return {view,S,pairs,sheet,snaps,own,GROWN,table,small,kit:{still,LIT,LIGHT,AIR,TREE,leafV,leafF,cardV,cardF,FINESETS,own}};

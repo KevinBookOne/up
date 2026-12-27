@@ -107,7 +107,7 @@ function ringArt(scene,look,rings){
   function view(camera,dt,{S,list,course,night:dusk}){
     night.value=dusk;const e=camera.position;
     for(const n of list){
-      const g=own[n.i],q=n.q,[P,out]=course(q),m=P[0],up=q.up?q.up(S.clock):[0,1,0],a=q.at(S.clock),far=hypot(e.x-m[0],e.y-m[1],e.z-m[2]),there=q.open&&!q.open()?0:1;
+      const g=own[n.i],q=n.q,[P,out]=course(q),m=P.mid||P[0]/* CLEAR: where the ring is now */,up=q.up?q.up(S.clock):[0,1,0],a=q.at(S.clock),far=hypot(e.x-m[0],e.y-m[1],e.z-m[2]),there=q.open&&!q.open()?0:1;
       const U=g.air.U;frame(U.M.value,m,out);U.run.value=n.run%ROUND;U.live.value+=(there-U.live.value)*(1-exp(-dt*2));if(!U.live.value)U.live.value=there;U.drawn.value=n.drawn;U.hot.value=n.hot;g.air.show(warm>0||far<420&&U.live.value>.01);
       // The way it throws: of the flight itself, its first metres.
       if(!n.way)n.way=R.way(...course(q));else n.way.set(...course(q));for(let i=0;i<N;i++){const o=n.way.at(min(n.way.L*.5,FAR)*i/(N-1),q0).at;g.beam.way[i].set(o[0],o[1],o[2]);}

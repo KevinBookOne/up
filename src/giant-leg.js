@@ -33,7 +33,10 @@ const giantLeg=(()=>{
 function giantLevel(){
   const {abs,min,max,hypot,atan2,sin,cos,PI}=Math,L=giantLeg,{deg}=L,{smin,smax}=caveMath,noise=caveNoise(20261226);
   // TOP: the ledge over his knee, where the way ends. RING: how far the ledge you start on stands out, all the way round.
-  const TOP=38,RING=3.1,THIGH=.66,BOX={x0:-13,x1:13,y0:-4,y1:47,z0:-13.5,z1:13.5,cell:.25};
+  const TOP=38,RING=3.1,THIGH=.66,BOX={x0:-13,x1:13,y0:-4,y1:57,z0:-13.5,z1:13.5,cell:.25};// LIFT: up to 57 m, for the collar (47 before)
+  // LIFT: over his knee a collar of old iron lies round the thigh, from y0 to y1: no pick holds in it, and it is far too high for a jump. Only he throws you past it, as his foot comes down (situation 13).
+  // out, more: how far it stands out of the thigh below, and so much farther above, over flare metres (m); rim: its edge stands up so high round the ledge over it: so no stick with a rope (15 m), thrown from the ledge, in a running jump or from a rope under it, finds rock over it; back: over it the rock is set back so far: room to stand, and rough rock to catch; high: it comes out again from so far over it, over run metres.
+  const BELT={y0:40.5,y1:46.9,out:.34,more:2.1,flare:3.8,rim:1,back:1.65,high:5,run:14};
   // The small rests: f: bearing, y: top, w: half width, d: how far out, h: how far below its top it starts to lean out. Most are bulges, boulders he has
   // grown round, flat on top; cut: a ledge in the rock. spot: where practice begins. His front, his right side, his rear, his left side (toward the other leg).
   const LIPS=[
@@ -48,13 +51,14 @@ function giantLevel(){
   const SPIKES=[[-8,9.7,0],[13,24.7,2],[92,16.6,1],[103,29.6,3],[187,10.1,2],[-104,10.6,3],[-103,30.1,1]].map(([f,y,look])=>({f,y,look:['trap','vines','burrs','canes'][look],size:.95}));
   // A slab that has fallen out, beside the ledge on his left side, toward his rear: from z0 to z1, y0 to y1, so deep (m). (Its foot slopes out: nothing to stand on.)
   const HOLE={x:-L.WIDE,z0:1.15,z1:4.6,y0:17.6,y1:25.4,deep:2.3};
-  const turn=a=>a-2*PI*Math.round(a/(2*PI));
+  const turn=a=>a-2*PI*Math.round(a/(2*PI)),thick=y=>THIGH+(y>46?.95*L.ease(min(1,(y-46)/46)):0);// LIFT: (as giant-art.js draws the rest of it)
+  const setBack=y=>y<BELT.y1-.3?0:BELT.back*(1-L.ease(max(0,min(1,(y-BELT.y1-BELT.high)/BELT.run))));// LIFT
   function layer(y){
-    const lips=LIPS.filter(q=>y>q.y-q.h-1.4&&y<q.y+1.2),hole=y>HOLE.y0-1&&y<HOLE.y1+1,knee=y>TOP-1.5,ring=y<2.2;
+    const lips=LIPS.filter(q=>y>q.y-q.h-1.4&&y<q.y+1.2),hole=y>HOLE.y0-1&&y<HOLE.y1+1,knee=y>TOP-1.5,ring=y<2.2,over=y>BELT.y0-1,thigh=thick(y),gone=setBack(y);// LIFT
     // It swells a little at the calf and over the knee.
     const w=1+.035*sin(y*.17+.8)+.03*sin(y*.41);
     return (x,z)=>{
-      const r=hypot(x,z);if(r<3.6)return r-7;if(r>12.6&&!ring)return min(4,L.column(x,z,w)-.6);
+      const r=hypot(x,z);if(r<(over?1.4:3.6))/* LIFT: over the collar the wall is set back nearly to there */return r-7;if(r>12.6&&!ring)return min(4,L.column(x,z,w)-.6);
       const f=atan2(x,-z),plain=L.column(x,z,w);let base=plain;
       if(base<1.6&&base>-1.6){
         const lump=noise(x*.42+3,y*.36,z*.42);base-=L.out(f,y,noise)+.2*noise(x*.3,y*.3,z*.3)+.08*noise(x*.95+7,y*.8,z*.95)+.55*max(0,lump-.32);
@@ -62,8 +66,9 @@ function giantLevel(){
       }
       let a=base*.94;
       if(knee){
-        const top=y-TOP-.09*noise(x*.5,1,z*.5),up=L.column(x,z,THIGH)-.25*noise(x*.3,y*.3,z*.3)-.3*L.out(f,y,noise,5);
+        const top=y-TOP-.09*noise(x*.5,1,z*.5),up=L.column(x,z,thigh)+gone-.25*noise(x*.3,y*.3,z*.3)-.3*L.out(f,y,noise,5);
         a=smin(smax(a,top,.35),up*.94,.5);
+        if(over){const c=L.column(x,z,thigh)-BELT.out;a=smin(a,smax(c-BELT.more*L.ease(max(0,min(1,(y-BELT.y1)/BELT.flare+1))),max(BELT.y0-y,y-BELT.y1-.03*noise(x*1.3,1,z*1.3)-BELT.rim*L.ease(max(0,min(1,(c-BELT.more+1)/.12)))),.14),.12);}// LIFT
       }
       if(base<2.6)for(const q of lips){
         const t=turn(f-q.a);if(abs(t)>1.2||abs(t)*r>q.w*1.4+1)continue;
@@ -84,7 +89,7 @@ function giantLevel(){
   function normal(x,y,z,e=.1){const a=rock(x+e,y,z)-rock(x-e,y,z),b=rock(x,y+e,z)-rock(x,y-e,z),c=rock(x,y,z+e)-rock(x,y,z-e),l=hypot(a,b,c)||1;return [a/l,b/l,c/l];}
   // The rock at a bearing and height, from outside: {x,y,z, n}.
   function wallAt(f,y){
-    const a=f*deg,ux=sin(a),uz=-cos(a);let r=12.4,d;while((d=rock(ux*r,y,uz*r))>.002&&r>3)r-=max(.004,d*.7);
+    const a=f*deg,ux=sin(a),uz=-cos(a);let r=12.4,d;while((d=rock(ux*r,y,uz*r))>.002&&r>1.6/* LIFT (3) */)r-=max(.004,d*.7);
     return {x:ux*r,y,z:uz*r,n:normal(ux*r,y,uz*r)};
   }
   // The trees' trunks: points along the middle, [x,y,z, how thick].
@@ -101,7 +106,8 @@ function giantLevel(){
   function F(x,y,z){const d=rock(x,y,z);if(d<=0)return d;let e=d;for(const q of TREES){const v=y-q.y;if(v>-3&&v<5.4&&abs(x-q.x)<3.4&&abs(z-q.z)<3.4)e=min(e,trunk(x,y,z,q));}return e;}
   // Whether a pick at q {x,y,z} is in a tree: wood holds it fast, whatever he does (carryPlay).
   const inTree=q=>TREES.some(t=>abs(q.y-t.y-1.2)<4.6&&hypot(q.x-t.x,q.z-t.z)<3.4&&trunk(q.x,q.y,q.z,t)<min(.1,rock(q.x,q.y,q.z)));
-  const kit=caveKit(F,{top:46,bottom:-60}),M=kit.movement;
+  const belted=q=>q.y>BELT.y0-.04&&q.y<BELT.y1+(hypot(q.x,q.z)>5.4?BELT.rim+.1:.05)&&hypot(q.x,q.z)<9;// LIFT
+  const kit=caveKit(F,{top:55,bottom:-60})/* LIFT (46) */,M=kit.movement;
   // The middle of the standing room at bearing a, height y, facing the leg.
   function stand(a,y,from=6,to=12.4){
     const ux=sin(a),uz=-cos(a);let lo=0,hi=0;
@@ -109,8 +115,8 @@ function giantLevel(){
     return {lo,hi,at(k){const r=lo+(hi-lo)*k,x=ux*r,z=uz*r;return {x,z,y:kit.floorAt(x,z,y+.1),yaw:PI-a,pitch:.3,room:hi-lo,f:a/deg};}};
   }
   // Where you are put: the ring at each of its four sides, the ledges, the top. (The first is where you start.)
-  const RINGS=[0,90,180,-90].map(f=>stand(f*deg,0,6,11.4).at(.55)),RESTS=[...LIPS,...TREES],LEDGES=[...RINGS,...RESTS.map(q=>stand(q.a,q.y).at(.35)),...[0,90,180,-90].map(f=>stand(f*deg,TOP,4).at(.4))];
-  const KINDS=LEDGES.map((q,i)=>i<4?'ring':i<4+RESTS.length?RESTS[i-4].kind:'top'),SPOTS={ring:1};// (his walk begins at his side: there every move is felt; at his front he only presses you on)
+  const RINGS=[0,90,180,-90].map(f=>stand(f*deg,0,6,11.4).at(.55)),RESTS=[...LIPS,...TREES],LEDGES=[...RINGS,...RESTS.map(q=>stand(q.a,q.y).at(.35)),...[0,90,180,-90].map(f=>stand(f*deg,TOP,4).at(.4)),...[0,90,180,-90].map(f=>stand(f*deg,BELT.y1,2.6,6.8).at(.45))/* LIFT: over the collar */];
+  const KINDS=LEDGES.map((q,i)=>i<4?'ring':i<4+RESTS.length?RESTS[i-4].kind:i<8+RESTS.length?'top':'over'),SPOTS={ring:1,belt:4+RESTS.length+1/* LIFT */};// (his walk begins at his side: there every move is felt; at his front he only presses you on)
   LIPS.forEach((q,i)=>{if(q.spot)SPOTS[q.spot]=4+i;});
   let seed=6161;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
@@ -118,8 +124,8 @@ function giantLevel(){
   const level={
     name:'giant',title:'GIANT',goal:'Climb his leg to the top',note:'Test room: you climb a leg of the walking giant. He moves, and you slide the other way.',
     live:false,bloomLuma:true,kit:[],egg:null,start:LEDGES[0],sight:2600,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,noCrystals:true,
-    LAND:TOP,TOP:46,WAY_UP:TOP,RING,HOLE,THIGH,BOX,LIPS,TREES,RESTS,LEDGES,KINDS,SPOTS,inTree,LEANS,field,rock,F,normal,wallAt,stand,noise,rand,centre:()=>[0,0],
-    clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<LEANS}),
+    LAND:TOP,TOP:55,WAY_UP:TOP,BELT,setBack,/* LIFT */RING,HOLE,THIGH,BOX,LIPS,TREES,RESTS,LEDGES,KINDS,SPOTS,inTree,LEANS,field,rock,F,normal,wallAt,stand,noise,rand,centre:()=>[0,0],
+    clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>belted(q)?{kind:'bronze',tile:-1,lean:n.y<LEANS,rim:true}/* LIFT */:{kind:'stone',tile:-1,lean:n.y<LEANS},
     bombs:Infinity,places:()=>['gun',null],
     floorAt:kit.floorAt,ceilingAt:kit.ceilingAt,slideCircle:kit.slideCircle,insideBody:kit.insideBody,solidAt:kit.solidAt,rayDistance:kit.rayDistance,rayHit:kit.rayHit,beside:kit.beside,
     hazard:()=>false,height:(x,z)=>max(-60,kit.floorAt(x,z,1)),walkable:()=>false,
@@ -127,7 +133,7 @@ function giantLevel(){
     isHazard:()=>false,hazardTop:()=>-Infinity,groundBelow:(x,y,z)=>kit.floorAt(x,z,y,0),placeAt:()=>null,
     // The first is the room's one line (giant-room.js); the last five are the arms' (climbRoom).
     hints:['','Left arm at full reach: click '+K[0]+' to let go','Right arm at full reach: click '+K[1]+' to let go','As far as you reach: grip further on','<kbd>F</kbd> shoot · '+K[0]+' pickaxe back','<kbd>F</kbd> shoot · '+K[1]+' pickaxe back'],
-    part:()=>0,ledgeAt:p=>{if(!p.ground)return -1;let b=-1,d=2.6;LEDGES.forEach((q,i)=>{const e=hypot(p.x-q.x,p.z-q.z);if(abs(p.y-q.y)<.6&&(i<4||i>=LEDGES.length-4||e<2.2)&&(e<d||b<0)){b=i;d=e;}});return b;},
+    part:()=>0,ledgeAt:p=>{if(!p.ground)return -1;let b=-1,d=2.6;LEDGES.forEach((q,i)=>{const e=hypot(p.x-q.x,p.z-q.z);if(abs(p.y-q.y)<.6&&(i<4||i>=4+RESTS.length/* LIFT */||e<2.2)&&(e<d||b<0)){b=i;d=e;}});return b;},
     demo:(scene,p,fight)=>giantTeach(p,fight,level,giantRoom(scene,p,fight,level)),
     get map(){return tex||(tex=stoneNoise(grain));},
     buildScene:(scene,shared)=>buildGiantScene(scene,shared,level),

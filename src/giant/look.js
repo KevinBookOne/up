@@ -7,10 +7,10 @@ const giantCubes=(world,scene,shared)=>{
   const {min,max}=Math,V3=THREE.Vector3,V4=THREE.Vector4,M4=THREE.Matrix4,giant=world.giant,own=giant.mesh.material,K=giantSkin;
   const D=2048,shade=new THREE.WebGLRenderTarget(D,D);shade.depthTexture=new THREE.DepthTexture(D,D,THREE.UnsignedIntType);
   // cuts: how far each part of him is cut away round you: as far as there are cubes of it (middle.js: farther than the near ones); lie: there this one's cubes lie on him. hole: your eyes in the world and how far the near cubes go; here: frame -> world; eyeAt3: your eyes in the frame; rim: from how far to how far this level is seen (m); spot: his joint and the cube's corner in his units.
-  const U={...own.uniforms,here:{value:new M4()},hole:{value:new V4(0,0,0,0)},ring:{value:new V4(0,17,0,80)},spot:{value:new V3()},eyeAt:{value:new V3()},eyeW:{value:new V3()},nearMap:{value:shade.depthTexture},nearMat:{value:new M4()},cut:{value:80},lie:{value:80},cuts:{value:new Float32Array(giant.uniforms.joints.value.length).fill(0)},...giantRock.uniforms(shared)};
+  const U={...own.uniforms,here:{value:new M4()},hole:{value:new V4(0,0,0,0)},ring:{value:new V4(0,17,0,80)},spot:{value:new V3()},eyeAt:{value:new V3()},eyeW:{value:new V3()},nearMap:{value:shade.depthTexture},nearMat:{value:new M4()},cut:{value:80},lie:{value:80},headCut:{value:0},cuts:{value:new Float32Array(giant.uniforms.joints.value.length).fill(0)},...giantRock.uniforms(shared)};
   // ---------- he himself: cut away where the cubes are ----------
-  const plain=own.fragmentShader,patch=(m,all)=>{if(!m||m.userData.cut)return;m.userData.cut=true;for(const k of ['hole','cuts','colorMap','surfaceMap','rockNormal','dotAt'])m.uniforms[k]=U[k];
-    m.fragmentShader=giantRock.dress(m.fragmentShader,false).replace('void main(){','uniform vec4 hole;'+(all?'uniform float cuts['+giant.uniforms.joints.value.length+'];':'')+'void main(){{vec3 o=vW-hole.xyz;float r='+(all?'max(hole.w,cuts[int(vI.x+.5)])':'hole.w')+';if(dot(o,o)<r*r)discard;}');m.needsUpdate=true;};
+  const plain=own.fragmentShader,patch=(m,all)=>{if(!m||m.userData.cut)return;m.userData.cut=true;const each=typeof giantFast!=='undefined'&&giantFast.on;/* EACH PART: cut away as far as its own cubes go */for(const k of ['hole','cuts','headCut','colorMap','surfaceMap','rockNormal','dotAt'])m.uniforms[k]=U[k];
+    m.fragmentShader=giantRock.dress(m.fragmentShader,false).replace('void main(){','uniform vec4 hole;uniform float headCut;'+(all?'uniform float cuts['+giant.uniforms.joints.value.length+'];':'')+'void main(){{vec3 o=vW-hole.xyz;float r='+(all?each?'cuts[int(vI.x+.5)]':'max(hole.w,cuts[int(vI.x+.5)])':each?'headCut':'hole.w')+';if(dot(o,o)<r*r)discard;}');m.needsUpdate=true;};
   patch(own,true);if(giant.head)patch(giant.head.mesh.material,false);
 
   // ---------- the same shader, changed where it has to know better ----------
@@ -30,8 +30,9 @@ const giantCubes=(world,scene,shared)=>{
     fragmentShader:'uniform vec4 ring;varying float vR,vM;void main(){if(vM>.99/* (metal is not drawn there: tech.js) */||vR>ring.y-1.7||vR<ring.x)discard;gl_FragColor=vec4(1.);}'});
   let top=giant.mesh;while(top.parent)top=top.parent;const masks=new THREE.Group();top.add(masks);
   const all=new Set(),group=new THREE.Group(),shades=new THREE.Scene();scene.add(group);
-  const S={shown:[0,0,0],bad,tris:0,tufts:null,meadow:null};   // tufts: giantTufts, what grows on the finest cubes
+  const S={shown:[0,0,0],bad,tris:0,tufts:null,meadow:null},fast=typeof giantFast!=='undefined'&&giantFast.on?giantFast.cubes({world,U,S,wide:K.wide,vertex,frag,masks,group,shades}):null;/* FAST */   // tufts: giantTufts, what grows on the finest cubes
   function show(c){
+    if(fast){const r=c.data,keep={pos:r.pos,nor:r.nor,info:r.info};fast.show(c,r);c.mesh=c.fast;all.add(c);S.tris+=r.idx.length/3;if(c.level===0&&S.tufts)S.tufts.grow(c,keep,true);else if(S.meadow)S.meadow.sow(c,keep,c.part,true);return;}   // FAST
     const g=new THREE.BufferGeometry(),r=c.data,a=(n,v,k)=>g.setAttribute(n,new THREE.BufferAttribute(v,k));a('position',r.pos,3);a('normal',r.nor,3);a('base',r.base,3);a('gap',r.gap,1);a('info',r.info,4);g.setIndex(new THREE.BufferAttribute(r.idx,1));
     g.boundingSphere=new THREE.Sphere(new V3(1,1,1).multiplyScalar(K.wide(c.level)/2),K.wide(c.level)*.9+3);
     const m=new THREE.Mesh(g,mat),h=giant.uniforms.home.value[c.part],spot=new V3(h.x+c.x/10,h.y+c.y/10,h.z+c.z/10);m.matrixAutoUpdate=false;
@@ -39,10 +40,11 @@ const giantCubes=(world,scene,shared)=>{
     m.onBeforeRender=()=>{rim();U.spot.value.copy(spot);U.lie.value=Math.max(S.shown[2],U.cuts.value[c.part],1);mat.uniforms.bone.value=c.part;mat.uniformsNeedUpdate=true;};
     const q=new THREE.Mesh(g,depth);q.matrixAutoUpdate=false;q.onBeforeRender=()=>{rim();depth.uniformsNeedUpdate=true;};shades.add(q);c.shade=q;const k0=new THREE.Mesh(g,mask);k0.matrixAutoUpdate=false;k0.renderOrder=-9;k0.onBeforeRender=()=>{const s=S.shown,l=c.level;mask.uniforms.ring.value.set(l?s[l-1]:-1,s[l],l,0);U.lie.value=Math.max(s[2],U.cuts.value[c.part],1);mask.uniformsNeedUpdate=true;};masks.add(k0);c.mask=k0;c.mesh=m;group.add(m);all.add(c);c.green=c.level===0&&S.tufts?S.tufts.grow(c,r):[];for(const k of c.green)group.add(k);S.tris+=r.idx.length/3;if(S.meadow)S.meadow.sow(c,r);for(const k of ['pos','nor','base','gap','info','idx'])r[k]=null;
   }
-  function hide(c){if(!all.has(c))return;if(S.meadow)S.meadow.mow(c);all.delete(c);S.tris-=c.mesh.geometry.index.count/3;c.mesh.geometry.dispose();group.remove(c.mesh);for(const k of c.green){group.remove(k);k.geometry.dispose();}shades.remove(c.shade);masks.remove(c.mask);c.mesh=c.shade=c.mask=null;}
+  function hide(c){if(!all.has(c))return;if(S.meadow)S.meadow.mow(c);all.delete(c);if(fast){S.tris-=c.fast.count/3;if(S.tufts)S.tufts.gone(c);fast.hide(c);c.mesh=null;return;}/* FAST */S.tris-=c.mesh.geometry.index.count/3;c.mesh.geometry.dispose();group.remove(c.mesh);for(const k of c.green){group.remove(k);k.geometry.dispose();}shades.remove(c.shade);masks.remove(c.mask);c.mesh=c.shade=c.mask=null;}
   // Once a picture. near: giantNear; here: frame -> world (Matrix4); eye: your eyes in the frame. How far each level is seen grows softly as cubes come in, and never past what is there.
   const lamp=new THREE.OrthographicCamera(-1,1,1,-1,1,400),sun=new V3(),inv=new M4(),o=new V3();
-  function view(near,here,eye,dt){
+  function view(near,here,eye,dt,camera){
+    if(fast)return each(near,here,eye,dt,camera);   // FAST
     const F=near.S.far,L=[15,40,80];for(let l=0;l<3;l++){let to=min(L[l],max(0,F[l]-1.5));if(to<3)to=0;S.shown[l]=min(to,S.shown[l]+dt*(l?60:25));}
     // (A finer level only inside a coarser one.)
     S.shown[1]=max(S.shown[1],0);if(S.shown[2]<S.shown[1]||S.shown[2]<S.shown[0])S.shown[2]=min(min(L[2],max(0,F[2]-1.5)),max(S.shown[0],S.shown[1],S.shown[2]));
@@ -51,6 +53,14 @@ const giantCubes=(world,scene,shared)=>{
       c.mesh.matrix.copy(q.back).multiply(M.makeTranslation(c.x,c.y,c.z));c.mesh.matrixWorldNeedsUpdate=true;c.mask.matrix.multiplyMatrices(here,c.mesh.matrix);c.shade.matrix.copy(c.mesh.matrix);c.shade.matrixWorldNeedsUpdate=true;for(const k of c.green){k.visible=c.mesh.visible;k.matrix.copy(c.mesh.matrix);k.matrixWorldNeedsUpdate=true;}}
   }
   const M=new M4();
+  // FAST, EACH PART: the same, told for each part of him by itself: S.of(part) -> how far each level of it is seen. S.shown: of the one you are on: it goes on while the others go by. least: the smallest of all near you.
+  const HEAD=giantWalk.PARTS.indexOf('head'),by=new Map(),NONE=[0,0,0],L=[15,40,80];S.of=n=>fast?by.get(n)||NONE:S.shown;S.least=()=>{let a=S.shown[2];for(const s of by.values())a=min(a,s[2]);return a;};
+  const grown=(s,F,dt)=>{for(let l=0;l<3;l++){let to=min(L[l],max(0,F(l)-1.5));if(to<3)to=0;s[l]=min(to,s[l]+dt*(l?60:25));}if(s[2]<s[1]||s[2]<s[0])s[2]=min(min(L[2],max(0,F(2)-1.5)),max(s[0],s[1],s[2]));};
+  function each(near,here,eye,dt,camera){dt=max(0,dt);
+    const time=performance.now();for(const n of by.keys()){const q=near.parts.get(n);if(!q||!q.e)by.delete(n);}for(const [n,q] of near.parts){if(!q.e)continue;let s=by.get(n);if(!s){by.set(n,s=[0,0,0]);grown(s,l=>near.there(q,l,time),1e3);/* (near you all at once: all of it that is there) */}grown(s,l=>near.there(q,l,time),dt);}
+    const own=by.get(near.S.on);if(own)for(let l=0;l<3;l++)S.shown[l]=own[l];else grown(S.shown,l=>near.S.far[l],dt);
+    U.cut.value=max(1,S.shown[2]);U.here.value.copy(here);U.eyeAt.value.copy(eye);o.copy(eye).applyMatrix4(here);U.eyeW.value.copy(o);U.hole.value.set(o.x,o.y,o.z,S.shown[2]);U.headCut.value=S.of(HEAD)[2];fast.view(near,eye,camera);
+  }
   // The near rock's shadow on itself, seen from the sun.
   function shadow(renderer,eye,wide=34){
     sun.copy(world.SUN).transformDirection(inv.copy(U.here.value).invert());lamp.left=lamp.bottom=-wide;lamp.right=lamp.top=wide;lamp.updateProjectionMatrix();
@@ -59,7 +69,7 @@ const giantCubes=(world,scene,shared)=>{
     U.nearMat.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(lamp.projectionMatrix).multiply(lamp.matrixWorldInverse);
     const was=renderer.getRenderTarget();renderer.setRenderTarget(shade);renderer.clear();renderer.render(shades,lamp);renderer.setRenderTarget(was);
   }
-  return {S,U,mat,group,show,hide,view,shadow,patch,all,shade,vertex,text};
+  return {S,U,mat,group,show,hide,view,shadow,patch,all,shade,vertex,text,fast};
 };
 giantCubes.eyes=s=>'uniform vec3 eyeW;\n'+s.replace(/cameraPosition/g,'eyeW');
 // What is changed in his fragment shader (after rock.js): [what is there, what comes in its place]. vK: 1 near .. 0 as far as he himself. CHANGES: the near cubes, drawn in your frame; FAR: the coarse ones behind them, drawn in his world.
@@ -138,7 +148,7 @@ const giantGreen=(world,cubes,trees)=>{
       k.fragmentShader=k.fragmentShader.replace('under=vI.w*smoothstep(-.9,.9,N.y+.35*n.y);','under=max(vI.w,.55)*(.45+.55*smoothstep(-.9,.9,N.y+.35*n.y));');cut(k,true);near=new THREE.Mesh(m.geometry,k);near.frustumCulled=false;near.matrixAutoUpdate=near.matrixWorldAutoUpdate=false;near.renderOrder=m.renderOrder;if(m.material.blending!==1){k.blending=o.blending;k.blendSrc=o.blendSrc;k.blendDst=o.blendDst;}if(o.defines)k.defines=o.defines;scene.add(near);pairs.push([m,near]);}
     if(!m.material.userData.cut)cut(m.material,false);});
   for(const q of trees||[]){scene.add(q[1]);pairs.push(q);}
-  return {pairs,U,
+  return {pairs,U,scene,cam,/* FAST */
     // Before he is drawn: how the picture is cut.
     size(w,h,camera){const t=Math.tan(camera.fov*Math.PI/360);U.lens.value.set(w,h,t*w/h,t);},
     draw(renderer,camera,eyes){
@@ -150,7 +160,8 @@ const giantGreen=(world,cubes,trees)=>{
 
 // ---------- tufts and vines near you: they show how he moves ----------
 // The chains and springs of giant-grow.js (growRules), on the fine rock: chosen by place as each of the finest cubes comes in, always the same ones there. step: what tugs at them, and his speed, in your frame (carryMotion).
-const giantTufts=(world,cubes)=>{
+// bare(part, x, y, z, ny, die): JOURNEY: true: nothing grows here (iron, a door); a number: so many times more vines; or none.
+const giantTufts=(world,cubes,bare)=>{
   const R=growRules,V3=THREE.Vector3,chains=R.chains(),tufts=R.tufts(),TAU=6.283185,joints=new THREE.DataTexture(chains.data,chains.width,chains.height,THREE.RGBAFormat,THREE.FloatType),all=new Map();joints.needsUpdate=true;
   const U={here:cubes.U.here,eyeW:cubes.U.eyeW,eyeAt:cubes.U.eyeAt,joints:{value:joints},tuft:{value:tufts.map(()=>new V3())}},shaped=(a,idx)=>[new THREE.Float32BufferAttribute(new Float32Array(a.length/4*3),3),new THREE.Float32BufferAttribute(a,4),new THREE.BufferAttribute(new Uint16Array(idx),1)];
   const material=(vertexShader)=>{const m=world.shader({side:THREE.DoubleSide,uniforms:U,vertexShader,fragmentShader:'uniform mat4 here;varying vec3 vC,vF;varying float vL;void main(){vec3 w=(here*vec4(vF,1.)).xyz;vec3 l=sunCol*vL*.55*shadowed(w+sun*4.,4.)+skyCol*.62;if(night>0.)l+=nightGlow(w,vec3(0.,1.,0.));gl_FragColor=vec4(show(vC*l),1.);}'});m.fragmentShader=giantCubes.eyes(m.fragmentShader);return m;};
@@ -175,17 +186,20 @@ const giantTufts=(world,cubes)=>{
         else{p+=side*a.y*.0078*min(big,3.6)*(v>.5&&v<1.5?1.-.72*s*s:1.-.55*s);vC=v<.5?tone.rgb*.8+vec3(.03,.012,.006):tone.rgb*(v<1.5?.65+.75*s:1.);}
         vL=max(0.,dot(normalize(mat3(here)*(e+vec3(0.,.4,0.))),sun))*.6+.25;vF=p;gl_Position=len<.02?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}`)};})();
   // What grows in a cube: by the place of each point of its face.
-  function grow(c,r){
-    const T=[],S=[],{pos,nor,info}=r,n=pos.length/3,die=(i,k)=>{const x=Math.sin(Math.round((pos[i*3]+c.x)*8)*12.9898+Math.round((pos[i*3+1]+c.y)*8)*78.233+Math.round((pos[i*3+2]+c.z)*8)*37.719+k*11.13+c.part)*43758.5453;return x-Math.floor(x);};
-    for(let i=0;i<n;i++){const ny=nor[i*3+1];if(info[i*4+3]>.5)continue;const q=die(i,0),flat=Math.max(0,Math.min(1,(ny-.35)/.4)),k=.75+.5*die(i,1);
+  const fast=cubes.fast?giantFast.tufts(cubes.fast,[{shape:tuft.g,mat:tuft.m,far:12},{shape:strand.g,mat:strand.m,far:16.5}],cubes.S.shown):null;if(fast)for(const m of fast.meshes)cubes.group.add(m);   // FAST
+  // (part: FAST: bit by bit: giantFast.later.)
+  function grow(c,r,part){
+    if(part===true){const j={i:0,T:[],S:[],until:0};giantFast.later(until=>{j.until=until;const l=grow(c,r,j);if(l)fast.grown(c,l);return !!l;},c,!!c.late);return;}
+    const T=part?part.T:[],S=part?part.S:[],{pos,nor,info}=r,n=pos.length/3,die=(i,k)=>{const x=Math.sin(Math.round((pos[i*3]+c.x)*8)*12.9898+Math.round((pos[i*3+1]+c.y)*8)*78.233+Math.round((pos[i*3+2]+c.z)*8)*37.719+k*11.13+c.part)*43758.5453;return x-Math.floor(x);};
+    for(let i=part?part.i:0;i<n;i++){if(part&&!(i&31)&&performance.now()>part.until){part.i=i;return null;}const ny=nor[i*3+1];if(info[i*4+3]>.5)continue;const q=die(i,0),flat=Math.max(0,Math.min(1,(ny-.35)/.4));if(q>=.035+.10*flat&&q<=1-(ny<-.15?.05:ny<.3?.012*(bare?12:1):0))continue;/* FAST: nothing grows from most points: told first (12: more than journey.js: VINES), and only then what costs more */const own=bare?bare(c.part,pos[i*3]+c.x,pos[i*3+1]+c.y,pos[i*3+2]+c.z,ny,die(i,9)):0;if(own===true)continue;const k=.75+.5*die(i,1);
       if(q<.035+.10*flat){const fern=die(i,2)<.22,dry=die(i,3)<.35;T.push(pos[i*3]-nor[i*3]*.02,pos[i*3+1]-ny*.02,pos[i*3+2]-nor[i*3+2]*.02,die(i,4)<.15?.2+.14*die(i,5):.1+.11*die(i,5), nor[i*3],ny,nor[i*3+2],die(i,6), ...(fern?[.045*k,.105*k,.026*k]:dry?[.20*k,.18*k,.065*k]:[.095*k,.15*k,.038*k]),fern?1:0);}
-      else if(q>1-(ny<-.15?.05:ny<.3?.012:0)){const v=die(i,2),b=((Math.atan2(nor[i*3],-nor[i*3+2])/TAU+1)%1)*R.BEARINGS,kind=v<.55?0:v<.8?1:2;S.push(pos[i*3]+nor[i*3]*.015,pos[i*3+1],pos[i*3+2]+nor[i*3+2]*.015,kind===1?.25+.4*die(i,5):kind?.4+.9*die(i,5):die(i,4)<.3?1.6+1.2*die(i,5):.6+die(i,5), b,0,0,die(i,6), ...(kind===1?[.12*k,.15*k,.05*k]:kind?[.13*k,.09*k,.05*k]:[.065*k,.12*k,.028*k]),kind);}}
-    const l=[];for(const [d,q] of [[T,tuft],[S,strand]]){if(!d.length)continue;const g=new THREE.InstancedBufferGeometry(),b=new THREE.InstancedInterleavedBuffer(new Float32Array(d),12);g.setAttribute('position',q.g[0]);g.setAttribute('a',q.g[1]);g.setIndex(q.g[2]);['at','nor','tone'].forEach((k,i)=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=d.length/12;
+      else if(q>1-(ny<-.15?.05:ny<.3?.012*(own||1)/* JOURNEY: own: so many times more vines where one climbs */:0)){const v=die(i,2),b=((Math.atan2(nor[i*3],-nor[i*3+2])/TAU+1)%1)*R.BEARINGS,kind=v<.55?0:v<.8?1:2;S.push(pos[i*3]+nor[i*3]*.015,pos[i*3+1],pos[i*3+2]+nor[i*3+2]*.015,kind===1?.25+.4*die(i,5):kind?.4+.9*die(i,5):die(i,4)<.3?1.6+1.2*die(i,5):.6+die(i,5), b,0,0,die(i,6), ...(kind===1?[.12*k,.15*k,.05*k]:kind?[.13*k,.09*k,.05*k]:[.065*k,.12*k,.028*k]),kind);}}
+    if(part)return [T,S];const l=[];for(const [d,q] of [[T,tuft],[S,strand]]){if(!d.length)continue;const g=new THREE.InstancedBufferGeometry(),b=new THREE.InstancedInterleavedBuffer(new Float32Array(d),12);g.setAttribute('position',q.g[0]);g.setAttribute('a',q.g[1]);g.setIndex(q.g[2]);['at','nor','tone'].forEach((k,i)=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=d.length/12;
       g.boundingSphere=new THREE.Sphere(new V3(8,8,8),16.5);const m=new THREE.Mesh(g,q.m);m.matrixAutoUpdate=false;l.push(m);}return l;
   }
-  return {grow,
+  return {grow,gone:c=>fast.gone(c),
     // (Moved with his rock: cubes, view.)
-    step(dt,tug,v){chains.step(dt,tug,v);for(const q of tufts)q.step(dt,tug,v);},view(){joints.needsUpdate=true;tufts.forEach((q,i)=>U.tuft.value[i].fromArray(q.at));}};
+    step(dt,tug,v){chains.step(dt,tug,v);for(const q of tufts)q.step(dt,tug,v);},view(){if(fast)fast.view();joints.needsUpdate=true;tufts.forEach((q,i)=>U.tuft.value[i].fromArray(q.at));}};
 };
 
 // ---------- only those pieces of him that can be seen ----------

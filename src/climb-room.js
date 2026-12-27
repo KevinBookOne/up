@@ -118,7 +118,7 @@ function climbRoom(scene,p,fight,level){
     '<span><kbd>Space</kbd> At a glowing edge: climb onto it</span><span><kbd>Space</kbd> Jump · on the wall: a firm grip jumps far for a third of your energy, by one pick far more; sliding, only a small hop</span><span><kbd>F</kbd> Shoot the handgun</span><span><kbd>1</kbd> Pickaxes</span><span><kbd>2</kbd><kbd>3</kbd> The two things you carry</span><span><kbd>R</kbd> Reload the handgun</span><span><kbd>-</kbd> Restart</span><span><kbd>T</kbd> Last ledge</span><span><kbd>[</kbd><kbd>]</kbd> Ledge down / up</span><span><kbd>K</kbd> Empty stamina</span><span><kbd>M</kbd> Audio</span><span><kbd>Esc</kbd> Pause</span>';
   const foot=document.querySelector('footer');if(foot)foot.appendChild(nav);
   const GUN_HELD=['LMB','RMB'].map(k=>`<kbd>${k}</kbd> or <kbd>F</kbd> shoot · <kbd>1</kbd> pickaxe back`);
-  let shown='';
+  let shown='',hudT=1;
   function hud(dt){
     // Pushing against the arms' reach: which hand to let go of; else the hint of this part of the room (level.urgent: it goes
     // before the handgun's).
@@ -171,7 +171,7 @@ function climbRoom(scene,p,fight,level){
     shake.k*=exp(-dt*11);
     if(fx)fx.update(dt);
     if(p.landed)mv.landed=max(mv.landed,p.landed);
-    hud(dt);
+    if((hudT+=dt)>=1/75){hud(hudT);hudT=0;}   // FAST: once a picture, not in each of its steps
   }
   function look(dx,dy){mv.dx+=dx;mv.dy+=dy;}
   // Before the frame is drawn: the camera's jolt, the mark, the arms, the panels, the scrape's sound.

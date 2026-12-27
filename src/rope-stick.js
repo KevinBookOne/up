@@ -91,11 +91,11 @@ const stickRules = (() => {
 // {x,y,z}]..]; still: true once it has come to rest and nothing pulls it.
 function stickChain(F){
   const {hypot,max,min,abs}=Math,N=30,P=new Float64Array(N*3),Q=new Float64Array(N*3),fixed=new Uint8Array(N),DAMP=.9965,THICK=.035;
-  const c={N,P,calm:0,get still(){return c.calm>90;},wake(){c.calm=0;}};
+  const c={N,P,Q,calm:0,get still(){return c.calm>90;},wake(){c.calm=0;}};
   c.lay=(a,b)=>{for(let i=0;i<N;i++){const t=i/(N-1);P[i*3]=Q[i*3]=a.x+(b.x-a.x)*t;P[i*3+1]=Q[i*3+1]=a.y+(b.y-a.y)*t;P[i*3+2]=Q[i*3+2]=a.z+(b.z-a.z)*t;}c.calm=0;};
-  c.step=(dt,length,pins)=>{
-    const rest=length/(N-1),g=20.5*dt*dt;fixed.fill(0);let most=0;
-    for(let i=0;i<N*3;i++){const v=(P[i]-Q[i])*DAMP;Q[i]=P[i];P[i]+=v-(i%3===1?g:0);}
+  c.step=(dt,length,pins,W)=>{/* SWING: W: what else acts on it [x,y,z] (m/s2) */
+    const rest=length/(N-1),g=20.5*dt*dt,wx=W?W[0]*dt*dt:0,wy=W?W[1]*dt*dt:0,wz=W?W[2]*dt*dt:0;fixed.fill(0);let most=0;
+    for(let i=0;i<N*3;i++){const v=(P[i]-Q[i])*DAMP;Q[i]=P[i];P[i]+=v-(i%3===1?g-wy:0)+(i%3===0?wx:i%3===2?wz:0);}
     for(const [i,q] of pins){fixed[i]=1;P[i*3]=q.x;P[i*3+1]=q.y;P[i*3+2]=q.z;}
     for(let m=0;m<12;m++)for(let j=1;j<N;j++){
       const i=m%2?N-j:j,a=i*3-3,b=i*3,x=P[b]-P[a],y=P[b+1]-P[a+1],z=P[b+2]-P[a+2],l=hypot(x,y,z);
@@ -123,6 +123,8 @@ function stickChain(F){
 // The sticks and the body on the rope. p: the player's body as game.js keeps it. o: {stock (Infinity: they never run out; none:
 // STOCK), F: the rock, space: its collision (caveKit), rayHit, settle, surface, tiles: as climbSystem's, climb: the climbSystem,
 // foes(): {rayHit, shoot} or null, keys(): the held keys, hung: sticks there from the start [{from,to: thrown from .. toward, rope: m of it}],
+// part: where the rock is of several parts that move against one another (full-room.js): {of(q): which one is there, here(): the one you are on, to(n): its matrix, its metres -> yours},
+// ride(): the thing the rope hangs from moves: carryMotion's S (swing.js), sways(): what tugs at a rope that only hangs there; or none,
 // on(event,data)}. game.js: body(dt): true when the rope moves the body, then hold(dt); after(dt): every step, after the walk.
 function stickPouch(p,o){
   const R=stickRules,{min,max,hypot,ceil,sin,cos,abs}=Math,{dist}=R,F=o.F,K=o.space,climb=o.climb,stock=o.stock||R.STOCK,emit=(e,d)=>o.on&&o.on(e,d||{});
@@ -135,7 +137,7 @@ function stickPouch(p,o){
   const zero=()=>({throws:0,held:0,grabs:0,kills:0,bumps:0,bends:0});
   const S={left:stock,hand:-1,out:0,fly:null,rope:null,sticks:[],near:null,want:0,grip:null,stats:zero()};
   const mv={x:0,z:0},hit={},ray={origin:{x:0,y:0,z:0},direction:{x:0,y:0,z:0}};
-  let look=0,seek=0,shut=0;
+  let look=0,seek=0,shut=0;const ride=()=>o.ride?o.ride():null,RW=o.ride?swingRules:null,wall={n:[0,0,0],d:9};// SWING
 
   const eye=()=>({x:p.x,y:p.y+(p.eye||climbRules.EYE),z:p.z}),view=()=>({x:-sin(p.yaw)*cos(p.pitch),y:sin(p.pitch),z:-cos(p.yaw)*cos(p.pitch)});
   const hands=()=>({x:p.x,y:p.y+ropeRules.HAND,z:p.z}),end=r=>r.pins[r.pins.length-1];
@@ -208,14 +210,14 @@ function stickPouch(p,o){
       const c=cut(P[i],P[i+1]||h),q=c&&off(c);if(!c||dist(P[i],q)<.08||P[i+1]&&dist(P[i+1],q)<.08)continue;
       P.splice(i+1,0,q);n++;S.stats.bends++;i=min(P.length,i+2);if(n>16)break;
     }
-    if(n)r.len=max(all-used(r),dist(end(r),h));
+    if(n)r.len=max(r.m?.05:0,all-used(r),dist(end(r),h)-(r.m?r.m.give:0));// SWING: (what it only gives is not rope)
   }
   // Lets go: the rope hangs from its stick. In the air all the speed is kept, with a small hop for Space ('jump').
   function letGo(why){
     const r=S.rope;if(!r)return false;
     S.rope=null;open(r.hand);leave(r.s);r.s.rest=r.swing?R.AGAIN:0;
     if(r.swing&&why!=='pick'&&why!=='ledge'){
-      const v=ropeRules.letGo({x:p.vx,y:p.vy,z:p.vz},why);p.vx=v.x;p.vy=v.y;p.vz=v.z;p.ground=false;p.fling=p.ropeFling=true;p.jumpWait=0;
+      const v=r.m?RW.letGo(r.m,{x:p.vx,y:p.vy,z:p.vz},why,ride()):ropeRules.letGo({x:p.vx,y:p.vy,z:p.vz},why);p.swung=r.m?{y:p.y}:false;/* SWING: from how high */p.vx=v.x;p.vy=v.y;p.vz=v.z;p.ground=false;p.fling=p.ropeFling=true;p.jumpWait=0;
     }
     if(why!=='swap')emit('off',{why});return true;
   }
@@ -240,13 +242,15 @@ function stickPouch(p,o){
   function take(){const q=reach();if(q)return grab(q);S.want=R.EARLY;return false;}
 
   // ---------- the body on the rope ----------
-  function start(r,pull=0){r.swing=true;r.len=max(ropeRules.TOP,min(r.len,dist(end(r),hands())));r.pull=pull;p.fling=p.ropeFling=p.skid=p.sliding=false;p.boost=0;shut=0;}
+  function start(r,pull=0){r.swing=true;r.len=max(ropeRules.TOP,min(r.len,dist(end(r),hands())));r.m=RW&&ride()?RW.fresh():null;r.pull=pull+(pull&&r.m?RW.sag(r.len):0);p.swung=false;/* SWING */p.fling=p.ropeFling=p.skid=p.sliding=false;p.boost=0;shut=0;}
   // Before the game's step, after the climbing's: true when the rope has the body.
   function body(){
     const r=S.rope;if(!r||!r.swing)return false;
     if(climb.active){letGo('pick');return false;}
     return true;
   }
+  // SWING: the wall your feet can reach: {n: its way out, level, d: how far from your middle}, or null.
+  function legs(){const x=p.x,z=p.z;let y=p.y+.9,d=F(x,y,z);if(d>RW.LEG+2)return null;for(const h of [.4,1.5]){const e=F(x,p.y+h,z);if(e<d){d=e;y=p.y+h;}}if(d>RW.LEG+.7||d<=0)return null;const n=R.normal(F,{x,y,z},.15),l=hypot(n.x,n.z);if(Math.abs(n.y)>.6||l<.5)return null;wall.n[0]=n.x/l;wall.n[1]=0;wall.n[2]=n.z/l;wall.d=d;return wall;}
   function swing(dt){
     const r=S.rope,Q=ropeRules,ox=p.x,oy=p.y,oz=p.z,k=keys(),n=(...c)=>c.some(q=>k.has(q))?1:0;
     const c=Q.ropeKeys({w:n('KeyW'),a:n('KeyA'),s:n('KeyS'),d:n('KeyD'),shift:n('ShiftLeft','ShiftRight'),ctrl:n('ControlLeft','ControlRight'),c:n('KeyC')},true);
@@ -254,13 +258,16 @@ function stickPouch(p,o){
     bend(r);const B=climb.bubble&&climb.bubble();if(B)r.len=max(r.len,min(R.ROPE-used(r),dist(end(r),hands())));
     const a=end(r),full=R.ROPE-used(r),b={x:p.x,y:p.y+Q.HAND,z:p.z,vx:p.vx,vy:p.vy,vz:p.vz,len:r.len};
     if(c.climb)r.pull=0;
-    Q.swing(b,a,{climb:r.pull>0?1:c.climb,push:Q.pushDir(c.fwd,c.right,p.yaw),steer:R.STEER,ropeLen:full},dt);if(r.pull>0)r.pull-=max(1e-3,r.len-b.len);r.len=b.len;
+    const m=r.m,i={climb:r.pull>0?1:c.climb,push:Q.pushDir(c.fwd,c.right,p.yaw),steer:R.STEER,ropeLen:full};
+    // SWING: he moves, and the rope with him; your legs take you up at his wall.
+    if(m){const W=legs(),was=m.feet;RW.step(m,b,a,i,ride()||RW.STILL,W,dt);if(m.feet&&!was&&m.came>1.2){emit('feet',{v:m.came,n:[...wall.n],d:wall.d});S.stats.bumps++;}}else Q.swing(b,a,i,dt);
+    if(r.pull>0)r.pull-=max(1e-3,r.len-b.len);r.len=b.len;
     // Rock: a soft bump off walls, no way through ceilings, a landing on floors.
     let feet=b.y-Q.HAND;K.slideCircle(p.x,p.z,b.x,b.z,feet,1.8,mv);
     const v={x:b.vx,y:b.vy,z:b.vz};let pushed=false,ground=false;
     if(mv.hit){
       pushed=hypot(mv.x-b.x,mv.z-b.z)>1e-6;const into=v.x*mv.nx+v.z*mv.nz;
-      if(into<-1.5&&shut<=0){shut=.25;S.stats.bumps++;emit('bump',{v:-into});}Q.bump(v,{x:mv.nx,z:mv.nz});
+      if(into<-1.5&&shut<=0){shut=.25;S.stats.bumps++;emit('bump',{v:-into});}(m?RW:Q).bump(v,{x:mv.nx,z:mv.nz});
     }
     shut-=dt;
     const f=max(K.floorAt(mv.x,mv.z,max(p.y,feet)),B?B.floor(mv.x,mv.z):-Infinity);
@@ -270,7 +277,9 @@ function stickPouch(p,o){
     p.x=mv.x;p.z=mv.z;p.y=feet;p.vx=v.x;p.vy=v.y;p.vz=v.z;p.ground=ground;
     o.settle(p,ox,oy,oz);
     // Rock that holds the body off feeds the rope out; past its end you let go.
-    if(pushed||hypot(p.x-mv.x,p.y-feet,p.z-mv.z)>1e-6){const l=Q.feed(r.len,dist(end(r),hands()),full);if(l<0){letGo('far');return;}r.len=l;}
+    if(pushed||hypot(p.x-mv.x,p.y-feet,p.z-mv.z)>1e-6){const l=m?RW.feed(r.len,dist(end(r),hands()),full):Q.feed(r.len,dist(end(r),hands()),full);if(l<0){letGo('far');return;}r.len=l;}
+    // SWING: (you stand: what the rope gave is in your hands now; hanging at its very end you only touch the ground.)
+    if(ground&&m){const d=dist(end(r),hands());if(d>full)ground=p.ground=false;else r.len=max(r.len,d);}
     if(ground){r.swing=false;if(hypot(p.vx,p.vz)>5)p.skid=true;}
   }
   // On foot with the rope in hand: it goes slack or pays out; Shift takes it in and lifts you; at its end it holds you back.
@@ -363,14 +372,29 @@ function stickPouch(p,o){
     if(s.age>9)s.st='lie';
     tails(s);
   }
+  // SWING: another frame (full-room.js: turn): m: a matrix's 16 numbers, old -> new; up: how much heights change: all that is out goes with you.
+  function turn(m,up){
+    const seen=new Set([climb.state.ledge]),new1=q=>q&&!seen.has(q)&&(seen.add(q),true),at=q=>{if(new1(q)){const x=q.x,y=q.y,z=q.z;q.x=m[0]*x+m[4]*y+m[8]*z+m[12];q.y=m[1]*x+m[5]*y+m[9]*z+m[13];q.z=m[2]*x+m[6]*y+m[10]*z+m[14];}},way=(q,a='x',b='y',c='z')=>{const x=q[a],y=q[b],z=q[c];q[a]=m[0]*x+m[4]*y+m[8]*z;q[b]=m[1]*x+m[5]*y+m[9]*z;q[c]=m[2]*x+m[6]*y+m[10]*z;},W=q=>{if(new1(q))way(q);};
+    for(const s of S.sticks){at(s.at);at(s.tail);W(s.d);W(s.n);W(s.v);W(s.w);if(s.L){at(s.L);way(s.L,'vx','vy','vz');}for(const A of [s.chain.P,s.chain.Q])for(let i=0;i<A.length;i+=3){const x=A[i],y=A[i+1],z=A[i+2];A[i]=m[0]*x+m[4]*y+m[8]*z+m[12];A[i+1]=m[1]*x+m[5]*y+m[9]*z+m[13];A[i+2]=m[2]*x+m[6]*y+m[10]*z+m[14];}}
+    const r=S.rope;if(r){for(const q of r.pins)at(q);at(r.ledge);if(r.m)for(const v of [r.m.blown,r.m.air])way(v,0,1,2);}at(S.near);at(S.grip);if(p.swung)p.swung.y+=up;
+  }
+  // SWING: a stick in another part of him than the one you are on goes with that part.
+  function part(s){
+    const O=o.part,h=O.here();if(s.own===undefined)s.own=O.of(s.at);if(s.own===h){s.home=null;return;}
+    const e=O.to(s.own),spot=q=>({x:e[0]*q.x+e[4]*q.y+e[8]*q.z+e[12],y:e[1]*q.x+e[5]*q.y+e[9]*q.z+e[13],z:e[2]*q.x+e[6]*q.y+e[10]*q.z+e[14]}),way=q=>({x:e[0]*q.x+e[4]*q.y+e[8]*q.z,y:e[1]*q.x+e[5]*q.y+e[9]*q.z,z:e[2]*q.x+e[6]*q.y+e[10]*q.z}),back=q=>({x:e[0]*q.x+e[1]*q.y+e[2]*q.z,y:e[4]*q.x+e[5]*q.y+e[6]*q.z,z:e[8]*q.x+e[9]*q.y+e[10]*q.z}),from=q=>back({x:q.x-e[12],y:q.y-e[13],z:q.z-e[14]});
+    if(!s.home){s.home={at:from(s.at),tail:from(s.tail),d:back(s.d),n:back(s.n)};return;}
+    const t=spot(s.home.tail),dx=t.x-s.tail.x,dy=t.y-s.tail.y,dz=t.z-s.tail.z;Object.assign(s,{at:spot(s.home.at),d:way(s.home.d),n:way(s.home.n)});
+    const r=S.rope&&S.rope.s===s?S.rope:null;if(r)for(const q of r.pins){q.x+=dx;q.y+=dy;q.z+=dz;}if(!r)Object.assign(s.tail,t);for(const A of [s.chain.P,s.chain.Q])for(let i=0;i<A.length;i+=3){A[i]+=dx;A[i+1]+=dy;A[i+2]+=dz;}
+  }
   // The stone it is in broke or was blown away: it falls out.
   function loose(s,now){
-    const T=s.tile>=0&&o.tiles?o.tiles[s.tile]:null,d=s.d;if(!now&&!(T&&T.state==='gone')&&F(s.at.x+d.x*R.IN,s.at.y+d.y*R.IN,s.at.z+d.z*R.IN)<=.05)return;
+    const T=s.tile>=0&&o.tiles?o.tiles[s.tile]:null,d=s.d;if(!now&&o.part&&hypot(s.at.x-p.x,s.at.y-p.y,s.at.z-p.z)>17.5)return;/* SWING: (far from you his rock is not told so finely) */if(!now&&!(T&&T.state==='gone')&&F(s.at.x+d.x*R.IN,s.at.y+d.y*R.IN,s.at.z+d.z*R.IN)<=.05)return;
     if(S.rope&&S.rope.s===s)letGo('lost');
     const m=R.LENGTH/2-R.OUT;Object.assign(s,{st:'fall',age:0,tile:-1,at:{x:s.at.x+d.x*m,y:s.at.y+d.y*m,z:s.at.z+d.z*m},v:{x:0,y:0,z:0},w:{x:d.z*3,y:1,z:-d.x*3}});emit('loose',{at:s.at});
   }
   function step(dt){
     if(S.hand>=0){if(hand(S.hand).st!=='rope')S.hand=-1;else S.out+=dt;}// (something else took its hand)
+    if(p.swung&&(p.ground||climb.active||S.rope&&S.rope.swing))p.swung=false;const sways=o.sways?o.sways():null;// SWING
     const f=S.fly;
     if(f){
       f.acc+=dt;let e=null;while(f.acc>=R.STEP-1e-9&&!e){f.acc-=R.STEP;e=R.fly(f.s.L,world);}
@@ -378,7 +402,7 @@ function stickPouch(p,o){
     }
     for(let i=S.sticks.length-1;i>=0;i--){
       const s=S.sticks[i],c=s.chain,h=S.grip||hands();
-      if(s.rest>0)s.rest-=dt;
+      if(s.rest>0)s.rest-=dt;if(o.part&&s.st==='in')part(s);// SWING
       // (The wind wall comes over one that lies or sticks there: it takes it along.)
       if((s.st==='in'||s.st==='lie')&&o.wind&&o.wind()&&o.wind().takes(s.at.x,s.at.z))loose(s,true);
       if(s.st==='in')loose(s);
@@ -389,9 +413,9 @@ function stickPouch(p,o){
         // Its shape in hand: over its pins, the slack hanging.
         const all=used(r)+max(r.len,.3),pins=[[0,s.tail],[c.N-1,h]];let l=0;
         for(let j=1;j<r.pins.length;j++){l+=dist(r.pins[j-1],r.pins[j]);const m=Math.round(l/all*(c.N-1));if(m>0&&m<c.N-1)pins.push([m,r.pins[j]]);}
-        s.rope=all;c.step(dt,all,pins);
+        s.rope=all;c.step(dt,all,pins,r.swing?null:sways);
       }else if(s.st==='fly'){s.rope=max(.6,dist(s.tail,h)*1.02);c.step(dt,s.rope,[[0,s.tail],[c.N-1,h]]);}
-      else if(!c.still)c.step(dt,s.rope,[[0,s.tail]]);
+      else{if(sways&&s.st==='in'&&hypot(...sways)>.5)c.wake();if(!c.still)c.step(dt,s.rope,[[0,s.tail]],s.st==='in'?sways:null);}
     }
     // The rope in reach, and an E pressed a little too soon.
     S.want=max(0,S.want-dt);
@@ -412,7 +436,7 @@ function stickPouch(p,o){
     }
   }
   reset();
-  return {state:S,key,away,aim,press,take,jump,body,hold:swing,after,drop,reset,letGo,hands,used,reach,world,get swinging(){return !!S.rope&&S.rope.swing;}};
+  return {turn,state:S,key,away,aim,press,take,jump,body,hold:swing,after,drop,reset,letGo,hands,used,reach,world,get swinging(){return !!S.rope&&S.rope.swing;}};
 }
 
 // ---------- drawing (browser only) ----------
@@ -526,7 +550,7 @@ function stickView(scene,layer,p,pouch,look){
   function view(camera,clock,dt){
     const t0=performance.now(),r=S.rope,f=S.fly;
     // Into the swing, like the rope of the other levels.
-    const lean=pouch.swinging?ropeRules.swingRoll({x:p.vx,z:p.vz},p.yaw):0;roll+=(lean-roll)*(1-exp(-dt*7));camera.rotation.z+=roll;
+    const lean=pouch.swinging&&!pouch.flow/* SWING: swingLook's */?ropeRules.swingRoll({x:p.vx,z:p.vz},p.yaw):0;roll+=(lean-roll)*(1-exp(-dt*7));camera.rotation.z+=roll;
     camera.updateMatrixWorld();inv.copy(camera.matrixWorld).invert();px.value=2.6*2*tan(camera.fov*PI/360)/270;
     // The hand, and where in the world it seems to be.
     const wide=tan(camera.fov*PI/360)/tan(27.5*PI/180),c=r&&!r.swing&&r.s.chain,end=f?f.s.tail:r?r.swing?r.pins[r.pins.length-1]:{x:c.P[(c.N-4)*3],y:c.P[(c.N-4)*3+1],z:c.P[(c.N-4)*3+2]}:null;
@@ -553,7 +577,7 @@ function stickView(scene,layer,p,pouch,look){
       if(own&&r.swing){
         // Taut: straight from edge to edge.
         const P=[...r.pins,grip],all=pouch.used(r)+max(.1,r.len);pts=[];
-        for(let i=1;i<P.length;i++){const A=P[i-1],B=P[i],m=max(1,min(26,Math.round(26*R.dist(A,B)/all)));for(let j=0;j<m&&pts.length<CAP-1;j++){const u=j/m;pts.push([A.x+(B.x-A.x)*u,A.y+(B.y-A.y)*u,A.z+(B.z-A.z)*u]);}}
+        for(let i=1;i<P.length;i++){const A=P[i-1],B=P[i],m=max(1,min(26,Math.round(26*R.dist(A,B)/all)));for(let j=0;j<m&&pts.length<CAP-1;j++){const u=j/m;pts.push([A.x+(B.x-A.x)*u,A.y+(B.y-A.y)*u,A.z+(B.z-A.z)*u]);if(pouch.flow&&i===P.length-1)pouch.flow.shape(u,pts[pts.length-1]);/* SWING */}}
         pts.push([grip.x,grip.y,grip.z]);
       }else{
         pts=s.chain.points();
