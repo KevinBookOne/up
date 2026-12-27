@@ -169,7 +169,7 @@ const climbRules = (() => {
 // crumbling tiles, keys(): the held keys (a Set), on(event,data): sounds and effects, beside(p,n): on curved
 // rock, the wall next to the body (caveKit), which it then follows; without it the wall is the pick's plane; bubble(): the
 // crystal's bubble that holds the body (bubbleHold, crystal.js), or null; carry(): on a wall that moves, what drags at the body
-// just now ([x,y,z], m/s2; carry.js); share(d): there, how much of its energy a jump the way d costs (0..1); tires(hands): how much of what hanging costs it costs there (edge.js); front(): true: all he holds is a thing that moves with him; edge(x,y,z): false: no edge to climb onto there (parts/kit-play.js)}.
+// just now ([x,y,z], m/s2; carry.js); share(d): there, how much of its energy a jump the way d costs (0..1); tires(hands): how much of what hanging costs it costs there (edge.js); front(): true: all he holds is a thing that moves with him; mayEdge(x,y,z): false: no edge to climb onto there (parts/kit-play.js)}.
 // The game's step calls body(dt) first; when it answers true the system has the body and hold(dt) moves it.
 function climbSystem(p,o){
   const R=climbRules,{min,max,abs,hypot,ceil,exp,sin,cos}=Math,V=THREE.Vector3,K=o.space,H=1.8;
@@ -359,7 +359,7 @@ function climbSystem(p,o){
     const B=bubble();let best=null;
     for(let k=0;k<16;k++)for(const r of [.5,.7,.9,1.1]){
       const a=k/16*Math.PI*2,x=p.x+cos(a)*r,z=p.z+sin(a)*r;if(at&&!at(x,z))continue;const f=K.over?K.over(x,z,p.y+up,p.y+.3):K.floorAt(x,z,p.y+up,0);// (over: as floorAt, not lower than that: parts/kit.js)
-      if(f<p.y+.3||best&&best.r<=r||K.insideBody(x,f,z,H)||o.edge&&!o.edge(x,f,z)||B&&!(B.fits(x,f,z)&&B.fits(p.x,f,p.z)))continue;
+      if(f<p.y+.3||best&&best.r<=r||K.insideBody(x,f,z,H)||o.mayEdge&&!o.mayEdge(x,f,z)||B&&!(B.fits(x,f,z)&&B.fits(p.x,f,p.z)))continue;
       // The whole footprint on it, so the body does not teeter on the edge.
       if((K.over?K.over(x+cos(a)*.15,z+sin(a)*.15,f+K.STEP,f-.15):K.floorAt(x+cos(a)*.15,z+sin(a)*.15,f))<f-(o.beside?.14:.01))continue;
       let clear=true;

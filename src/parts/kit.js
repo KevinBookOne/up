@@ -40,7 +40,7 @@ function partLevel(name=LEVEL.slice(5)){
     LAND:999,TOP:top,LEDGES:[],LEANS:-.3,room,X,stone:rock.at,crag:rock,normal,rock:F,F,holds,centre:()=>[0,0],
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],
     surface:(q,n)=>({kind:holds(q.x,q.y,q.z)?'stone':'bronze',tile:-1,lean:n.y<-.3}),
-    edge:(x,y,z)=>{const w=X.whose(x,y-.05,z,.3,true);return !w||w.f.edge&&kit.grad(x,y+.03,z)[1]>.88;},
+    mayEdge:(x,y,z)=>{const w=X.whose(x,y-.05,z,.3,true);return !w||w.f.edge&&kit.grad(x,y+.03,z)[1]>.88;},
     floorAt:kit.floorAt,ceilingAt:kit.ceilingAt,slideCircle:kit.slideCircle,insideBody:kit.insideBody,solidAt:kit.solidAt,rayDistance:picks.rayDistance,rayHit,beside:kit.beside,
     hazard:()=>false,height:(x,z)=>max(rock.box.y0,kit.floorAt(x,z,1)),walkable:()=>false,
     move,floor:M.floor,rise:M.rise,cap:M.cap,slope:M.slope,settle,soft:.06,gliding:false,
