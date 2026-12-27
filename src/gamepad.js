@@ -203,7 +203,8 @@ body.pad main .at{color:#fff1df;outline:2px solid #ffe6c2;outline-offset:2px;box
     if(e.nodeType===3)return text(e);if(e.nodeType!==1)return;
     if(e.nodeName==='KBD')return key(e);
     for(const k of e.querySelectorAll('kbd'))key(k);
-    for(const q of e.querySelectorAll('x-pad'))set(q,R.words(q.textContent,kind)[0][1]);
+    // (With what stands behind it: some are only meant before certain words.)
+    for(const q of e.querySelectorAll('x-pad')){const n=q.nextSibling,w=R.words(q.textContent+(n&&n.nodeType===3?n.data:''),kind);if(w)set(q,w[0][1]);}
     const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),l=[];while(w.nextNode())l.push(w.currentNode);l.forEach(text);
   }
   // (What the game writes, before it is drawn; not what is written here.)
