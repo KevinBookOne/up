@@ -168,7 +168,7 @@ function fullLevel(){
 
 // ==================== the picture ====================
 function fullScene(scene,shared,renderer,level){
-  const {min,max,exp}=Math,V3=THREE.Vector3,M4=THREE.Matrix4,ask=new URLSearchParams(location.search),world=giantScene(renderer.domElement,{face:'D',core:'F',tech:ask.get('tech')||'E',renderer}),giant=world.giant,parts=giantWalk.PARTS;
+  const {min,max,exp}=Math,V3=THREE.Vector3,M4=THREE.Matrix4,ask=new URLSearchParams(location.search),world=giantScene(renderer.domElement,{face:'D',core:'F',tech:ask.get('tech')||'E',renderer,...(level.sun?{sun:level.sun,away:26}:{})/* VET: a level with a morning sun */}),giant=world.giant,parts=giantWalk.PARTS;
   // His rock for the climbing: the grain as numbers, his triangles by place, the workers.
   const d=world.U.grainMap.value.image.data,G=new Float32Array(64**3),half=THREE.DataUtils.fromHalfFloat;for(let i=0;i<G.length;i++)G[i]=half(d[i*4+3]);
   const pure=giantSkin.make(G),home=giant.uniforms.home.value.map(v=>[v.x,v.y,v.z]),A=giant.mesh.geometry.attributes,B=giant.head.mesh.geometry.attributes,head=parts.indexOf('head'),of=(g,A,more)=>giantSkin.index({parts,home,pos:A.position.array,nor:A.normal.array,info:A.info.array,idx:g.index.array,relief:pure.relief,...more});
@@ -176,7 +176,7 @@ function fullScene(scene,shared,renderer,level){
   const worn=giant.head.mesh.material.uniforms.worn.value,ease=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);},{position:hp,normal:hn,info:hi,tech:ht,bit:hb,link:hl,more:hm}=B,real=i=>{const p=[hp.getX(i),hp.getY(i),hp.getZ(i)],h=home[head];
     if(hb.getY(i)>50){const l=pure.relief(hb.getX(i)+h[0],hl.getX(i)+h[1],hl.getZ(i)+h[2],.55,2)*worn*ht.getY(i);return [p[0]+hm.getX(i)*l,p[1]+hm.getY(i)*l,p[2]+hm.getZ(i)*l];}
     const l=pure.relief(p[0]+h[0],p[1]+h[1],p[2]+h[2],hi.getZ(i),2)*worn*ease(0,-3,ht.getX(i))*(.35+.65*hi.getY(i))*(.3+.7*ease(0,3,min(hb.getY(i),ht.getZ(i))))*(1+.85*min(0,hm.getW(i)));return [p[0]+hn.getX(i)*l,p[1]+hn.getY(i)*l,p[2]+hn.getZ(i)*l];};
-  const index=giantSkin.both(of(giant.mesh.geometry,A),of(giant.head.mesh.geometry,B,{real,weld:true,skip:i=>hb.getZ(i)>.5}),head),builders=giantBuilders(G,Math.max(2,Math.min(5,(navigator.hardwareConcurrency||4)-2))),cubes=giantCubes(world,scene,shared);if(giant.plants)giantRoots.plant(giant.plants,parts);
+  const index=giantSkin.both(of(giant.mesh.geometry,A),of(giant.head.mesh.geometry,B,{real,weld:true,skip:i=>hb.getZ(i)>.5}),head),builders=giantBuilders(G,Math.max(2,Math.min(5,(navigator.hardwareConcurrency||4)-2))),cubes=giantCubes(world,scene,shared);if(level.saplings&&giant.plants)giant.plants.trees.push(...level.saplings(parts));/* VET: small trees of a level's own */if(giant.plants)giantRoots.plant(giant.plants,parts);
   const wall=level.walls?(n,at,w)=>level.walls.find(q=>journeyRock.near(q,parts[n],at,w))||null:null;   // JOURNEY: where his rock is a wall made for climbing
   const middle=giantMiddle(world,{index,builders,home,cubes,parts,wall}),pieces=giantPieces(world,cubes.U),trees=giantTrees(world,{grain:pure.grain,relief:pure.relief,home,parts,cubes,keep:(level.keep||fullRules.PLACES)/* JOURNEY */.filter(q=>q.part).map(q=>[parts.indexOf(q.part),...q.at.map(v=>v/10),+q.own||0]),seat:giantSeat(pure,index,home,parts),tight:j=>j>=parts.indexOf('indexL')||/^hand/.test(parts[j])?3:parts[j]==='head'?2:1}),meadow=cubes.S.meadow=middle.S.meadow=giantMeadow(world,{pure,home,parts,trees,keep:(level.keep||fullRules.PLACES).filter(q=>q.part).map(q=>[parts.indexOf(q.part),...q.at.map(v=>v/10)])}),grove=giantGrove(world,trees),green=giantGreen(world,cubes,[...trees.pairs,...meadow.pairs,...grove.pairs]),tufts=level.sway=cubes.S.tufts=giantTufts(world,cubes,level.bare?(n,...a)=>level.bare(parts[n],...a):null/* JOURNEY */);
   // His machines, as they lie while he stands on his left foot (metal.js).
@@ -192,7 +192,7 @@ function fullScene(scene,shared,renderer,level){
   // NIGHT (night.js): all that is drawn near you has its light from the same shaders and is told by the same number: how high you are says how late it is (day on his legs, night from the waist up). ?night=0: always day.
   const late=ask.get('night')!=='0';let dressed=false;
   const dusk=dt=>{const n=world.night;if(!dressed){dressed=true;const l=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.isShaderMaterial&&/ifdef DAYLIGHT/.test(m.fragmentShader+m.vertexShader))l.add(m);});n.set(0);for(const m of l)n.adopt(m);}
-    const h=max(0,level.body.high());if(!late)return;if(level.body.S.wait)n.set(n.at(h));else n.follow(h,dt);};
+    const h=max(0,level.body.high());if(level.sun&&n.day){const k=min(1,max(0,(h-2800)/1400));n.day.sun.set(...level.sun).normalize().lerp(M2.set(.44,.50,.76).normalize(),k*k*(3-2*k)).normalize();}/* VET: from his hip on it stands where it always does */if(!late)return;if(level.body.S.wait)n.set(n.at(h));else n.follow(h,dt);};
   // START: after the first picture (behind the bar) none is drawn before every shader is there: drawn at once each would stop the page, and the button of the start card with it, for up to 3 s. So long nothing at all goes to the card (game.js: draw): what was drawn last stays. His rock is made meanwhile (the workers), and taken over after that.
   let begun=false,goal=null,plays=false;level.unready=(renderer,active)=>{plays=active;if(!cubes.fast||drawn!==drawn||!level.body.S.wait||giantFast.calmed)return false;
     if(!begun&&!document.getElementById('loading')){begun=true;const [frame,camera,scene]=goal,night=world.night,far=night.hold(true);giantFast.warm(renderer,night,[[world.scene,world.cam,far],[world.close,world.cam,far],[world.over,world.cam,frame],[green.scene,green.cam,frame],[scene,camera,frame,true],...(level.warm||[]).map(q=>[q[0],q[1],frame])]);}
@@ -223,6 +223,7 @@ function fullPlay(scene,p,fight,level){
   level.setField(body.F);level.eye=p;
   // What his walk does to you (carry.js; climb.js asks for it).
   level.moves={drag:body.carry,blow:body.blow,heave:body.heave,share:body.share,on(e,d){if(e==='swept')body.swept(d.why);if(e!=='launch')rides(e,d);},scratch(d){if(base.fx&&Math.random()<.5){base.fx.chips(d.to,d.n,2,{speed:1.8});if(Math.random()<.4)base.fx.dust(d.to,d.n,1);}}};
+  if(level.bolts)level.bolts.holds(level.moves);// VET: a firm pick in the wood of a giant bolt (veteran-bolts.js)
   if(level.trip&&typeof edgeMoves!=='undefined')edgeMoves(level);   // JOURNEY: the storm at the borders of a climb pulls, too (edge.js)
   if(typeof giantSound!=='undefined'&&typeof audio!=='undefined')giantSound.ready();
   // SWING (swing.js): rope sticks on your belt: a rope hangs from his rock and goes with him, as in the small room (giant-room.js), exactly.

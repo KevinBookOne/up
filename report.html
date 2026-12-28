@@ -360,6 +360,10 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
+  {name: 'The old gun in his hip', pick: '', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
+    options: [['A', 'The siege bow', 'Gun-A-still.jpg', 'Gun-A.mp4'], ['B', 'The bronze mouth', 'Gun-B-still.jpg', 'Gun-B.mp4'], ['C', 'The iron tick', 'Gun-C-still.jpg', 'Gun-C.mp4']]},
+  {name: 'The flying ones at his head', pick: '', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
+    options: [['A', 'The helmet moth', 'Flyer-A-still.jpg', 'Flyer-A.mp4'], ['B', 'The shield beetle', 'Flyer-B-still.jpg', 'Flyer-B.mp4'], ['C', 'The sail', 'Flyer-C-still.jpg', 'Flyer-C.mp4']]},
   {name: 'Where his armour is torn off', pick: 'all three: C at foot and knee, B at the hip, A at core and head', page: 'docs/concepts/giant-veteran/armour/index.html', dir: 'docs/concepts/giant-veteran/armour/',
     options: [['A', 'Torn scales', 'A1.jpg'], ['B', 'Burst plate', 'B1.jpg'], ['C', 'Grown over', 'C1.jpg']]},
   {name: 'The sound of the slide', pick: '4', page: 'docs/concepts/slide-sounds/index.html', dir: 'docs/concepts/slide-sounds/',
@@ -687,6 +691,9 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-28', 'rooms', 'The Veteran, part 1: his foot. A wide old wound, three ways up, giant bolts, sleeping creatures. The first giant stays as it is.', 'giant-bolts.mp4', ['Open', 'index.html?level=veteran']],
+  ['2026-12-28', 'creatures', 'Small creatures asleep on his foot. Who comes too near wakes them.', 'sleeping-creatures.mp4', ['Open', 'index.html?level=veteran']],
+  ['2026-12-28', 'weapons', 'Repaired: after <kbd>F</kbd> on the giant the right pickaxe stayed there. The belt shows the handgun now.', 'before-after/handgun-on-him.mp4', ['Open', 'index.html?level=veteran']],
   ['2026-12-28', 'climbing', 'Repaired: at some edges <kbd>Space</kbd> held you for 1.4 seconds, and then you fell. Now you stand on the ledge at once.', 'before-after/stuck-on-edges.mp4', ['Open', 'index.html?level=journey&climb=foot']],
   ['2026-12-28', 'rooms', 'Birds live on the giant: they pass you, sit on his ledges and fly up as you come near. At night an owl.', 'before-after/birds.mp4', ['Open', 'index.html?level=journey&climb=knee']],
   ['2026-12-28', 'rooms', 'A video of the whole climb: foot, knee (with the flight past the iron), hip, core and head, by autoplay.', 'climb.mp4', ['Open', 'index.html?level=journey&climb=foot']],

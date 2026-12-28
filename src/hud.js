@@ -22,7 +22,9 @@ const hudRules = (() => {
   // here is in both hands (a big diamond).
   function belt(items,places,full=false){
     const on=id=>(items.find(q=>q.id===id)||{}).on||null,held=full||items.some(q=>q.on&&q.on.hand);
-    return [...places.map((id,i)=>({key:String(i+2),id:id&&on(id)?id:null,on:id?on(id):null})).reverse(),{key:'1',id:'pick',on:{hand:!held}},...Object.entries({...LOOSE,...CALLED}).filter(([id])=>on(id)).map(([id,key])=>({key,id,on:on(id)}))];
+    // (On the giant keys 2 and 3 are the camp before and the next one: no pockets. The handgun is there all the same, by its own key.)
+    const ways=places.includes('next');
+    return [...ways?on('gun')?[{key:'F',id:'gun',on:on('gun')}]:[]:places.map((id,i)=>({key:String(i+2),id:id&&on(id)?id:null,on:id?on(id):null})).reverse(),{key:'1',id:'pick',on:{hand:!held}},...Object.entries({...LOOSE,...CALLED}).filter(([id])=>on(id)).map(([id,key])=>({key,id,on:on(id)}))];
   }
   // The white of a loss: s: {seen: the health shown white, wait}.
   function trail(s,hp,dt){
@@ -49,7 +51,7 @@ const screenHud = (() => {
   // Digits of blocks, 5 x 7 (the endless sign 9 wide).
   const DIGITS={0:'01110110111101111011110111101101110',1:'00110011100011000110001100011001111',2:'11110000110001101110110001100011111',3:'11110000110001101110000110001111110',
     4:'11011110111101111111000110001100011',5:'11111110001100011110000110001111110',6:'01110110001100011110110111101101110',7:'11111000110001100110001100110001100',
-    8:'01110110111101101110110111101101110',9:'01110110111101101111000110001101110',x:'00000000001000101010001000101010001',B:'11110110111101111110110111101111110',X:'11011110110111000100011101101111011','/':'00001000110001000110011000100011000','%':'11001110010001000100010001001110011',
+    8:'01110110111101101110110111101101110',9:'01110110111101101111000110001101110',x:'00000000001000101010001000101010001',B:'11110110111101111110110111101111110',X:'11011110110111000100011101101111011',F:'11111110001100011110110001100011000','/':'00001000110001000110011000100011000','%':'11001110010001000100010001001110011',
     // (A controller's buttons.)
     '↑':'00100011101111110101001000010000100','⇑':'00100011101111100100001000000011111','↓':'00100001000010010101111110111000100','←':'00000001000110011111011000010000000','→':'00000001000011011111001100010000000',R:'11110110111101111110110101101111011'};
   const END=['.##...##.','#..#.#..#','#...#...#','#..#.#..#','.##...##.'];

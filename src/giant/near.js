@@ -34,6 +34,7 @@ const giantNear=o=>{
   function F(x,y,z){
     let d=FAR*2;which=-1;if(S.ground){d=S.ground(x,y,z);}
     for(const q of parts.values()){const e=q.e;if(!e)continue;const f=own(q,e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]);if(f<d){d=f;which=q.part;}}
+    {const m=S.more,q=m&&parts.get(m.part),e=q&&q.e;if(e){const f=m.F(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14],d);if(f<d){d=f;which=m.part;}}}// VET: what sticks in him: the giant bolts (veteran-bolts.js)
     return d;
   }
   // The frame has moved: list: [[part, frame -> part (Matrix4)], ..] of the parts near you.
@@ -90,7 +91,7 @@ const giantNear=o=>{
 // ---------- the workers ----------
 // They get the source of skin.js itself. Without workers (or if they fail) it is made here, one after another.
 const giantBuilders=(G,n=3)=>{
-  const src=(typeof journeyRock!=='undefined'?'const journeyRock=('+journeyRock.source+')();':'')/* JOURNEY */+'const giantSkin=('+giantSkin.source+')();let S;onmessage=e=>{const m=e.data;if(m.G){S=giantSkin.make(m.G);return;}const r=S.cube(m.job),l=[];for(const k in r)if(r[k]&&r[k].buffer)l.push(r[k].buffer);postMessage({id:m.id,r},l);};';
+  const src=(typeof journeyRock!=='undefined'?'const journeyRock=('+journeyRock.source+')();':'')/* JOURNEY */+(typeof veteranRock!=='undefined'?'const veteranRock=('+veteranRock.source+')();':'')/* VET */+'const giantSkin=('+giantSkin.source+')();let S;onmessage=e=>{const m=e.data;if(m.G){S=giantSkin.make(m.G);return;}const r=S.cube(m.job),l=[];for(const k in r)if(r[k]&&r[k].buffer)l.push(r[k].buffer);postMessage({id:m.id,r},l);};';
   let own=null;const jobs=new Map(),line=[],crew=[];let id=0,url=null;
   const S={ms:0,failed:false,deep:2};
   function hire(){

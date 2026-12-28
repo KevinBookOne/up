@@ -13,8 +13,8 @@ const journeyVines=(()=>{
   // Metres into the iron, its steps smoothed: it is as near as it comes a little over or under here.
   const iron=(S,u,v)=>max(S.shut(u,v),S.shut(u,v-1.1),S.shut(u,v+1.1),v>S.TOP-1.2?-(S.TOP-v):-9,v<S.LOW+1.2?-(v-S.LOW):-9);
   // May anything grow here?
-  function open(q,S,u,v){
-    if(v>S.TOP-.7||v<S.LOW+.6||iron(S,u,v)>-CLEAR)return false;for(const b of q.belts||[])if(v>b.from-.5&&v<b.v1+1.4||v>b.from-4&&v<b.from&&abs(u-S.at0(v))>b.half-2)return false;/* LIFT */for(const l of [...q.below||[],...q.ledges])if(abs(u-l.u)<l.w+SHELF[0]&&v>l.v-SHELF[1]&&v<l.v+SHELF[2])return false;
+  function open(q,S,u,v){if(S.green&&!S.green(u,v))return false;// VET
+    if(v>S.TOP-.7||v<S.LOW+.6||iron(S,u,v)>-CLEAR)return false;for(const b of q.belts||[])if(v>b.from-.5&&v<b.v1+1.4||v>b.from-4&&v<b.from&&abs(u-S.at0(v))>b.half-2)return false;/* LIFT */for(const b of q.burst||[])if(hypot(u-b[0],v-b[1])<b[2])return false;/* VET: where a giant bolt burst the rock */for(const b of q.beds||[])if(hypot(u-b[0],v-b[1])<b[2])return false;/* VET: round a sleeping creature */for(const l of [...q.below||[],...q.ledges])if(abs(u-l.u)<l.w+SHELF[0]&&v>l.v-SHELF[1]&&v<l.v+SHELF[2])return false;
     return !(q.door&&abs(u-q.door.u)<DOOR[0]&&v>q.door.v-DOOR[1]&&v<q.door.v+DOOR[2]);
   }
   // How long a vine can grow before it comes to where nothing may.

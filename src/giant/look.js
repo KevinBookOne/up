@@ -69,7 +69,7 @@ const giantCubes=(world,scene,shared)=>{
     U.nearMat.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(lamp.projectionMatrix).multiply(lamp.matrixWorldInverse);
     const was=renderer.getRenderTarget();renderer.setRenderTarget(shade);renderer.clear();renderer.render(shades,lamp);renderer.setRenderTarget(was);
   }
-  return {S,U,mat,group,show,hide,view,shadow,patch,all,shade,vertex,text,fast};
+  return {S,U,mat,group,show,hide,view,shadow,patch,all,shade,shades/* VET */,vertex,text,fast};
 };
 giantCubes.eyes=s=>'uniform vec3 eyeW;\n'+s.replace(/cameraPosition/g,'eyeW');
 // What is changed in his fragment shader (after rock.js): [what is there, what comes in its place]. vK: 1 near .. 0 as far as he himself. CHANGES: the near cubes, drawn in your frame; FAR: the coarse ones behind them, drawn in his world.

@@ -47,7 +47,8 @@ const tripRules=(()=>{
 })();
 
 function tripLevel(){
-  const VINES=1e-6,R=tripRules,level=fullLevel(),walls=[...journeyWalls,...R.STEPS.filter(s=>s.place).map(s=>({id:s.id,part:s.place.part,flat:s.place.flat,ring:true}))];
+  const VINES=1e-6,R=typeof veteranTrip!=='undefined'?veteranTrip:tripRules/* VET */,level=fullLevel(),walls=[...R.walls||journeyWalls,...R.STEPS.filter(s=>s.place).map(s=>({id:s.id,part:s.place.part,flat:s.place.flat,ring:true}))];
+  const bolts=typeof giantBolts!=='undefined'&&typeof location!=='undefined'&&/[?&]bolts=1/.test(location.search)?giantBolts.TRY:null;if(bolts)walls[0].bumps=giantBolts.bumps(bolts);// VET: to try the giant bolts at his foot (veteran-bolts.js)
   const starts=R.STEPS.map(c=>{const q=c.climb?R.wall(walls,c.id):null,s=q?R.start(q):c.place;return {id:c.id,title:c.name,name:c.name.toLowerCase(),part:s.part,at:s.at,yaw:s.yaw,pitch:s.pitch,high:0,wall:q};});
   // Nothing grows where one climbs, nor in the stretch under it (trees.js, meadow.js): places all along each way.
   const keep=[];for(const q of walls){if(q.flat)continue;const S=journeyRock.at(q);for(let v=S.LOW-4;v<=S.TOP+2;v+=5)for(const a of [-9,0,9])for(const o of [0,12,24])keep.push({part:q.part,at:S.place(S.at0(v)+a,v,o),own:!!(a||o)});}/* (own: only what stands on this part of him) */
@@ -62,13 +63,15 @@ function tripLevel(){
     surface(at,n){const B=level.body.S,lean=n.y<-.3;for(const q of walls){if(q.flat||level.body.part(q.part)!==B.here)continue;const S=journeyRock.at(q),[u,v,w]=S.uv(at.x+B.at.x,at.y+B.at.y,at.z+B.at.z);if(v<S.LO||v>S.HI)continue;const b=S.shut(u,v);if(b>-.03&&b<S.WIDE+.4&&Math.abs(w-S.plain(u,v))<6)return {kind:'bronze',tile:-1,lean,rim:true};}return {kind:'stone',tile:-1,lean};},
     demo:(scene,p,fight)=>tripPlay(scene,p,fight,level),
   });
-  return typeof startLevel!=='undefined'&&startRules.begins(location.search)?startLevel(level):level;// START2: with its beginning (start.js)
+  if(typeof location!=='undefined'&&typeof giantFoes!=='undefined'){const m=/[?&]foes=(\d+)/.exec(location.search);if(m)giantFoes(level,giantFoes.few(+m[1]));}// VET: sleeping creatures, to try them out (veteran-foes.js)
+  if(bolts)giantBolts(level,bolts);// VET
+  return typeof startLevel!=='undefined'&&!R.walls/* VET */&&startRules.begins(location.search)?startLevel(level):level;// START2: with its beginning (start.js)
 }
 
 // ---------- the play ----------
 // The giant's (fullPlay), with the chain on top. room.journey: {state: S, go(i), again(), next()}.
 function tripPlay(scene,p,fight,level){
-  const R=tripRules,{max,min,exp}=Math,starts=level.PLACES,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
+  const R=typeof veteranTrip!=='undefined'?veteranTrip:tripRules/* VET */,{max,min,exp}=Math,starts=level.PLACES,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
   // step: which climb; t: s played, falls; said: s the small line still stands; to: where one goes when it is dark: a step, dark: s of that; done: the end.
   const S=level.trip={step:0,wall:starts[0].wall,t:0,falls:0,said:R.SAID,to:null,dark:0,done:false,times:[]};
   const full=fullPlay(scene,p,fight,level),body=level.body,B=body.S,climb=full.climb,doors=journeyDoors(scene,level.walls.filter(q=>q.door),level.world),iron=journeyIron(scene,level.walls,level.world.world,level.world.cubes),vines=level.vines=journeyVines.draw(scene,level.walls,level.world)/* VINES (journey-vines.js) */,gale=journeyStorm(scene,level.walls,level.world.world,level.world.cubes),F=fullRules,V4=THREE.Matrix4,part=n=>body.part(n);
@@ -160,7 +163,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
       if(R.inside(q,x,y,z))return through();
       if(q.belts&&over.size<q.belts.length){const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),l=picks(q);for(const z of q.belts)if(!over.has(z)&&R.above(K,z,a,h,p.ground,l)){over.add(z);S.flew=true;}}
       // (Nobody stands on the iron: whoever comes down on it slides off, out and towards the rock one can climb.)
-      const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),b=max(K.shut(a,h),K.shut(a,h-.15));if(p.ground&&!climb.active&&b>.15&&b<K.WIDE+.3&&!(K.ribs&&K.ribs(a,h-.1,K.uv(x,y,z)[2])<.5)/* LIFT: on the rib one stands */){const to=a<K.at0(h)?1:-1;p.ground=false;p.grace=0;p.y+=.02;p.vx=q.n[0]*2.4+q.s[0]*to*1.6;p.vz=q.n[1]*2.4+q.s[1]*to*1.6;p.vy=min(p.vy,-1);}
+      const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),b=max(K.shut(a,h),K.shut(a,h-.15));if(p.ground&&!climb.active&&b>.15&&b<K.WIDE+.3&&!(K.metal&&!K.metal(a,h-.1,K.uv(x,y,z)[2]))/* VET */&&!(K.ribs&&K.ribs(a,h-.1,K.uv(x,y,z)[2])<.5)/* LIFT: on the rib one stands */&&!(level.bolts&&level.bolts.stands)/* VET: and on a giant bolt */){const to=K.inward?K.inward(a,h)[0]/* VET */:a<K.at0(h)?1:-1;p.ground=false;p.grace=0;p.y+=.02;p.vx=q.n[0]*2.4+q.s[0]*to*1.6;p.vz=q.n[1]*2.4+q.s[1]*to*1.6;p.vy=min(p.vy,-1);}
       const [,v,w]=journeyRock.at(q).uv(x,y,z);if(v<R.low(q)||w-journeyRock.at(q).base(...journeyRock.at(q).uv(x,y,z))>R.AWAY)return fall();
     }else if(!climb.active&&p.ground)return fall();
   }
@@ -177,7 +180,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
   let out=0,waits=0;const E0=new THREE.Vector3(),Q0=new THREE.Quaternion(),O0=new THREE.Vector3(),L0=new THREE.Matrix4(),QO=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
   function outside(camera,dt){
     waits=B.wait&&S.to===null?waits+dt:0;if(waits>.03&&primed>PRIME.length)out=1;else if(!B.wait)out=max(0,out-dt/.8);
-    if(base.arms)for(const a of base.arms.arms)a.root.visible=out<.03;if(!out)return;const q=S.wall,n=q?q.n:[0,-1],s=q?q.s:[1,0],k=out*out*(3-2*out);E0.copy(camera.position);Q0.copy(camera.quaternion);
+    if(base.arms&&out>=.03)for(const a of base.arms.arms)a.root.visible=false;/* (else climb.js says which one is seen: not the one whose hand has the handgun or the rope) */if(!out)return;const q=S.wall,n=q?q.n:[0,-1],s=q?q.s:[1,0],k=out*out*(3-2*out);E0.copy(camera.position);Q0.copy(camera.quaternion);
     O0.set(E0.x+n[0]*70+s[0]*18,E0.y+(q?14:46),E0.z+n[1]*70+s[1]*18);L0.lookAt(O0,E0,UP);QO.setFromRotationMatrix(L0);camera.position.lerpVectors(E0,O0,k);camera.quaternion.slerpQuaternions(Q0,QO,k);
   }
   // Iron, vines, storm and door of the climb one has just come to by the dark (put) wait until his rock is drawn under them: he is cut open round you at once, the coarse cubes stand there only some pictures later (middle.js looks every .3 s).

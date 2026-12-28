@@ -347,7 +347,7 @@ function foePack(cfg){
       else if(c.st==='aggro'){
         const still=walk(c,(cfg.pace?dt*cfg.pace(c):dt)*(c.slow>0?.25:1),c.curl<.2?()=>heading(c,env):null,env),d=dist(add(c.pos,c.n,.15),env.at);
         if(still&&far(c)>GIVE){go(c,'sleep');continue;}
-        if(still&&c.t>.3&&d<R.LEAP&&!(b&&dist(env.at,b.c)<b.r+.4)){
+        if(still&&c.t>.3&&d<R.LEAP&&!(b&&dist(env.at,b.c)<b.r+.4)&&!(cfg.holds&&cfg.holds(c))/* VET: not now (veteran-foes.js) */){
           // At your head, or your chest if an edge is before the head.
           const o=add(c.pos,c.n,.3),head=clear(o,env.eye);if(head||clear(o,env.at)){c.low=!head;go(c,'crouch');}
         }
@@ -383,7 +383,7 @@ function foePack(cfg){
     return b;
   }
   reset();
-  return {list,events,update,left,down,stand,drop,reset,pose,kill,hit,eat,sore,shed,cast,shock,rayHit,clear,middle,where,survey,work,nodes,snap,normal,gait:G,on:()=>list.filter(c=>c.st==='on').length};
+  return {list,events,update,left,down,stand,drop,reset,pose,kill,hit,eat,sore,shed,cast,shock,rayHit,clear,middle,where,survey,work,nodes,snap,normal,wake/* VET */,gait:G,on:()=>list.filter(c=>c.st==='on').length};
 }
 
 // What the turret (turret.js) may shoot of a pack: those that ok(c) allows; n: what a round of it is worth. still, eaten(): for the flowers

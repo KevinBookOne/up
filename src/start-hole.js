@@ -331,7 +331,7 @@ function startHole({scene,level,camera,night=null,layer=null,fx=null,say=(k,...a
   // ---------- one's own hands ----------
   // The game's (climbArms), in a layer of their own as there; told by the same states a hand has in play.
   const arms=layer?climbArms(layer):null,state={hands:[climbRules.hand(),climbRules.hand()],warn:false,carry:null,gun:{t:0,hand:-1}},still={dx:0,dy:0,landed:0,ground:true,speed:0,stride:0,clock:0},WIND=.24;
-  const roots=on=>{if(arms)for(const a of arms.arms)a.root.visible=on;};
+  const roots=on=>{if(arms&&!on)for(const a of arms.arms)a.root.visible=false;};// (on: climb.js says which one is seen)
   function hands(t,dt){
     for(const h of state.hands){const i=state.hands.indexOf(h);let st='free';for(const g of S.grips){if(g.i!==i)continue;if(t>=g.t&&t<g.out){st='stuck';H.world(FLOOR,g.o,g.h,g.u,h.at);h.n={x:0,z:-1};h.deep=true;}else if(t>=g.t-WIND&&t<g.t){st='wind';h.t=t-g.t+WIND;h.hit=WIND;}}h.st=st;}
     still.clock+=dt;still.ground=t>S.LANDS;arms.step(state,still,dt);still.landed=0;arms.pose(state,camera);

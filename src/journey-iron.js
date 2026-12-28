@@ -1,7 +1,7 @@
 'use strict';
 // THE IRON ROUND A CLIMB (?level=journey): where one can't climb, one sees it: rows of old iron scales, each with two bronze rivets, and along their inner edge a thick rail. All rock inside of it can be climbed. Where it lies: journey-rock.js (shut).
 // journeyScales(q): where the scales, the pieces of the rail and the rivets lie, told in the metres of the wall's part (pure, Node-tested); journeyIron(scene, walls, world, cubes): draws them (browser only).
-const journeyScales=q=>{
+const journeyScales=q=>{if(q.outline)return {scales:[],bars:[],rivets:[],corners:[],line:[],belt:[]};// VET: a wound has other armour (veteran-armour.js)
   const S=journeyRock.at(q),I=journeyRock.IRON,{floor,ceil,hypot,abs,max,min}=Math,{LOW,TOP,WIDE}=S,scales=[],bars=[],rivets=[],corners=[],hash=(x,y,n)=>{let h=Math.imul(x+611,374761393)^Math.imul(y+97,668265263)^Math.imul(n+(q.seed||1)*31,1274126177);h=Math.imul(h^h>>>13,1103515245);return ((h^h>>>16)>>>0)/4294967296;};
   const [nx,nz]=q.n,[sx,sz]=q.s,at=(u,v,o)=>{const w=S.plain(u,v)+I.T+o;return [nx*w+sx*u,v,nz*w+sz*u];},sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],unit=a=>{const l=hypot(...a)||1;return a.map(k=>k/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   // The axes of the wall's face at a place: aside, up, out.

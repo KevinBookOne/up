@@ -35,7 +35,7 @@ const giantRoots=(()=>{
   function plant({trees,logs,stats},parts){
     cells=new Map();const clear=stats&&stats.clear||[],gone=(j,p)=>clear.some(h=>h.part===j&&h.has(p,.3,34));const put=(n,P)=>{const lo=[0,1,2].map(j=>floor(min(P[j]-P[3],P[j+4]-P[7])/ROOM)),hi=[0,1,2].map(j=>floor(max(P[j]+P[3],P[j+4]+P[7])/ROOM));for(let x=lo[0];x<=hi[0];x++)for(let y=lo[1];y<=hi[1];y++)for(let z=lo[2];z<=hi[2];z++){const k=n+'|'+x+'|'+y+'|'+z,l=cells.get(k);if(l)l.push(P);else cells.set(k,[P]);}};
     for(const t of trees){if(t.kind>1||gone(t.j,t.p)||t.c&&gone(t.j,t.c))continue;const n=parts[t.j],h=t.h*10,[x,y,z]=t.p.map(v=>v*10),L=t.lean,own=abs(sin(x*7.13+y*3.71+z*5.37)),top=t.kind?.92:.66,at=k=>[x+L[0]*k*k*h*.9,y+k*h,z+L[2]*k*k*h*.9],r=k=>h*.026*(1-.65*k)+.08;
-      put(n,[x,y-4,z,r(0)*1.35,...at(.10),r(.10)]);put(n,[...at(.10),r(.10),...at(.4),r(.4)]);put(n,[...at(.4),r(.4),...at(top),r(top)]);
+      put(n,[x,y-(t.set?.4:4)/* VET: a level's own small trees stand on ledges: deeper, and the trunk comes out of the wall under it */,z,r(0)*1.35,...at(.10),r(.10)]);put(n,[...at(.10),r(.10),...at(.4),r(.4)]);put(n,[...at(.4),r(.4),...at(top),r(top)]);
       for(let i=0,k=t.kind?.24:.30;k<top-.04;i++,k+=t.kind?.15:.11){const a=own*6.3+i*2.4,b=at(k),l=h*(t.kind?.15*(1-k)+.02:.17),q=max(.24,h*.0095);put(n,[...b,q*1.25,b[0]+cos(a)*l,b[1]+l*.14,b[2]+sin(a)*l,q*.7]);}}
     for(const [j,line] of logs)for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i];if(max(a[3],b[3])<.015||gone(j,a)||gone(j,b))continue;put(parts[j],[...a.slice(0,4),...b.slice(0,4)].map(v=>v*10));}   // (some carry one number more)
   }

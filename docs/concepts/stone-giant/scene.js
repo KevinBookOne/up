@@ -1,7 +1,7 @@
 // The world around the stone giant, for walk.html and film.js. All of it is as big as in life (trees 15 to 25 m, clouds at 1700 m, mountains up to 2500 m), only he is not: 10,000 m.
 // Every picture is made from the time alone, so that a clip can be made picture by picture.
 // face, core: which ones he starts with. renderer: the game's own (src/full-room.js: draw(t,'climb',w,o)); without it, one of its own.
-const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMOUR */,renderer:given,night:late=false/* LIGHT: does he start by night? */}={})=>{
+const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMOUR */,renderer:given,night:late=false/* LIGHT: does he start by night? */,sun:sunFrom=null,away=0/* VET: where the sun stands at the start; so far towards it (m) a place is looked at in his large shadow: where a level has cut deeper into him than that shadow knows */}={})=>{
   const {sin,cos,atan2,atan,PI,abs,max,min,floor,exp,hypot,round,sqrt}=Math,V3=THREE.Vector3,D=PI/180,TAU=2*PI,cl=(x,a=0,b=1)=>max(a,min(b,x)),ease=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k);},mod=(s,l)=>((s%l)+l)%l;
   let seed=77;const rnd=(a=0,b=1)=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const SIZE=10,W=giantSized(SIZE),TILE=65536;   // how big he is; the land repeats after so many metres, both ways: it has no end
@@ -16,7 +16,7 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
   const wrap=v=>v-TILE*round(v/TILE),CAMP=[5200,27000];   // CAMP: where you stand at his feet
 
   // ---------- light and air, the same for all ----------
-  const SUN=new V3(.44,.50,.76).normalize(),DOTS=4096,[shade,shadeFine]=[0,1].map(()=>{const t=new THREE.WebGLRenderTarget(DOTS,DOTS);t.depthTexture=new THREE.DepthTexture(DOTS,DOTS,THREE.UnsignedIntType);return t;});   // his shadow: all of it, and a finer piece where you look from near
+  const SUN=(sunFrom?new V3(...sunFrom)/* VET */:new V3(.44,.50,.76)).normalize(),DOTS=4096,[shade,shadeFine]=[0,1].map(()=>{const t=new THREE.WebGLRenderTarget(DOTS,DOTS);t.depthTexture=new THREE.DepthTexture(DOTS,DOTS,THREE.UnsignedIntType);return t;});   // his shadow: all of it, and a finer piece where you look from near
   // How far each spot of the land is from where he walks: mountains and woods keep clear of it. 128 m to a dot.
   const M=512,free=new Float32Array(M*M).fill(12000);for(let s=0;s<LOOP;s+=400){const [x,z]=loop(s),i=round(x/128),j=round(z/128);for(let b=-92;b<=92;b++)for(let a=-92;a<=92;a++){const o=((j+b)&511)*M+((i+a)&511);free[o]=min(free[o],hypot(a,b)*128);}}
   for(let j=0;j<M;j++)for(let i=0;i<M;i++)free[j*M+i]=min(free[j*M+i],abs(wrap((i+.5)*128)));
@@ -46,7 +46,7 @@ const giantScene=(canvas,{face='D',core='B',tech='E'/* TECH */,armour='M'/* ARMO
   vec3 show(vec3 c){if(night>0.)c=nightSeen(c);/* NIGHT */c*=.92;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));if(night>0.)c+=grit();/* NIGHT */return c;}
   `;
   const glsl=AIR+`// 1: in the sun, 0: in his shadow; soft (wide: how soft, in dots).
-  float shadow1(vec3 p,float wide){vec3 f=(fineMat*vec4(p,1.)).xyz,q=(shadeMat*vec4(p,1.)).xyz;bool fine=f.x>.01&&f.x<.99&&f.y>.01&&f.y<.99&&f.z<1.;if(fine)q=f;else if(q.x<.002||q.x>.998||q.y<.002||q.y>.998||q.z>1.)return 1.;float s=0.,t=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283;
+  float shadow1(vec3 p,float wide){${away?`p+=sun*${away.toFixed(1)};`:''/* VET */}vec3 f=(fineMat*vec4(p,1.)).xyz,q=(shadeMat*vec4(p,1.)).xyz;bool fine=f.x>.01&&f.x<.99&&f.y>.01&&f.y<.99&&f.z<1.;if(fine)q=f;else if(q.x<.002||q.x>.998||q.y<.002||q.y>.998||q.z>1.)return 1.;float s=0.,t=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283;
     for(int i=0;i<14;i++){float r=sqrt((float(i)+.5)/14.)*wide/${DOTS}.,a=t+float(i)*2.39996;vec2 u=q.xy+vec2(cos(a),sin(a))*r;s+=step(q.z,fine?texture2D(fineMap,u).r:texture2D(shadeMap,u).r);}return s/14.;}
   float shadowed(vec3 p,float wide){if(night>0.){float s=smoothstep(0.,1.,(p.y-duskLine.x)/duskLine.y);return s*sunCol.g>.0005?s*shadow1(p,wide):0.;}return shadow1(p,wide);}   // NIGHT: the plain loses the sun first
   float sunlight(vec3 p,vec3 n){return shadowed(p+(n*3.+sun*3.)*shadeDot,3.5);}
