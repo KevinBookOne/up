@@ -9,7 +9,7 @@ function chuteLevel(){
   const level=wormLevel({VAULT:26.5,TOP:31,LIPS,PILLAR:{x:-6.9,z:6.3,r:.6},noise:20261225,remains:[['bones',-2.9,.5,-6.6],['jar',4.6,.4,-5.4],['pot',5.1,.4,-4.8],['bones',6.3,.5,3.2],['jug',-6.6,.4,1.4],['jar',1.2,3.9,6.9],['pot',-6.9,7.9,.9]]});
   const [ground,top,...rest]=level.LEDGES,LEDGES=[top,...rest,ground];top.pitch=-.5;
   const at=(f,y)=>{const w=level.wallAt(f,y+.5),a=f*PI/180;return {x:w.x-sin(a)*.7,y,z:w.z+cos(a)*.7,top:y+.55,whole:true};};
-  return Object.assign(level,{name:'chute',title:'PARACHUTE ROOM',goal:'Jump, and steer to a ledge',note:'Test room: step off the ledge, the parachute opens by itself. T takes you up again.',
+  return Object.assign(level,{name:'chute',chute:true,title:'PARACHUTE ROOM',goal:'Jump, and steer to a ledge',note:'Test room: step off the ledge, the parachute opens by itself. T takes you up again.',
     kit:[],noCrystals:true,LAND:18,start:top,LEDGES,
     lamps:[[-24,23.2],[168,20.5],[100,18],[-60,16],[36,13],[180,13.5],[-112,10],[108,8.2],[-14,6.4],[192,6],[60,3]].map(q=>at(...q)),
     // (Soft light without a lantern: the sky's, down the middle, and some on each ledge.)
@@ -28,6 +28,6 @@ function chutePlay(scene,p,fight,level){
   level.part=()=>chute.open?1:!p.ground?3:p.y>5?0:2;
   const nav=document.querySelector('nav.climb');
   if(nav)nav.innerHTML='<span>A deep fall opens the parachute</span><span>Open: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> fold it</span>'+nav.innerHTML.replace('Last ledge','Up to the first ledge');
-  return teachRoom(p,fight,level,Object.assign(Object.create(room),{key(code){if(code==='KeyT'){room.key(code);base.go(0);return 'eat';}return room.key(code);}}),
-    ()=>({near:{chute:()=>p.ground&&p.y>5},past:()=>chute.open?['chute']:[]}));
+  // (Its page in the tutorial is gone with the parachutes.)
+  return Object.assign(Object.create(room),{key(code){if(code==='KeyT'){room.key(code);base.go(0);return 'eat';}return room.key(code);}});
 }

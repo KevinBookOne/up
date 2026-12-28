@@ -74,7 +74,7 @@ function ringLevel(){
     // The first is the room's one line (ringRoom); the last five are the arms' (climbRoom).
     hints:['','Left arm at full reach: click '+K[0]+' to let go','Right arm at full reach: click '+K[1]+' to let go','As far as you reach: grip further on','<kbd>F</kbd> shoot · '+K[0]+' pickaxe back','<kbd>F</kbd> shoot · '+K[1]+' pickaxe back'],
     part:()=>0,ledgeAt:p=>p.ground&&hypot(p.x-START.x,p.z-START.z)<3?0:-1,
-    demo:(scene,p,fight)=>teachRoom(p,fight,level,ringRoom(scene,p,fight,level),()=>({near:{ring:()=>false,chute:()=>false},past:()=>[]})),
+    demo:(scene,p,fight)=>teachRoom(p,fight,level,ringRoom(scene,p,fight,level),()=>({near:{ring:()=>false},past:()=>[]})),
     get map(){if(!tex){tex=stoneNoise(grain);tex.anisotropy=8;}return tex;},// (From high up the plain lies very flat before you.)
     buildScene:(scene,shared)=>buildRingPlain(scene,shared,level),
   };

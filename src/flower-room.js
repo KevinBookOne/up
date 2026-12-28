@@ -25,7 +25,7 @@ function flowerLevel(){
     // Creatures (climbFoes): one over the first two flowers, one behind the one that guards the passage: it comes to you past it; one at the far wall.
     spots:[],clusters:[],sleepers:[ground(125,7),on(-52,4.8),on(47,4.2)],crawl:level.rock,barred:()=>false,
     // The last five are the arms' (climbRoom), before them bombRoom's and climbFoes'.
-    hints:['Go near one: it wakes and turns to you','3 metres: not nearer, or it eats you','It draws back: get away!','It snapped at the air: now run past','On the right one guards the way · <kbd>G</kbd>: creatures. It eats them too','Up to the ledge: keep out of its reach','It ate, now it rests: walk past',
+    hints:['Go near one: it wakes and turns to you','3 metres: not nearer, or it eats you','It draws back: get away!','It snapped at the air: now run past','On the right one guards the way · <kbd>G</kbd>: creatures. It eats them too','Up to the ledge: keep out of its reach','It ate, now it rests: walk past','It sleeps now, but not for long: walk past',
       'Left arm at full reach: click '+K[0]+' to let go','Right arm at full reach: click '+K[1]+' to let go','As far as you reach: grip further on',
       '<kbd>F</kbd> shoot · '+K[0]+' pickaxe back','<kbd>F</kbd> shoot · '+K[1]+' pickaxe back'],
     demo:(scene,p,fight)=>flowerTeach(p,fight,level,flowerRoom(scene,p,fight,level))});
@@ -37,14 +37,14 @@ function flowerRoom(scene,p,fight,level){
   level.hints.splice(B,0,...['<kbd>LMB</kbd>','<kbd>RMB</kbd>'].flatMap(k=>[k+': light the bomb · '+b+': put it away',k+': throw it at a flower']),'Get clear! The blast throws you, but does not hurt you');
   const is=(...l)=>list.some(q=>q.who==='me'&&l.includes(q.st)&&q.d<6);
   // (0: before you go near one; the danger goes before all else.)
-  level.part=()=>level.hint>0&&level.hint<6?B+level.hint-1:list.some(q=>q.st==='eat')?1:is('draw','leap')?2:list.some(q=>q.st==='rest'&&Math.hypot(q.x-p.x,q.z-p.z)<7)?6:is('miss')?3:list.some(q=>q.who==='me'&&q.st==='watch'&&q.d<4.2)?1:p.x>4&&p.z>5?5:p.x>4.4||list.slice(0,3).every(q=>q.known)?4:0;
+  level.part=()=>level.hint>0&&level.hint<6?B+level.hint-1:list.some(q=>q.st==='eat')?1:list.some(q=>q.deep>0&&Math.hypot(q.x-p.x,q.z-p.z)<9)?7:is('draw','leap')?2:list.some(q=>q.st==='rest'&&Math.hypot(q.x-p.x,q.z-p.z)<7)?6:is('miss')?3:list.some(q=>q.who==='me'&&q.st==='watch'&&q.d<4.2)?1:p.x>4&&p.z>5?5:p.x>4.4||list.slice(0,3).every(q=>q.known)?4:0;
   level.urgent=()=>is('draw','leap');
   Object.assign(level,{hint:0,WAVE:0,blast:()=>({box:null,pieces:[],props:[],lamps:[]}),drop:()=>[],restore(){},follow(){},kill:()=>[],base:(...a)=>{const foes=climbFoes(...a);pack=foes.pack;return remains(...a,foes);},
     // A bomb kills the creatures near it, as in Stage 1.
     blown(at){for(const c of pack.list){const q=pack.where(c);if(c.st!=='on'&&bombRules.kills(at,q)){const d=Math.hypot(q[0]-at.x,q[1]-at.y,q[2]-at.z)||1;pack.kill(c,[(q[0]-at.x)/d*4,3,(q[2]-at.z)/d*4]);}}}});
   const room=flowerBeds(scene,p,fight,level,bombRoom(scene,p,fight,level));
   const nav=document.querySelector('nav.climb');
-  if(nav)nav.insertAdjacentHTML('afterbegin','<span>The flowers: not nearer than 3 m · quick ones run past · a hit shuts the mouth for a moment · one that ate rests</span><span><kbd>G</kbd> The creatures, awake</span>');
+  if(nav)nav.insertAdjacentHTML('afterbegin','<span>The flowers: not nearer than 3 m · quick ones run past · a hit shuts the mouth for a moment · five shots: it sleeps for a while · one that ate rests</span><span><kbd>G</kbd> The creatures, awake</span>');
   // G: all of them from their places, awake.
   function call(){pack.reset();for(const c of pack.list){c.st='aggro';c.t=0;}}
   return Object.assign(Object.create(room),{

@@ -180,11 +180,12 @@ function chuteArt(scene,p,chute,look,F){
 function chuteRoom(scene,p,fight,level,room){
   const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},{min,hypot}=Math,the=()=>typeof game!=='undefined'?game:null;
   // On a wall, a ledge's edge, a rope, in the bubble, dead: it stays shut.
+  // (NO PARACHUTES any more, the owner's wish of 28 December: it opens only in its own old room, chute-room.js: level.chute.)
   function held(){
-    const g=the(),b=g&&g.crystal&&g.crystal.hold;
+    if(!level.chute)return true;const g=the(),b=g&&g.crystal&&g.crystal.hold;
     return !!(p.borne/* the little flight as he goes down: carry.js */||p.swung&&p.y>p.swung.y-6/* SWING: thrown off a rope you fly on: it opens only when you have fallen clearly below where you let go */||room.climb&&room.climb.active||room.sticks&&room.sticks.swinging||p.onBubble||p.hooked||b&&b.active||g&&(g.pick&&g.pick.hanging||g.rope&&g.rope.holding)||level.health&&level.health.dead);
   }
-  const chute=chuteSystem(p,{F:level.F,space:level.space,held,keys:()=>the()&&the().keys,on(e,v){say('chute',e,e==='creak'?v:1);}}),art=level.look?chuteArt(scene,p,chute,level.look,level.F):null;
+  const chute=chuteSystem(p,{F:level.F,space:level.space,held,keys:()=>the()&&the().keys,on(e,v){say('chute',e,e==='creak'?v:1);}}),art=level.look&&level.chute?chuteArt(scene,p,chute,level.look,level.F):null;
   function key(code){
     if(!room.frozen){
       if(code==='Space'&&chute.open){chute.fold('space');return 'eat';}
@@ -192,7 +193,7 @@ function chuteRoom(scene,p,fight,level,room){
     }
     return room.key(code);
   }
-  if(typeof chuteSound!=='undefined'&&typeof audio!=='undefined')chuteSound.ready();
+  if(level.chute&&typeof chuteSound!=='undefined'&&typeof audio!=='undefined')chuteSound.ready();
   let then=performance.now();
   return Object.assign(Object.create(room),{chute,chuteArt:art,key,
     update(dt){chute.update(dt);room.update(dt);},halt(){room.halt();say('chuteAir',0);},

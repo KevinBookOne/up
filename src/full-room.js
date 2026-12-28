@@ -271,7 +271,7 @@ function fullPlay(scene,p,fight,level){
     return room.key(code);
   }
   const nav=document.querySelector('nav.climb');
-  if(nav)nav.innerHTML='<span><kbd>3</kbd> Next place on him</span><span><kbd>2</kbd> The place before</span><span><kbd>T</kbd> Your last place again</span><span><kbd>B</kbd> He stops, he walks on</span><span>A deep fall opens the parachute</span>'+nav.innerHTML.replace(/<span><kbd>(2|\[|-|T)<.*?<\/span>/g,'');
+  if(nav)nav.innerHTML='<span><kbd>3</kbd> Next place on him</span><span><kbd>2</kbd> The place before</span><span><kbd>T</kbd> Your last place again</span><span><kbd>B</kbd> He stops, he walks on</span><span>Falling: click at the wall to catch it</span>'+nav.innerHTML.replace(/<span><kbd>(2|\[|-|T)<.*?<\/span>/g,'');
   // ---------- how his walk is heard and felt (as in giant-room.js) ----------
   // jolt: the view shakes, slowly; lean: how far it gives way to the pull; wind: he is under way. far: s until the thud of his foot has come up to you.
   const F={jolt:0,lean:[0,0,0],hum:0,grit:0,wind:0,last:null,clock:0,landed:0,far:0,fast:0,sink:0},BEFORE={up:'rise',down:'sink'},AS={up:'lift',down:'drop'},side=to=>to[0]*Math.cos(p.yaw)-to[2]*Math.sin(p.yaw);

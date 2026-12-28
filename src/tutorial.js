@@ -64,7 +64,7 @@ const tutorialRules=(()=>{
         'Come near and it wakes. <em>Too close, it eats you.</em>',
         '*It draws back? Run, fast!',
         'It eats creatures too. Full, it rests: walk past.',
-        'A hit shuts its mouth for a moment.']],
+        'A hit shuts its mouth. Five: it sleeps.']],
       ['diamond','The big diamond',1,`Big diamond: hold ${k('E')} to pull it out.`,[
         'It plugs a hole. Out it comes: <em>so do creatures, two waves.</em>',
         `*Hold ${k('E')}: pull. ${k('E')} again: put it down, and fight.`,
@@ -102,10 +102,6 @@ const tutorialRules=(()=>{
         'The gap is wide, and no rope holds here.',
         `*${k('Shift')}, run, ${k('Space')}: jump. Click: catch the wall.`,
         'Then climb with both pickaxes, one over the other.']],
-      ['chute','The parachute',1,'Step off: your parachute opens by itself.',[
-        'Fall deep, and it opens by itself. No landing hurts.',
-        `*${k('W A S D')}: steer, to a ledge or a wall.`,
-        `Click at a wall: catch it. ${k('Space')}: fold it, and drop.`]],
       ['giant','The walking giant',1,'He moves, and you slide the other way.',[
         'His foot goes up, ahead, down. Then he stands: climb.',
         '*Before he moves: hold on with both pickaxes, also at rest.',
@@ -165,7 +161,7 @@ const tutorialRules=(()=>{
     ];
     return made=T.map(([id,title,first,line,text])=>({id,title,first,line,text:text.map(t=>t.replace(/^\*/,'')),key:text.findIndex(t=>t[0]==='*')}));
   }
-  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','diamond','jar','bones','crystal','bubble','creature','stick','swing','runjump','chute','giant','horse','ring','wheel','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
+  const IDS=['grip','ledge','run','jump','energy','health','gold','crack','spikes','flower','diamond','jar','bones','crystal','bubble','creature','stick','swing','runjump','giant','horse','ring','wheel','bomb','bars','shield','upgrade','rifle','turret','drill','battle','legs','worm'];
   const topic=id=>topics().find(q=>q.id===id);
 
   // A thing at a, seen from eye along dir (unit, [x,y,z]): near enough, roughly in view, nothing before it

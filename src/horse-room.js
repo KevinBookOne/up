@@ -144,7 +144,7 @@ function horseLevel(o={}){
     // The first is the room's one line (horseRoom); the last five are the arms' (climbRoom).
     hints:['','Left arm at full reach: click '+K[0]+' to let go','Right arm at full reach: click '+K[1]+' to let go','As far as you reach: grip further on','<kbd>F</kbd> shoot · '+K[0]+' pickaxe back','<kbd>F</kbd> shoot · '+K[1]+' pickaxe back'],
     part:()=>0,ledgeAt:p=>p.ground&&hypot(p.x-START.x,p.z-START.z)<3?0:-1,
-    demo:(scene,p,fight)=>teachRoom(p,fight,level,horseRoom(scene,p,fight,level),()=>({near:{horse:()=>false,chute:()=>false},past:()=>[]})),
+    demo:(scene,p,fight)=>teachRoom(p,fight,level,horseRoom(scene,p,fight,level),()=>({near:{horse:()=>false},past:()=>[]})),
     get map(){return tex||(tex=stoneNoise(grain));},
     buildScene:(scene,shared)=>buildHorsePlain(scene,shared,level),
   };
@@ -254,7 +254,7 @@ function horseRoom(scene,p,fight,level){
     if(telling>0)return told;
     if(S.on&&!S.here&&!S.held)return '<kbd>W</kbd>: climb up, off the ground';
     if(S.on&&!S.here)return `Hold on: ${Math.ceil(foot.HOLDS-S.held)}`;
-    if(S.on)return walk.up?'He moves: hold on with both pickaxes':walk.left<F.WARN+.6?'He lifts it! Both pickaxes':'You are on him. Climb, or let go: the parachute opens';
+    if(S.on)return walk.up?'He moves: hold on with both pickaxes':walk.left<F.WARN+.6?'He lifts it! Both pickaxes':'You are on him. Climb!';
     const i=DONE.findIndex(q=>!q);const d=F.beside(walk.up?walk.to:walk.at,p.x,p.z);if(i===1&&H.can)return '';// (Beside it the horse says it itself.)
     if(i>=0&&i<5&&!(i===4&&(H.rides||flew)&&d<90))return LIST[i][1];// (His foot is nearer than the next rock.)
     if(walk.up&&walk.shade.k>0)return d>45?'His shadow: his foot comes down there. Ride to it':'Wait beside the shadow, not under it';

@@ -267,7 +267,7 @@
 <body>
 <nav class="bar" aria-label="Parts"><div class="wrap">
   <a class="home" href="#top" aria-label="Up, to the top"></a>
-  <a href="#game">The game</a><a href="#choices">Choices</a><a href="#videos">Videos</a><a href="#log">Update log</a>
+  <a href="#plan">The plan</a><a href="#game">The game</a><a href="#choices">Choices</a><a href="#videos">Videos</a><a href="#log">Update log</a>
   <a class="btn main" href="index.html?level=tutorial">Play</a>
 </div></nav>
 
@@ -281,6 +281,12 @@
 
 <main>
 <!-- ============================ 1 ============================ -->
+<section class="part" id="plan"><div class="wrap wide">
+  <div class="lead"><h2>The plan</h2><p class="say"><q>think of all the possible enemies and objects, use them at each level based on difficulties, start building each of them</q></p></div>
+  <p style="margin:0 0 14px"><a class="btn main" href="docs/concepts/giant-veteran/things.html">See all things we have, with videos</a></p>
+  <div id="planBox" style="border-radius:14px;overflow:hidden"></div>
+</div></section>
+
 <section class="part" id="game">
   <div class="wrap lead"><h2>The game</h2><p class="say"><q>the goal of the game is to move from one safe spot to the next by climbing</q></p></div>
   <div class="scene"><canvas class="px" role="img" aria-label="Side view of one stage: a climber leaves a safe room, climbs, mines a crystal, blows a wall open, flees from the rising ocean and reaches the next safe room."></canvas>
@@ -327,6 +333,7 @@
 </div></dialog>
 <div id="tip" role="status" hidden></div>
 <script src="docs/report/dates.js"></script>
+<script src="docs/concepts/giant-veteran/plan.js"></script><script>veteranPlan(document.getElementById('planBox'),'docs/concepts/')</script>
 <script>
 'use strict';
 // ======================================================================================================
@@ -341,7 +348,7 @@
 
 // The buttons at the top: [name, link].
 const PLAY = [['Tutorial', 'index.html?level=tutorial']];
-const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope'], ['Worm', 'index.html?level=worm'], ['Turret', 'index.html?level=turret'], ['Spikes', 'index.html?level=spikes'], ['Flower', 'index.html?level=flower'], ['Diamond', 'index.html?level=diamond'], ['Parachute', 'index.html?level=chute'], ['Wind Wall', 'index.html?level=wind'], ['Giant', 'index.html?level=giant'], ['Horse', 'index.html?level=horse'], ['Giant, full size', 'index.html?level=full']];
+const TEST = [['Climbing', 'index.html?level=climb'], ['Bomb', 'index.html?level=bomb'], ['Safe Room', 'index.html?level=safe'], ['Rope Stick', 'index.html?level=rope'], ['Worm', 'index.html?level=worm'], ['Turret', 'index.html?level=turret'], ['Spikes', 'index.html?level=spikes'], ['Flower', 'index.html?level=flower'], ['Diamond', 'index.html?level=diamond'], ['Wind Wall', 'index.html?level=wind'], ['Giant', 'index.html?level=giant'], ['Horse', 'index.html?level=horse'], ['Giant, full size', 'index.html?level=full']];
 
 const KINDS = {climbing: 'Climbing', weapons: 'Weapons', gadgets: 'Gadgets', creatures: 'Creatures', rooms: 'Rooms and stages', tutorial: 'Tutorial', aside: 'Set aside', game: 'Game'};
 const CHIPS = {game: 'In the game', test: 'Test room', build: 'Being built', later: 'Set aside for now', backup: 'Backup'};
@@ -360,6 +367,18 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
+  {name: 'Six modern pickaxes', pick: '3', page: 'docs/concepts/pickaxe-looks-2/index.html', dir: 'docs/concepts/pickaxe-looks-2/',
+    options: [['1', 'The ice tool', '1.jpg'], ['2', 'The twin of revolver K', '2.jpg'], ['3', 'The black one', '3.jpg'], ['4', 'The light one', '4.jpg'], ['5', 'The rescue tool', '5.jpg'], ['6', 'The heavy breaker', '6.jpg']]},
+  {name: 'Four big modern revolvers', pick: 'K, 1.7 times', page: 'docs/concepts/revolver-looks-3/index.html', dir: 'docs/concepts/revolver-looks-3/',
+    options: [['K', 'Long and heavy', 'K.jpg'], ['L', 'The black block', 'L.jpg'], ['M', 'The hand cannon', 'M.jpg'], ['N', 'The fine one', 'N.jpg']]},
+  {name: 'New enemies and objects for the giant', pick: 'all', page: 'docs/concepts/giant-veteran/ideas/index.html', dir: 'docs/concepts/giant-veteran/ideas/',
+    options: [['1', 'The listener', '1.jpg'], ['3', 'The slime snail', '3.jpg'], ['4', 'The dark ones', '4.jpg'], ['5', 'The old mine', '5.jpg'], ['6', 'The nest mother', '6.jpg'], ['7', 'The armour crab', '7.jpg'], ['8', 'The slide rope', '8.jpg'], ['9', 'The siege arm', '9.jpg'], ['10', 'The harpoon', '10.jpg'], ['11', 'Jam the wheels', '11.jpg'], ['12', 'His waterfall', '12.jpg'], ['13', 'The false stone', '13.jpg'], ['14', 'The watch lamp', '14.jpg'], ['15', 'The thief bird', '15.jpg'], ['16', 'Siege ladders', '16.jpg'], ['17', 'The tipping plate', '17.jpg'], ['18', 'The war banner', '18.jpg']]},
+  {name: 'The big bird: "the bird is good"', pick: '1', page: 'docs/concepts/big-bird/index.html', dir: 'docs/concepts/big-bird/',
+    options: [['1', 'From near', 'still-1-near.jpg'], ['2', 'From below', 'still-2-below.jpg'], ['3', 'It carries you', 'still-3-carries.jpg']]},
+  {name: 'How the revolver K moves: "it\'s good!"', pick: 'B, loading: C', page: 'docs/concepts/revolver-moves/index.html', dir: 'docs/concepts/revolver-moves/',
+    options: [['A', 'The old soldier', 'Rev-A.jpg', 'Rev-A.mp4'], ['B', 'The practised hand', 'Rev-B.jpg', 'Rev-B.mp4'], ['C', 'The hard way', 'Rev-C.jpg', 'Rev-C.mp4']]},
+  {name: 'The sound of the revolver', pick: '4c', page: 'docs/concepts/revolver-sounds-3/index.html', dir: 'docs/concepts/revolver-sounds-3/',
+    options: [['1', 'Heavy punch'], ['2', 'Magnum'], ['3', 'Sharp crack'], ['4', 'Crack and body'], ['4b', 'Bigger'], ['4c', 'A cannon'], ['5', 'Old iron'], ['6', 'Short and dry']]},
   {name: 'The old gun in his hip', pick: 'all three: A, B, C', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
     options: [['A', 'The siege bow', 'Gun-A-still.jpg', 'Gun-A.mp4'], ['B', 'The bronze mouth', 'Gun-B-still.jpg', 'Gun-B.mp4'], ['C', 'The iron tick', 'Gun-C-still.jpg', 'Gun-C.mp4']]},
   {name: 'The flying ones at his head', pick: 'all three: A, B, C', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
@@ -550,7 +569,7 @@ const CARDS = [
     q: ['there should be a big circle around the giant, you can\'t walk out of it, kind of like a wind shield', 'you can see the wall only if you get close to it'],
     media: ['wind.mp4'], open: [['Open', 'index.html?level=wind']],
     more: ['<kbd>G</kbd>: the circle walks and takes you along. <kbd>E</kbd> at the red heart: the wind stops and starts. Throw a bomb or a rope stick at it: it comes back.']},
-  {kind: 'gadgets', name: 'Parachute', chip: 'test', line: 'Fall more than 3 m: it opens by itself. You sink slowly and no landing hurts.',
+  {kind: 'gadgets', name: 'Parachute', chip: 'later', line: 'Taken out of the whole game on 28 December, as you asked. Only its old test room still has one.',
     q: ['Add a parashoot that when falling, it will open by itself', 'for parashoot, use A'],
     media: ['chute.mp4', 'tutorial/chute.mp4', {img: 'docs/concepts/parachute/cloth.jpg', label: 'The look you chose'}], open: [['Open', 'index.html?level=chute'], ['The looks', 'docs/concepts/parachute/index.html']],
     more: ['<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> steer. A click at a wall catches it and the cloth folds away; <kbd>Space</kbd> folds it too, if you want to drop. In its test room <kbd>T</kbd> takes you back up.']},
@@ -691,6 +710,8 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-28', 'creatures', 'The man-eating flower: five shots put it to sleep for 15 seconds. Then it wakes again.', 'before-after/flower-sleeps.mp4', ['Open', 'index.html?level=flower']],
+  ['2026-12-28', 'gadgets', 'No parachutes any more. Fall off the giant, and you stand at your last camp again after 2 to 4 seconds.', 'before-after/no-parachutes.mp4', ['Open', 'index.html?level=veteran']],
   ['2026-12-28', 'rooms', 'The pistons inside his shin: they go with his steps. Ride one up, change before it sinks. Left the slow lifts.', 'pistons.mp4', ['Open', 'index.html?level=part-pistons']],
   ['2026-12-28', 'rooms', 'The Veteran, part 1: his foot. A wide old wound, three ways up, giant bolts, sleeping creatures. The first giant stays as it is.', 'giant-bolts.mp4', ['Open', 'index.html?level=veteran']],
   ['2026-12-28', 'creatures', 'Small creatures asleep on his foot. Who comes too near wakes them.', 'sleeping-creatures.mp4', ['Open', 'index.html?level=veteran']],

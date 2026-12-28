@@ -32,7 +32,7 @@ body.edge-room #climbHint kbd{display:inline-block;box-sizing:border-box;height:
     const d=Math.round(max(S.dark,end*.62)*30)/30;if(d!==dark)veil.style.opacity=dark=d;
   }
   const nav=document.querySelector('nav.climb');
-  if(nav)nav.innerHTML='<span><kbd>T</kbd> Start again</span><span><kbd>P</kbd> It climbs by itself · again: faster</span><span>A deep fall opens the parachute: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · at a wall: click to catch it</span>'+nav.innerHTML.replace(/<span><kbd>(\[|-|T)<.*?<\/span>/g,'');
+  if(nav)nav.innerHTML='<span><kbd>T</kbd> Start again</span><span><kbd>P</kbd> It climbs by itself · again: faster</span><span>Falling: click at the wall to catch it</span>'+nav.innerHTML.replace(/<span><kbd>(\[|-|T)<.*?<\/span>/g,'');
   function key(code){
     if(code==='KeyT'||code==='Minus'){S.again();end=0;line='';say('climbTick');return 'eat';}
     if(code==='BracketLeft'||code==='BracketRight')return 'eat';

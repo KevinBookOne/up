@@ -1,7 +1,7 @@
 'use strict';
 // THE MAN-EATING FLOWER: it sleeps. Come near, and it wakes, turns its whole head to you and opens its mouth, wider the nearer you are; its
 // head follows you a moment late. Too near: it draws back (the warning), then shoots at you: still in its reach, it eats you whole; gone by
-// then, it snaps at the air and needs a moment. Nothing kills it; whatever hits it makes it shut its mouth for a moment. It eats creatures
+// then, it snaps at the air and needs a moment. Nothing kills it; whatever hits it makes it shut its mouth for a moment; SHOTS bullets put it to sleep for a while: then it wakes again. It eats creatures
 // that come near as well, whichever is nearest; full, it rests for a while, head hanging, chewing: then you can walk past.
 // Three looks: 'jug', 'lashes', 'bloom' (flower-art.js). flowerRules: numbers, what it does and how it holds itself (pure, Node-tested);
 // flowerBeds: the play with them, over any room that is climbed: what is seen, heard and done to you.
@@ -24,6 +24,8 @@ const flowerRules=(()=>{
   // Eaten, s from the bite on: IN: its head is over you, SHUT: its mouth is shut and it is dark, GULP: that is heard, OVER: you stand at the start
   // again, LIGHT: until it is light then.
   const IN=.17,SHUT=.57,GULP=.66,OVER=1.35,LIGHT=.45;
+  // SHOTS bullets, none more than FADE s after the one before (time to load all five again): it falls into a deep sleep of DEEP s: nothing wakes it; the last STIR s it stirs: a warning. Each one makes it hang its head more (DROOP: at the last but one).
+  const SHOTS=5,FADE=8,DEEP=15,STIR=2,DROOP=.45;
   const clamp=(v,a=0,b=1)=>max(a,min(b,v)),ease=k=>k*k*(3-2*k),turned=a=>a-2*PI*Math.round(a/(2*PI));
 
   // One of them with its foot at (x,y,z), turned by `turn` as it sleeps (0: to +z, 90 degrees: to +x). side: where its stem swings out, 1 or -1.
@@ -34,7 +36,7 @@ const flowerRules=(()=>{
     return calm({flower:true,x,y,z,look,home:turn,side,seed,dice:seed*7919+13});
   }
   // Asleep, at once.
-  function calm(q){return Object.assign(q,{st:'sleep',t:0,d:Infinity,sees:false,ask:0,lost:0,turn:q.home,tv:0,path:Array(12).fill(q.home),tick:0,a:0,av:0,o:0,ov:0,b:0,snap:0,over:1,jerk:0,sniff:9,next:1.2,tilt:0,lean:0,creak:0,clock:(q.seed||0)*1.7,met:null,who:null,aim:null,slip:[0,0,0],full:0,fat:0,chews:0});}
+  function calm(q){return Object.assign(q,{st:'sleep',t:0,d:Infinity,sees:false,ask:0,lost:0,turn:q.home,tv:0,path:Array(12).fill(q.home),tick:0,a:0,av:0,o:0,ov:0,b:0,snap:0,over:1,jerk:0,sniff:9,next:1.2,tilt:0,lean:0,creak:0,clock:(q.seed||0)*1.7,met:null,who:null,aim:null,slip:[0,0,0],full:0,fat:0,chews:0,shots:0,since:0,deep:0,tired:0});}
   const dice=q=>((q.dice=Math.imul(1664525,q.dice)+1013904223>>>0)/4294967296);
   const place=q=>[q.x+sin(q.turn)*OUT,q.y+UP,q.z+cos(q.turn)*OUT];
   // (Low as you slide or crouch: your chest too.)
@@ -54,7 +56,8 @@ const flowerRules=(()=>{
   // (you: it holds you until fed() or calm()), 'bite' (a creature: it is gone), 'miss', 'chew', 'swallow', 'yawn', 'doze'.
   function step(q,dt,env){
     let e=env.prey.find(o=>o.who===q.who)||null;const say=w=>{if(env.on)env.on(w,q,e);},go=(s,w)=>{q.st=s;q.t=0;if(w)say(w);},busy=()=>q.st==='draw'||q.st==='leap'||q.st==='eat'||q.st==='bite';
-    q.t+=dt;q.clock+=dt;
+    q.t+=dt;q.clock+=dt;if(q.shots&&(q.since+=dt)>FADE)q.shots=0;
+    if(q.deep>0){const was=q.deep;q.deep=max(0,q.deep-dt);if(q.st==='doze'&&q.t>=DOZE)go('sleep');if(was>STIR&&q.deep<=STIR)say('yawn');q.who=null;q.sees=false;q.d=Infinity;q.lost=0;look(q,dt,null,say);hold(q,dt);return;}
     if(!busy()&&((q.ask-=dt)<=0||!e)){
       q.ask=.05;const o=pick(q,env);q.sees=!!o;
       if(o&&o.who!==q.who){if(q.aim)q.slip=q.aim.map((v,i)=>v-o.eye[i]);q.who=o.who;e=o;}
@@ -86,7 +89,10 @@ const flowerRules=(()=>{
     if(at(q.full-YAWN))say('yawn');if(q.t>=q.full-1e-9)go(q.sees?'watch':'doze',q.sees?null:'doze');
   }
   // A hit: it winces, awake from now on; one that has eaten rests on. False: it has you in its mouth.
-  function hit(q){if(q.st==='eat')return false;q.jerk=1;q.lost=0;if(q.st!=='bite'&&q.st!=='rest'){q.st='flinch';q.t=0;}return true;}
+  // shot: a bullet: the last of SHOTS: 'sleep': it falls asleep (in its deep sleep nothing more happens to it).
+  function hit(q,shot=false){if(q.st==='eat')return false;q.jerk=1;if(q.deep>0){q.jerk=.35;return true;}
+    if(shot&&q.st!=='bite'){q.since=0;if(++q.shots>=SHOTS){Object.assign(q,{shots:0,deep:DEEP,st:'doze',t:0,who:null,full:0,lost:0});return 'sleep';}}
+    q.lost=0;if(q.st!=='bite'&&q.st!=='rest'){q.st='flinch';q.t=0;}return true;}
 
   // ---------- its head follows it ----------
   function look(q,dt,e,say){
@@ -104,7 +110,8 @@ const flowerRules=(()=>{
   const wide=q=>.16*clamp((5-q.d)/2);
   function hold(q,dt){
     const s=q.st,t=q.t,up=awake(q),end=s==='rest'?t-q.full+YAWN:-1,full=s==='rest'&&end<0;
-    spring(q,'a','av',full?q.look==='lashes'?.7:.42:up?1:0,full?5:up?9:5,up?.62:.95,dt);
+    q.tired+=((up?q.shots/(SHOTS-1)*DROOP:0)-q.tired)*(1-exp(-dt*6));
+    spring(q,'a','av',full?q.look==='lashes'?.7:.42:up?1-q.tired:q.deep>0&&q.deep<STIR?.10*(1-q.deep/STIR)*(1+sin(q.clock*7)):0,full?5:up?9:5,up?.62:.95,dt);
     const open=!up?0:s==='wake'?t>.2?1:0:s==='draw'?.72:s==='leap'||s==='eat'?1.15:s==='flinch'?t>FLINCH-.2?1:0:s==='miss'?t>REST-.35?1:.1:s==='bite'?.1:
       full?t<CHEW?.18+.08*sin(t*2*PI/.62):.1:s==='rest'?end>.2&&end<.72?1.2:.1:1+wide(q)-.16*sniffs(q),shuts=open<q.o-.3;
     spring(q,'o','ov',open,shuts?s==='flinch'?26:15:full?22:13,shuts||full?1:.55,dt);if(q.o<0){q.o=0;q.ov=max(0,q.ov);}
@@ -134,7 +141,7 @@ const flowerRules=(()=>{
   }
   // How far along a ray (o, d unit) the first of its balls [x,y,z,r] is; Infinity: it goes past.
   const ray=(balls,o,d)=>balls.reduce((m,[x,y,z,r])=>{const a=x-o[0],b=y-o[1],c=z-o[2],t=a*d[0]+b*d[1]+c*d[2],s=r*r-(a*a+b*b+c*c-t*t);return s<0||t<0?m:min(m,max(0,t-Math.sqrt(s)));},Infinity);
-  return {LOOKS,SEE,LOSE,FORGET,NEAR,REACH,WAKE,SOON,WARN,LEAP,REST,FLINCH,DOZE,UP,OUT,CHEST,FOOT,TALL,LATE,BITE,FULL,STUFFED,CHEW,SWALLOW,DOWN,YAWN,COVER,IN,SHUT,GULP,OVER,LIGHT,clamp,ease,plant,calm,place,chest,far,awake,step,fed,hit,sway,solid,ray};
+  return {SHOTS,FADE,DEEP,STIR,DROOP,LOOKS,SEE,LOSE,FORGET,NEAR,REACH,WAKE,SOON,WARN,LEAP,REST,FLINCH,DOZE,UP,OUT,CHEST,FOOT,TALL,LATE,BITE,FULL,STUFFED,CHEW,SWALLOW,DOWN,YAWN,COVER,IN,SHUT,GULP,OVER,LIGHT,clamp,ease,plant,calm,place,chest,far,awake,step,fed,hit,sway,solid,ray};
 })();
 // Puts flowers into a level: l: [{x, z, look, turn, side, y: near this height}], each on the floor there.
 function flowerPlant(level,l){
@@ -200,11 +207,11 @@ function flowerBeds(scene,p,fight,level,room){
     }
   }
   // ---------- what hits it: a round, a pick (level.foes, as climbRoom asks them), a bomb (level.blown) ----------
-  function wince(q,point){if(!R.hit(q))return;stats.hits++;heard('flinch',q);if(point)fight.spark(point,'alien',16);}
+  function wince(q,point,shot){const h=R.hit(q,shot);if(!h)return;stats.hits++;heard('flinch',q);if(h==='sleep'){stats.slept=(stats.slept||0)+1;heard('yawn',q);heard('doze',q);}if(point)fight.spark(point,'alien',16);}
   const others=level.foes,blown=level.blown;
   level.foes={
     rayHit(o,d){let b=others?others.rayHit(o,d):null;for(const q of list){const t=R.ray(art.balls(q),o,d);if(t<(b?b.dist:Infinity))b={dist:t,foe:q,at:[0,1,2].map(i=>o[i]+d[i]*t)};}return b;},
-    shoot(h,how){if(!h.foe.flower)return others.shoot(h,how);wince(h.foe,hitAt.set(...h.at));return false;}};
+    shoot(h,how){if(!h.foe.flower)return others.shoot(h,how);wince(h.foe,hitAt.set(...h.at),how!=='pick');return false;}};
   level.blown=(c,r)=>{if(blown)blown(c,r);for(const q of list)if(hypot(q.x-c.x,q.y+1-c.y,q.z-c.z)<6)wince(q,hitAt.set(...art.balls(q)[0]));};
 
   // ---------- the frame (the dark lies over the picture, under the bars) ----------

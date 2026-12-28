@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>All things for the giant</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;margin:0}body{background:#14171a;color:#e9e2d4;font:17px/1.4 "Segoe UI",Ubuntu,system-ui,sans-serif}main{width:min(1840px,100% - 56px);margin:auto;padding:28px 0 60px}
+h1{font-size:38px}h2{font-size:27px;margin:38px 0 4px}.dim{color:#a79f90}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}nav a{color:#ffe08a;background:#1d2125;border-radius:20px;padding:5px 16px;text-decoration:none}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:20px;margin-top:14px}figure{background:#1d2125;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.m{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;cursor:pointer;border:0;padding:0;width:100%;display:block}.m video,.m img{width:100%;height:100%;object-fit:contain;display:block}.m img{position:absolute;inset:0;object-fit:cover;object-position:0 0}.m:focus-visible{outline:3px solid #ffb271;outline-offset:-3px}
+.m i{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;background:#ffb271;clip-path:polygon(22% 8%,92% 50%,22% 92%)}.on i{display:none}
+figcaption{padding:11px 16px 14px;display:grid;gap:5px;flex:1;align-content:start}figcaption b{font-size:20px}.row{display:flex;gap:10px;align-items:center;margin-top:5px;font-size:15px}.row a{background:#ffb271;color:#1b1510;font-weight:700;text-decoration:none;border-radius:8px;padding:4px 14px}.t{color:#a79f90}
+</style><main><h1>All things we have for the giant</h1><p class="dim">Click a picture to see it move. "Play" opens it in the game.</p><nav></nav><div id="all"></div></main>
+<script>
+const R='../../../recordings/',V='',P='../../../index.html?level=',E='enemies/';
+// [title, id, what, [[name, words, media, level to play, state]..]]
+const L=[
+['On him now','now','You can climb these on the giant today.',[
+ ['The giant himself','He walks all the time. You feel each step.',R+'giant-start.mp4','journey'],['The Veteran, part 1: the great scar','His foot: three ways up, camps with lanterns, a garden.','things/part-1.jpg','veteran'],['The first giant: the whole climb','From his foot to his eye, five narrow climbs. The Veteran takes its place part by part.',R+'climb.mp4','journey'],['The giant bolts','Huge arrows still stick in him: jump from one to the next.',R+'giant-bolts.mp4','veteran'],
+ ['He throws you up','His foot goes down: jump at that moment and fly.',R+'before-after/fly-up.mp4','veteran'],['Sleeping creatures','Small ones asleep on his rock. Come near and they wake.',R+'sleeping-creatures.mp4','veteran'],['Torn armour','Grown over at foot and knee, burst at the hip, torn scales higher up.','armour/board.jpg','veteran'],
+ ['Rope swing','Throw a rope stick, and swing with his steps.',R+'before-after/swing-with-him.mp4','veteran'],['Vines and air','Vines everywhere on him, clouds, dust from his steps.',R+'before-after/giant-air-and-vines.mp4','journey'],['Birds','They fly past, sit on him, and fly up when you come.',R+'before-after/birds.mp4','veteran'],['The wind horse','Call it with 4 and ride to his foot.',R+'horse.mp4','horse']]],
+['Machines, ready','machines','Each has its own test room. They go onto him part by part.',[
+ ['Pistons','They go with his steps: ride one up, change before it sinks. For his shin.',R+'pistons.mp4','part-pistons'],['Tendons','They snap tight as he walks and shoot you up. For his knee.',R+'his-parts/tendon.mp4','part-tendon'],['Great wheel','It turns under your weight. For his hip.',R+'his-parts/wheel.mp4','part-wheel'],['Bucket chain','Up on one side, down on the other. For his hip.',R+'his-parts/buckets.mp4','part-buckets'],
+ ['Great screw','It winds you up. For his back.',R+'his-parts/screw.mp4','part-screw'],['His lung','It breathes: its air blows you up. For his back.',R+'his-parts/bellows.mp4','part-bellows'],['Your weights','From your drawing: up only while the wheel spins. For his back.',R+'his-parts/weights.mp4','part-weights'],['The clock','Hang on its hands. For his shoulder.',R+'his-parts/clock.mp4','part-clock'],['The great bell','Swing it with your own weight, let go and fly. For his shoulder.',R+'his-parts/bell.mp4','part-bell']]],
+['Creatures and dangers, ready','creatures','They live in the caves today and come onto him later.',[
+ ['Man-eating flower','Too close, and it eats you. New today: five shots put it to sleep, then it wakes again.',R+'flower.mp4','flower'],['The worm','It digs through the rock and jumps out.',R+'worm-room.mp4','worm'],['Spikes','They come out of the rock.',R+'spikes.mp4','spikes'],['Small creatures, awake','They climb to you and hold on: shake them off.',R+'climb-creatures.mp4','climb']]],
+['Being built now','building','You can\'t play these yet.',[
+ ['The big bird','It carries you from part to part. You throw your rope stick at its ring.','../big-bird/still-1-near.jpg','','../big-bird/index.html'],['Siege bow','Bullets do nothing. Hide behind covers, or cut its rope.',E+'Gun-A.mp4'],['Shield beetle','Bulletproof, except its butt when it sticks in the wall.',E+'Flyer-B.mp4'],['Blue crystals','Ten of them on part 1. Q: a bubble for 5 seconds.','things/crystals.jpg'],
+ ['His hand (your idea)','At night he lifts you to his face. His eye is your only light.','things/hand.jpg'],['New pickaxe: the black one','Your choice. It will also stick deeper in the rock.','../pickaxe-looks-2/3.jpg','','../pickaxe-looks-2/index.html'],['Your revolver (K)','Big and modern, five bullets, your red band. 1.7 times as large as the old one.','../revolver-moves/K-final.mp4'],['Its shot: 4c, a cannon','Listen to it, and to all its other sounds.','../revolver-looks-3/K-hand.jpg','','../revolver-sounds-3/index.html']],
+ 'Also being built, without a picture yet: grabbing vines with the oil lamp, the lying wheel, the last rivet.'],
+['Next, you said yes','next','Only ideas in pictures so far.',[
+ ['Bronze mouth','It fires one way only: pass between two shots.',E+'Gun-B.mp4'],['Iron tick','Shoot its missiles, break its two hooks.',E+'Gun-C.mp4'],['The moth','Wings 2 shots, body 4. Without wings it climbs to you.',E+'Flyer-A.mp4'],['The sail','Only its red middle, before it jumps.',E+'Flyer-C.mp4']],
+ 'Also next, without a picture: small bell, bouncing shot, chain, sandbag, pendulum, floating pieces.'],
+['New, you said yes to all','ideas','Only drawings so far. They are being built one after the other. Click one and the moving pictures open.',[
+ ['1. The listener','Blind, but it hears you. Be quiet.','ideas/1.jpg','','ideas/index.html'],
+ ['3. The slime snail','Your pickaxe slips on its path.','ideas/3.jpg','','ideas/index.html'],
+ ['4. The dark ones','Afraid of his light. Stay in it.','ideas/4.jpg','','ideas/index.html'],
+ ['5. The old mine','Shoot it from far away. It opens a way.','ideas/5.jpg','','ideas/index.html'],
+ ['6. The nest mother','Too big to kill. Trick her.','ideas/6.jpg','','ideas/index.html'],
+ ['7. The armour crab','Friendly. Ride on its back.','ideas/7.jpg','','ideas/index.html'],
+ ['8. The slide rope','Hook in and slide over a gap.','ideas/8.jpg','','ideas/index.html'],
+ ['9. The siege arm','It throws you up.','ideas/9.jpg','','ideas/index.html'],
+ ['10. The harpoon','Shoot your own rope bridge.','ideas/10.jpg','','ideas/index.html'],
+ ['11. Jam the wheels','A rope stick stops them for a while.','ideas/11.jpg','','ideas/index.html'],
+ ['12. His waterfall','Cross when it stops.','ideas/12.jpg','','ideas/index.html'],
+ ['13. The false stone','Walks away with your pickaxe.','ideas/13.jpg','','ideas/index.html'],
+ ['14. The watch lamp','Stay out of its light.','ideas/14.jpg','','ideas/index.html'],
+ ['15. The thief bird','Steals a crystal. Shoot, and it drops it.','ideas/15.jpg','','ideas/index.html'],
+ ['16. Siege ladders','Some steps break.','ideas/16.jpg','','ideas/index.html'],
+ ['17. The tipping plate','Be quick, it tips over.','ideas/17.jpg','','ideas/index.html'],
+ ['18. The war banner','Shoot its cord, climb the cloth.','ideas/18.jpg','','ideas/index.html']],
+ '']];
+document.querySelector('nav').innerHTML=L.map(q=>`<a href="#${q[1]}">${q[0]} (${q[3].length})</a>`).join('');
+// Its first good picture: a little way into the clip.
+document.getElementById('all').innerHTML=L.map(([t,id,w,l,more])=>`<h2 id="${id}">${t}</h2><p class="dim">${w}</p><div class="g">${l.map(([n,s,m,p,o])=>`<figure><button class="m" aria-label="${n}: play the clip">${/mp4$/.test(m)?`<video src="${m}" poster="things/${m.replace(R,'').replace(E,'').replace('../pickaxe-looks/','').replace('../revolver-moves/','').replace('/','_').replace('.mp4','.jpg')}" preload="none" playsinline></video><i></i>`:`<img src="${m}" alt="${n}" loading="lazy">`}</button><figcaption><b>${n}</b><span>${s}</span>${p||o?`<div class="row"><a href="${o||P+p}">${o?'Look':'Play'}</a></div>`:''}</figcaption></figure>`).join('')}</div>${more?`<p class="dim" style="margin-top:12px">${more}</p>`:''}`).join('');
+const all=[...document.querySelectorAll('.m')],stop=b=>{const v=b.querySelector('video');if(v)v.pause();b.classList.remove('on');};
+for(const b of all){const v=b.querySelector('video');if(!v){const a=b.parentNode.querySelector('.row a');if(a)b.onclick=()=>{location.href=a.href;};continue;}b.onclick=()=>{const on=b.classList.contains('on');all.forEach(stop);if(!on){if(v.ended)v.currentTime=0;v.play();b.classList.add('on');}};v.onended=()=>b.classList.remove('on');}
+</script>
