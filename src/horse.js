@@ -109,7 +109,7 @@ function windHorse({look,ground,seed=1}={}){
   const SKIN=`attribute vec4 bone,share,info;uniform mat4 joints[${BONES}];uniform float born,pace,clock;mat4 bent(){return joints[int(bone.x+.5)]*share.x+joints[int(bone.y+.5)]*share.y+joints[int(bone.z+.5)]*share.z+joints[int(bone.w+.5)]*share.w;}\n`;
   const LIGHT=`precision highp sampler3D;uniform sampler3D grainMap;uniform float near;${look.common}${look.lightsGLSL}
     vec4 grain(vec3 p){return texture(grainMap,p/16.);}
-    vec3 day(vec3 p,vec3 N){return mix(vec3(.40,.42,.38),vec3(.62,.68,.74),N.y*.5+.5)+lamps(p,N)*.80;}
+    vec3 day(vec3 p,vec3 N){return ${look.U.night?'(1.+1.15*smoothstep(.35,.85,night))*':''/* NIGHT: dust drinks the moonlight: one finds it in the dark */}(mix(vec3(.40,.42,.38),vec3(.62,.68,.74),N.y*.5+.5)+lamps(p,N)*.80);}
     // Dust, pale to brown.
     vec3 dust(float k){return mix(vec3(.60,.50,.35),vec3(.98,.92,.76),k);}\n`;
   const material=(vertexShader,fragmentShader,o={})=>new THREE.ShaderMaterial({vertexShader,fragmentShader:LIGHT+fragmentShader,...o,uniforms:{...U,...o.uniforms}});

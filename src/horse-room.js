@@ -57,8 +57,9 @@ function footWalk(o){
   return Object.assign(S,{step,lift,come,reset,rules:R});
 }
 
-function horseLevel(){
-  const {abs,min,max,hypot,sin,cos,floor,atan2,PI}=Math,{smin,smax}=caveMath,noise=caveNoise(20261227),G=giantLeg,K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'],R=290;
+// (START2, start.js: o: {start: where one begins, spots: where the foot steps, ring: [x, z, radius] of the wind round it all, hill({ground, noise}): a mountain at its edge (start-hole.js), begin: it is the way to the giant: few words, no list}. Without: the test room.)
+function horseLevel(o={}){
+  const {abs,min,max,hypot,sin,cos,floor,atan2,PI}=Math,{smin,smax}=caveMath,noise=caveNoise(20261227),G=giantLeg,K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'],RING=o.ring||[0,0,290]/* START2 */,R=RING[2];
   const ease=(a,b,t)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k);};
   // ---------- the ground ----------
   // Long low waves to gallop over; hills from the wind on. (GROUND: the same for the graphics card.)
@@ -69,20 +70,21 @@ function horseLevel(){
   const GROUND=`float ground(vec2 q){float r=length(q),h=1.5*sin(q.x*.034+1.)*sin(q.y*.029+.4)+.55*sin(q.x*.071+q.y*.049)+.07*sin(q.x*.31-q.y*.27);
     return h+smoothstep(280.,560.,r)*(13.+13.*sin(q.x*.011+.7)*sin(q.y*.009+2.1)+5.*sin(q.x*.027+q.y*.023));}`;
   // Where the foot steps: a round of some 1000 m, 150 to 230 m from one to the next.
-  const SPOTS=[[-30,-150],[126,-118],[186,46],[66,176],[-98,168],[-186,18]];
+  const SPOTS=o.spots||[[-30,-150],[126,-118],[186,46],[66,176],[-98,168],[-186,18]],hill=o.hill?o.hill({ground,noise}):null;// START2
 
   // ---------- the stones ----------
   const {KINDS,STONES,stone,A,rnd,from,about,FAR}=plainStones(7117,ground,noise);
   // Big ones to jump onto: some 3.5 m high, flat enough to stand on.
-  const BIG=[[40,-52,5,.6],[-62,-46,5.2,2.2],[66,58,5.4,1.1],[-36,92,5,2.9],[-128,-72,5.6,.2],[112,10,4.8,1.7],[-105,62,5.2,.9],[14,214,5,2.4]].map(([x,z,s,a])=>stone(1,x,z,s,a,.46));
+  const BIG=[[40,-52,5,.6],[-62,-46,5.2,2.2],[66,58,5.4,1.1],[-36,92,5,2.9],[-128,-72,5.6,.2],[112,10,4.8,1.7],[-105,62,5.2,.9],[14,214,5,2.4]].filter(([x,z])=>!o.start||SPOTS.every(([a,b])=>{const u=a-o.start.x,v=b-o.start.z,k=min(1,max(0,((x-o.start.x)*u+(z-o.start.z)*v)/(u*u+v*v)));return hypot(x-o.start.x-u*k,z-o.start.z-v*k)>30;}))/* START2: none on the way to his foot */.map(([x,z,s,a])=>stone(1,x,z,s,a,.46));
   // The old ones: half a ring, and two alone; small ones it flows over, more farther off; a few it goes round.
-  for(const [i,k,s] of [[0,4,1],[1,5,1.05],[2,4,.9],[4,5,1.15],[5,6,1],[7,4,1.1]]){const a=.9+i/9*2*PI;stone(k,-34+7*sin(a),30+7*cos(a),s*1.25,a+A(-.3,.3),k===6?.5:.6,k===6?0:A(-.12,.12));}
+  for(const [i,k,s] of [[0,4,1],[1,5,1.05],[2,4,.9],[4,5,1.15],[5,6,1],[7,4,1.1]]){const a=.9+i/9*2*PI;stone(k,(o.start?-74:-34)/* START2 */+7*sin(a),30+7*cos(a),s*1.25,a+A(-.3,.3),k===6?.5:.6,k===6?0:A(-.12,.12));}
   stone(5,58,-128,1.7,.7,.6,.1);stone(4,-150,-20,1.6,2.1,.6,-.09);
-  const clear=(x,z)=>hypot(x,z)>11&&SPOTS.every(q=>hypot(x-q[0],z-q[1])>31)&&BIG.every(q=>hypot(x-q.x,z-q.z)>q.reach+3);
+  const clear=(x,z)=>hypot(x,z)>11&&!(hill&&(hill.far(x,z)<3||hill.keeps&&hill.keeps(x,z)))/* START2 */&&SPOTS.every(q=>hypot(x-q[0],z-q[1])>31)&&BIG.every(q=>hypot(x-q.x,z-q.z)>q.reach+3);
   for(let i=0;i<190;i++){
     const a=A(0,6.3),d=12+262*rnd()**.6,x=d*sin(a),z=d*cos(a),s=i<26?A(1.5,2.5):A(.25,.85);if(!clear(x,z))continue;stone(floor(rnd()*4),x,z,s,A(0,6.3),A(.5,.8));
     if(i%3===0)for(let j=0;j<2;j++){const b=A(0,6.3),e=s*A(1.2,2);stone(floor(rnd()*4),x+e*sin(b),z+e*cos(b),s*A(.25,.5),A(0,6.3),A(.5,.8));}
   }
+  if(hill&&hill.blocks)for(const b of hill.blocks)stone(...b);// START2: what fell from the mountain
   const stonesAt=about();
 
   // ---------- the foot ----------
@@ -124,16 +126,16 @@ function horseLevel(){
 
   // ---------- all of it: metres to the nearest stone or the ground ----------
   function plain(x,y,z){
-    let d=(y-ground(x,z))*.96;d=min(d,max(FAR,y-9));const l=y<9&&stonesAt(x,z);if(l)for(const q of l)if(hypot(x-q.x,z-q.z)-q.reach<d)d=min(d,from(q,x,y,z));return d;
+    let d=(y-ground(x,z))*.96;d=min(d,max(FAR,y-9));const l=y<9&&stonesAt(x,z);if(l)for(const q of l)if(hypot(x-q.x,z-q.z)-q.reach<d)d=min(d,from(q,x,y,z));if(hill){const h=hill.far(x,z);if(h<d)d=min(d,h>12?h:hill.F(x,y,z));}/* START2 */return d;
   }
   const rock=(x,y,z)=>min(plain(x,y,z),toFoot(x,y,z));
-  const kit=caveKit(rock,{top:150,bottom:-9}),M=kit.movement,START={x:0,z:0,y:ground(0,0),yaw:.03,pitch:.05};
+  const kit=caveKit(rock,{top:150,bottom:-9}),M=kit.movement,START=hill&&hill.FOOT||o.start||{x:0,z:0,y:ground(0,0),yaw:.03,pitch:.05};START.y=START.y??ground(START.x,START.z);// START2
   function normal(x,y,z,e=.1){const a=plain(x+e,y,z)-plain(x-e,y,z),b=plain(x,y+e,z)-plain(x,y-e,z),c=plain(x,y,z+e)-plain(x,y,z-e),l=hypot(a,b,c)||1;return [a/l,b/l,c/l];}
   let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const level={
     name:'horse',title:'WIND HORSE',goal:'Call your horse',note:'Test room: a horse made of wind, and a foot of the giant to catch up with. If it steps on you, you are dead.',
     live:false,bloomLuma:false,kit:[],noCrystals:true,egg:null,start:START,sight:1700,SIDE:640,DOTS:2048,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,
-    R,LAND:999,TOP,FOOT:null,HEART:null,SOLE:FOOT,LEG,LIPS,SPOTS,BIG,LEDGES:[START],LEANS:-.3,GROUND,KINDS,STONES,footField,ground,normal,rock:plain,F:rock,toFoot,walk,centre:()=>[0,0],from,
+    R,RING,hill,begin:!!o.begin/* START2 */,LAND:999,TOP,FOOT:null,HEART:null,SOLE:FOOT,LEG,LIPS,SPOTS,BIG,LEDGES:[START],LEANS:-.3,GROUND,KINDS,STONES,footField,ground,normal,rock:plain,F:rock,toFoot,walk,centre:()=>[0,0],from,
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<-.3}),
     floorAt:kit.floorAt,ceilingAt:kit.ceilingAt,slideCircle:kit.slideCircle,insideBody:kit.insideBody,solidAt:kit.solidAt,rayDistance:kit.rayDistance,rayHit:kit.rayHit,beside:kit.beside,
     hazard:()=>false,height:(x,z)=>ground(x,z),walkable:()=>false,
@@ -141,7 +143,7 @@ function horseLevel(){
     isHazard:()=>false,hazardTop:()=>-Infinity,groundBelow:(x,y,z)=>kit.floorAt(x,z,y,0),placeAt:()=>null,
     // The first is the room's one line (horseRoom); the last five are the arms' (climbRoom).
     hints:['','Left arm at full reach: click '+K[0]+' to let go','Right arm at full reach: click '+K[1]+' to let go','As far as you reach: grip further on','<kbd>F</kbd> shoot · '+K[0]+' pickaxe back','<kbd>F</kbd> shoot · '+K[1]+' pickaxe back'],
-    part:()=>0,ledgeAt:p=>p.ground&&hypot(p.x,p.z)<3?0:-1,
+    part:()=>0,ledgeAt:p=>p.ground&&hypot(p.x-START.x,p.z-START.z)<3?0:-1,
     demo:(scene,p,fight)=>teachRoom(p,fight,level,horseRoom(scene,p,fight,level),()=>({near:{horse:()=>false,chute:()=>false},past:()=>[]})),
     get map(){return tex||(tex=stoneNoise(grain));},
     buildScene:(scene,shared)=>buildHorsePlain(scene,shared,level),
@@ -231,10 +233,10 @@ function horseRoom(scene,p,fight,level){
   let light=0,room=null,flew=false,told='',telling=0,foot=null,S={on:false,jolt:0,torn:0};
   level.moves={drag:()=>foot?foot.pull:none,share:()=>1,scratch(){},on(e,d){
     if(e==='launch')return;S.jolt=max(S.jolt,.9);if(e==='bump')say('ropeBump',min(1,d.v/2.4));else{say('pickSlip');say('climbOut');S.torn=.5;}}};
-  room=horsePlay(scene,p,fight,level,windPlay(scene,p,fight,level,chuteRoom(scene,p,fight,level,ropeStickRoom(scene,p,fight,level,bombRoom)),{r:level.R,ground:level.ground,sun:[.60,.60,.53]}),
-    {ground:level.ground,clear:(x,z,y)=>min(level.F(x,y+1.5,z),level.F(x,y+2.1,z),level.R-7-hypot(x,z)),on:e=>event(e),stay:()=>S.on});
+  room=horsePlay(scene,p,fight,level,windPlay(scene,p,fight,level,chuteRoom(scene,p,fight,level,ropeStickRoom(scene,p,fight,level,level.begin?null/* START2: no bombs on the way to him */:bombRoom)),{x:level.RING[0],z:level.RING[1]/* START2 */,r:level.R,ground:level.ground,sun:[.60,.60,.53]}),
+    {ground:level.ground,clear:(x,z,y)=>min(level.F(x,y+1.5,z),level.F(x,y+2.1,z),level.R-7-hypot(x-level.RING[0],z-level.RING[1])),on:e=>event(e),stay:()=>S.on});
   const H=room.horse,climb=room.climb;
-  foot=footPlay(p,level,{climb,horse:H,say,tell(e){if(e==='lift'){if(out)out.lift(walk);if(room.fx)room.fx.clear();}else if(e==='land'){if(out)out.lands(walk);}else if(e==='blown')said('The gust of his foot blows you aside',2.2);else if(e==='crushed')health.die('foot');else if(e==='here'){tick(5);said('You are on him.',4);}}});S=foot.state;
+  foot=footPlay(p,level,{climb,horse:H,say:level.hush?(k,a,v,...q)=>say(k,a,k==='giant'?v*level.hush():v,...q):say/* START2: by night its far steps are night-sound.js's */,tell(e){if(e==='lift'){if(out)out.lift(walk);if(room.fx)room.fx.clear();}else if(e==='land'){if(out)out.lands(walk);}else if(e==='blown')said('The gust of his foot blows you aside',2.2);else if(e==='crushed')health.die('foot');else if(e==='here'){tick(5);said('You are on him.',4);}}});S=foot.state;
 
   // Stepped on: dead (health.js); then you are back where you began, what you have ticked stays.
   const health=level.health=bodyHealth({on(e){if(e==='hurt'&&typeof audio!=='undefined'&&audio.hurt)audio.hurt(1);},over(){light=healthRules.LIGHT;foot.reset();flew=false;room.key('KeyT');said('His foot killed you. Get out of his shadow in time',5);}}),dark=typeof youDied!=='undefined'&&typeof document!=='undefined'?youDied():null;
@@ -247,6 +249,7 @@ function horseRoom(scene,p,fight,level){
     if(e==='call')tick(0);else if(e==='on')tick(1);else if(e==='gallop')tick(2);else if(e==='burst')tick(3);else if(e==='jump')flew=true;}
   function said(m,t){told=m;telling=t;}
   function line(){
+    if(level.begin)return DONE[0]?'':LIST[0][1];// START2: one line, no more
     if(walk.up&&walk.shade.k>0&&!S.on&&F.beside(walk.to,p.x,p.z)<F.PAST)return 'His foot comes down here! Get out!';
     if(telling>0)return told;
     if(S.on&&!S.here&&!S.held)return '<kbd>W</kbd>: climb up, off the ground';
@@ -272,10 +275,10 @@ function horseRoom(scene,p,fight,level){
 #shadeMark{position:fixed;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .15s;font:400 calc(var(--u,2px)*14)/calc(var(--u,2px)*14) Thin,Arial,sans-serif;color:#fff3e0;text-align:center}.play #shadeMark.on{opacity:1}
 #shadeMark svg{display:block;width:calc(var(--u,2px)*30);height:calc(var(--u,2px)*30);margin:auto;overflow:visible}#shadeMark span{display:inline-block;padding:0 calc(var(--u,2px)*4);background:#0b0705b8}`;
   document.head.appendChild(css);
-  const list=document.createElement('aside');list.id='horseList';list.innerHTML=LIST.map((q,i)=>`<p><b>${i+1}</b>${q[0]}<i></i></p>`).join('')+'<div><kbd>G</kbd> the foot comes <kbd>T</kbd> back</div>';document.body.appendChild(list);
+  const list=document.createElement('aside');list.id='horseList';list.innerHTML=LIST.map((q,i)=>`<p><b>${i+1}</b>${q[0]}<i></i></p>`).join('')+'<div><kbd>G</kbd> the foot comes <kbd>T</kbd> back</div>';if(!level.begin)document.body.appendChild(list);
   const rows=[...list.querySelectorAll('p')],mark=document.createElement('div');mark.id='shadeMark';
   mark.innerHTML='<svg viewBox="-15 -15 30 30"><circle r="9.5" fill="#0b0705c8" stroke="#ffd08a" stroke-width="1.4"/><path d="M-3.4 5.6C-4.6 2-4-1.6-3.2-5.4C-1.6-6.4 2-6 3.4-4.8C4-1 4 2.4 3 5.6C1.4 7-2 7-3.4 5.6z" fill="#ffd08a"/><path class="way" d="M0-14.8L4.4-10.2H-4.4z" fill="#ffd08a"/></svg><span></span>';
-  document.body.insertBefore(mark,document.querySelector('main'));const way=mark.querySelector('.way'),far=mark.querySelector('span');let drawn='',shown='',lv=new THREE.Vector3();
+  if(!level.begin)document.body.insertBefore(mark,document.querySelector('main'));const way=mark.querySelector('.way'),far=mark.querySelector('span');let drawn='',shown='',lv=new THREE.Vector3();
   function draw(){
     const i=DONE.findIndex(q=>!q),s=i+'|'+DONE.map(Number).join('');if(s!==drawn){drawn=s;rows.forEach((e,j)=>{e.className=(DONE[j]?'ok ':'')+(j===i?'on':'');});}
     const l=line();if(l!==level.hints[0])level.hints[0]=l;

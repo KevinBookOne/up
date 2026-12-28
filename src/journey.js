@@ -54,7 +54,7 @@ function tripLevel(){
   // (Where one glides back to, under each start, and up the climb: what stands on other parts of him does not reach in there either, all through his step: his thigh comes up under his hip.)
   for(const q of walls)if(!q.flat){const S=journeyRock.at(q);for(let v=S.LOW;v<=S.TOP;v+=v<q.ledges[0].v+8?9:22)for(const o of [4,18,32])keep.push({part:q.part,at:S.place(S.at0(v),v,o),own:2});}
   for(const s of starts)if(!s.wall&&s.part)keep.push({part:s.part,at:s.at});
-  return Object.assign(level,{
+  Object.assign(level,{
     name:'journey',title:'THE GIANT',goal:'Climb him',note:'From his foot to his eye. He walks. Look for the warm light: there the way goes on.',walls,PLACES:starts,keep,
     // The vines on the faces are those of journey-vines.js; of the small ones that hang everywhere else on him (look.js) there are none here (VINES: so many times as many).
     bare(part,x,y,z,ny,die){for(const q of walls){if(q.part!==part||q.flat)continue;const S=journeyRock.at(q),[u,v]=S.uv(x,y,z);const b=S.shut(u,v);if(b>S.WIDE+1)continue;if(b>-.4)return true;const D=q.door;if(D&&Math.abs(u-D.u)<2.6&&v>D.v+.4&&v<D.v+5.2)return true;return ny<-.15||VINES;}return 0;},
@@ -62,6 +62,7 @@ function tripLevel(){
     surface(at,n){const B=level.body.S,lean=n.y<-.3;for(const q of walls){if(q.flat||level.body.part(q.part)!==B.here)continue;const S=journeyRock.at(q),[u,v,w]=S.uv(at.x+B.at.x,at.y+B.at.y,at.z+B.at.z);if(v<S.LO||v>S.HI)continue;const b=S.shut(u,v);if(b>-.03&&b<S.WIDE+.4&&Math.abs(w-S.plain(u,v))<6)return {kind:'bronze',tile:-1,lean,rim:true};}return {kind:'stone',tile:-1,lean};},
     demo:(scene,p,fight)=>tripPlay(scene,p,fight,level),
   });
+  return typeof startLevel!=='undefined'&&startRules.begins(location.search)?startLevel(level):level;// START2: with its beginning (start.js)
 }
 
 // ---------- the play ----------
@@ -103,7 +104,10 @@ function tripPlay(scene,p,fight,level){
       if(Q.st!=='wait'&&(Q.st!=='fly'||Q.t>Q.fly.T-9)){const g=part(q.goal.part);if(!B.list.includes(g))B.list.push(g);body.place();const e=q.to();spot.set(e.x,e.y+.9,e.z);body.near.update(spot,Q.st==='fly'?10:24,0);}else{body.place();body.near.update(body.middle(),8,0);}}
     else body.place();
     body.near.feed(Q.st==='fly'?1:4);if(Q.st==='caught'){const e=q.to();spot.set(e.x,e.y+.9,e.z);body.near.update(spot,24);}};}
-  level.part=()=>base.chute.open?3:full.ropePart(p);/* SWING */level.hints[3]='<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · at the wall: click to catch it';
+  // Under a belt of iron, until one has flown past one for the first time: how it goes (carry.js: he goes DOWN: you fly up). (Before the last five: those are the arms'.)
+  const JUMP=level.hints.length-5;level.hints.splice(JUMP,0,'He goes DOWN: jump with him (<kbd>Space</kbd>)');
+  function under(){const q=S.wall;if(S.flew||!q||!q.belts||B.wait||S.to!==null||B.here!==part(q.part))return false;const [u,v]=journeyRock.at(q).uv(p.x+B.at.x,p.y+B.at.y,p.z+B.at.z);return q.belts.some(b=>!over.has(b)&&v>b.from-1&&v<b.v0+.6&&q.ledges.some(l=>l.v===b.from&&Math.abs(u-l.u)<l.w+1.5));}
+  level.part=()=>base.chute.open?3:full.ropePart(p)/* SWING */||(under()?JUMP:0);level.hints[3]='<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · at the wall: click to catch it';
   // He walks all the time. As one comes to a place his foot has just come down there: so one has some seconds before the first pull.
   B.always=true;B.want=true;const rules=()=>{const c=R.STEPS[S.step];S.wall=starts[S.step].wall;B.calm=!S.wall;S.done=false;S.said=R.SAID;S.from=S.t;over.clear();if(S.wall)edges.edge.use(storm(S.wall));};
   // The rock of the climb you are on is all there before it begins, and stays; that of the next one is made while you climb: so it is never dark in the middle of one.
@@ -119,6 +123,9 @@ function tripPlay(scene,p,fight,level){
 
   // ---------- on the page: small, at the edge ----------
   const css=document.createElement('style');css.textContent=`#fullTell,#fullName,#fullDark{display:none}
+/* The small line: low, over the gauge, in the letters of the cards, as in the practice leg (giant-room.js). */
+.level-journey #climbHint{top:auto;bottom:calc(var(--bars) + var(--u,2px)*36 + var(--lift2));box-sizing:border-box;width:max-content;max-width:calc(100vw - var(--u,2px)*8);white-space:normal;text-align:center;text-wrap:balance;padding:calc(var(--u,2px)*4) calc(var(--u,2px)*10);border-radius:0;background:#0b0705b8;font:400 calc(var(--u,2px)*14)/calc(var(--u,2px)*16) Thin,Arial,sans-serif;letter-spacing:0;color:#f6ead6;text-shadow:none}
+.level-journey #climbHint kbd{display:inline-block;box-sizing:border-box;height:calc(var(--u,2px)*13);min-width:0;margin:0 calc(var(--u,2px)*2);padding:var(--u,2px) calc(var(--u,2px)*3) 0 calc(var(--u,2px)*5);border:0;border-radius:0;background:none;color:#fff3e0;font:inherit;line-height:calc(var(--u,2px)*12);text-align:center;box-shadow:0 calc(var(--u,2px)*-1) #b98a5e,calc(var(--u,2px)*-1) 0 #b98a5e,var(--u,2px) 0 #b98a5e,0 var(--u,2px) #b98a5e}
 #journeyLine,#journeyTime{position:fixed;top:calc(var(--u,2px)*8);pointer-events:none;white-space:nowrap;font:400 calc(var(--u,2px)*14)/calc(var(--u,2px)*15) Thin,Arial,sans-serif;color:#f6ead6;text-shadow:0 1px 3px #000,0 0 2px #000}
 #journeyLine{left:calc(var(--u,2px)*10);opacity:0;font-size:calc(var(--u,2px)*21);line-height:calc(var(--u,2px)*22)}#journeyLine small{font-size:calc(var(--u,2px)*14)}#journeyTime{right:calc(var(--u,2px)*10);text-align:right;color:#d9c7ab;opacity:.8}
 body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
@@ -149,7 +156,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
     if(!q){const a=starts[S.step];if(B.here!==part(a.part)||y<a.at[1]-R.LOW)fall();return;}
     if(B.here===body.part(q.part)){
       if(R.inside(q,x,y,z))return through();
-      if(q.belts&&over.size<q.belts.length){const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),l=picks(q);for(const z of q.belts)if(!over.has(z)&&R.above(K,z,a,h,p.ground,l))over.add(z);}
+      if(q.belts&&over.size<q.belts.length){const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),l=picks(q);for(const z of q.belts)if(!over.has(z)&&R.above(K,z,a,h,p.ground,l)){over.add(z);S.flew=true;}}
       // (Nobody stands on the iron: whoever comes down on it slides off, out and towards the rock one can climb.)
       const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),b=max(K.shut(a,h),K.shut(a,h-.15));if(p.ground&&!climb.active&&b>.15&&b<K.WIDE+.3&&!(K.ribs&&K.ribs(a,h-.1,K.uv(x,y,z)[2])<.5)/* LIFT: on the rib one stands */){const to=a<K.at0(h)?1:-1;p.ground=false;p.grace=0;p.y+=.02;p.vx=q.n[0]*2.4+q.s[0]*to*1.6;p.vz=q.n[1]*2.4+q.s[1]*to*1.6;p.vy=min(p.vy,-1);}
       const [,v,w]=journeyRock.at(q).uv(x,y,z);if(v<R.low(q)||w-journeyRock.at(q).base(...journeyRock.at(q).uv(x,y,z))>R.AWAY)return fall();

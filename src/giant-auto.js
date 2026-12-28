@@ -17,7 +17,7 @@ function giantAuto(level,play,o={}){
     if(C.walking)return null;const k=C.i+'|'+C.part;
     if(k!==key){
       key=k;const S=C.LIST[C.i],q=S.parts[C.part],at=L.LEDGES[L.SPOTS[S.spot]],say=q.say,hang={do:'hang',picks:/one pick/i.test(say)?1:2,high:q.high?q.high+.1:.5,y:at.y};
-      T=q.flies?{do:'stand',hold:false,goal:{x:at.x,y:at.y,z:at.z,w:1.5,only:true}}/* LIFT */:/light grip/.test(say)?{do:'light'}:/^Jump/.test(S.name)?q.stand?{do:'jump',with:q.move,loose:true}:{...hang,do:'jump',hang:true,with:q.move,high:.4}:q.also?{do:'rest',goal:{only:true,...RESTS.filter(r=>r.at.kind===q.also&&abs(turn(r.a-atan2(at.x,-at.z)))<SIDE&&abs(r.at.y-at.y)<4)[0].at}}:
+      T=q.flies?{do:'jump',with:q.move,up:true,goal:{x:at.x,y:at.y,z:at.z,w:1.5,only:true}}/* LIFT */:/light grip/.test(say)?{do:'light'}:/^Jump/.test(S.name)?q.stand?{do:'jump',with:q.move,loose:true}:{...hang,do:'jump',hang:true,with:q.move,high:.4}:q.also?{do:'rest',goal:{only:true,...RESTS.filter(r=>r.at.kind===q.also&&abs(turn(r.a-atan2(at.x,-at.z)))<SIDE&&abs(r.at.y-at.y)<4)[0].at}}:
         q.stand?{do:'stand',hold:/one pick/.test(say),goal:{x:at.x,y:at.y,z:at.z,w:1.5,only:true}}:S.spot==='hole'?{...hang,from:{x:at.x,z:max(at.z,.5)},loose:true}:hang;
     }
     // (Told, he has a moment to read it.)

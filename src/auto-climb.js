@@ -215,7 +215,7 @@ function autoClimb(o){
     }
     const soon=(name,t)=>{const w=g.coming();return !!w&&(!name||w.name===name)&&w.wait<t&&w.wait>-.05;};
     if(T.do==='light'){if(!stands()){yield;return;}yield*close();ahead(0,.45);yield*wait(9,()=>soon('',.75));o.key('Space');yield*wait(R1(.17,.22));press(1);yield*wait(.05);lift(1);yield*wait(1.6,()=>stands());return;}
-    if(T.do==='jump'&&!T.hang){if(!stands()){yield;return;}for(const i of [0,1])if(s.hands[i].st==='stuck')yield*loose(i);C.say='wait';ahead(0,.3);if(yield*wait(6,()=>soon(T.with,.045))){o.key('Space');look(()=>[face(),T.with==='down'?-.35:.1]);yield*wait(.5);yield*wait(4,()=>p.ground);}return;}
+    if(T.do==='jump'&&!T.hang){if(!stands()&&!(T.up&&hangs())){yield;return;}for(const i of [0,1])if(s.hands[i].st==='stuck')yield*loose(i);C.say='wait';ahead(0,.3);if(yield*wait(6,()=>soon(T.with,.045))){o.key('Space');look(()=>[face(),T.with==='down'?-.35:.1]);yield*wait(.5);/* (up: past the iron: fly takes it from here) */if(!T.up)for(let t=0;t<4&&!p.ground;t+=dt){const n=g.wall(p);if(T.with==='down')walk(-n.x,-n.z);yield;}still();}return;}
     // To hang, so high, by so many picks.
     const n=T.picks,high=()=>p.y-T.y;
     if(stands()&&!c.stuck){if(T.from&&hypot(T.from.x-p.x,T.from.z-p.z)>.3)yield*step(T.from.x,T.from.z,.15);yield*close();}

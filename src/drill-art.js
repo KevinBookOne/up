@@ -258,7 +258,7 @@ function drillMachine(scene,look){
     const i=np++%D,q=puffs[i];dp[i*3]=x;dp[i*3+1]=y;dp[i*3+2]=z;q.v.set(vx,vy,vz);q.t=0;q.life=o.life*R(.7,1.3);q.s=o.size*R(.7,1.3);q.a=o.alpha||0;q.grow=o.grow??1.2;q.fire=!!o.fire;
     const k=R(.85,1.15);dc[i*4]=o.c[0]*k;dc[i*4+1]=o.c[1]*k;dc[i*4+2]=o.c[2]*k;
   }
-  const cloud=(k=1)=>{const a=random()*2*PI,r=R(.6,1.45);puff(front+R(-.7,.1),P.Y+A.HY+sin(a)*r,P.Z+cos(a)*r,-R(.8,3.4)*k,sin(a)*.4+.25,cos(a)*.4,{life:1.4,size:.52,alpha:.46,c:[.86,.75,.56],grow:1.6});};
+  const cloud=(k=1,c=[.86,.75,.56])=>{const a=random()*2*PI,r=R(.6,1.45);puff(front+R(-.7,.1),P.Y+A.HY+sin(a)*r,P.Z+cos(a)*r,-R(.8,3.4)*k,sin(a)*.4+.25,cos(a)*.4,{life:1.4,size:.52,alpha:.46,c,grow:1.6});};
   const smoke=(k,dark=.13)=>puff(front+A.HINGE[0]+.1,P.Y+A.HINGE[1],P.Z+A.HINGE[2],-R(.2,.7),R(.7,1.4)*k,R(-.1,.15),{life:1.1,size:.15,alpha:.34*k,c:[dark,dark,dark*1.05],grow:2.6});
   const spark=()=>{const a=random()*2*PI,r=R(.35,1.05);puff(front-.1-.5*r,P.Y+A.HY+sin(a)*r,P.Z+cos(a)*r,-R(1,5),sin(a)*R(1,3.5)+R(0,1),cos(a)*R(1,3.5),{life:.4,size:.03,c:random()<.4?[1.6,1.2,.6]:[1.5,.65,.15],fire:true,grow:0});};
 
@@ -336,8 +336,8 @@ function drillMachine(scene,look){
   }
   // At a given moment, for stills: run 0..1, t: s.
   function set(o){Object.assign(s,A.state(),{t:o.t||0,run:o.run||0,power:min(1,max(0,o.run||0)),on:(o.run||0)>0});s.turn=A.TURN*s.power*s.t;s.spin=16*s.power*s.t;if(o.front!==undefined)front=o.front;place();}
-  // The last rock gives way: it falls out in front.
-  function through(){for(let i=0;i<40;i++)crumb({ahead:random()<.7});for(let i=0;i<26;i++)cloud(random()<.5?-1.2:1);if(ear)say('drillThrough',max(0,hypot(front-ear.x,P.Z-ear.z)-2));}
+  // The last rock gives way: it falls out in front, and the moon shines on its dust.
+  function through(){for(let i=0;i<40;i++)crumb({ahead:random()<.7});for(let i=0;i<26;i++)cloud(random()<.5?-1.2:1,[.50,.63,.90]);if(ear)say('drillThrough',max(0,hypot(front-ear.x,P.Z-ear.z)-2));}
   function reset(){Object.assign(s,A.state());front=P.PRE;for(const b of bits)b.t=9;for(const q of puffs)q.t=9;owe=[0,0,0,0];say('drillEngine',0);fly(0);place();}
   reset();say('drillReady');
   const stats={triangles:M.n/3+N*20+G.length/9+2,calls:5};

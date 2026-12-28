@@ -75,10 +75,11 @@ const padRules=(()=>{
     PAGE={A:'Space',B:'Space',X:'Space',Y:'Space',LT:'Space',RT:'Space',LB:'KeyA',RB:'KeyD',Left:'KeyA',Right:'KeyD',Back:'Tab',Start:'!pause'},
     MENU={A:'!enter',Start:'!go',Y:'!over',X:'!foes',Up:'!way',Down:'!way',Left:'!way',Right:'!way'},OFF={};
   // c: {mode: 'play', 'page' (Tab), 'menu' or 'off', rope: 0 none, 1 in hand on foot, 2 you hang on it, swap: RT is the left hand's
-  // button, as that has something to shoot or throw in it, and you are on foot}.
+  // button, as that has something to shoot or throw in it, and you are on foot, leads: the tutorial is over: A goes on to the giant}.
   // auto: undefined: there is no autoplay here; true: it plays: then one stick pressed in does nothing, only both do.
   function action(n,c){
     if(c.mode!=='play')return ({page:PAGE,menu:MENU}[c.mode]||OFF)[n]||null;
+    if(c.leads&&n==='A')return 'Enter';
     if(c.auto&&(n==='L3'||n==='R3'))return null;
     if(c.auto&&(n==='Left'||n==='Right'))return 'Arrow'+n;// (while it plays: the bot before, the next one)
     if(n==='LT')return c.swap?'M2':'M0';if(n==='RT')return c.swap?'M0':'M2';
@@ -131,7 +132,7 @@ const padRules=(()=>{
     switch:'B A Y X L R ZL ZR - + L3 R3',other:'A B X Y L1 R1 L2 R2 Select Start L3 R3'};
   for(const k in NAMES)NAMES[k]=NAMES[k].split(' ');
   const ARROWS={Up:'↑',Down:'↓',Left:'←',Right:'→'},name=(n,kind)=>ARROWS[n]?'D-pad '+ARROWS[n]:NAMES[kind][BUTTONS.indexOf(n)];
-  const KEYS={Space:'A',Ctrl:'B',E:'X',R:'Y',Q:'LB',F:'RB',X:'R3',Tab:'Back',Esc:'Start',1:'Up',2:'Left',3:'Right',B:'Down',Shift:'L3'},LEFT='L stick';
+  const KEYS={Space:'A',Enter:'A',Ctrl:'B',E:'X',R:'Y',Q:'LB',F:'RB',X:'R3',Tab:'Back',Esc:'Start',1:'Up',2:'Left',3:'Right',B:'Down',Shift:'L3'},LEFT='L stick';
   // What stands for a key on the page: '': nothing (one name for several keys), null: no button, the key stays. m: {before: the key right
   // before it, after: the words behind it, swap: as in action}.
   function label(key,kind,{before='',after='',next='',swap=false}={}){
@@ -152,7 +153,7 @@ const padRules=(()=>{
     return ARROWS[n]&&ARROWS[KEYS[before]]?ARROWS[n]:name(n,kind);
   }
   // Words that are about the mouse or a key: [what is said, with {button}s].
-  const WORDS=[[/Click to enter/,'Press {A} to enter'],[/Click to resume/,'Press {A} to go on'],[/Click or press a key(?=:)/,'Press {A}'],
+  const WORDS=[[/Click to enter/,'Press {A} to enter'],[/Click to resume/,'Press {A} to go on'],[/Click or press a key(?=:)/,'Press {A}'],[/ or click(?=: back)/,''],
     [/Hold the left button/,'Hold {RT}'],[/Hold a mouse button/,'Hold {LT} or {RT}'],[/shake the mouse/,'shake the right stick'],[/whip the mouse/,'whip the right stick'],
     [/Click(?=: (?:light|throw|put))/,'{RT}'],[/Click(?=: catch| at a wall)/,'{LT} or {RT}'],
     [/Quick click(?=:)/,'Tap {LT} or {RT}'],[/(?:three quick clicks|quick click three times to) mine it|quick click it three times/,'tap {LT} or {RT} three times'],[/Click it quickly/,'Tap {LT} or {RT}'],
@@ -236,11 +237,11 @@ function padPlay(o){
     const rope=!s||c.active?0:s.swinging?2:s.state.rope&&s.state.rope.hand>=0?1:0;
     // (Off the wall and the rope. Weapons off the rack and the turret go by the left button.)
     const l=[c.state.gun.hand,d.pouch?d.pouch.state.hand:-1,s?s.state.hand:-1,o.fight.state.weapon!=='none'||o.turret.state.mode==='hand'?0:-1];
-    return {mode,rope,swap:!c.active&&rope<2&&l.includes(0)&&!l.includes(1),auto:auto?auto.on:undefined,horse:!!d.horse};
+    return {mode,rope,swap:!c.active&&rope<2&&l.includes(0)&&!l.includes(1),auto:auto?auto.on:undefined,horse:!!d.horse,leads:!!d.leads};
   }
 
   // ---------- as the keyboard and the mouse do it ----------
-  const KEY={Space:' ',Tab:'Tab',ShiftLeft:'Shift',ControlLeft:'Control',Minus:'-'};
+  const KEY={Space:' ',Enter:'Enter',Tab:'Tab',ShiftLeft:'Shift',ControlLeft:'Control',Minus:'-'};
   function press(k,down){
     if(k[0]==='M'&&k.length===2){const e=new MouseEvent(down?'mousedown':'mouseup',{button:+k[1],bubbles:true,cancelable:true});(down?o.canvas:window).dispatchEvent(e);}
     else dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:k,key:KEY[k]||k.slice(-1).toLowerCase(),bubbles:true,cancelable:true}));

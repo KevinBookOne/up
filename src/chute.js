@@ -182,7 +182,7 @@ function chuteRoom(scene,p,fight,level,room){
   // On a wall, a ledge's edge, a rope, in the bubble, dead: it stays shut.
   function held(){
     const g=the(),b=g&&g.crystal&&g.crystal.hold;
-    return !!(p.swung&&p.y>p.swung.y-6/* SWING: thrown off a rope you fly on: it opens only when you have fallen clearly below where you let go */||room.climb&&room.climb.active||room.sticks&&room.sticks.swinging||p.onBubble||p.hooked||b&&b.active||g&&(g.pick&&g.pick.hanging||g.rope&&g.rope.holding)||level.health&&level.health.dead);
+    return !!(p.borne/* the little flight as he goes down: carry.js */||p.swung&&p.y>p.swung.y-6/* SWING: thrown off a rope you fly on: it opens only when you have fallen clearly below where you let go */||room.climb&&room.climb.active||room.sticks&&room.sticks.swinging||p.onBubble||p.hooked||b&&b.active||g&&(g.pick&&g.pick.hanging||g.rope&&g.rope.holding)||level.health&&level.health.dead);
   }
   const chute=chuteSystem(p,{F:level.F,space:level.space,held,keys:()=>the()&&the().keys,on(e,v){say('chute',e,e==='creak'?v:1);}}),art=level.look?chuteArt(scene,p,chute,level.look,level.F):null;
   function key(code){

@@ -283,7 +283,7 @@ function horseAir(scene,look){
       // way.w: how fast. Drawn as long as it goes by in a fiftieth of a second.
       float l=.012+way.w*.021,w=.0035+.0045*a.w+far*.0009;vec3 s=normalize(cross(way.xyz,v)+1e-5);k=smoothstep(14.,30.,way.w)*(1.-smoothstep(8.,${BOX/2}.,far))*smoothstep(.9,2.4,far)*(.25+.75*a.w)*smoothstep(.10,.45,length(cross(way.xyz,v))/far);
       gl_Position=projectionMatrix*viewMatrix*vec4(c+way.xyz*u.x*l+s*u.y*w,1.);}`,
-    fragmentShader:`varying vec2 u;varying float k;void main(){float o=k*(1.-u.x*u.x)*(1.-u.y*u.y)*.62;if(o<.01)discard;gl_FragColor=vec4(1.,.97,.86,o);}`}));
+    fragmentShader:`varying vec2 u;varying float k;${look.U.DIM?'uniform vec3 DIM;':''/* NIGHT: seen by its light */}void main(){float o=k*(1.-u.x*u.x)*(1.-u.y*u.y)*.62;if(o<.01)discard;gl_FragColor=vec4(${look.U.DIM?'DIM*':''}vec3(1.,.97,.86),o);}`}));
   m.frustumCulled=false;m.renderOrder=21;m.visible=false;scene.add(m);
   return {mesh:m,view(camera,dt,v,d){m.visible=v>14&&!!d;if(m.visible)way.value.set(d[0],d[1],d[2],v);}};
 }

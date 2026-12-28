@@ -189,7 +189,7 @@ const game = (() => {
     if(p.jumpWait>0&&p.grace>0){
       // Out of a slide every bit of horizontal speed carries; otherwise the usual jump.
       if(p.sliding)SL.jump(p);
-      p.vy=SL.JUMP*(load?load.jump:1);p.ground=false;p.jumpWait=p.grace=0;
+      p.vy=SL.JUMP*(load?load.jump:1);p.ground=false;p.jumpWait=p.grace=0;p.leapt=true;
     }
     p.jumpWait-=dt;
     // (The wind wall: wind-wall.js.)
@@ -292,7 +292,10 @@ const game = (() => {
     // A level's demo may read the look (the mouse wiggle that shakes clingers off).
     if(demo&&demo.look)demo.look(dx,dy);
   }
+  // (The false jumps of a caught mouse never reach the view: mouse.js.)
+  const hand=mouseRules(look);
   function engage(on){
+    hand.reset();
     if(on&&(opening||finished)){
       opening=finished=false;document.body.classList.remove('won');reset();
     }
@@ -371,7 +374,7 @@ const game = (() => {
     if(e.button===2)drag=false;
   });
   addEventListener('mousemove',e=>{
-    if(active&&fight.state.eggHP&&(document.pointerLockElement||drag||demo&&demo.freeLook))look(e.movementX,e.movementY);
+    if(active&&fight.state.eggHP&&(document.pointerLockElement||drag||demo&&demo.freeLook)){if(document.pointerLockElement)hand.move(e.movementX,e.movementY,e.timeStamp/1000);else look(e.movementX,e.movementY);}
   });
   function pause(){
     if(document.pointerLockElement)document.exitPointerLock();
@@ -487,6 +490,7 @@ const game = (() => {
     // (Too slow for this machine: a coarser picture.)
     // (START: not while a level is still being made for you (the giant: full-room.js): slow then says nothing about the machine.)
     if(world.body&&world.body.S&&world.body.S.wait)pace.calm();else if(active&&focused&&!still){const c=pace.tick((now-lastTime)/1000,fine);if(c){coarser=Math.max(0,coarser-c);resize();}}
+    hand.step((now-lastTime)/1000);
     const elapsed=still?0:min(.1,(now-lastTime)/1000);
     lastTime=now;
     // (Autoplay at 2x and 4x: more steps a picture, each as small as ever.)

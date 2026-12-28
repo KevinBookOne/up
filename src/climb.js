@@ -343,15 +343,15 @@ function climbSystem(p,o){
     const why=R.canJump(S.mode,S.hands,S.stam,share);
     if(why==='tired'||why==='one'){
       const h=R.tiredHop(sideways(n));S.hops++;S.nojump={why,t:1.6};spend(S.stam);
-      free({x:rx*h[0],y:h[1],z:rz*h[0]});for(const q of S.hands)q.cool=0;emit('hop',{tired:true});return true;
+      free({x:rx*h[0],y:h[1],z:rz*h[0]});p.leapt=true;for(const q of S.hands)q.cool=0;emit('hop',{tired:true});return true;
     }
     // Sliding: a small hop; a fall it is braking goes on.
     if(why==='slides'){
       const h=R.hop(sideways(n));S.hops++;
-      free({x:rx*h[0],y:S.mode==='hang'?h[1]:S.mode==='scrape'?-S.sv:0,z:rz*h[0]});for(const q of S.hands)q.cool=0;emit('hop');return true;
+      free({x:rx*h[0],y:S.mode==='hang'?h[1]:S.mode==='scrape'?-S.sv:0,z:rz*h[0]});p.leapt=true;for(const q of S.hands)q.cool=0;emit('hop');return true;
     }
     const cost=R.jumpCost(S.hands)*share;spend(cost);S.launches++;
-    free({x:rx*q[0],y:q[1],z:rz*q[0]});for(const h of S.hands)h.cool=0;// both can catch the wall at once
+    free({x:rx*q[0],y:q[1],z:rz*q[0]});p.leapt=true;/* (carry.js: he goes down) */for(const h of S.hands)h.cool=0;// both can catch the wall at once
     emit('launch',{v:hypot(...q),cost,with:share});
     return true;
   }

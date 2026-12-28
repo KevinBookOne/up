@@ -105,7 +105,7 @@ const creatureMade=(()=>{
 })();
 // Original synthesized effects, including a low, slowly breathing cavern rumble.
 const audio = (() => {
-  let ctx, bus, noise, muted=false, playing=false, loud=1, roar=null, taut=null, grind=null, gust=null;
+  let ctx, bus, cavern, noise, muted=false, playing=false, loud=1, roar=null, taut=null, grind=null, gust=null;
   function start(){
     if(!window.AudioContext)return;
     if(ctx){ctx.resume();return;}
@@ -125,7 +125,7 @@ const audio = (() => {
     const lfo=ctx.createOscillator(),amount=ctx.createGain();
     amount.gain.value=48;lfo.frequency.value=.107;
     lfo.connect(amount).connect(filter.frequency);lfo.start();
-    source.connect(filter).connect(bus);source.start();
+    cavern=ctx.createGain();source.connect(filter).connect(cavern).connect(bus);source.start();// NIGHTSOUND: cavern: how much of the cavern's rumble there is (1)
   }
   function enabled(on){
     playing=on;
@@ -446,7 +446,9 @@ const audio = (() => {
       drillThrough(d=0){const v=.85*near(d);sound(3400,.6*v,.12);sound(480,.9*v,.9);sound(105,.8*v,1.2,.02,36);sound(1300,.5*v,1.1,.12);sound(260,.7*v,1.8,.25);for(let i=0;i<9;i++)sound(1500+(i*733)%2300,.2*v,.07,.3+i*.13);sound(700,.24*v,2.6,.7);}};
   })();
   // waits: started, but the browser holds the sound back until a key or a click.
-  return {start,enabled,soften,toggle,get waits(){return !!ctx&&ctx.state==='suspended';},sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
+  // NIGHTSOUND: where a long sound that mixes itself goes in (night-sound.js); null while nothing is to be heard.
+  const tap=()=>ctx&&playing&&!muted?{ctx,bus,cavern}:null;
+  return {start,enabled,soften,toggle,tap,get waits(){return !!ctx&&ctx.state==='suspended';},sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
     // For checks: how many eat you, steps sounding.
     creatures:()=>({eaters,steps:ctx?busy.filter(t=>t>ctx.currentTime).length:0}),
     // ---------- the worm in the rock (worm.js) ----------

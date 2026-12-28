@@ -37,8 +37,8 @@ const carryRules=(()=>{
   // The wind of his way forward (blow, 0..1): GLIDE: a slide does not come to rest in it, it goes on so fast (as RUB counts it: FAR times that in m/s), and costs only EASIER of itself. LEAN: how it leans on you, into the wall or out of it (m/s2); STREAM: and behind him it holds you out on your arms (that costs nothing), until it lets go.
   // In the air it takes you along, up to AIR m/s, by GUST m/s2 at most, and carries you (BEAR m/s2, until you no longer fall faster than SINK m/s).
   const GLIDE=[1.6,1.2,.55],SLOWLY=[.7,.58,.27],DRAG=[0,9,8],UPWARD=1.9,EASIER=.4,LEAN=9,STREAM=17,AIR=13,GUST=30,BEAR=27,SINK=.8;
-  // On your feet, all the while he goes up (heave below 0): you are heavy: your steps die away by CLOG a second, a jump is drawn back by DRAWN m/s2. All the while he goes down (over 0): without a hold you
-  // rise from the ground: LOFT m/s up, OUTWARD m/s from the wall, and he still bears you, by FLOAT of a second's fall (m/s2).
+  // On your feet, all the while he goes up (heave below 0): you are heavy: your steps die away by CLOG a second, a jump is drawn back by DRAWN m/s2. He goes down (over 0): without a hold you
+  // rise: LOFT m/s up, OUTWARD m/s from the wall, and he still bears you, by FLOATS (m/s2).
   const CLOG=15,DRAWN=13,LOFT=5.6,OUTWARD=2.3,FLOATS=14;
   // (By one pick more than twice as fast as by two: you feel it at once when the second one goes in, and when it comes out.)
   // Up and down: as long as he moves you slide the other way too, but slowly: SLOWLY (by no firm pick, one, two), and the tug at the start carries you less far (DRAG: so much more the rock brakes you; not a light grip: it is torn out); UPWARD: on your way up your own weight holds you back.
@@ -104,6 +104,19 @@ const carryRules=(()=>{
   // OFF: standing without a hold, more than this along the ground throws you off (m/s2): TOSS that way, HOP up (m/s), and AWAY of his pull while you can still catch the wall. Not in the first BALANCE s on your feet.
   const FEET=9,STAGGER=.62,EDGE=.42,BOB=.055,OFF=12,TOSS=4,HOP=3.6,AWAY=.7,BALANCE=1.5;
 
+  // ---------- he goes DOWN: you fly up ----------
+  // No firm pick in the wall: you fly, whenever in his DOWN that begins: standing, in the air, letting go of the wall; once for each DOWN. The flight has its own clock: his DOWN from its beginning (feet: q.fly), so it is the same however late it begins.
+  // Without a jump a little one: LITTLE m high, and he bears you softly down again: past no belt of iron. With a jump (Space) at the right moment as high as he can throw you: from EARLY s before he begins until LATE s after; outside of that it falls to the little one within FADES s.
+  // Pressed in the little flight it becomes the high one, KICK m/s of it at once. ASIDE: off the wall it takes you only so fast (m/s; the high one OUTWARD, round the iron), and as you sink it draws you back to where you stood, by DRAW m/s2, HOME m/s fast at most: half as hard as you steer. HOPPED: so far over where you stood a jump may have brought you as he begins (m): it adds nothing to the height. FALL: game.js's gravity.
+  const LITTLE=4.4,EARLY=.35,LATE=.5,FADES=.45,KICK=3,ASIDE=.3,HOME=1.8,DRAW=6,HOPPED=1.7,FALL=20.5;
+  // d: when Space was pressed, s from when he began -> 1: the high flight, 0: the little one.
+  const timed=d=>1-ramp(max(0,min(1,max(-EARLY-d,d-LATE)/FADES)));
+  // How high a flight goes (m): m: his move, s: so many times his pull, v: as fast it begins, k: as timed.
+  function soar(m,s,v,k){let y=0,w=0,top=0;const dt=1/120;for(let t=dt;t<4&&(v>0||t<START);t+=dt){let n=0;for(const c of m.changes)n+=c.dv[1]*speed((t-c.at)/c.T,c.w);v+=(w-n)*s+(FLOATS*max(heavy(t,m.lands),1-k)-FALL)*dt;w=n;y+=v*dt;top=max(top,y);}return top;}
+  const height=(m,k)=>LITTLE+(soar(m,1,LOFT,1)-LITTLE)*k;
+  // The pull that brings you `up` metres higher.
+  function pulls(m,up,v,k){let a=-1,b=4;for(let i=0;i<22;i++){const s=(a+b)/2;if(soar(m,s,v,k)<up)a=s;else b=s;}return (a+b)/2;}
+
   // ---------- where you are on the leg ----------
   // 'front', 'rear', 'right' or 'left' of him, by the way out of the wall (n) or from his middle.
   const face=(x,z)=>abs(z)>=abs(x)?z<0?'front':'rear':x>0?'right':'left';
@@ -115,30 +128,47 @@ const carryRules=(()=>{
     return {what:'slide',to:face(n.z*s,-n.x*s)};
   }
   // Whoever does not climb: on his feet, or in the air. (p: the body, S: carryMotion's, q: what is remembered, made by afoot(); o: {out(): the wall's way out [x,y,z] or null, blocked(x,z): rock right there that way,
-  // edge(x,z): the ground ends there, low: he may throw you here, drag, air: his pull if it is more than S says, thrown(): told.}) p.load (game.js): how much is left of your walking and jumping.
+  // edge(x,z): the ground ends there, low: he may throw you here, drag, air: his pull if it is more than S says, glides(): a parachute has you, thrown(): told.}) p.load (game.js): how much is left of your walking and jumping.
   // up: HEAVY of your steps and WEIGHED of your jump are gone. forward: without a hold you are thrown, and as often as you touch the ground, again, as long as he goes (SKIM: how fast, m/s, SKIP: how high, m/s); where the rock stands in the way you are pressed to it (PINNED: of your steps are gone).
-  // down: you rise, and rise again. Thrown is only who had stood there for BALANCE s before it began; a jump in between does not count as leaving (up to HOPS s in the air), nor does a pick in the wall beside you; a climb does.
-  const HEAVY=.94,WEIGHED=.82,PINNED=.8,SKIM=8,SKIP=3.4,HOPS=1.2,SWUNG=.5/* SWING: off a rope (p.swung) he moves you only so much */,afoot=()=>({torn:0,pull:1,been:0,air:0,at:-1,x:NaN,y:0,z:0,ripe:false,loft:false,swept:false,thrown:0,load:{walk:1,jump:1}});
+  // (Thrown so is only who had stood there for BALANCE s before it began; a jump in between does not count as leaving (up to HOPS s in the air), nor does a pick in the wall beside you; a climb does.) down: you fly up (above): p.leapt: you have just jumped (game.js, climb.js), p.jumpWait: Space pressed in the air.
+  const HEAVY=.94,WEIGHED=.82,PINNED=.8,SKIM=8,SKIP=3.4,HOPS=1.2,SWUNG=.5/* SWING: off a rope (p.swung) he moves you only so much */,afoot=()=>({torn:0,pull:1,been:0,air:0,at:-1,x:NaN,y:0,z:0,ripe:false,swept:false,thrown:0,load:{walk:1,jump:1},fly:null,had:null,space:-9,wait:0,base:0});
+  // Just put here: he does not throw you off in the middle of a move.
+  const down=S=>S.moves.find(m=>m.m.heave>0&&m.t0<=S.t&&S.t-m.t0<m.m.lands)||null,placed=(q,S)=>{q.been=0;q.ripe=q.swept=false;q.x=NaN;q.fly=null;q.space=-9;q.had=down(S);};
   const up0={sprint:false,skid:false,sliding:false,ground:false,grace:0,fling:true,ropeFling:true};
   function feet(p,S,q,o,dt){
-    const {hypot,max,min,exp}=Math,H=S.heave,b=S.blow,w=hypot(b[0],b[2]),k=q.torn>0?q.pull:p.swung?SWUNG:1;q.torn-=dt;
+    const {hypot,max,min,exp}=Math,H=S.heave,b=S.blow,w=hypot(b[0],b[2]),k=q.torn>0?q.pull:p.swung?SWUNG:1,away=S.t-q.at;q.torn-=dt;
     // (Back from the wall: who only held on where he stood has stood there all the while; who comes from elsewhere has just arrived.)
-    if(S.t-q.at>.1)q.been=hypot(p.x-q.x,p.y-q.y,p.z-q.z)<1.2?q.been+S.t-q.at:0;q.at=S.t;if(p.ground){q.been+=dt;q.air=0;q.loft=false;q.x=p.x;q.y=p.y;q.z=p.z;}else if((q.air+=dt)>HOPS)q.been=0;
+    if(S.t-q.at>.1)q.been=hypot(p.x-q.x,p.y-q.y,p.z-q.z)<1.2?q.been+S.t-q.at:0;q.at=S.t;if(p.ground){q.been+=dt;q.air=0;q.x=p.x;q.y=p.y;q.z=p.z;}else if((q.air+=dt)>HOPS)q.been=0;
     if(H<=.3&&w<=.3){q.ripe=q.been>BALANCE;q.swept=false;}
+    // Where the flight counts from: where you stood, or left the wall; when Space was pressed.
+    if(p.ground||away>.05)q.base=p.y;if(p.ground||away>.05||H<-.3)q.fly=null;const wait=p.jumpWait||0;if(p.leapt||!p.ground&&wait>q.wait)q.space=S.t;p.leapt=false;q.wait=max(0,wait);p.borne=!!q.fly&&q.fly.k<.25&&p.y>q.fly.base-1;/* (chute.js: he lets you down softly himself) */
     const wx=w>1e-3?b[0]/w:0,wz=w>1e-3?b[2]/w:0,wall=p.ground&&w>.05&&o.blocked(wx,wz),up=max(0,-H),less=max(HEAVY*up,wall?PINNED*w:0);
     if(less>.02){q.load.walk=1-less;q.load.jump=1-max(WEIGHED*up,wall?.5*w:0);p.load=q.load;if(up>.3||wall)p.run=p.runArmed=false;}else if(p.load===q.load)p.load=null;
-    if(!p.ground){const d=o.air||S.air;gust(p,b,k,dt);p.vy+=(H<0?p.swung?0:DRAWN*H:q.loft?FLOATS*H:p.swung?FLOATS*SWUNG*H:0)*dt;/* SWING: (let go of a rope you go on as fast as you were: he does not draw you back) */p.vx+=d[0]*k*dt;p.vy+=d[1]*k*dt;p.vz+=d[2]*k*dt;if(o.aside)o.aside(dt,q.loft,S.t);return;}
+    const go=v=>{Object.assign(p,up0,v);q.thrown++;if(o.thrown)o.thrown();},D=o.low&&H>.3&&!(p.swung&&!p.ground)&&!(o.glides&&o.glides())?down(S):null;
+    if(D&&D!==q.had){
+      const f=q.fly={M:null,m:D.m,k:timed(q.space-D.t0),s:1,x:p.x,z:p.z,base:max(p.y-HOPPED,min(q.base,p.y))},v=max(LOFT,p.ground?0:p.vy);if(p.ground)p.vx=p.vz=0;
+      q.had=D;q.torn=0;soars(f,p.y,v);go({vy:v});off(p,o,ASIDE+(OUTWARD-ASIDE)*f.k);
+    }
+    if(q.fly){
+      const f=q.fly,n=q.space===S.t?timed(S.t-q.had.t0):0;if(n>f.k){f.k=n;p.jumpWait=q.wait=0;soars(f,p.y,p.vy=max(0,p.vy)+KICK*n);off(p,o,OUTWARD*n);if(o.thrown)o.thrown();}
+      f.M.step(dt);const a=f.M.S;p.vx+=a.air[0]*f.s*dt;p.vy+=(a.air[1]*f.s+FLOATS*max(a.heave,a.t<4&&p.y>f.base-1?1-f.k:0))*dt;p.vz+=a.air[2]*f.s*dt;if(o.aside)o.aside(dt,true,S.t,f.k<.25?max(0,f.base+LITTLE-p.y):undefined);
+      if(p.vy<0&&p.borne){const x=(f.x-p.x)*3,z=(f.z-p.z)*3,l=min(1,HOME/(hypot(x,z)||1)),a=x*l-p.vx,b=z*l-p.vz,k=min(1,DRAW*dt/(hypot(a,b)||1));p.vx+=a*k;p.vz+=b*k;}return;
+    }
+    if(!p.ground){const d=o.air||S.air;gust(p,b,k,dt);p.vy+=(H<0?p.swung?0:DRAWN*H:p.swung?FLOATS*SWUNG*H:0)*dt;/* SWING: (let go of a rope you go on as fast as you were: he does not draw you back) */p.vx+=d[0]*k*dt;p.vy+=d[1]*k*dt;p.vz+=d[2]*k*dt;if(o.aside)o.aside(dt,false,S.t);return;}
     // The ground takes you along, you stagger; never over an edge.
-    const d=o.drag||S.drag,e=hypot(d[0],d[2]),x=e?d[0]/e:0,z=e?d[2]/e:0,go=v=>{Object.assign(p,up0,v);q.thrown++;if(o.thrown)o.thrown();};
+    const d=o.drag||S.drag,e=hypot(d[0],d[2]),x=e?d[0]/e:0,z=e?d[2]/e:0;
     p.eyeV+=d[1]*BOB*dt;if(up){const f=exp(-CLOG*up*dt);p.vx*=f;p.vz*=f;}
-    if(o.low&&H>.3&&q.ripe){const g=o.out()||[0,0,0],l=hypot(g[0],g[2])||1;q.torn=0;go({vx:g[0]/l*OUTWARD,vy:LOFT,vz:g[2]/l*OUTWARD});q.loft=true;return;}
     if(o.low&&w>.3&&(q.ripe||q.swept)&&!wall){const v=max(SKIM*w,p.vx*wx+p.vz*wz);if(!q.swept){q.torn=CATCH;q.pull=AWAY;}q.swept=true;go({vx:wx*v,vy:SKIP,vz:wz*v});return;}
     if(e<=FEET)return;
     // Only standing, and he goes some other way: he throws you off, unless the rock is in the way.
     if(o.low&&e>OFF&&q.been>BALANCE&&!o.blocked(x,z)){q.torn=CATCH;q.pull=AWAY;go({vx:x*TOSS,vy:HOP,vz:z*TOSS});return;}
     if(!o.edge(x,z)){const f=(e-FEET)*STAGGER*dt;p.vx+=x*f;p.vz+=z*f;}else{const v=p.vx*x+p.vz*z;if(v>0){p.vx-=x*v;p.vz-=z*v;}}
   }
-  return {CREEP,AGAINST,SLOWLY,HEAVY,WEIGHED,PINNED,SKIM,SKIP,HOPS,afoot,feet,CLOG,DRAWN,LOFT,OUTWARD,FLOATS,GLIDE,EASIER,LEAN,AIR,GUST,BEAR,SINK,blown,heavy,gust,WAYS,START,SHARP,SOFT,WARN,LANDS,THUD,HOLD,RUB,COST,FAR,KEYS,STEEP,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,WITH,THROWS,EASE,SOONER,share,FEET,STAGGER,EDGE,BOB,OFF,TOSS,HOP,AWAY,BALANCE,
+  // Off the wall at least v m/s fast.
+  function off(p,o,v){const g=o.out()||[0,0,0],l=hypot(g[0],g[2])||1,x=g[0]/l,z=g[2]/l,e=max(0,v-p.vx*x-p.vz*z);p.vx+=x*e;p.vz+=z*e;}
+  // A flight begins (anew): from height y, v m/s fast, as high as its k says.
+  function soars(f,y,v){f.M=carryMotion();f.M.add(f.m);f.s=pulls(f.m,max(.2,f.base+height(f.m,f.k)-y),v,f.k);}
+  return {LITTLE,EARLY,LATE,FADES,KICK,timed,soar,height,placed,CREEP,AGAINST,SLOWLY,HEAVY,WEIGHED,PINNED,SKIM,SKIP,HOPS,afoot,feet,CLOG,DRAWN,LOFT,OUTWARD,FLOATS,GLIDE,EASIER,LEAN,AIR,GUST,BEAR,SINK,blown,heavy,gust,WAYS,START,SHARP,SOFT,WARN,LANDS,THUD,HOLD,RUB,COST,FAR,KEYS,STEEP,PRESS,HARD,SLOW,LOOSE,TIRE,ARMS,BACK,CALM,GIVE,WORK,EASY,ONE,TEAR,LIGHT,SLIP,RIP,FLY,CATCH,NEAR,JAR,WITH,THROWS,EASE,SOONER,share,FEET,STAGGER,EDGE,BOB,OFF,TOSS,HOP,AWAY,BALANCE,
     grow,speed,way,go,soft,hands,hold,tires,face,does};
 })();
 
@@ -206,7 +236,7 @@ const carryCourse=(()=>{
     ['Front: he goes forward','front',{move:'forward',say:'His front. Hang on. He goes forward: you are pressed on, and rest',felt:pressed,told:rest}],
     ['Rear: he goes forward','rear',{move:'forward',say:'His rear. Both picks! He goes forward, away from you',felt:swung,told:held}],
     ['Rear: by one pick','rear',{move:'forward',high:1.4,say:'One pick: it is torn out! Quick click: catch the wall',felt:r=>one(r)&&r.torn==='pull'&&r.caught,told:()=>'Felt: torn off, and caught'}],
-    ['Jump: with him, against him','ring',{move:'down',swap:true,stand:true,say:`Stand. As he drops, jump with it (${SPACE}): you fly`,felt:r=>r.name==='down'&&r.jumped>-.45&&r.rise>3,told:r=>`Felt: you flew ${m(r.rise)} high`},
+    ['Jump: with him, against him','ring',{move:'down',swap:true,stand:true,say:`Stand. Right as he drops, jump with him (${SPACE}): high up you fly`,felt:r=>r.name==='down'&&r.jumped>-.75&&r.rise>6,told:r=>`Felt: you flew ${m(r.rise)} high`},
       {move:'up',swap:true,stand:true,say:`As he lifts, jump against it (${SPACE}): you hardly leave the rock`,felt:r=>r.name==='up'&&r.jumped>-.2&&r.jumped<.4&&r.rise<.95,told:()=>'Felt: he takes the jump from you'},
       {move:'down',swap:true,say:`Hang by both. As he drops, jump (${SPACE}): it costs only a little`,felt:r=>r.name==='down'&&!!r.leap&&r.leap.with<.5,told:r=>`Felt: he threw you, for only ${round(r.leap.cost)} energy`}],
     ['Rest: a bulge, a tree','side',{move:'forward',stand:true,rest:true,say:'Stand here and hold the wall by one pick: he cannot throw you off',felt:r=>stood(r)&&r.on==='bulge',told:()=>'Felt: you stand, and your energy comes back'},
@@ -214,8 +244,8 @@ const carryCourse=(()=>{
       {move:'forward',stand:true,rest:true,also:'tree',every:8,say:`The tree beside it: climb on (${SPACE} at the glow), and hold on there too`,felt:r=>stood(r)&&r.on==='tree',told:()=>'Felt: a tree is a rest too'}],
     ['Over the edge','hole',{move:'forward',say:'Hang by one pick beside the hole: you slide in, and fall',felt:r=>r.torn==='edge'&&r.fell>3,told:()=>'Felt: no rock, no hold'}],
     ['His walk','ring',{move:'walk',say:'His walk, up to the top. When you rest, hold the wall, or you fly off',warn:'Spikes: do not let him drag you into them',felt:()=>false,told:()=>'You are up!'}],
-    // LIFT: no pick holds in the collar over his knee, and no jump reaches past it: flies: standing there he throws you up (giant-leg.js: BELT).
-    ['Fly up: only he gets you past','belt',{move:'down',stand:true,flies:true,also:'over',say:'Stand, no pick in the wall. He drops: up you fly! <kbd>W</kbd>: over the iron',felt:r=>r.over,told:r=>`Felt: he threw you ${m(r.flew)} up, past the iron`}]
+    // LIFT: no pick holds in the collar over his knee, and no jump reaches past it: flies: only a jump with him, as he goes down, does (giant-leg.js: BELT).
+    ['Fly up: only he gets you past','belt',{move:'down',stand:true,flies:true,also:'over',say:`Right as he drops, jump with him (${SPACE}): up you fly! <kbd>W</kbd>: over the iron`,felt:r=>r.over,told:r=>`Felt: he threw you ${m(r.flew)} up, past the iron`}]
   ].map(([name,spot,...parts])=>({name,spot,parts}));
   // His walk: [way, how far (m), s of rest after it]. A foot goes UP, FORWARD and DOWN, always so, a breath (STILL) between them; then he STANDS on it: your time to climb.
   // (No leans to a side here: the owner's wish. The rules and the gauge know them.)
@@ -225,7 +255,7 @@ const carryCourse=(()=>{
   const WORD={up:'UP',down:'DOWN',forward:'FORWARD',back:'BACK',left:'LEFT',right:'RIGHT'};
   function word(j,n){
     const {what}=R.does(j.dv,n),w=WORD[j.name]+': ';
-    if(j.name==='up')return w+'you slide down';if(j.name==='down')return w+'you slide up. Jump with him now, it costs little';
+    if(j.name==='up')return w+'you slide down';if(j.name==='down')return w+'jump with him as he begins (<kbd>Space</kbd>): high up you fly';
     return w+(what==='pull'?'he pulls you off. Hold with both!':what==='press'?'he presses you on':j.name==='forward'?'you slide back':'you slide the other way');
   }
   // EVERY: s from one jolt to the next in practice, BACK: when he has to come back in between, FIRST: before the first one. SOON: when you ask for it.
@@ -324,14 +354,14 @@ const carryCourse=(()=>{
 // ---------- thrown up, round what stands out over you ----------
 // His DOWN throws you up along the wall, 14 m/s fast, and where iron slants out over you it has to take you out round it. By its own push alone (cave.js, pushOut) that began all at once: from nothing to 20 and 38 cm in a picture, and so did the view.
 // So you go out for it beforehand: AHEAD metres up your own way: how far would it push you there? You go that way at once, just as fast as brings you there in time, and never pick up speed, or lose it, faster than HARD (m/s2). It takes you where the iron would take you, only sooner: how high you fly it does not touch. Only while he throws you; it gives you no speed of your own.
-// EACH: it looks every so far; MOST: pushed farther than that at once you would not get past there (cave.js, rise); FAST: at least so fast you will be (m/s). K: the rock (caveKit). -> step(dt, thrown, t: his clock)
+// EACH: it looks every so far; MOST: pushed farther than that at once you would not get past there (cave.js, rise); FAST: at least so fast you will be (m/s). K: the rock (caveKit). -> step(dt, thrown, t: his clock, up: so far on at most, m: the little flight goes no farther)
 function carryAside(p,K){
   const {hypot,min,max}=Math,AHEAD=6,EACH=.12,MOST=.34,HARD=110,FAST=9,H=1.8,m={x:0,z:0},S={x:0,z:0,t:-9,sees:0};
-  return Object.assign((dt,thrown,t=0)=>{
+  return Object.assign((dt,thrown,t=0,up=AHEAD)=>{
     if(t-S.t>.1)S.x=S.z=0;S.t=t;let ax=0,az=0,most=0;
     if(thrown&&p.vy>3){
       const v=max(p.vy,FAST),dx=p.vx*EACH/v,dz=p.vz*EACH/v;let x=p.x,z=p.z,X=0,Z=0;
-      for(let h=EACH;h<=AHEAD;h+=EACH){
+      for(let h=EACH;h<=min(AHEAD,up);h+=EACH){
         const y=p.y+h,s=h/v,d=K.pushOut(x+dx,z+dz,y+K.STEP,y+H,K.R);
         // (A roof: there you would stop.)
         if(d>MOST||d>1e-6&&K.insideBody(K.pos[0],y,K.pos[1],H))break;
@@ -362,7 +392,7 @@ function carryPlay(p,o){
   function body(dt){
     if(u.rope)S.roams=true;// SWING: who has swung off may stay where he lands
     if(course.place){course.place=S.roams=false;if(course.walking)S.stand=L.SPOTS.ring;S.fade='out';}
-    if(S.fade==='out'){S.dark=min(1,S.dark+dt/DARK);if(S.dark>=1){S.fade='in';o.put(start());S.been=0;S.ripe=S.swept=false;/* SWING: just put here he does not throw you off in the middle of a move */S.x=NaN;S.held=p.y;S.away=0;}}
+    if(S.fade==='out'){S.dark=min(1,S.dark+dt/DARK);if(S.dark>=1){S.fade='in';o.put(start());R.placed(S,M.S);S.held=p.y;S.away=0;}}
     else if(S.fade==='in'){S.dark=max(0,S.dark-dt/LIGHT);if(!S.dark)S.fade='';}
     course.step(dt,you());if(!u.ground&&p.load===S.load)p.load=null;
     // Where you stood last; a deep fall ends there, and so does practice anywhere else.

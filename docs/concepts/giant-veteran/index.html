@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>The Veteran: the giant's level, second version</title>
+<style>
+body{margin:0;background:#14171a;color:#e9e2d4;font:17px/1.5 system-ui,sans-serif}main{max-width:1560px;margin:auto;padding:36px 32px 60px}
+h1{font-size:40px;margin:0 0 4px;letter-spacing:.5px}h2{font-size:24px;margin:38px 0 10px}p{margin:6px 0;max-width:900px}.dim{color:#a79f90}
+.key{display:flex;flex-wrap:wrap;gap:22px;margin:18px 0 6px;font-size:16px}.key i{display:inline-block;width:34px;height:5px;border-radius:3px;vertical-align:middle;margin-right:8px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.card{background:#1d2125;border-radius:12px;overflow:hidden}.card svg{display:block;width:100%}.txt{padding:12px 16px 16px;font-size:15px;line-height:1.42}
+.txt b.t{font-size:19px;display:block}.hard{letter-spacing:2px;color:#e2574c;font-size:15px}.hard s{color:#4a4540;text-decoration:none}.r{display:grid;grid-template-columns:12px 1fr;gap:3px 9px;margin-top:8px}.r u{width:10px;height:10px;border-radius:5px;margin-top:6px}
+.foe{margin-top:8px;color:#f0a79f}table{border-collapse:collapse;font-size:16px}td,th{padding:7px 16px 7px 0;text-align:left;border-bottom:1px solid #333}
+</style><main>
+<h1>The Veteran</h1><p class="dim">The giant's level, second version: a fork. The first version stays as it is.</p>
+<p>His armour is whole almost everywhere, and no pickaxe holds in it. You climb where the war tore it off: each climb is one of his old wounds. No iron belts across the way any more.</p>
+<div class="key"><span><i style="background:#7fc96b"></i>Long way: safe, many places to rest</span><span><i style="background:#ff9d3b"></i>Quick way: machines and big jumps</span><span><i style="background:#b58cff"></i>Hidden way: hard to find, with a reward</span><span><i style="background:repeating-linear-gradient(90deg,#fff 0 7px,#0000 7px 12px);height:3px"></i>Crossing: change your way</span><span>◉ Camp: lantern, rest, you start again here</span><span style="color:#ffcf6b">⇧ He throws you up here (DOWN + Space)</span><span style="color:#ff7a6e">◆ Enemies</span></div>
+<div class="grid" id="g"></div>
+<h2>Three rules for all of it</h2>
+<p><b>You can always choose.</b> The ways are linked, so you can change your mind on the way up. Only at his head there is one gap that everybody has to fly over.</p>
+<p><b>One new thing at a time.</b> You learn it where it is easy, and need it later where it is hard. Every danger is seen or heard one second before.</p>
+<p><b>A fall costs minutes, never everything.</b> You start again at the last camp.</p>
+</main><script>
+const C={s:'#7fc96b',q:'#ff9d3b',h:'#b58cff'},W=360,H=430;
+// x: -32..32 m, y: 0..1 of the climb. w: the wound's edge [y, left, right]; routes: s, q, h; camp; mark: [x, y, words]; fly: [x, y]; foe: [x, y, words].
+const L=[
+ {n:'1  His foot: the great scar',z:'64 m wide, 110 m high (today 16 x 83)',d:2,sky:'#5b86a8',
+  w:[[0,-18,20],[.12,-27,26],[.3,-31,24],[.45,-26,31],[.6,-31,29],[.78,-24,30],[.9,-19,22],[1,-10,12]],
+  s:[[-6,0],[-20,.12],[-25,.28],[-17,.42],[-24,.56],[-20,.7],[-8,.82],[0,.97]],q:[[2,0],[8,.16],[14,.3],[9,.44],[17,.58],[12,.74],[4,.86],[0,.97]],h:[[14,.3],[27,.4],[25,.56],[27,.7],[15,.84],[4,.86]],
+  link:[[-17,.42,9,.44],[-8,.82,8,.8]],camp:[[0,.02],[-17,.42],[9,.44],[-8,.82],[0,.97]],mark:[[-31,.2,'moss, roots, vines'],[3,.5,'giant bolts'],[14,.77,'behind a plate']],fly:[[14,.37],[14.5,.66]],foe:[[-14,.63,'a few, asleep']],
+  t:['The garden: roots, vines and small trees, a rope swing','The bolts: huge arrows still stick in him. Jump, or let him throw you, from one to the next','A dark gap behind a loose plate: a soldier&#39;s old camp'],f:'Only a few small ones near the top, asleep. Here you learn to climb.'},
+ {n:'2  Inside his shin: the pistons',z:'in through a cannon hole, 3 minutes',d:4,room:1,
+  s:[[-22,0],[-26,.15],[-20,.3],[-26,.46],[-20,.62],[-25,.78],[0,.97]],q:[[0,0],[-3,.2],[4,.38],[-3,.56],[5,.74],[0,.97]],h:[[4,.38],[18,.46],[24,.62],[19,.8],[0,.97]],
+  link:[[-20,.3,1,.3],[-23,.72,5,.74]],camp:[[-10,.02],[-20,.3],[5,.74],[0,.97]],mark:[[-31,.55,'bucket chain'],[-4,.28,'pistons'],[14,.53,'your weights']],fly:[],foe:[[-6,.1,'they come from below']],
+  t:['The chain of buckets: slow, and enemies reach you there','The pistons go with his steps: ride one up, change before it sinks','Your weights: spin the wheel, and the block lifts you'],f:'The swarm climbs up from below. Who waits too long gets company.'},
+ {n:'3  His knee: the broken gate',z:'60 m wide, 120 m high',d:5,sky:'#7d8fa0',
+  w:[[0,-22,14],[.14,-30,18],[.28,-27,29],[.44,-31,31],[.58,-20,30],[.72,-28,26],[.88,-24,18],[1,-10,12]],
+  s:[[-8,0],[-22,.14],[-25,.34],[-26,.5],[-16,.62],[-22,.78],[-6,.96]],q:[[4,0],[10,.16],[20,.32],[15,.5],[22,.66],[12,.84],[2,.96]],h:[[-26,.44],[-6,.5],[2,.64],[-3,.8],[-6,.96]],
+  link:[[-25,.34,20,.34],[-22,.78,16,.76]],camp:[[-2,.02],[-25,.34],[15,.5],[-22,.78],[0,.97]],mark:[[-31,.24,'behind the plate'],[11,.24,'tendons'],[-8,.57,'the crack']],fly:[[21,.42]],foe:[[-14,.68,'a nest'],[8,.72,'spikes']],
+  t:['Behind his knee plate: dark, long, past a nest','The tendons snap tight as he walks and shoot you up','The crack: it opens and closes as he bends his knee'],f:'A nest in the dark. Bent iron spikes where the plate broke.'},
+ {n:'4  His hip: machines at sunset',z:'64 m wide, 120 m high',d:6,sky:'#b0624a',
+  w:[[0,-14,20],[.12,-24,28],[.3,-31,31],[.5,-31,31],[.66,-29,31],[.82,-22,24],[1,-10,12]],
+  s:[[8,0],[22,.12],[26,.3],[20,.46],[26,.62],[18,.78],[2,.96]],q:[[-2,0],[-10,.14],[-22,.26],[-20,.46],[-8,.56],[-10,.74],[0,.96]],h:[[-10,.14],[2,.3],[4,.44],[0,.58],[6,.7],[18,.78]],
+  link:[[26,.3,-22,.28],[-8,.56,24,.6]],camp:[[3,.02],[26,.3],[-8,.56],[18,.78],[0,.97]],mark:[[-31,.4,'the great wheel'],[13,.21,'chains, buckets'],[-6,.4,'through the axle']],fly:[[-9,.65]],foe:[[-2,.84,'old gun']],
+  t:['Chains and buckets on the outside, over the drop','The great wheel carries you up with each of his steps','Through the axle, between the turning gears'],f:'New: an old enemy gun still sticks in him, and still shoots. Slow bolts: hide behind plates, or climb up and break it.'},
+ {n:'5  Inside his armour: the rooms',z:'3 quiet minutes',d:1,room:1,
+  s:[[-14,0],[-22,.2],[-6,.36],[-18,.56],[-6,.76],[0,.96]],q:[[10,0],[18,.24],[8,.46],[17,.68],[0,.97]],h:[[-22,.2],[-28,.36],[-26,.52],[-18,.56]],
+  link:[[-6,.36,8,.46]],camp:[[0,.02],[-6,.36],[8,.46],[0,.97]],mark:[[-31,.44,'letters'],[12,.35,'the great bell'],[-14,.66,'beds, skeletons']],fly:[],foe:[],
+  t:['Through the soldiers&#39; rooms: beds, letters, a last meal','Swing the bell with your weight, and it carries you over','A small room with the reason why he still walks'],f:'Nobody. Rest, new supplies, and his story.'},
+ {n:'6  Through the core: the burning wound',z:'56 m wide, 120 m high, at night',d:8,sky:'#3a1518',
+  w:[[0,-16,16],[.14,-26,22],[.3,-28,28],[.48,-22,31],[.64,-30,29],[.8,-26,22],[1,-10,12]],
+  s:[[-8,0],[-20,.16],[-23,.32],[-16,.5],[-24,.66],[-18,.82],[-2,.96]],q:[[6,0],[14,.18],[8,.36],[20,.5],[14,.68],[16,.82],[0,.97]],h:[[-16,.5],[-2,.58],[4,.74],[0,.96]],
+  link:[[-23,.32,8,.36],[-18,.82,16,.82]],camp:[[0,.02],[-23,.32],[20,.5],[-18,.82],[0,.97]],mark:[[-30,.22,'the screw'],[17,.29,'his lung'],[-9,.66,'floating rocks']],fly:[[8,.28],[15,.6]],foe:[[-15,.42,'worm in the rock'],[-26,.75,'swarm']],
+  t:['The great screw in his spine winds you up, slowly','His lung breathes: ride the blast from bellows to bellows','Over the rocks that float round the core'],f:'The worm digs through the rock. The core glows hotter with every step: it warns you, then it burns.'},
+ {n:'7  Inside his chest: the clock',z:'3 minutes',d:7,room:1,
+  s:[[-10,0],[-22,.18],[-24,.38],[-14,.54],[-22,.72],[0,.97]],q:[[2,0],[8,.22],[-4,.42],[10,.6],[-2,.8],[0,.95]],h:[[10,.6],[24,.66],[22,.84],[0,.97]],
+  link:[[-14,.54,10,.6]],camp:[[0,.02],[-14,.54],[10,.6],[0,.97]],mark:[[-31,.29,'slow gears'],[0,.33,'the hands'],[13,.76,'pendulum']],fly:[],foe:[[-18,.63,'the big one']],
+  t:['On the slow gears, round the outside','The hands of the clock: they carry you, if you change in time','The pendulum: one long swing to the top'],f:'The big one blocks the slow way. Lure it into the gears.'},
+ {n:'8  His head: the split helmet',z:'60 m wide, 130 m high, wind and stars',d:10,sky:'#1c2740',
+  w:[[0,-12,14],[.12,-22,22],[.28,-30,26],[.44,-25,31],[.58,-28,28],[.7,-16,17],[.84,-22,22],[1,-9,10]],
+  s:[[-6,0],[-17,.14],[-24,.3],[-20,.46],[-22,.57],[-6,.66],[-4,.76],[-12,.86],[0,.97]],q:[[6,0],[16,.16],[21,.34],[26,.48],[16,.6],[2,.66],[3,.76],[12,.88],[0,.97]],h:[[-24,.3],[-4,.36],[2,.5],[0,.66]],
+  link:[[-24,.3,20,.33],[-6,.66,2,.66]],camp:[[0,.02],[-24,.3],[-6,.66],[0,.97]],mark:[[-31,.22,'helmet&#39;s edge'],[12,.26,'broken crown'],[-7,.44,'the split']],fly:[[-1,.71]],foe:[[14,.53,'they fly'],[-18,.8,'swarm']],
+  t:['Along the helmet&#39;s edge, in the storm','The broken crown: floating pieces, each step throws you to the next','Up through the split, towards the light of his eye'],f:'New: flying ones that live in his helmet and push you off the wall. All you have learned, together.'}];
+const S=(t,a,s='')=>`<${t} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}>${s}</${t}>`;
+const X=x=>W/2+x*5.05,Y=y=>H-26-y*(H-62);let seed=7;const R=()=>(seed=seed*48271%2147483647)/2147483647;
+const curve=p=>p.map(([x,y],i)=>{if(!i)return `M${X(x)},${Y(y)}`;const [a,b]=p[i-1];return `C${X(a)},${(Y(b)+Y(y))/2} ${X(x)},${(Y(b)+Y(y))/2} ${X(x)},${Y(y)}`;}).join('');
+g.innerHTML=L.map((l,k)=>{let o=S('rect',{width:W,height:H,fill:l.room?'#17130f':l.sky});
+ if(l.room){o+=S('path',{d:`M40,0V${H}M${W-40},0V${H}`,stroke:'#5d4a35','stroke-width':46});for(let y=10;y<H;y+=34)o+=S('path',{d:`M18,${y}h44M${W-62},${y+12}h44`,stroke:'#3b2e20','stroke-width':3});
+  for(let i=0;i<5;i++){const r=26+R()*44,x=90+R()*180,y=60+i*78;o+=S('circle',{cx:x,cy:y,r,fill:'none',stroke:'#3a3026','stroke-width':9,'stroke-dasharray':'9 6'})+S('circle',{cx:x,cy:y,r:r-8,fill:'none',stroke:'#332a21','stroke-width':4});}}
+ else{const g1=k==3?'#6d6059':k>4?'#3d4350':'#7c848a';for(let r=0,y=-14;y<H+20;y+=17,r++)for(let x=-14+(r%2)*13;x<W+20;x+=26){const c=R();o+=S('path',{d:`M${x-13},${y}h26v9q-13,17 -26,0z`,fill:g1,opacity:.72+.28*c,stroke:'#22262a','stroke-width':1.4});}
+  const e=[...l.w.map(([y,a])=>[a,y]),...l.w.slice().reverse().map(([y,,b])=>[b,y])],pts=[];e.forEach(([x,y],i)=>{const [a,b]=e[(i+1)%e.length];for(let t=0;t<1;t+=.2){pts.push([X(x+(a-x)*t+(R()-.5)*4.2),Y(y+(b-y)*t)+(R()-.5)*13]);}});const d='M'+pts.map(p=>p.map(v=>v.toFixed(1)).join()).join('L')+'Z';
+  o+=S('path',{d,fill:'#1a1714',transform:'translate(3,4)',opacity:.6})+S('path',{d,fill:k==5?'#6b3428':k==7?'#5b5650':k==3?'#8a5c40':'#8d7355',stroke:'#2b2620','stroke-width':3});
+  for(let i=0;i<40;i++){const a=l.w[Math.floor(R()*(l.w.length-1))],y=a[0]+R()*.1,x=a[1]+4+R()*(a[2]-a[1]-8);o+=S('path',{d:`M${X(x)},${Y(y)}q${8+R()*14},${-4+R()*8} ${18+R()*22},${R()*8}`,stroke:'#00000030','stroke-width':2,fill:'none'});}
+  if(k<3)for(let i=0;i<16;i++){const a=l.w[Math.floor(R()*(l.w.length-1))];o+=S('ellipse',{cx:X(a[1]+3+R()*14),cy:Y(a[0]),rx:7+R()*11,ry:4+R()*5,fill:'#55702f',opacity:.7});}
+  if(k==5)o+=S('circle',{cx:X(3),cy:Y(.68),r:46,fill:'#ff3b1f',opacity:.35})+S('circle',{cx:X(3),cy:Y(.68),r:22,fill:'#ff6a3a',opacity:.6});}
+ for(const [a,b,c,d] of l.link)o+=S('path',{d:`M${X(a)},${Y(b)}L${X(c)},${Y(d)}`,stroke:'#fff',opacity:.55,'stroke-width':2.5,'stroke-dasharray':'7 6'});
+ for(const r of ['h','s','q'])o+=S('path',{d:curve(l[r]),fill:'none',stroke:'#000',opacity:.45,'stroke-width':9,'stroke-linecap':'round'})+S('path',{d:curve(l[r]),fill:'none',stroke:C[r],'stroke-width':5,'stroke-linecap':'round',...(r==='h'?{'stroke-dasharray':'2 10'}:{})});
+ for(const [x,y] of l.camp)o+=S('circle',{cx:X(x),cy:Y(y),r:15,fill:'#ffcf6b',opacity:.28})+S('circle',{cx:X(x),cy:Y(y),r:6.5,fill:'#ffe9b0',stroke:'#3a2a10','stroke-width':2});
+ for(const [x,y] of l.fly)o+=S('path',{d:`M${X(x)-11},${Y(y)+5}L${X(x)},${Y(y)-13}L${X(x)+11},${Y(y)+5}h-6v11h-10v-11z`,fill:'#ffcf6b',stroke:'#2a1c08','stroke-width':2});
+ const tag=(x,y,s,c,b)=>{const w=s.length*7.1+12,q=Math.max(4,Math.min(W-w-4,X(x)));return S('rect',{x:q,y:Y(y)-11,width:w,height:20,rx:5,fill:b})+S('text',{x:q+6,y:Y(y)+4,fill:c,'font-size':13,'font-family':'system-ui,sans-serif'},s);};
+ for(const [x,y,s] of l.mark)o+=tag(x,y,s,'#fff','#000000b0');for(const [x,y,s] of l.foe)o+=tag(x,y,'◆ '+s,'#ffd9d4','#8e2a22e0');
+ return `<div class="card"><svg viewBox="0 0 ${W} ${H}">${o}</svg><div class="txt"><b class="t">${l.n}</b><span class="dim">${l.z}</span><br><span class="hard">${'■'.repeat(l.d)}<s>${'■'.repeat(10-l.d)}</s></span><div class="r">${['s','q','h'].map((r,i)=>`<u style="background:${C[r]}"></u><span>${l.t[i]}</span>`).join('')}</div><div class="foe">◆ ${l.f}</div></div></div>`;}).join('');
+</script></html>

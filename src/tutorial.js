@@ -262,18 +262,21 @@ const tutorialRules=(()=>{
       C.left=true;return 'leave';
     },again(clock=true){if(clock)C.time=0;C.end=-1;C.left=false;}});
   }
+  // What a key does then. on: from here one can go on to the giant: only Enter does it (a controller's A: gamepad.js); you still walk about and jump, sound on, off
+  // (null: as ever); the others do nothing ('eat').
+  const way=(on,code)=>!on?'menu':code==='Enter'?'giant':code==='Space'||code==='KeyM'?null:'eat';
   const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-  return {MID,GLIDE,SIDE,SHOW,FADE,GAP,LOW,LOOK,NEAR,OPENS,KEYS,IDS,topics,topic,sees,cards,turn,track,WAKE,wake,PICKS,SOUNDS,LEAVE,course,time};
+  return {MID,GLIDE,SIDE,SHOW,FADE,GAP,LOW,LOOK,NEAR,OPENS,KEYS,IDS,topics,topic,sees,cards,turn,track,WAKE,wake,PICKS,SOUNDS,LEAVE,course,way,time};
 })();
 
 // ---------- the level ----------
 // The Climbing Room, made anew; its hints about places are left out here, the cards take their place.
 // The tutorial is all five parts in one walk. SPANS: the ones that can also be played alone: which (journeyRules.PARTS, first
-// and last), the title, what to do there, and its cards.
+// and last), the title, what to do there, and its cards. on: its end leads on to the giant, as the whole tutorial's does.
 const SPANS={
   part3:{span:[2,2],title:'TUTORIAL · PART 3',end:'Part 3 complete',goal:'Blow the bars open',note:'Bars that only bombs break. Crystals behind them.',cards:['bomb','bars']},
   part4:{span:[3,3],title:'TUTORIAL · PART 4',end:'Part 4 complete',goal:'Get to the safe room',note:'Rest, buy an upgrade, take the rifle and the turret.',cards:['shield','upgrade','rifle','turret']},
-  part5:{span:[4,4],title:'TUTORIAL · PART 5',end:'Part 5 complete',goal:'Follow the drill out',note:'One way out. The drill stops, and they come over the bridge.',cards:['turret','drill','battle','legs','worm']}};
+  part5:{span:[4,4],title:'TUTORIAL · PART 5',end:'Part 5 complete',goal:'Follow the drill out',note:'One way out. The drill stops, and they come over the bridge.',cards:['turret','drill','battle','legs','worm'],on:true}};
 function tutorialLevel(name=typeof LEVEL==='undefined'?'tutorial':LEVEL){
   const level=climbLevel(),n=level.hints.length-5,only=SPANS[name];
   if(typeof journeyLevel!=='undefined')journeyLevel(level,only?only.span:undefined);
@@ -291,7 +294,7 @@ function tutorialRoom(scene,p,fight,level){
   const room=remains(scene,p,fight,level,(level.far?journeyRoom:climbFoes)(scene,p,fight,level)),inner=healthRoom(p,fight,level,room),{climb,pack,arms}=inner;
   // Of climbFoes' three hints the crystal's is a card here; shaking off and waking creatures stay.
   level.hints[level.hints.findIndex(h=>h.startsWith('Blue crystal'))]='';
-  document.body.classList.add('level-tutorial');const only=level.only;// (only: a part played alone, SPANS)
+  document.body.classList.add('level-tutorial');const only=level.only,on=!!level.far&&(!only||!!only.on);// (only: a part played alone, SPANS; on: from its end one key leads to the giant)
   // (journey: skeletons and jars of the later rooms, when each is made.)
   level.placed=(q,list)=>inner.remains.add(list,{F:level.F,space:level.space,look:q.look},q.group);
 
@@ -308,7 +311,7 @@ function tutorialRoom(scene,p,fight,level){
   document.head.appendChild(css);
   const add=(id,html,before=null)=>{const e=document.createElement('div');e.id=id;e.innerHTML=html;document.body.insertBefore(e,before);return e;};
   const canvas=document.querySelector('canvas');
-  const lids=add('lids','',document.querySelector('main')),done=add('tutorialDone','<h2>'+(only?only.end:'Tutorial complete')+'</h2><p></p>'+(level.far?'<p class="leave">Click or press a key: back to the menu</p>':'<p>Stay as long as you like. <kbd>Esc</kbd> to the menu</p>'),page.panel);
+  const lids=add('lids','',document.querySelector('main')),done=add('tutorialDone','<h2>'+(only?only.end:'Tutorial complete')+'</h2><p></p>'+(on?'<p class="leave"><kbd>Enter</kbd>: go on into the night<br><kbd>Esc</kbd> or click: back to the menu</p>':level.far?'<p class="leave">Click or press a key: back to the menu</p>':'<p>Stay as long as you like. <kbd>Esc</kbd> to the menu</p>'),page.panel);
 
   // ---------- waking up ----------
   // Once per page. first: the climbing showcase, opened by itself after it, has not been closed yet.
@@ -410,8 +413,10 @@ function tutorialRoom(scene,p,fight,level){
   // The journey's way back to the start menu: the page anew, so that all is as at the first start.
   let going=false;const leaving=()=>!!level.far&&course.left;
   function menu(){if(going)return;going=true;game.pause();location.reload();}
+  // Or on to the giant (journey.js): his level begins with the film (start.js), as the drill's hole is where you climb out there.
+  function giant(){if(going)return;going=true;game.pause();location.href=new URL('?level=journey&from=tutorial',location.href).href;}
   function key(code){
-    if(leaving()){menu();return 'eat';}
+    if(leaving()){const w=T.way(on,code);if(w==='menu')menu();if(w==='giant')giant();return w?'eat':undefined;}
     if(waking){awake();return 'eat';}
     if(page.open)return page.key(code);
     if(code==='Tab'){show(cards.now?cards.now.id:cards.met[cards.met.length-1]||(only?only.cards[0]:'grip'));return 'eat';}
@@ -434,5 +439,5 @@ function tutorialRoom(scene,p,fight,level){
     // The pause (Esc) closes the showcase: you come back into the game.
     // At the end it goes to the menu for good.
     halt(){inner.halt();close();if(leaving()&&!game.active&&document.hasFocus())menu();},
-    get frozen(){return !!page.open;},get waking(){return waking;},get open(){return page.open;},get wakeTime(){return wt;},get end(){return course.end;},get near(){return near;}};
+    get frozen(){return !!page.open;},get waking(){return waking;},get open(){return page.open;},get wakeTime(){return wt;},get end(){return course.end;},get leads(){return on&&leaving();},get near(){return near;}};
 }

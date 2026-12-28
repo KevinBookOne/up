@@ -3,7 +3,7 @@
 // You go over the bridge in the shaft, start the drill at its dynamo (dynamo.js) and follow it; the hall falls in behind you. It stands still now and then until you
 // start it again; from the first time on they come over the bridge, slow and many (drill-swarm.js), with big ones among them
 // (drill-legs.js), later a worm in the rock (drill-worm.js); you hold them off with the rifle. The bridge breaks (drill-bridge.js); then
-// they make one of themselves. Three on you, or a fall into the shaft: dead, and this part starts over. At the end it breaks through, and you walk out into the light.
+// they make one of themselves. Three on you, or a fall into the shaft: dead, and this part starts over. At the end it breaks through, and you walk out into the night.
 // drillRules: the course; shaftRock: the shaft's rock, drillRock: the rock that opens behind the drill (all pure, Node-tested).
 // shaftShow, drillShow: how it looks: the rock's face, light, falling stones, the sky; drillPlay: the play. (Joined on in tutorial-rooms.js.)
 const drillRules=(()=>{
@@ -160,6 +160,14 @@ function drillShow(q,dig,pit){
   const P=drillPlace,V=THREE.Vector3,{min,max,hypot,random,exp,sin,cos,PI}=Math,{field}=dig,{NX,NY,NZ}=field,at=dig.at,U=q.look.U;
   const soft=(a,b,v)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
   const mat=q.mesh.chunks.find(c=>c.mesh).mesh.material;safeFacets(mat);for(const c of q.mesh.chunks)if(c.mesh)c.mesh.visible=false;
+  // Outside it is night (0 until the last rock is out .. 1): past the hole the light from all sides is weak and blue (dusk), and what the sky and the sun
+  // would give in a cave comes from the stars and the moon.
+  const night=U.night={value:0},MOON=new V(1,.165,-.13).normalize(),dusk='uniform float night;vec3 dusk(vec3 l,vec3 p){return l*mix(vec3(1.),vec3(.2,.28,.44),night*smoothstep(71.,82.,p.x));}\n';
+  const swap=(m,...l)=>{for(const [a,b] of l){if(!m.fragmentShader.includes(a))throw Error('the night: another shader');m.fragmentShader=m.fragmentShader.replace(a,b);}m.needsUpdate=true;};
+  for(const m of [mat,q.group.children.find(o=>o.geometry&&o.geometry.attributes.tint).material])swap(m,['const vec3 SUNDIR',dusk+'const vec3 SUNDIR'],['return amb+','amb=dusk(amb,p);return amb+'],
+    ['vec3(.62,.7,.66)*s.y','vec3(.06,.105,.21)*s.y'],['vec3(1.25,1.12,.84)*s.z*max(0.,dot(N,SUNDIR))','vec3(.17,.29,.60)*s.z*max(0.,dot(N,vec3(.62,.66,-.42)))']);
+  // The drill (drill-art.js) and its crumbs too.
+  const dress=g=>['mix(vec3(.24,.26,.29),vec3(.46,.48,.5),N.y*.5+.5)','mix(vec3(.25),vec3(.5),N.y*.5+.5)'].forEach((a,i)=>swap(g.children[i].material,['void main(){',dusk+'void main(){'],[a,`dusk(${a},p)`]));
   // ---------- the rock ----------
   const N=Math.ceil((NX-1)/8),slices=Array.from({length:N},()=>null),first=slices.slice(),stats={most:0,last:0,cycles:0};let made=false,dirty=[...slices.keys()],fresh=[];
   // (Drilled rock is pale and rough, as a blast leaves it; the wide end is as old as the shaft. raw: always past -.1: the shader's
@@ -207,8 +215,8 @@ function drillShow(q,dig,pit){
   {const p=lump.attributes.position,k=new Map();for(let i=0;i<p.count;i++){const s=[0,1,2].map(j=>p.array[i*3+j].toFixed(2)).join();if(!k.has(s))k.set(s,.66+random()*.5);const f=k.get(s);p.setXYZ(i,p.getX(i)*f,p.getY(i)*f*.85,p.getZ(i)*f);}lump.computeVertexNormals();}
   const rocks=new THREE.InstancedMesh(lump,new THREE.ShaderMaterial({uniforms:U,
     vertexShader:'varying vec3 p,n,l;void main(){vec4 w=instanceMatrix*vec4(position,1.);p=w.xyz;l=position*2.3+instanceMatrix[3].xyz;n=mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:q.look.common+q.look.lightsGLSL+`varying vec3 p,n,l;void main(){vec3 N=normalize(n);float g=tex(l.xz*.21+l.y*.13).r*.6+tex(l.xy*.6).a*.4;
-      gl_FragColor=vec4(haze(vec3(.62,.55,.44)*(.45+.95*g)*(mix(vec3(.23,.25,.225),vec3(.5,.53,.46),N.y*.5+.5)+lamps(p,N)),p),1.);}`}),NB);
+    fragmentShader:q.look.common+q.look.lightsGLSL+dusk+`varying vec3 p,n,l;void main(){vec3 N=normalize(n);float g=tex(l.xz*.21+l.y*.13).r*.6+tex(l.xy*.6).a*.4;
+      gl_FragColor=vec4(haze(vec3(.62,.55,.44)*(.45+.95*g)*(dusk(mix(vec3(.23,.25,.225),vec3(.5,.53,.46),N.y*.5+.5),p)+lamps(p,N)),p),1.);}`}),NB);
   rocks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);rocks.frustumCulled=false;q.group.add(rocks);
   const bits=Array.from({length:NB},()=>({on:false,rest:false,wait:0,p:new V(),v:new V(),q:new THREE.Quaternion(),w:new V(),s:1}));let nb=0,busy=0,shake=0;
   function drop(n,place,speed,size){
@@ -236,32 +244,67 @@ function drillShow(q,dig,pit){
   }
 
   // ---------- light ----------
-  // Its places in the lamps of both rooms (journeyRules.FILL): the drill's lamp, the one at its dynamo, a faint one by you, the day outside.
+  // Its places in the lamps of both rooms (journeyRules.FILL): the drill's lamp, the one at its dynamo, a faint one by you, the moon outside.
   const light=(i,x,y,z,r,g,b,far)=>{for(const o of [q,pit()]){const L=o.look.U;L.lampPos.value[o.live+i].set(x,y,z);L.lampCol.value[o.live+i].set(r,g,b,far);}};
-  // The day: bright mist over far ridges, seen through every hole (black until the last rock is out).
-  const day={value:0},sky=new THREE.Mesh(new THREE.SphereGeometry(20,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{day},
+  // The night, in the colours of the giant's (docs/concepts/stone-giant/night.js, as they come out on the screen): the moon low over dark ridges with mist
+  // between them, seen through every hole (black until the last rock is out).
+  const GALAXY=new V(-.34,.42,-.84).normalize(),RIDGE=(a,s,k)=>sin(a*s+k)*.5+sin(a*s*2.3+k*1.7)*.27+sin(a*s*5.1+k*.6)*.13+sin(a*s*11+k)*.05,g3=v=>`vec3(${v.toArray().map(x=>x.toFixed(4)).join()})`;
+  let seed=907;const own=(a=0,b=1)=>a+(b-a)*((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);// (the same night each time)
+  const side=new V(0,1,0).cross(MOON).normalize().negate(),sky=new THREE.Mesh(new THREE.SphereGeometry(20,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{night},
     vertexShader:'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.)).xyww;}',
-    fragmentShader:`varying vec3 d;uniform float day;
+    fragmentShader:`varying vec3 d;uniform float night;const vec3 GALAXY=${g3(GALAXY)};
       float ridge(float a,float s,float k){return sin(a*s+k)*.5+sin(a*s*2.3+k*1.7)*.27+sin(a*s*5.1+k*.6)*.13+sin(a*s*11.+k)*.05;}
-      void main(){vec3 v=normalize(d);float a=atan(v.z,v.x),h=v.y;
-        vec3 c=mix(vec3(1.,.93,.78),vec3(.5,.7,.86),smoothstep(-.02,.55,h));c+=vec3(.5,.36,.16)*exp(-7.*length(vec2(a+.25,h-.2)));
-        c=mix(c,vec3(.72,.76,.76),smoothstep(.012,-.012,h-.05-.055*ridge(a,3.,1.)));c=mix(c,vec3(.5,.58,.6),smoothstep(.01,-.01,h+.03-.06*ridge(a,4.4,3.)));
-        c=mix(c,vec3(.88,.88,.82),smoothstep(-.06,-.4,h));gl_FragColor=vec4(c*day,1.);}`}));
+      float h2(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+      float soft(vec2 q){vec2 i=floor(q),f=q-i;f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
+      void main(){vec3 v=normalize(d),M=${g3(MOON)};float a=atan(v.z,v.x),h=v.y,m=max(dot(v,M),0.);
+        vec3 glow=vec3(.94,.99,1.05)*(.055*pow(m,10.)+.09*pow(m,70.)+.24*pow(m,700.)),c=mix(vec3(.180,.222,.306),vec3(.088,.108,.160),pow(smoothstep(-.02,.72,h),.52))+glow;
+        // The band of the galaxy, faint.
+        float w1=dot(v,GALAXY)+.12*(soft(v.zy*4.+3.)-.5),f1=soft(v.zy*9.)*.6+soft(v.zy*23.+7.)*.4;c+=vec3(.052,.056,.070)*exp(-w1*w1/.028)*(.25+1.1*f1)*smoothstep(.08,.4,h)*(1.-.75*smoothstep(.45,.7,f1)*exp(-w1*w1/.006));
+        // The moon: seas, and the old blow with rings round it.
+        vec2 u=vec2(dot(v,${g3(side)}),dot(v,${g3(new V().crossVectors(side,MOON).negate())}))/.041;float r=length(u),w=fwidth(r);
+        if(r<1.+w&&m>.9){float q=length(u-vec2(-.3,.24))+.05*soft(u*5.),t=1.-.17*smoothstep(.36,.66,soft(u*2.1+4.)*.65+soft(u*5.3)*.35);t-=.13*smoothstep(.2,.14,q);t+=.07*exp(-pow((q-.24)/.035,2.))+.05*exp(-pow((q-.4)/.05,2.));t*=1.-.16*r*r;
+          c=mix(c,vec3(.93,.95,.98)*t,smoothstep(1.+w,1.-w,r));}
+        // Thin mist lies in the valleys, brighter under the moon.
+        vec3 mist=vec3(.150,.188,.262)+glow*.8;float far=h-.05-.055*ridge(a,3.,1.),mid=h+.03-.06*ridge(a,4.4,3.),near=h+.17-.05*ridge(a,6.1,5.),e=fwidth(h)*.8;
+        c=mix(c,mix(vec3(.112,.142,.196)+glow*.35,mist,smoothstep(0.,-.10,far)),smoothstep(e,-e,far));
+        c=mix(c,mix(vec3(.072,.094,.135)+glow*.15,mist*1.05,smoothstep(0.,-.13,mid)),smoothstep(e,-e,mid));
+        c=mix(c,mix(vec3(.042,.056,.083),mist*.62,smoothstep(-.02,-.35,near)),smoothstep(e,-e,near));
+        gl_FragColor=vec4(c*night,1.);}`}));
   sky.frustumCulled=false;sky.renderOrder=9;q.group.add(sky);
-  // dt; tip: the drill's; lights: the machine's; you: the player.
+  // Each star is a point of its own, never smaller than the dots of the picture: it does not flicker as you turn. Few bright, many faint; none behind the ridges or the moon.
+  {const p=[],l=[],v=new V();for(let i=0;i<6500;){v.set(own(-.25,1),own(.02,1),own(-1,1));const r=v.length();if(r>1||r<.05)continue;v.divideScalar(r);if(v.y<.07+.055*RIDGE(Math.atan2(v.z,v.x),3,1)||v.dot(MOON)>.9988||own()>.4+.6*exp(-((v.dot(GALAXY)/.2)**2)))continue;p.push(...v);l.push(min(3.2,.026*own()**-.8*(i<6?2:1)),own());i++;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('kind',new THREE.Float32BufferAttribute(l,2));
+    const stars=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{night,fine:U.fine||{value:1}},depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcColorFactor,
+      vertexShader:`attribute vec2 kind;uniform float night,fine;varying vec3 c;void main(){gl_Position=(projectionMatrix*viewMatrix*vec4(cameraPosition+position*20.,1.)).xyww;
+        float b=kind.x*night*mix(.25,1.,smoothstep(.02,.3,position.y))*(1.-.55*smoothstep(.955,.9985,dot(position,${g3(MOON)})));c=(kind.y<.8?mix(vec3(.72,.84,1.),vec3(1.,.98,.95),kind.y):vec3(1.,.84,.66))*b;
+        gl_PointSize=max(2.,(1.28+.95*min(1.5,sqrt(kind.x)))*fine);if(b<.002)gl_Position=vec4(0.,0.,3.,1.);}`,
+      fragmentShader:'varying vec3 c;void main(){vec2 u=gl_PointCoord*2.-1.;float r=dot(u,u);if(r>1.)discard;gl_FragColor=vec4(pow(1.-exp(-c*2.*exp(-r*7.)*(1.-r)),vec3(.59)),1.);}'}));
+    stars.frustumCulled=false;stars.renderOrder=10;q.group.add(stars);}
+  // Shafts of moonlight in the dust, from the hole down the tunnel: thin sheets that turn to you round their own length, a few beside the drill and over it.
+  let flood=0;const beams={value:0};
+  {const p=[],u=[],w=[],n=15,to=MOON.clone().multiplyScalar(-1);for(let i=0;i<n;i++){const a=(i+own(.2,.8))/n*PI,r=own(.62,.97),z=P.Z-cos(a)*2.9*r,y=P.Y+.7+sin(a)*3.1*r,l=own(9,15),wide=own(.12,.5),k=own(.5,1);
+      for(const [s,e] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){p.push(85+to.x*l*e,y+to.y*l*e+.7,z+to.z*l*e-.5);u.push(s,e);w.push(wide,k);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('kind',new THREE.Float32BufferAttribute(w,2));
+    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{beams,t:U.t},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+      vertexShader:`attribute vec2 kind;uniform float beams;varying vec2 u;varying float k;void main(){vec3 q=position,e=cameraPosition-q;q+=normalize(cross(${g3(MOON)},e))*uv.x*kind.x*(1.+uv.y);u=uv;k=kind.y*beams*smoothstep(1.,5.,length(e));gl_Position=beams>.004?projectionMatrix*viewMatrix*vec4(q,1.):vec4(0.,0.,3.,1.);}`,
+      fragmentShader:'uniform float t;varying vec2 u;varying float k;void main(){float a=1.-u.x*u.x,b=smoothstep(0.,.3,u.y)*(1.-u.y)*(1.-u.y)*1.3;gl_FragColor=vec4(vec3(.42,.58,.92)*a*a*b*k*(.85+.15*sin(u.y*9.-t*.7+k*40.)),1.);}'}));
+    m.frustumCulled=false;m.renderOrder=2;q.group.add(m);}
+  // dt; tip: the drill's; lights: the machine's; you: the player. (flood: as the rock breaks the moon's light comes in at once, and your eyes take a while to get used to it.)
   function step(dt,{lights,p}){
-    fly(dt);shake=max(0,shake-dt*.9);day.value=dig.state.out?min(1,day.value+dt/.35):0;
-    const [a,b]=lights,k=day.value;
-    light(0,...a.at,...a.colour,a.reach);light(1,...b.at,...b.colour,b.reach);
+    fly(dt);shake=max(0,shake-dt*.9);if(dig.state.out&&!night.value)flood=1;night.value=dig.state.out?min(1,night.value+dt/.35):0;flood*=exp(-dt/1.3);
+    const [a,b]=lights,k=night.value,m=k*(.8+6*flood);
+    // (At rest its lamps are dim: against the night they are bright enough to light the ledge.)
+    const rest=1+.8*k*max(0,min(1,(1.4-a.colour[0])/.7));beams.value=k*(.4+2.8*flood);
+    light(0,...a.at,...a.colour.map(v=>v*rest),a.reach+2.5*k);light(1,...b.at,...b.colour,b.reach);
     light(2,p.x,p.y+2.1,p.z,.34,.31,.27,8.5);
-    light(3,83.5,P.Y+3.2,P.Z,2.1*k,2*k,1.75*k,k?17:.001);
+    light(3,87,P.Y+6,P.Z-3.5,.30*m,.62*m,1.4*m,k?24:.001);
   }
   function view(camera,t){const k=shake*shake;if(k<=0)return;camera.position.x+=sin(t*47)*k*.05;camera.position.y+=sin(t*61+1)*k*.06;camera.rotation.z+=sin(t*37)*k*.025;camera.rotation.x+=sin(t*53+2)*k*.018;}
   // The hall's mouth is shut, for the eye and for all that moves.
   const shut=()=>{const p=pit();if(!p.pit.shut)p.changes.push(p.pit.close());};
-  function reset(){whole();const p=pit();if(p&&p.pit.shut){p.pit.reset();p.mesh.whole();}for(const b of bits)b.on=false;busy=.01;fly(.02);busy=shake=day.value=0;}
+  function reset(){whole();const p=pit();if(p&&p.pit.shut){p.pit.reset();p.mesh.whole();}for(const b of bits)b.on=false;busy=.01;fly(.02);busy=shake=flood=night.value=beams.value=0;}
   reset();
-  return {mesh:{work,whole,stats,chunks:[],get waiting(){return dirty.length||fresh.length||dig.done&&(!made||!same()||dig.busy);}},want,step,view,cave,shut,reset,day,rocks:bits,stats};
+  return {mesh:{work,whole,stats,chunks:[],get waiting(){return dirty.length||fresh.length||dig.done&&(!made||!same()||dig.busy);}},want,step,view,cave,shut,reset,night,dress,rocks:bits,stats};
 }
 
 // ---------- the play (browser only) ----------
@@ -269,7 +312,7 @@ function drillShow(q,dig,pit){
 function drillPlay(scene,p,fight,level,o){
   const P=drillPlace,R=drillRules,{q,inner,note}=o,{dig}=q,{min,max,hypot}=Math,show=q.show,course=R.course();
   const STEP=.12,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
-  const machine=drillMachine(q.group,q.look);
+  const machine=drillMachine(q.group,q.look);show.dress(machine.group);
   let pull=0,vdt=0,clock=0,fall=-1,near=false;
   const ring=dynamoRing({hit(n){pull=n;},miss(){pull=0;},done(){course.start();},close(){pull=0;}});
   const swarm=drillSwarm(scene,p,fight,{F:(x,y,z)=>(x<P.JOIN?level.far[4]:q).at(x,y,z),front:()=>course.front,inner,
@@ -303,10 +346,10 @@ function drillPlay(scene,p,fight,level,o){
     return R.hint({on:swarm.on,hp:level.health.hp,stock:c.state.stock,up:!!c.state.bubble,made:c.state.deployed>deployed});};
 
   function reset(){course.reset();ring.shut();machine.reset();swarm.reset();worm.reset();legs.reset();show.reset();bridge.reset();pull=0;fall=-1;deployed=null;level.tip=P.PRE;tell('');}
-  // Stones and dust where the rock falls.
+  // Stones and dust where the rock falls ('out': in the moonlight).
   function rumble(kind){
     show.cave(kind);say('bombFall',1);say('bombFall',.6);const [x,y]=kind==='shut'?[16.2,P.ENTRY.y]:[81.4,P.Y];
-    for(let i=0;i<10;i++)inner.fx.dust({x:x+(Math.random()-.5)*2.4,y:y+.5+Math.random()*3.4,z:P.Z+(Math.random()-.5)*5},3,{spread:.9,size:2.4,speed:2.6,life:2.4,alpha:.5});
+    for(let i=0;i<10;i++)inner.fx.dust({x:x+(Math.random()-.5)*2.4,y:y+.5+Math.random()*3.4,z:P.Z+(Math.random()-.5)*5},3,{spread:.9,size:2.4,speed:2.6,life:2.4,alpha:.5,...kind==='out'&&{tint:[.50,.63,.90]}});
     inner.fx.rubble({x,y:y+2.2,z:P.Z},50,{spread:1.6,speed:4,size:.12,life:7});
   }
   function key(code){

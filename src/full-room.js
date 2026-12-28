@@ -54,7 +54,7 @@ function fullBody(p,o){
     const a=m.elements,c=R.spot(a,[p.x,p.y+.9,p.z]),v=R.way(a,[p.vx,p.vy,p.vz]),eye=R.spot(a,[p.x,p.y+(p.eye||1.68),p.z]),w=R.view(a,p.yaw,p.pitch,S.roll),y=p.y;
     [p.x,p.y,p.z]=[c[0],c[1]-.9,c[2]];[p.vx,p.vy,p.vz]=v;p.yaw=w.yaw;p.pitch=max(-1.54,min(1.54,w.pitch));S.roll=w.roll;
     const f=R.way(a,S.off.toArray());S.off.set(eye[0]-p.x+f[0],eye[1]-p.y-(p.eye||1.68)+f[1],eye[2]-p.z+f[2]);
-    if(here<0&&S.here>=0){S.base=now().s;S.free=false;P.delete(-1);soil.clear();}S.here=near.S.on=here;S.at.copy(at);for(const f of moves)f(a,p.y-y);neighbours();place();
+    if(here<0&&S.here>=0){S.base=now().s;S.free=false;P.delete(-1);soil.clear();}S.here=near.S.on=here;S.at.copy(at);J.base+=p.y-y;if(J.fly){const f=J.fly,q=R.spot(a,[f.x,y+.9,f.z]);f.base+=p.y-y;f.x=q[0];f.z=q[2];}for(const f of moves)f(a,p.y-y);neighbours();place();
   }
   // The origin comes along.
   function along(){const d=R.shift(p);if(!d)return false;const v=new V3(...d);turn(new M4().makeTranslation(-v.x,-v.y,-v.z),S.here,S.at.clone().add(v));S.moved++;return true;}
@@ -65,7 +65,7 @@ function fullBody(p,o){
   }
   // Put down at a place of a part (part metres), the rock there is asked for; you wait for it.
   function put(n,[x,y,z],yaw=0,pitch=0){
-    J.been=0;J.ripe=J.swept=false;/* SWING: as in carry.js */J.x=NaN;// (just arrived)
+    C3.placed(J,M.S);// (just arrived)
     S.here=n;S.at.set(R.GRID*Math.round(x/R.GRID),R.GRID*Math.round((y-(R.LOW+R.TOP)/2)/R.GRID),R.GRID*Math.round(z/R.GRID));S.roll=0;S.off.set(0,0,0);S.wait=true;S.on=S.air=0;S.free=false;S.base=now().s;P.clear();soil.clear();
     Object.assign(p,{x:x-S.at.x,y:y-S.at.y,z:z-S.at.z,yaw,pitch,vx:0,vy:0,vz:0,ground:true,grace:.1,jumpWait:0,fling:false,ropeFling:false,skid:false,sliding:false,crouch:false,boost:0,kick:0,landed:0});
     neighbours();place();near.S.on=n;near.still();near.update(middle(),24);
@@ -132,7 +132,7 @@ function fullBody(p,o){
     const foot=l=>stand(part('foot'+l)).elements,a=foot(l),b=foot(l==='L'?'R':'L'),y=(e,[u,o])=>max(0,(e[13]-u)/(o-u))*13;J.foot.y=y(a,LOW3);J.foot.y2=y(stand(part('toes'+(l==='L'?'R':'L'))).elements,TOES);J.foot.ahead=(a[14]-b[14])/AHEAD*12;return G;
   }
   // In the air, on your feet: carryRules.feet. low: over this height nothing throws you off.
-  const ways={drag,air,out(){const F=near.F,x=p.x,y=p.y+1,z=p.z,h=.4;return [F(x+h,y,z)-F(x-h,y,z),0,F(x,y,z+h)-F(x,y,z-h)];},blocked:(x,z)=>o.space().insideBody(p.x+x*.3,p.y+.25,p.z+z*.3,1.5),edge:(x,z)=>!(o.space().floorAt(p.x+x*C3.EDGE,p.z+z*C3.EDGE,p.y+.4,.2)>p.y-.5),low:true,thrown(){if(o.thrown)o.thrown();}};
+  const ways={drag,air,out(){const F=near.F,x=p.x,y=p.y+1,z=p.z,h=.4;return [F(x+h,y,z)-F(x-h,y,z),0,F(x,y,z+h)-F(x,y,z-h)];},blocked:(x,z)=>o.space().insideBody(p.x+x*.3,p.y+.25,p.z+z*.3,1.5),edge:(x,z)=>!(o.space().floorAt(p.x+x*C3.EDGE,p.z+z*C3.EDGE,p.y+.4,.2)>p.y-.5),low:true,glides:()=>!!o.glides&&o.glides(),thrown(){if(o.thrown)o.thrown();}};
   function free(dt){if(!ways.aside)ways.aside=carryAside(p,o.space());ways.low=high()<R.PEAK-9;carryRules.feet(p,M.S,J,ways,dt);}
   // From the climbing: torn off.
   function swept(why){const C=carryRules;J.torn=why==='edge'?0:C.CATCH;J.pull=C.NEAR;if(why==='stand'){J.been=C.BALANCE+1;J.ripe=true;J.at=M.S.t;}}
@@ -218,7 +218,7 @@ function fullScene(scene,shared,renderer,level){
 // The climbing room's, with the parachute; this adds where you are on him (fullBody), the places, the readout. game.js: body, hold, key, look, view, update, halt.
 function fullPlay(scene,p,fight,level){
   const R=fullRules,{min,max,exp,abs,hypot}=Math,W=level.world,PL=level.PLACES||R.PLACES/* JOURNEY */,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};let room=null;
-  const body=level.body=fullBody(p,{parts:W.parts,index:W.index,home:W.home,walk:W.walk,earth:W.earth,metal:W.metal,wall:W.wall,build:W.builders.build,show:W.cubes.show,hide:W.cubes.hide,space:()=>level.space,painted:W.cubes.fast?()=>giantFast.calmed:null,deep:n=>{W.builders.S.deep=n;}/* START */,thrown(){F.jolt=max(F.jolt,1);/* (no sound as one flies off: the owner's wish) */}}),S=body.S;
+  const body=level.body=fullBody(p,{parts:W.parts,index:W.index,home:W.home,walk:W.walk,earth:W.earth,metal:W.metal,wall:W.wall,build:W.builders.build,show:W.cubes.show,hide:W.cubes.hide,space:()=>level.space,painted:W.cubes.fast?()=>giantFast.calmed:null,deep:n=>{W.builders.S.deep=n;}/* START */,glides:()=>!!room&&room.chute.open,thrown(){F.jolt=max(F.jolt,1);/* (no sound as one flies off: the owner's wish) */}}),S=body.S;
   if(typeof giantFast!=='undefined'){giantFast.asleep(fight.layer);level.warm=[[fight.layer,fight.camera,null]];}   // FAST
   level.setField(body.F);level.eye=p;
   // What his walk does to you (carry.js; climb.js asks for it).

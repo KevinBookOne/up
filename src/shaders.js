@@ -11,7 +11,9 @@ const shaders = (() => {
     t:{value:0}, tiles:{value:world.map}, pixelScale:{value:1}, fine:{value:1},
     // Light thrown up onto models and weapons from below, and the haze they fade into with distance:
     // the Caldera's lava; a level may set its own.
-    partBounce:{value:new THREE.Vector3(1,.225,.047)}, partHaze:{value:new THREE.Vector3(.78,.13,.045)}
+    partBounce:{value:new THREE.Vector3(1,.225,.047)}, partHaze:{value:new THREE.Vector3(.78,.13,.045)},
+    // NIGHT: the light on the hands and what they hold (plain-night.js; 1: as ever).
+    handLight:{value:new THREE.Vector3(1,1,1)}
   };
   const vert = `
     attribute vec4 props;
@@ -169,6 +171,7 @@ const shaders = (() => {
     uniform sampler2D frame,depth,front;
     uniform float t,fine;
     uniform vec2 range;
+    uniform vec3 handLight;// NIGHT
     varying vec2 vUv;
     // Metres to what is seen there.
     float away(ivec2 q){float z=texelFetch(depth,q,0).r*2.-1.;return 2.*range.x*range.y/(range.y+range.x-z*(range.y-range.x));}
@@ -200,7 +203,7 @@ const shaders = (() => {
       vec3 c=world(ivec2(gl_FragCoord.xy));vec4 hand=texture2D(front,uv);
       float up=log2(fine);
       vec3 bloom=glow(uv,2.+up)*.14+glow(uv,3.5+up)*.20+glow(uv,5.+up)*.38+glow(uv,6.8+up)*.46;
-      c=c*(1.-hand.a)+hand.rgb;
+      c=c*(1.-hand.a)+hand.rgb*handLight;/* NIGHT */
       c+=bloom*vec3(.63,.51,.34)*(1.-c*.64);
       vec2 r=(uv-.5)*2.;
       c*=1.-.21*dot(r,r);
@@ -246,7 +249,7 @@ const shaders = (() => {
   function composite(frame,front,camera){
     const screen=new THREE.Scene();
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
-      uniforms:{frame:{value:frame.texture},depth:{value:frame.depthTexture},front:{value:front.texture},range:{value:new THREE.Vector2(camera.near,camera.far)},fine:uniforms.fine,t:uniforms.t},depthTest:false,depthWrite:false,
+      uniforms:{frame:{value:frame.texture},depth:{value:frame.depthTexture},front:{value:front.texture},range:{value:new THREE.Vector2(camera.near,camera.far)},fine:uniforms.fine,handLight:uniforms.handLight/* NIGHT */,t:uniforms.t},depthTest:false,depthWrite:false,
       // Bloom keys on red in the Caldera's lava light; on the brighter of red and green elsewhere.
       defines:world.bloomLuma?{LUMA:1}:{},
       vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',

@@ -1,5 +1,8 @@
 // Made by posters.sh, do not edit. video: [date and time of the file, width, height]
 const DATES = {
+  'before-after/fly-with-him.mp4': ['2026-12-28 11:23:45', 1920, 540],
+  'giant-start.mp4': ['2026-12-28 11:23:15', 1280, 720],
+  'before-after/tutorial-end-night.mp4': ['2026-12-28 11:22:45', 1920, 540],
   'before-after/calm-view.mp4': ['2026-12-27 15:44:47', 1920, 540],
   'before-after/slide-one-or-two-picks.mp4': ['2026-12-27 12:29:24', 1920, 540],
   'before-after/giant-whole.mp4': ['2026-12-27 12:25:51', 1920, 540],

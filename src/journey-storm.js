@@ -14,10 +14,10 @@ const journeyStorm=(scene,walls,world,cubes)=>{
     const map=new THREE.DataTexture(D,NU*2,NV,THREE.RGBAFormat,THREE.HalfFloatType);map.minFilter=map.magFilter=THREE.LinearFilter;map.needsUpdate=true;
     // The wind of his way: he goes to +z, it goes to his rear: along the wall that is to this side.
     const blow=q.s[1]>.05?-1:q.s[1]<-.05?1:-1;
-    const m=world.shader({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:time,map:{value:map},here:U.here,eyeW:U.eyeW,eyeAt:U.eyeAt,n:{value:new V2(...q.n)},s:{value:new V2(...q.s)},size:{value:new THREE.Vector4(S.LO,L,W0,blow)}},
-      vertexShader:`attribute vec4 a,b;uniform float t;uniform sampler2D map;uniform mat4 here;uniform vec3 eyeAt;uniform vec2 n,s;uniform vec4 size;varying vec2 q;varying vec4 h;varying float kind,far,much;varying vec3 vW;
+    const m=world.shader({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:time,map:{value:map},here:U.here,eyeW:U.eyeW,eyeAt:U.eyeAt,n:{value:new V2(...q.n)},s:{value:new V2(...q.s)},size:{value:new THREE.Vector4(S.LO,L,W0,blow)},rows:{value:NV}/* (told, not written into the shader: else each climb had one of its own, and coming to it stopped the picture for some .2 s) */},
+      vertexShader:`attribute vec4 a,b;uniform float t;uniform sampler2D map;uniform mat4 here;uniform vec3 eyeAt;uniform vec2 n,s;uniform vec4 size;uniform float rows;varying vec2 q;varying vec4 h;varying float kind,far,much;varying vec3 vW;
         // side, metres beyond the iron, height -> its place, off the rock by o.
-        vec3 spot(float side,float e,float v,float o){float x=(clamp(e/${STEP.toFixed(2)},0.,${(NU-1).toFixed(1)})+.5+side*${NU.toFixed(1)})/${(NU*2).toFixed(1)},y=((v-size.x)/${STEP.toFixed(2)}+.5)/${NV.toFixed(1)};vec4 r=texture2D(map,vec2(x,y));float u=r.y+(side*2.-1.)*e,w=r.x+size.z+o;return vec3(n.x*w+s.x*u,v,n.y*w+s.y*u);}
+        vec3 spot(float side,float e,float v,float o){float x=(clamp(e/${STEP.toFixed(2)},0.,${(NU-1).toFixed(1)})+.5+side*${NU.toFixed(1)})/${(NU*2).toFixed(1)},y=((v-size.x)/${STEP.toFixed(2)}+.5)/rows;vec4 r=texture2D(map,vec2(x,y));float u=r.y+(side*2.-1.)*e,w=r.x+size.z+o;return vec3(n.x*w+s.x*u,v,n.y*w+s.y*u);}
         void main(){q=position.xy;kind=a.x;h=b;
           float go=kind<.5?1.:kind<1.5?.78:.5,life=t*(.62+.30*b.x)*go+a.z*17.,k=fract(life),turn=floor(life),r=fract(sin(turn*12.9+a.w*78.2)*43758.5);
           // Across the bare rock, with the wind, a little up, in waves.

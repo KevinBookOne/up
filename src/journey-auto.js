@@ -1,6 +1,6 @@
 'use strict';
 // AUTOPLAY in the journey (key P; auto-climb.js climbs, auto-bots.js: the other two): what its climber is told of the way. Nothing is fixed here: it feels the rock of the climb it is on, metre by metre, as it is just now (does a pick hold there, how steep is it),
-// and looks for a way over it from where you are to the next ledge (journey-walls.js); so it finds its way in a climb it has never seen. Is there none, but rock again farther up, then only his DOWN gets one there: it lets go and is thrown up. Not even that: stuck() says where.
+// and looks for a way over it from where you are to the next ledge (journey-walls.js); so it finds its way in a climb it has never seen. Is there none, but rock again farther up, then only his DOWN gets one there: it jumps with him (Space) and flies up. Not even that: stuck() says where.
 // What is no climbing it does by itself (own): the door at the end, a ring of wind, the dark in between.
 // wayFinder: pure (Node-tested). o: {cell(i, j): one square metre of the wall, i: m aside, j: m up: {ok: a pick holds, bad: how close to where none does, 0..1}, mid(j): the middle of the way there, half: so far aside it may go}.
 function wayFinder(o){
@@ -95,11 +95,13 @@ function journeyAuto(level,o){
     for(let t=0;t<7&&S.step===was&&S.to===null&&!ring.flies&&!B.wait&&(p.ground||air>0);t+=k.C.dt){while(i<way.length-1&&hypot(way[i].x-p.x,way[i].z-p.z)<.3){i++;far=1e9;}const q=way[i]||gate(),d=hypot(q.x-p.x,q.z-p.z);air-=k.C.dt;
       if(d<far-.05){far=d;slow=0;}else if((slow+=k.C.dt)>.3&&p.ground){k.key('Space');slow=0;far=1e9;air=1.2;}k.walk(q.x-p.x,q.z-p.z);yield;}k.still();
   }
-  // Past a place where nothing holds: it holds on through FORWARD, lets go, stands, is thrown up by DOWN, and takes the rock over the gap.
+  // Past a place where nothing holds: it holds on through FORWARD until he goes DOWN, jumps with him (carry.js: at the right moment one flies high), and takes the rock over the gap.
   function*lifted(k){
     const L=A.lift,q=wall();if(!L||!q)return;const R=feel(q),n=q.n,x=()=>spot(R.K.place(L.i,L.e.v+.5,min(1.2,1)));k.C.say='wait';const down=()=>body.sign().name==='down'&&!coming()&&hypot(...M.S.v)<.3;
     if(!down()){if(!k.firm()){const a=x();if(hypot(a.x-p.x,a.z-p.z)>.5)yield*k.step(a.x,a.z,.3,1.5);yield*k.hold();}yield*k.rest(down);if(!down())return;}
-    yield*lets(k);k.still();k.look(()=>[atan2(n[0],n[1]),.9]);for(let t=0;t<7&&p.ground;t+=k.C.dt)yield;
+    k.still();k.look(()=>[atan2(n[0],n[1]),.9]);for(let t=0;t<7&&!(M.S.heave>.5);t+=k.C.dt)yield;
+    // (Space lets go of the picks, too; only with an edge in reach it would climb onto that.)
+    if(k.s.ledge)yield*lets(k);k.key('Space');for(let t=0;t<.3&&(p.ground||k.s.mode!=='free');t+=k.C.dt)yield;
     k.C.say='fly';const rib=(q.belts||[]).find(b=>b.rib&&abs(b.from-L.e.v)<1);if(rib){yield*ribbed(k,q,R,rib);A.lift=null;return;}// LIFT
     const top=L.j-1.9;while(!p.ground&&k.s.mode==='free'&&p.y+B.at.y<top&&p.vy>.6)yield;A.lift=null;
   }

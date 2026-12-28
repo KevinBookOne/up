@@ -23,19 +23,22 @@ function buildPlain(scene,shared,level){
   {const o=map.slice();for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=(j*N+i)*4;if(!o[k+2])continue;for(const c of [0,3])map[k+c]=(o[k+c]*4+(o[k+c-4]+o[k+c+4]+o[k+c-N*4]+o[k+c+N*4])*2+o[k+c-N*4-4]+o[k+c-N*4+4]+o[k+c+N*4-4]+o[k+c+N*4+4])/16;}}
   const shade=new THREE.DataTexture(map,N,N);shade.magFilter=shade.minFilter=THREE.LinearFilter;shade.needsUpdate=true;
   const U={...shared,...windBend.U,shade:{value:shade},sun:{value:SUN},life:{value:1},pulse:{value:0},boom:{value:new THREE.Vector4(0,0,0,0)},...(L.PLAIN?L.PLAIN.U:{})};
+  const NIGHT=L.night&&typeof plainNight!=='undefined'?plainNight(L):null;if(NIGHT)NIGHT.lend(U,shared);// NIGHT (plain-night.js; only where the level asks for it: else every shader here is as it was)
   shared.partBounce.value.set(.30,.36,.18);shared.partHaze.value.set(.66,.77,.86);
 
   // ---------- light and air ----------
   const common=`uniform float t,life,pulse;uniform sampler2D tiles,shade;uniform vec3 sun;uniform vec4 boom;
-    const vec3 WARM=vec3(1.42,1.27,.98),BLUE=vec3(.50,.58,.66),FAR=vec3(.66,.77,.86);
+    ${NIGHT?NIGHT.UNI:'const vec3 WARM=vec3(1.42,1.27,.98);'/* NIGHT */}const vec3 BLUE=vec3(.50,.58,.66),FAR=vec3(.66,.77,.86);
     vec4 tex(vec2 u){return texture2D(tiles,u);}
     ${L.GROUND}
     ${L.PLAIN?L.PLAIN.glsl:'float under(vec2 q){return 1.;}float trod(vec2 q){return 0.;}vec2 tread(vec2 q){return vec2(0.);}'}
-    vec4 spot(vec2 q){vec4 s=textureLod(shade,clamp(q/${SIDE}.+.5,.001,.999),0.);s.r*=under(q);s.g=max(s.g,trod(q));return s;}
+    vec4 spot(vec2 q){vec4 s=textureLod(shade,clamp(q/${SIDE}.+.5,.001,.999),0.);${NIGHT?'s.r=shone(q,s.r);':''/* NIGHT */}s.r*=under(q);s.g=max(s.g,trod(q));return s;}
     // The shadows of clouds, going slowly over the plain.
     float clouds(vec2 q){return mix(.62,1.,smoothstep(.30,.46,textureLod(tiles,q*.0032+t*vec2(.0007,.0003),0.).r));}
-    vec3 haze(vec3 c,vec3 p){float d=length(cameraPosition-p),k=1.-exp(-max(0.,d-6.)*${L.HIGH?L.HIGH.air:'.0019'});vec3 v=(p-cameraPosition)/max(d,.01);return mix(c,FAR+vec3(.20,.10,-.06)*pow(max(0.,dot(v,sun)),4.),k);}
-    vec3 flash(vec3 p,vec3 N){return vec3(3.,1.7,.7)*boom.w*max(0.,1.-length(boom.xyz-p)/16.)*(.35+.65*max(0.,dot(N,normalize(boom.xyz-p))));}
+    ${NIGHT?NIGHT.AIR:''/* NIGHT */}
+    vec3 ${NIGHT?'dayHaze':'haze'/* NIGHT */}(vec3 c,vec3 p){float d=length(cameraPosition-p),k=1.-exp(-max(0.,d-6.)*${L.HIGH?L.HIGH.air:'.0019'});vec3 v=(p-cameraPosition)/max(d,.01);return mix(c,FAR+vec3(.20,.10,-.06)*pow(max(0.,dot(v,sun)),4.),k);}
+    ${NIGHT?'vec3 haze(vec3 c,vec3 p){return night>0.?nightHaze(c,p):dayHaze(c,p);}':''/* NIGHT */}
+    vec3 flash(vec3 p,vec3 N){return ${NIGHT?'nightFire()*':''/* NIGHT */}vec3(3.,1.7,.7)*boom.w*max(0.,1.-length(boom.xyz-p)/16.)*(.35+.65*max(0.,dot(N,normalize(boom.xyz-p))));}
   `,DEEP=`// What is farther off than the camera reaches is still drawn.
     vec4 deep(vec4 c){if(${L.sight?'false':'c.w>70.'}){float a=-projectionMatrix[2][2]+projectionMatrix[3][2]/70.;c.z=c.w*mix(a,.99999,1.-70./c.w);}return c;}
   `;
@@ -47,9 +50,10 @@ function buildPlain(scene,shared,level){
   // ---------- the sky: air, clouds, far mountains ----------
   still(new THREE.Mesh(new THREE.PlaneGeometry(2,2),shader({depthWrite:false,vertexShader:`varying vec3 d;void main(){d=transpose(mat3(viewMatrix))*vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);gl_Position=vec4(position.xy,.99999,1.);}`,
     fragmentShader:`varying vec3 d;
+      ${NIGHT?NIGHT.SKY:''/* NIGHT */}
       float ridge(float a,float k,float s){return tex(vec2(a*k,s)).r*.62+tex(vec2(a*k*3.,s+.31)).r*.26+tex(vec2(a*k*9.,s+.57)).g*.12;}
       void main(){
-        vec3 v=normalize(d);float h=v.y,s=max(0.,dot(v,sun));
+        vec3 v=normalize(d);${NIGHT?'if(night>0.){gl_FragColor=vec4(nightSky(v),1.);return;}':''/* NIGHT */}float h=v.y,s=max(0.,dot(v,sun));
         vec3 c=mix(vec3(.60,.77,.93),vec3(.24,.49,.83),pow(smoothstep(0.,.8,h),.7));c=mix(FAR,c,smoothstep(-.02,.16,h));c+=vec3(1.,.72,.40)*(.12*pow(s,7.)+.25*pow(s,90.)+1.6*smoothstep(.9992,.9996,s));
         if(h>.015){
           // Small heaps with flat feet, in rows towards the horizon; high up a thin veil.
@@ -79,14 +83,14 @@ function buildPlain(scene,shared,level){
     for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,c=a+n,d=b+n;j%2?id.push(a,b,d,a,d,c):id.push(a,b,c,b,d,c);}g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(id);
     still(new THREE.Mesh(g,shader({side:THREE.DoubleSide,vertexShader:`varying vec3 p;void main(){vec2 q=position.xz+cameraPosition.xz;p=vec3(q.x,ground(q),q.y);gl_Position=deep(projectionMatrix*viewMatrix*vec4(p,1.));}`,
       fragmentShader:GREEN+(L.HIGH?L.HIGH.land:'')+`varying vec3 p;void main(){
-        float r=length(p-cameraPosition);vec4 s=abs(p.x)<${SIDE/2-1}.&&abs(p.z)<${SIDE/2-1}.?texture2D(shade,p.xz/${SIDE}.+.5):vec4(1.,0.,0.,1.);float un=under(p.xz);s.r*=un;s.g=max(s.g,trod(p.xz));
+        float r=length(p-cameraPosition);vec4 s=abs(p.x)<${SIDE/2-1}.&&abs(p.z)<${SIDE/2-1}.?texture2D(shade,p.xz/${SIDE}.+.5):vec4(1.,0.,0.,1.);${NIGHT?'s.r=shone(p.xz,s.r);':''/* NIGHT */}float un=under(p.xz);s.r*=un;s.g=max(s.g,trod(p.xz));
         vec4 a=mix(tex(p.xz*.31),vec4(.46),smoothstep(25.,110.,r)),b=mix(tex(p.xz*1.27+.3),vec4(.46),smoothstep(8.,40.,r)),c=tex(p.xz*.09);float w=ground(p.xz);vec3 N=normalize(vec3(w-ground(p.xz+vec2(.5,0.)),.5,w-ground(p.xz+vec2(0.,.5)))*2.+vec3(a.r-.5,0.,a.a-.5)*.55+vec3(b.r-.5,0.,b.a-.5)*.45);
         vec3 g=green(p.xz)*(.62+.5*b.r+.34*(a.g-.5));
         // Bare earth between the blades near you and round the stones.
         float bare=max(s.g,smoothstep(.62,.78,c.r*.6+a.r*.4)*.8);g=mix(g,vec3(.40,.33,.22)*(.6+.8*b.r),max(bare*.85,(1.-smoothstep(3.,14.,r))*.30));
         ${L.HIGH?'g=land(g,p.xz);':''}
         float l=s.r*clouds(p.xz);vec3 k=WARM*(.12+.92*max(0.,dot(N,sun)))*l+BLUE*(.62+.38*s.a)*mix(.6,1.,s.a)*mix(.62,1.,un);
-        vec3 o=g*(k+flash(p,N));vec2 v=vein(p.xz);o=mix(o,vec3(.10,.03,.02),v.x*.6);o+=life*(vec3(1.35,.16,.05)*v.x+vec3(.34,.035,.012)*v.y*v.y);
+        vec3 o=g*(k+flash(p,N));vec2 v=vein(p.xz);o=mix(o,vec3(.10,.03,.02),v.x*.6);o+=life*(vec3(1.35,.16,.05)*v.x+vec3(.34,.035,.012)*v.y*v.y);${NIGHT?'if(night>0.)o+=g*nightGlow(N)*.8+nightSheen(p.xz,.5)*l*smoothstep(14.,50.,r);':''/* NIGHT */}
         gl_FragColor=vec4(haze(o,p),1.);}`})));
   }
 
@@ -110,11 +114,11 @@ function buildPlain(scene,shared,level){
       vec3 T=normalize(cross(vec3(0.,1.,.001),N)),B=cross(N,T);N=normalize(N+(T*(m.r-.5)+B*(m.a-.5))*.8+(T*(f.r-.5)+B*(f.a-.5))*.4);
       a=mix(a,vec3(.60,.62,.50),.5*smoothstep(.60,.72,trit(o*.9+3.,w).r));
       return mix(a,vec3(.27,.36,.11)*(.6+.8*f.r),MOSS*smoothstep(.62,.80,up*.60+b.a*.42+m.r*.24+f.r*.10-.06));}
-    vec3 day(vec3 N,float open,float l){return WARM*1.12*max(0.,dot(N,sun))*l+(BLUE*(1.16+.30*N.y)+vec3(.34,.35,.18)*max(0.,.7-N.y*.6))*(.42+.58*open);}
+    vec3 day(vec3 N,float open,float l){return WARM*1.12*max(0.,dot(N,sun))*l+(BLUE*(1.16+.30*N.y)+vec3(.34,.35,.18)*max(0.,.7-N.y*.6))*(.42+.58*open)${NIGHT?'+(night>0.?nightGlow(N):vec3(0.))':''/* NIGHT */};}
   `;
   L.KINDS.forEach((k,i)=>{
     const all=L.STONES.filter(q=>q.k===i),old=i>=4,f=k.field.at,m=new THREE.InstancedMesh(shape(caveMesh(k.field,f),f,grad(f)),shader({defines:old?{OLD:1}:{},vertexShader:`attribute vec2 sh;varying vec3 p,n,o,r;varying vec2 s;varying float id;void main(){vec4 w=instanceMatrix*vec4(position,1.);p=w.xyz;n=normalize(mat3(instanceMatrix)*normal);o=position*length(instanceMatrix[1].xyz);r=normal;s=sh;id=fract(instanceMatrix[3].x*.37);gl_Position=deep(projectionMatrix*viewMatrix*w);}`,
-      fragmentShader:STONE+`varying vec3 r;void main(){vec3 N=normalize(n);float up=N.y,h=p.y-ground(p.xz),l=clouds(p.xz)*mix(textureLod(shade,(p.xz+sun.xz*.9)/${SIDE}.+.5,0.).r,1.,smoothstep(.4,1.1,h))*under(p.xz);
+      fragmentShader:STONE+`varying vec3 r;void main(){vec3 N=normalize(n);float up=N.y,h=p.y-ground(p.xz),l=clouds(p.xz)*mix(${NIGHT?'shone(p.xz+sun.xz*.9,'/* NIGHT */:''}textureLod(shade,(p.xz+sun.xz*.9)/${SIDE}.+.5,0.).r${NIGHT?')':''},1.,smoothstep(.4,1.1,h))*under(p.xz);
         #ifdef OLD
         // Cut into its broad side long ago: a coil and three bars, worn; something of the red is still in them.
         vec2 c=o.xy-vec2(0.,.55);if(abs(o.x)>.9)c=vec2(o.y,o.x-.9);float R=length(c),e=abs(fract(R*7.5-atan(c.y,c.x)/6.2831853)-.5)/7.5,g=(1.-smoothstep(.012,.03,e))*step(R,.30)*step(.03,R);g=max(g,(1.-smoothstep(.012,.028,abs(fract((c.y+.62)*6.)-.5)/6.))*step(abs(c.x),.2)*step(abs(c.y+.62),.25));
@@ -185,13 +189,16 @@ function buildPlain(scene,shared,level){
       // Pale undersides where the wind lays it flat; here and there a flower.
       c+=life*vec3(.55,.055,.015)*vein(m).y*(.4+.6*h);c=mix(c,vec3(.74,.76,.50)*(WARM*.62*day+BLUE*.6),hard*h*.42*step(.35,fract(tuft.w*7.)));
       if(tuft.w>.982&&h>.9&&blade.z>.86)c=(tuft.z<.45?vec3(1.,.96,.88):tuft.z<.75?vec3(1.,.80,.22):vec3(.72,.55,.92))*(WARM*.8*day+BLUE*.6);
+      ${NIGHT?'if(night>0.)c+=g*EMBER*(.35+.65*h)+nightSheen(m,h)*day*(.55+.45*tuft.z);':''/* NIGHT */}
       c=haze(c,p);gl_Position=deep(projectionMatrix*viewMatrix*vec4(p,1.));}`.replace('tex2(m)','textureLod(tiles,m*.11,0.).r'),fragmentShader:'varying vec3 c,p;void main(){gl_FragColor=vec4(c,1.);}'})));
   }
   grass(20,17000,6,.40,.0085,0);grass(64,20000,5,.46,.021,6);
 
+  if(NIGHT)NIGHT.build(scene,shader,N);// NIGHT
   // ---------- each picture ----------
   let clock=0,turn=0;
   level.plain={life:h?1:0,U,kit:{shader,STONE,shape,grad,still,lit,rnd,A},view(camera,dt){
+    if(NIGHT)NIGHT.view(camera,dt);// NIGHT
     const life=level.plain.life;clock+=dt*(.25+.75*life);turn+=dt*life;U.life.value=life;const b=(clock/2.4)%1;U.pulse.value=life*(Math.exp(-b*5)+.6*Math.exp(-(((b-.22)%1+1)%1)*7))*min(1,b*14);
     if(!h)return;rings[0].rotation.set(1.2+.1*sin(turn*.7),turn*.55,.3);rings[1].rotation.set(.5,-turn*.36,1.1+.12*sin(turn*.5));
     for(const m of bits){const q=m.userData,a=q.a+turn*q.w;m.position.set(q.r*sin(a),q.y*(.55+.45*life)+.09*sin(turn+q.a*3),q.r*cos(a));m.rotation.set(turn*q.w,q.a+turn*.3,0);}
