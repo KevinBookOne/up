@@ -310,9 +310,10 @@ function caveKit(F,o){
       const h=.25,a=floorAt(x+ux*h,z+uz*h,p.y),b=floorAt(x-ux*h,z-uz*h,p.y);
       return abs(a-b)<=.6?(a-b)/(2*h):0;
     },
+    // (p.slim: for this one step he may be that near to the rock, m: climb.js, on the way over an edge that it has checked; pushed back at each step, he never got there.)
     settle(p,ox,oy,oz){
-      const h=height(p);
-      if(insideBody(p.x,p.y,p.z,h)){
+      const h=height(p),r=p.slim||FOOT;p.slim=0;
+      if(insideBody(p.x,p.y,p.z,h,r)){
         stats.pushes++;
         pushOut(p.x,p.z,p.y+STEP,p.y+h,R);
         if(!insideBody(pos[0],p.y,pos[1],h)){p.x=pos[0];p.z=pos[1];}

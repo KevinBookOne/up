@@ -386,11 +386,17 @@ function climbSystem(p,o){
     if(p.y>m.y-.3){
       const dx=m.x-p.x,dz=m.z-p.z,l=hypot(dx,dz),s=min(l,3.2*dt);
       // (JOURNEY: a hair short of it, held by a bump: it was seen that one can stand there: so it glides there, not down the wall.)
-      const glides=m.t>.9&&l<.09&&p.y>=m.y-.01&&!K.insideBody(m.x,m.y,m.z,H);if(l>1e-6&&!glides)shift(dx/l*s,0,dz/l*s);
+      // (Straight there as long as the body fits: that is the way ledge() has looked at. shift() keeps the shoulders off the rock, wider than that: a knob beside the way held one in front of it till the time was up, and no key helped. Not yet up: only where it is free there and at the top, so that one does not leave that way; .24: a little narrower than the feet. Up: that way has been promised, so only the rock itself stops one, .1: between the places ledge() looks at, each .12 m, real rock may leave much less than at them; one who left the way there fell off the wall.)
+      const top=p.y>=m.y-.01,fits=(x,y,z,r=.24)=>!K.insideBody(x,y,z,H,r)&&!(bubble()&&!bubble().fits(x,y,z)),x=p.x+dx/(l||1)*s,z=p.z+dz/(l||1)*s,free=l>1e-6&&(top?fits(x,m.y,z,.1):fits(x,m.y,z)&&fits(x,p.y,z)),glides=top&&!free&&(m.held>.05||m.glides)&&l<.09&&fits(m.x,m.y,m.z,.3);if(glides)m.glides=true;
+      if(free){p.x=x;p.z=z;if(top)p.y=m.y;}else if(top&&l>1e-6&&!glides)shift(dx/l*s,0,dz/l*s);
+      if(!top||glides||!(l>(m.best===undefined?9:m.best)-.01)){m.held=0;m.best=l;}else m.held+=dt;
       if(glides){const k=min(1,dt*14);p.x+=dx*k;p.z+=dz*k;if(l<.012){p.x=m.x;p.z=m.z;S.mantle=null;p.y=m.y;land();return;}}
       else if(l<.03&&p.y>=m.y-.01){S.mantle=null;p.y=m.y;land();return;}
     }
-    if(m.t>1.4){S.mantle=null;if(onFloor())land();else free({x:0,y:0,z:0});}
+    // (No nearer for .2 s: the keys are one's own again, at once.)
+    if(m.t>1.4||m.held>.2){S.mantle=null;if(onFloor())land();else free({x:0,y:0,z:0});}
+    // (cave.js: settle() lets him be so near to the rock at this step: else it pushes him back out of the way that ledge() has found free.)
+    if(S.mantle)p.slim=.1;
   }
 
   // ---------- on the wall ----------

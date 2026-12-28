@@ -26,7 +26,7 @@ function partLevel(name=LEVEL.slice(5)){
   // (The same for who hangs: climb.js moves him with this.)
   const space={...kit,soft:()=>level.soft,slideCircle(x0,z0,x1,z1,y,h,out){kit.slideCircle(x0,z0,x1,z1,y,h,out);return few(x0,z0,x1,z1,out);}};
   function settle(p,ox,oy,oz){
-    if(level.gliding)return;const h=kit.height(p);if(!kit.insideBody(p.x,p.y,p.z,h))return M.settle(p,ox,oy,oz);
+    if(level.gliding)return;const h=kit.height(p);if(!kit.insideBody(p.x,p.y,p.z,h,p.slim||kit.FOOT))return M.settle(p,ox,oy,oz);p.slim=0;
     const d=kit.pushOut(p.x,p.z,p.y+kit.STEP,p.y+h,kit.R),x=kit.pos[0],z=kit.pos[1];
     if(d<.7&&!kit.insideBody(x,p.y,z,h)){const k=min(1,level.soft/(d||1));p.x+=(x-p.x)*k;p.z+=(z-p.z)*k;level.soft=max(0,level.soft-d*k);}
     // (His own step brought him in: back. Else it has come to him: kit-play.js, aside.)

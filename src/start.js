@@ -59,6 +59,7 @@ function startPlain(giant,shared,renderer){
     // The hole writes its lamps into the plain's shaders: so before they are made. (hands, fx: the game's own come later: startPlay.)
     const night=typeof plainNight!=='undefined'?plainNight(plain):null,cam=new THREE.PerspectiveCamera(70,1,.035,1700),hands=new THREE.Group(),no=()=>{},fx={chips:no,dust:no,mark:no,update:no,draw:no},hole=typeof startHole!=='undefined'?startHole({scene:plain.scene,level:plain,camera:cam,night,layer:hands,fx}):null;
     const q={plain,night,hole,cam,hands,fx,alone,to,things(){const l=[];plain.scene.updateMatrixWorld();plain.scene.traverse(o=>{if(o.material)l.push(o);});return l;}};
+    if(typeof birdsOfPlain!=='undefined')q.birds=birdsOfPlain(plain);// BIRDS (birds.js)
     for(const o of q.things())alone(o,()=>renderer.compile(o,cam,plain.scene));return q;
   }catch(e){console.error(e);return null;}
 }
@@ -177,7 +178,7 @@ body.straight main{opacity:0;transition:none}body.begins.nocard #notice{display:
   // From the foot of the mountain, by night: at first, after his foot has killed you, with T, 2 and -.
   function again(anew=true){
     if(anew)bear=NaN;
-    const told=walk.told;walk.reset();walk.told=told;ride.room.key('KeyT');Object.assign(p,{run:false,runArmed:false,slideAmt:0,crouchAmt:0,lean:0,flash:0});near1=1e3;mist=1;steps=0;night.set(1);
+    const told=walk.told;walk.reset();walk.told=told;ride.room.key('KeyT');Object.assign(p,{run:false,runArmed:false,slideAmt:0,crouchAmt:0,lean:0,flash:0});near1=1e3;mist=1;steps=0;night.set(1);if(first.birds)first.birds.reset();// BIRDS
   }
   function toRide(){
     for(const q of [film,hole,heard])if(q&&q.end)q.end();film=null;if(hour)hour.at=hourAt;before(true);Object.setPrototypeOf(room,ride.room);show(climb,false);show(ride,true);page.classList.remove('begins');
@@ -186,7 +187,7 @@ body.straight main{opacity:0;transition:none}body.begins.nocard #notice{display:
   function rides(camera,dt){
     ride.room.view(camera);build();grow();const d=off();near1=min(near1,d);
     if(night.follow)night.follow(near1,dt);else night.set(night.at(near1));
-    mist=max(mist-dt*.4,min(mist,R.there(near1)));outside(dt);
+    mist=max(mist-dt*.4,min(mist,R.there(near1)));outside(dt);if(first.birds){first.birds.step(dt,camera);first.birds.view(camera);}// BIRDS
     if(walk.steps!==steps){if(walk.steps>steps&&sound.foot){const x=walk.at.x-p.x,z=walk.at.z-p.z;sound.foot(1/(1+d*.002),(x*cos(p.yaw)-z*sin(p.yaw))/(hypot(x,z)||1));}steps=walk.steps;}
     hear(dt,p,horse.rides?min(1,horse.h.v/60):0);
   }
@@ -270,6 +271,6 @@ body.straight main{opacity:0;transition:none}body.begins.nocard #notice{display:
     main.onclick();for(const e of ['mousedown','keydown'])addEventListener(e,first,true);
   }
   const room=Object.create(climb.room);
-  return Object.assign(room,own,{start:{order:S,skip,on(){if(S.on())dusty();},giant,climb:climb.room,get plain(){return plain;},get ride(){return ride&&ride.room;},get night(){return night;},get sound(){return sound;},get made(){return made;},took,get film(){return film;},get hole(){return hole;},get peeks(){return peeks;},get whole(){return whole;}},journey:J});
+  return Object.assign(room,own,{start:{order:S,skip,on(){if(S.on())dusty();},giant,climb:climb.room,get plain(){return plain;},get ride(){return ride&&ride.room;},get night(){return night;},get sound(){return sound;},get made(){return made;},took,get film(){return film;},get hole(){return hole;},birds:first&&first.birds/* BIRDS */,get peeks(){return peeks;},get whole(){return whole;}},journey:J});
 }
 if(typeof module!=='undefined')module.exports={startRules};

@@ -360,7 +360,7 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
-  {name: 'Where his armour is torn off', pick: '', page: 'docs/concepts/giant-veteran/armour/index.html', dir: 'docs/concepts/giant-veteran/armour/',
+  {name: 'Where his armour is torn off', pick: 'all three: C at foot and knee, B at the hip, A at core and head', page: 'docs/concepts/giant-veteran/armour/index.html', dir: 'docs/concepts/giant-veteran/armour/',
     options: [['A', 'Torn scales', 'A1.jpg'], ['B', 'Burst plate', 'B1.jpg'], ['C', 'Grown over', 'C1.jpg']]},
   {name: 'The sound of the slide', pick: '4', page: 'docs/concepts/slide-sounds/index.html', dir: 'docs/concepts/slide-sounds/',
     options: [['1', 'Steel on stone', 'slide.jpg', 'L1.mp4'], ['2', 'Deep groove', 'slide.jpg', 'L2.mp4'], ['3', 'Jumps and catches', 'slide.jpg', 'L3.mp4'], ['4', 'Running grit', 'slide.jpg', 'L4.mp4'], ['5', 'Hot metal', 'slide.jpg', 'L5.mp4'], ['6', 'Through the handle', 'slide.jpg', 'L6.mp4']]},
@@ -687,6 +687,9 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-28', 'climbing', 'Repaired: at some edges <kbd>Space</kbd> held you for 1.4 seconds, and then you fell. Now you stand on the ledge at once.', 'before-after/stuck-on-edges.mp4', ['Open', 'index.html?level=journey&climb=foot']],
+  ['2026-12-28', 'rooms', 'Birds live on the giant: they pass you, sit on his ledges and fly up as you come near. At night an owl.', 'before-after/birds.mp4', ['Open', 'index.html?level=journey&climb=knee']],
+  ['2026-12-28', 'rooms', 'A video of the whole climb: foot, knee (with the flight past the iron), hip, core and head, by autoplay.', 'climb.mp4', ['Open', 'index.html?level=journey&climb=foot']],
   ['2026-12-28', 'rooms', 'The giant\'s journey has a beginning: a film round him at night, out of your drill\'s hole, the ride into the morning, his foot.', 'giant-start.mp4', ['Open', 'index.html?level=journey']],
   ['2026-12-28', 'climbing', 'He goes down: you always fly up. Jump with him (<kbd>Space</kbd>) at the right moment, and you fly past the iron.', 'before-after/fly-with-him.mp4', ['Open', 'index.html?level=journey&climb=foot']],
   ['2026-12-28', 'rooms', 'At the end of the tutorial it is night outside, and Enter leads on to the giant.', 'before-after/tutorial-end-night.mp4', ['Open', 'index.html?level=tutorial']],
@@ -1329,7 +1332,7 @@ const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
 // Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
 const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
 const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
-const SOUND = ['giant-start.mp4', 'edges.mp4', 'ring.mp4', 'pick-marks.mp4', 'horse.mp4', 'autoplay.mp4', 'moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const SOUND = ['climb.mp4', 'giant-start.mp4', 'edges.mp4', 'ring.mp4', 'pick-marks.mp4', 'horse.mp4', 'autoplay.mp4', 'moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
 const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
 // A video that plays: silent, for ever, or only its seconds from .. to.
 function clip(m, props) {

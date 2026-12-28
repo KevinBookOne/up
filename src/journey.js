@@ -73,6 +73,7 @@ function tripPlay(scene,p,fight,level){
   const S=level.trip={step:0,wall:starts[0].wall,t:0,falls:0,said:R.SAID,to:null,dark:0,done:false,times:[]};
   const full=fullPlay(scene,p,fight,level),body=level.body,B=body.S,climb=full.climb,doors=journeyDoors(scene,level.walls.filter(q=>q.door),level.world),iron=journeyIron(scene,level.walls,level.world.world,level.world.cubes),vines=level.vines=journeyVines.draw(scene,level.walls,level.world)/* VINES (journey-vines.js) */,gale=journeyStorm(scene,level.walls,level.world.world,level.world.cubes),F=fullRules,V4=THREE.Matrix4,part=n=>body.part(n);
   const clear=clearPlay(p,level,{walls:level.walls,ring:()=>ring,climb,chute:full.chute,lost:()=>B.lost()});// CLEAR: never through him
+  const flocks=typeof birdsOnHim==='undefined'?null:birdsOnHim(scene,p,level,{clear,wall:()=>S.to===null?starts[S.step].wall||level.walls.find(q=>q.id===starts[S.step].id):null,calm:()=>S.done||ring.flies});// BIRDS (birds.js)
   // ---------- the rings (ring-play.js) ----------
   // Told in the frame one is in now; the way itself in that of the part it goes round (journey-fly.js).
   // (The same for all who ask in one moment.)
@@ -150,6 +151,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
   const play=()=>!B.wait&&S.to===null&&!S.done&&!ring.flies;
   function update(dt){
     base.update(dt);clear.step(dt);// CLEAR
+    if(flocks)flocks.step(dt);// BIRDS
     if(S.to!==null){S.dark+=dt;if(S.dark>=R.DARK){const to=S.to;S.to=null;put(to);}return;}
     if(ring.flies){S.t+=dt;S.said=max(0,S.said-dt);return;}if(!play())return;
     S.t+=dt;S.said=max(0,S.said-dt);const q=S.wall,o=B.at,x=p.x+o.x,y=p.y+o.y,z=p.z+o.z;
@@ -188,7 +190,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
   }
   function view(camera){
     if(art){const n=level.world.world.night?level.world.world.night.k:0,k=1-.78*n;art.mesh.material.uniforms.dust.value.set(.86*k,.78*k*(1-.06*n),.66*k*(1+.12*n));}
-    base.view(camera);clear.view(camera);/* CLEAR */const now=performance.now(),dt=min(.1,max(0,now-before)/1000);before=now;if(S.bare&&(!S.wall||ring.flies||!B.wait&&!out||drawn(S.wall,camera.position)))S.bare=false;doors.view(camera,ring.flies||S.bare?null:S.wall,body,dt);const at=ring.flies?(Q.now&&Q.st!=='wait'&&Q.st!=='set'&&(Q.st!=='fly'||Q.t>Q.fly.T-3)?starts.find(a=>a.id===Q.now.q.goal.id).wall:S.wall):S.wall;iron.view(at,body);vines.view(at,body,nexts[at?starts.findIndex(a=>a.wall===at):S.step]);/* VINES */gale.view(at,body,camera.position,dt);if(art)art.mesh.visible=!S.bare;if(S.bare)for(const l of [iron,vines,gale]){const g=l.sets.get(at.id);if(g)(g.mesh||g).visible=false;}outside(camera,dt);prime(camera);
+    base.view(camera);clear.view(camera);/* CLEAR */const now=performance.now(),dt=min(.1,max(0,now-before)/1000);before=now;if(S.bare&&(!S.wall||ring.flies||!B.wait&&!out||drawn(S.wall,camera.position)))S.bare=false;doors.view(camera,ring.flies||S.bare?null:S.wall,body,dt);const at=ring.flies?(Q.now&&Q.st!=='wait'&&Q.st!=='set'&&(Q.st!=='fly'||Q.t>Q.fly.T-3)?starts.find(a=>a.id===Q.now.q.goal.id).wall:S.wall):S.wall;iron.view(at,body);vines.view(at,body,nexts[at?starts.findIndex(a=>a.wall===at):S.step]);/* VINES */gale.view(at,body,camera.position,dt);if(art)art.mesh.visible=!S.bare;if(S.bare)for(const l of [iron,vines,gale]){const g=l.sets.get(at.id);if(g)(g.mesh||g).visible=false;}outside(camera,dt);prime(camera);if(flocks)flocks.view(camera);/* BIRDS */
     seen=S.to!==null?min(1,S.dark/R.DARK):B.wait&&!out?1:max(0,seen-dt*2.6);const o=seen.toFixed(2);if(veil.style.opacity!==o)veil.style.opacity=o;
     const l=(B.wait?0:min(1,S.said*1.2,(R.SAID-S.said)*2)).toFixed(2),c=R.STEPS[S.step],t=`${c.climb?c.climb+' of '+R.ALL+': ':''}${c.name}${c.more?`<br><small>${c.more}</small>`:''}`;if(line.style.opacity!==l)line.style.opacity=l;if(t!==told)line.innerHTML=told=t;
     const s=`${R.time(S.t)} · ${S.falls} ${S.falls===1?'fall':'falls'}`;if(s!==shown)clock.textContent=shown=s;
@@ -197,6 +199,6 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
   if(typeof journeyAuto!=='undefined')level.auto=journeyAuto(level,{p,S,body,climb,ring});
   // (&climb=knee: it begins there: to look at one that has just been changed: docs/how-to-change-the-climbs.md.)
   {const q=typeof location!=='undefined'&&/[?&]climb=(\w+)/.exec(location.search);put(q?max(0,starts.findIndex(a=>a.id===q[1])):0);if(level.world.cubes.fast)body.rest(0,true);/* START: all the rock of this climb is asked for now: it is made while the first picture is */}
-  return Object.assign(Object.create(base),{clear,journey:Object.assign(S,{go:put,pass,fall,through,drawn,over}),key,update,view,body(dt){if(S.done||S.to!==null){fight.trigger(false);if(S.done)return true;}return base.body(dt);},hold(dt){if(S.done){p.vx=p.vy=p.vz=0;return;}base.hold(dt);}});
+  return Object.assign(Object.create(base),{clear,flocks/* BIRDS */,journey:Object.assign(S,{go:put,pass,fall,through,drawn,over}),key,update,view,body(dt){if(S.done||S.to!==null){fight.trigger(false);if(S.done)return true;}return base.body(dt);},hold(dt){if(S.done){p.vx=p.vy=p.vz=0;return;}base.hold(dt);}});
 }
 if(typeof module!=='undefined')module.exports={tripRules};
