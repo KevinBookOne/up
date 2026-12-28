@@ -53,7 +53,9 @@ function partSky(scene,shared,renderer,level,o){
     vec3 air(vec3 c,vec3 p){vec3 d=p-cameraPosition;float l=length(d);d/=l;float s=max(dot(d,sunAt),0.);vec3 h=dome(vec3(d.x,max(d.y,.02)*.4,d.z),1.);return mix(c,h,1.-exp(-l*.00055))+vec3(.55,.20,.055)*(pow(s,6.)*.42+.03)*(1.-exp(-l*.0042));}
     vec3 develop(vec3 c){c*=1.18;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(.4545));}`;
   // (glsl: for the colour of each point; corner: the same for the corners of a shape, without the soft shadow.)
-  const glsl=both.replace('//SUNLIT',sunlit),corner=both.replace('//SUNLIT',''),common=glsl;
+  // (inside: in a closed room only so much of the sky's light gets in: a number or what GLSL works out of p.)
+  const dim=s=>o.inside?s.replace('*oa*(1.+.55*near_)',`*${o.inside}*oa*(1.+.55*near_)`).replace('*open_(r)*ao',`*open_(r)*${o.inside}*ao`):s;// PISTONS
+  const glsl=dim(both.replace('//SUNLIT',sunlit)),corner=dim(both.replace('//SUNLIT','')),common=glsl;
   function cast(mesh,vertex){
     const mat=new THREE.ShaderMaterial({uniforms:U,vertexShader:vertex||'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(1.);}',side:THREE.DoubleSide,colorWrite:false}),m=new THREE.Mesh(mesh.geometry,mat);
     m.frustumCulled=false;m.matrixAutoUpdate=false;m.from=mesh;casters.add(m);return m;

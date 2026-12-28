@@ -360,9 +360,9 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
-  {name: 'The old gun in his hip', pick: '', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
+  {name: 'The old gun in his hip', pick: 'all three: A, B, C', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
     options: [['A', 'The siege bow', 'Gun-A-still.jpg', 'Gun-A.mp4'], ['B', 'The bronze mouth', 'Gun-B-still.jpg', 'Gun-B.mp4'], ['C', 'The iron tick', 'Gun-C-still.jpg', 'Gun-C.mp4']]},
-  {name: 'The flying ones at his head', pick: '', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
+  {name: 'The flying ones at his head', pick: 'all three: A, B, C', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
     options: [['A', 'The helmet moth', 'Flyer-A-still.jpg', 'Flyer-A.mp4'], ['B', 'The shield beetle', 'Flyer-B-still.jpg', 'Flyer-B.mp4'], ['C', 'The sail', 'Flyer-C-still.jpg', 'Flyer-C.mp4']]},
   {name: 'Where his armour is torn off', pick: 'all three: C at foot and knee, B at the hip, A at core and head', page: 'docs/concepts/giant-veteran/armour/index.html', dir: 'docs/concepts/giant-veteran/armour/',
     options: [['A', 'Torn scales', 'A1.jpg'], ['B', 'Burst plate', 'B1.jpg'], ['C', 'Grown over', 'C1.jpg']]},
@@ -691,6 +691,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-28', 'rooms', 'The pistons inside his shin: they go with his steps. Ride one up, change before it sinks. Left the slow lifts.', 'pistons.mp4', ['Open', 'index.html?level=part-pistons']],
   ['2026-12-28', 'rooms', 'The Veteran, part 1: his foot. A wide old wound, three ways up, giant bolts, sleeping creatures. The first giant stays as it is.', 'giant-bolts.mp4', ['Open', 'index.html?level=veteran']],
   ['2026-12-28', 'creatures', 'Small creatures asleep on his foot. Who comes too near wakes them.', 'sleeping-creatures.mp4', ['Open', 'index.html?level=veteran']],
   ['2026-12-28', 'weapons', 'Repaired: after <kbd>F</kbd> on the giant the right pickaxe stayed there. The belt shows the handgun now.', 'before-after/handgun-on-him.mp4', ['Open', 'index.html?level=veteran']],
@@ -1339,7 +1340,7 @@ const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
 // Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
 const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
 const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
-const SOUND = ['climb.mp4', 'giant-start.mp4', 'edges.mp4', 'ring.mp4', 'pick-marks.mp4', 'horse.mp4', 'autoplay.mp4', 'moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const SOUND = ['pistons.mp4', 'climb.mp4', 'giant-start.mp4', 'edges.mp4', 'ring.mp4', 'pick-marks.mp4', 'horse.mp4', 'autoplay.mp4', 'moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
 const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
 // A video that plays: silent, for ever, or only its seconds from .. to.
 function clip(m, props) {
