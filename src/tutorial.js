@@ -313,7 +313,7 @@ function tutorialRoom(scene,p,fight,level){
   // Once per page. first: the climbing showcase, opened by itself after it, has not been closed yet.
   let waking=!only,wt=0,sound=0,first=!only,gripped=!!only;
   const picks=T.PICKS.map(()=>({at:new V(),n:new V(),up:new V()})),P={at:new V(),n:new V(),up:new V(),elbow:new V(),size:1},camQ=new THREE.Quaternion(),off=new V(),gq=new THREE.Quaternion();
-  const FOV=Math.tan(35*Math.PI/180)/Math.tan(27.5*Math.PI/180),AXE=/^pick(Shaft|Tape|Bands|Head|Edge|Teeth)$/,hands=arms.arms.map(a=>a.axe.group.children.filter(c=>!AXE.test(c.name)));
+  const FOV=Math.tan(35*Math.PI/180)/Math.tan(27.5*Math.PI/180),AXE=/^pick(Look|Shaft|Tape|Bands|Head|Edge|Teeth)$/,hands=arms.arms.map(a=>a.axe.group.children.filter(c=>!AXE.test(c.name)));
   // The pickaxes on the ground, flat, their heads away from you: as if planted there (pickaxe.apply: a point for the
   // tip, the way its blade comes from, and its shaft's way up, which it leans .45 from).
   function layDown(){
@@ -331,7 +331,7 @@ function tutorialRoom(scene,p,fight,level){
     const w=T.wake(wt),s=p.yaw;
     camera.position.x+=sin(s)*w.back;camera.position.z+=cos(s)*w.back;camera.position.y-=w.down;
     camera.rotation.x+=w.pitch;camera.rotation.y+=w.yaw;camera.rotation.z+=w.roll;
-    camera.updateMatrixWorld();camera.getWorldQuaternion(camQ).invert();
+    camera.updateMatrixWorld();camera.getWorldQuaternion(camQ).invert();shaders.uniforms.handUp.value.set(0,1,0).applyQuaternion(camQ);
     inner.mark.show(null);
     for(const a of arms.arms){
       const i=a.i,m=i?1:-1,k=w.hold[i],G=picks[i],f=1+(1/FOV-1)*k,q=a.pose.map(c=>c.x);

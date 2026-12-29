@@ -5,7 +5,7 @@
 // ---------- the room's demo (game.js: body, hold, mouse, key, look, view, update, halt) ----------
 function climbRoom(scene,p,fight,level){
   const R=climbRules,{sin,min,max,exp,abs,hypot}=Math;
-  const fx=level.look?climbFx(scene,level.look,level):null,mark=climbMark(scene),arms=climbArms(fight.layer),gun=climbGun(fight.layer);
+  const fx=level.look?climbFx(scene,level.look,level):null,mark=climbMark(scene),arms=climbArms(fight.layer),gun=level.revolver&&typeof climbRevolver!=='undefined'&&climbRevolver.there()?climbRevolver(fight.layer,arms):climbGun(fight.layer);arms.rock=level;/* (the fist keeps off it) */
   const shake={k:0,x:0,y:0,r:0};
   const at=new THREE.Vector3();
   const play=(name,...a)=>{if(typeof audio!=='undefined'&&audio[name])audio[name](...a);};
@@ -47,8 +47,9 @@ function climbRoom(scene,p,fight,level){
     else if(e==='mantle')play('ropeMantle');
     // (A wall that moves: carry.js. Set by the room that has it.)
     else if(e==='swept'||e==='bump'){if(level.moves)level.moves.on(e,d);}
+    else if(e==='shot'){shake.k=max(shake.k,gun.jolt||.35);if(!(gun.says&&gun.says(e,S().gun)))play('shot');hits(d.ray);}
+    else if(gun.says&&gun.says(e,S().gun));// (the revolver has its own sounds)
     else if(e==='draw'||e==='holster'||e==='load'||e==='loaded'||e==='dry')play('click');
-    else if(e==='shot'){shake.k=max(shake.k,.35);play('shot');hits(d.ray);}
   }
   // A held strike, or one that catches the wall, breaks a jar in its way too.
   function through(far){
@@ -75,9 +76,13 @@ function climbRoom(scene,p,fight,level){
   function hits(ray){
     const h=fight.hitScan(ray);
     if(h.what==='target'){fight.state.hit=.18;const dead=targets.shoot(h.part,'gun');if(marker)marker.style.color=dead?'#ff7144':'#e6ffcc';}
-    else if(h.what==='rock'){fight.spark(ray.at(max(0,h.dist-.045),at),'rock',8);if(level.stabs)level.stabs.prod(at.x,at.y,at.z);}
+    else if(h.what==='rock'){
+      ray.at(max(0,h.dist-.045),at);let iron=false;
+      // (The revolver: chips and dust, or it rings off iron.)
+      if(gun.strikes){const d=ray.direction,[x,y,z]=level.normal?level.normal(at.x,at.y,at.z):[-d.x,-d.y,-d.z],n={x,y,z};iron=!!level.surface&&(level.surface(at,n)||{}).kind==='bronze';gun.strikes(fx,{x:at.x,y:at.y,z:at.z},n,h.dist,iron);}
+      fight.spark(at,'rock',iron?16:8);if(level.stabs)level.stabs.prod(at.x,at.y,at.z);}
   }
-  const climb=climbSystem(p,{space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
+  const climb=climbSystem(p,{revolver:level.revolver,space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
     bubble:()=>{const c=typeof game!=='undefined'&&game?game.crystal:null,h=c&&c.hold;return h&&h.active?h:null;},
     keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.moves&&level.moves.drag,blow:level.moves&&level.moves.blow,heave:level.moves&&level.moves.heave,share:level.moves&&level.moves.share,tires:level.moves&&level.moves.tires,front:level.moves&&level.moves.front,mayEdge:level.mayEdge});
   const S=()=>climb.state;
@@ -94,7 +99,7 @@ function climbRoom(scene,p,fight,level){
 #ledgeMark i{display:none;position:absolute;left:50%;top:50%;width:calc(var(--u,2px)*9);height:calc(var(--u,2px)*7);margin:calc(var(--u,2px)*-3.5) calc(var(--u,2px)*-4.5);background:#ffd08a;clip-path:polygon(50% 0,100% 100%,0 100%)}#ledgeMark.away i{display:block}`;
   document.head.appendChild(css);document.body.classList.add('climbing-room');
   const hint=document.createElement('div');hint.id='climbHint';document.body.appendChild(hint);
-  screenHud.item('gun',()=>{const g=S().gun;return {n:g.ammo,max:R.mag(),hand:g.hand>=0,load:g.load>0?1-g.load/R.GUN.LOAD:0};});
+  screenHud.item('gun',()=>{const g=S().gun;return {look:g.rev?'revolver':null,n:g.ammo,max:R.mag(g),hand:g.hand>=0,load:g.load>0&&!g.rev?1-g.load/R.GUN.LOAD:0/* (the revolver: its number counts up, bullet by bullet) */};});
   const body100={};
   // A ledge in reach: its edge glows (climbGlow), with the key under it. Out of view: the key at the screen's rim, and
   // an arrow that points there; never so low that it lies on a card of the tutorial (tutorial.js).
@@ -116,14 +121,17 @@ function climbRoom(scene,p,fight,level){
   nav.innerHTML='<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move, also on the wall</span><span><kbd>Shift</kbd> Run (tap)</span><span><kbd>Mouse</kbd> Look / aim</span><span><kbd>LMB</kbd> Left pick</span><span><kbd>RMB</kbd> Right pick</span>'+
     '<span>Hold ½ s: grip the wall</span><span>Quick click: attack · in the air: catch the wall</span><span>Stuck pick: hold to move it, click to let go</span>'+
     '<span><kbd>Space</kbd> At a glowing edge: climb onto it</span><span><kbd>Space</kbd> Jump · on the wall: a firm grip jumps far for a third of your energy, by one pick far more; sliding, only a small hop</span><span><kbd>F</kbd> Shoot the handgun</span><span><kbd>1</kbd> Pickaxes</span><span><kbd>2</kbd><kbd>3</kbd> The two things you carry</span><span><kbd>R</kbd> Reload the handgun</span><span><kbd>-</kbd> Restart</span><span><kbd>T</kbd> Last ledge</span><span><kbd>[</kbd><kbd>]</kbd> Ledge down / up</span><span><kbd>K</kbd> Empty stamina</span><span><kbd>M</kbd> Audio</span><span><kbd>Esc</kbd> Pause</span>';
+  if(level.revolver)nav.innerHTML=nav.innerHTML.replace('Shoot the handgun','Hold: shoot the revolver').replace('Reload the handgun','Load the revolver');
   const foot=document.querySelector('footer');if(foot)foot.appendChild(nav);
   const GUN_HELD=['LMB','RMB'].map(k=>`<kbd>${k}</kbd> or <kbd>F</kbd> shoot · <kbd>1</kbd> pickaxe back`);
+  // (The revolver: its hammer wants the key held.)
+  const REVOLVER_HELD=['LMB','RMB'].map(k=>[`Hold <kbd>F</kbd>: shoot · <kbd>R</kbd> load · <kbd>${k}</kbd> pickaxe back`,`Hold <kbd>${k}</kbd> or <kbd>F</kbd>: shoot · <kbd>R</kbd> load · <kbd>1</kbd> pickaxe back`]);
   let shown='',hudT=1;
   function hud(dt){
     // Pushing against the arms' reach: which hand to let go of; else the hint of this part of the room (level.urgent: it goes
     // before the handgun's).
     const s=S(),q=s.limit&&s.limit.t>.25?s.limit:null,both=s.hands.every(h=>h.st==='stuck'),m=HINTS.length-5,i=q?both&&q.hand>=0?m+q.hand:m+2:s.gun.hand>=0&&!(level.urgent&&level.urgent())?m+3+s.gun.hand:level.part(p);
-    const no=s.nojump&&s.nojump.why,say=no==='one'?'Too tired by one pick: only a small jump, and your energy is gone':no==='tired'?'Too tired: only a small jump, and your energy is gone':i>=m+3&&s.gun.held?GUN_HELD[s.gun.hand]:HINTS[i];
+    const no=s.nojump&&s.nojump.why,say=no==='one'?'Too tired by one pick: only a small jump, and your energy is gone':no==='tired'?'Too tired: only a small jump, and your energy is gone':i>=m+3&&s.gun.rev?REVOLVER_HELD[s.gun.hand][+s.gun.held]:i>=m+3&&s.gun.held?GUN_HELD[s.gun.hand]:HINTS[i];
     if(say!==shown)hint.innerHTML=shown=say;
     const c=typeof game!=='undefined'&&game?game.crystal:null,b=c&&c.bubble;
     screenHud.draw(Object.assign(body100,{full:!!p.load,hp:level.health?level.health.hp:screenHud.rules.FULL,mends:!!level.health&&level.health.mends,en:s.stam,tired:s.stam<R.JUMP_COST,warn:s.stam<R.WARN&&s.mode!=='free',crystals:c&&!level.noCrystals?level.crystals??c.state.stock:-1,got:!!c&&c.state.gotFlash>.4,
@@ -141,7 +149,7 @@ function climbRoom(scene,p,fight,level){
   function key(code){
     if(code==='KeyR'){climb.reload();return 'eat';}
     if(code==='Minus'){const g=typeof game!=='undefined'?game:null;if(g)g.reset();for(const j of level.jars)j.whole=true;go(0);time=0;topAt=-1;climbing=false;return 'eat';}
-    if(code==='KeyF'){climb.trigger();return 'eat';}
+    if(code==='KeyF'){climb.trigger();return 'eat';}// (let go: below)
     if(code==='Item:gun'){climb.wield();return 'eat';}
     if(code==='Digit1'){climb.holster();return 'eat';}
     if(code==='KeyT'){go(last);return 'eat';}
@@ -150,6 +158,8 @@ function climbRoom(scene,p,fight,level){
     if(code==='KeyK'){climb.state.stam=0;return 'eat';}
     if(code==='Space'&&climb.jump())return 'eat';
   }
+  // F is held for the revolver's hammer: let go, or the page no longer listens: it goes down again.
+  addEventListener('keyup',e=>{if(e.code==='KeyF')climb.release();});addEventListener('blur',()=>climb.release());
   // The mouse buttons: left hand 0, right hand 2 (its look-drag is off here, freeLook).
   function mouse(button,down){
     const i=button===0?0:button===2?1:-1;
@@ -183,7 +193,7 @@ function climbRoom(scene,p,fight,level){
     const free=s.hands.some(h=>h.st==='free'||h.st==='wind');
     mark.show(free&&s.mode!=='mantle'?climb.aim():null);
     Object.assign(mv,{ground:p.ground&&s.mode==='free',speed:hypot(p.vx,p.vz),stride:p.step,clock});
-    arms.step(s,mv,dt);gun.step(s,mv,dt);camera.rotation.x+=gun.cam.pitch;mv.dx=mv.dy=mv.landed=0;
+    arms.step(s,mv,dt);gun.step(s,mv,dt,camera);camera.rotation.x+=gun.cam.pitch;mv.dx=mv.dy=mv.landed=0;
     arms.pose(s,camera);
     ledgeMark(s.ledge,camera,dt);
     if(fx)fx.draw();

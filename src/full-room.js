@@ -146,7 +146,7 @@ function fullLevel(){
   // The rock as the climbing knows it (caveKit); the field comes with the giant (buildScene).
   let F=()=>16;const kit=caveKit((x,y,z)=>F(x,y,z),{top:420,bottom:-1e4,brow:.15}),M=kit.movement;
   const level={
-    name:'full',title:'GIANT, FULL SIZE',goal:'Climb him',note:'Test room: the whole stone giant, ten thousand metres. He walks. Keys 2 and 3: from place to place on him.',
+    name:'full',revolver:true,title:'GIANT, FULL SIZE',goal:'Climb him',note:'Test room: the whole stone giant, ten thousand metres. He walks. Keys 2 and 3: from place to place on him.',
     live:false,bloomLuma:true,kit:[],egg:null,sight:170,start:{x:0,y:100,z:0,yaw:0,pitch:.3},SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,noCrystals:true,
     TOP:420,LAND:1e9,LEDGES:[{x:0,y:100,z:0,yaw:0,pitch:.3}],field:null,rock:(x,y,z)=>F(x,y,z),normal(x,y,z,h=.1){const a=F(x+h,y,z)-F(x-h,y,z),b=F(x,y+h,z)-F(x,y-h,z),c=F(x,y,z+h)-F(x,y,z-h),l=Math.hypot(a,b,c)||1;return [a/l,b/l,c/l];},F:(x,y,z)=>F(x,y,z),centre:()=>[0,0],
     lights:[],flash:true,clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<-.3}),

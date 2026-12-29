@@ -10,7 +10,7 @@ function wheelLevel(){
   const LEDGES=[at(33.6,30.6,0,to(33.6,30.6,14,8),.42,9),at(33.3,30.4,17.6,to(33.3,30.4,31,20),.2,4.4),at(deck[0],deck[2],W.DECK,to(deck[0],deck[2],7,20),.02,8.5),at(5,20,30,PI/2,0,3),at(.4,6,W.ROOF,to(.4,6,2,30),.02,34)];
   let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const level={
-    name:'wheel',title:'HIS HIP',goal:'Climb his machines to the door',note:'Test room: a chain, a rod and the great wheel in the giant\'s hip. He walks: each step turns the wheel, and it carries you up.',
+    name:'wheel',revolver:true,title:'HIS HIP',goal:'Climb his machines to the door',note:'Test room: a chain, a rod and the great wheel in the giant\'s hip. He walks: each step turns the wheel, and it carries you up.',
     live:false,bloomLuma:true,kit:[],noCrystals:true,egg:null,start:LEDGES[0],sight:9000,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,
     LAND:999,TOP:90,LEDGES,LEANS:-.3,DOOR:D,machine,stone:rock.at,crag:rock,normal,rock:F,F,centre:()=>[0,0],
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],

@@ -29,7 +29,7 @@ const veteranTrip=(()=>{
 
 function veteranLevel(){
   const level=tripLevel(),q=level.walls[0],surface=level.surface;
-  Object.assign(level,{name:'veteran',sun:[-.62,.50,.42],/* a morning sun, on his right: it shines on the wound (scene.js, night.js) */title:'THE VETERAN',goal:'Climb him',note:'Part 1, the great scar on his foot. Three ways up; one may leave each of them anywhere. A lantern is a camp: there you start again.',
+  Object.assign(level,{name:'veteran',revolver:true,sun:[-.62,.50,.42],/* a morning sun, on his right: it shines on the wound (scene.js, night.js) */title:'THE VETERAN',goal:'Climb him',note:'Part 1, the great scar on his foot. Three ways up; one may leave each of them anywhere. A lantern is a camp: there you start again.',
     // (Armour only where it is: not in the way behind it.)
     surface(at,n){const B=level.body.S,S=journeyRock.at(q);if(level.body.part(q.part)===B.here&&S.metal(...S.uv(at.x+B.at.x,at.y+B.at.y,at.z+B.at.z)))return {kind:'bronze',tile:-1,lean:n.y<-.3,rim:true};return {kind:'stone',tile:-1,lean:n.y<-.3};},
     demo:(scene,p,fight)=>veteranPlay(tripPlay(scene,p,fight,level),p,level,q,scene)});

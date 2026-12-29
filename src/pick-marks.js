@@ -11,7 +11,8 @@ const pickMarks=(()=>{
   // SEG: a piece of a groove (m); LIFE: how long a mark stays (s), the last FADE s it goes; TAIL: the oldest part of a full ring, already fading; REST: a pull is over after so long without the pick moving (s).
   const SEGS=2048,HITS=160,SEG=.06,LIFE=90,FADE=14,TAIL=.12,REST=.06;
   // cool: what is left of the heat after t s: at first it goes quickly, bright orange is only at the pick; then slowly through red. HOT: so long it can be seen (s). HISS: a very soft hiss as it cools after a hard drag (audio.js: climbCool); off: nobody has listened to it yet.
-  const HOT=2.2,HISS=false;
+  // LEAN: how the picks lean in the wall (weapon.js).
+  const LEAN=.45,HOT=2.2,HISS=false;
   const cool=t=>.5*exp(-5*t)+.5*exp(-1.6*t);
   // How hot a drag makes the stone: v: m/s, firm: 1: a firm grip, less: a light one. 0: cold .. 1: bright orange.
   const heatOf=(v,firm)=>1.1*ease(-.5,6,v)*(.35+.65*firm)*ease(0,.5,v);
@@ -85,8 +86,8 @@ const pickMarks=(()=>{
     // Where the pick was in: a slot, higher than wide.
     const slot=(q,x,y,a,b,d,lean,hot=1)=>each(q,x,y,b+8,b+8,(i,dx,dy)=>{const u=(dx-lean*dy)/a,v=dy/(dy<0?b:b*.8),e=hypot(pow(abs(u),1.3),pow(abs(v),1.6));if(e<1){h[i]=min(h[i],-d*(1-e**2.6));bare[i]=min(bare[i],.25);soot[i]=max(soot[i],(1-e)*.9);}heat[i]=max(heat[i],hot*(e<1?1-.3*e:.7*exp(-(e-1)*2.4)));});
     cells('hole',(q,i)=>{
-      burn(q,0,-2,30,.85,1.15,i);const n=4+i%2,a0=rnd(0,6);for(let j=0;j<n;j++){const a=a0+j/n*6.28+rnd(-.5,.5),r=rnd(8,17);flake(q,cos(a)*11,sin(a)*17-3,r,rnd(3,8),a,rnd(.7,1.2),rnd(.35,.7));}
-      if(i<3)split(q,rnd(-7,7),i?-14:14,(i?-1:1)*rnd(.7,2.4),rnd(34,72),1.3);powder(q,0,-20,16,26,.35);slot(q,0,2,9,19,25,rnd(-.18,.18));});
+      burn(q,0,-2,30,.85,1.15,i);const n=4+i%2,a0=rnd(0,6);for(let j=0;j<n;j++){const a=a0+j/n*6.28+rnd(-.5,.5),r=rnd(8,17);flake(q,cos(a)*14,sin(a)*21-1,r,rnd(3,8),a,rnd(.7,1.2),rnd(.35,.7));}
+      if(i<3)split(q,rnd(-7,7),i?-14:14,(i?-1:1)*rnd(.7,2.4),rnd(34,72),1.3);powder(q,0,-24,18,28,.35);slot(q,0,1,12.5,25,25,rnd(-.08,.08));/* (as thick as the blade there: pick-look.js; climb.js, DEEP) */});
     cells('chip',(q,i)=>{burn(q,0,0,17,.7,1,i+7);for(let j=0;j<3;j++)flake(q,rnd(-9,9),rnd(-10,8),rnd(9,j?14:19),rnd(3,7),rnd(-2.6,-.5),1.3,rnd(.35,.7));if(i%2)split(q,rnd(-6,6),rnd(-6,6),rnd(0,6.28),rnd(24,44),1.1);
       each(q,0,0,44,44,(k,dx,dy)=>{heat[k]=max(heat[k],.9*exp(-hypot(dx,dy)/11)*(.6+.6*cloth(dx*.2+i*9+40,dy*.2+40)));});});
     // It comes loose: where it held last is a hole, and from there the stone has broken away with it, outwards (up in the picture).
@@ -208,10 +209,10 @@ const pickMarks=(()=>{
     // ---------- single marks ----------
     let clock=1,hits=0,segs=0;const tileOf=new Int32Array(HITS+SEGS).fill(-1),seen=(q,n)=>level&&level.surface?level.surface(q,n):null;
     // kind: which; at: where; n: out of the rock; way: what is up in its picture (none: up); size, deep; heat: how hot; turn: how far it is turned.
-    function put(kind,at,n,way,size,deep,heat,turn=0){
+    function put(kind,at,n,way,size,deep,heat,turn=0,which=-1){
       N.set(n.x,n.y||0,n.z).normalize();Y.copy(way||UP);Y.addScaledVector(N,-Y.dot(N));if(Y.lengthSq()<.04)Y.set(random()-.5,0,random()-.5).addScaledVector(N,-Y.dot(N));Y.normalize();
       if(turn)Y.applyAxisAngle(N,turn);X.crossVectors(Y,N);
-      const num=hits++%HITS,[a,m]=KIND[kind],c=a+floor(random()*m)%m,u0=.5+.25*(c%2),v0=(c>>1)/8,code=CODE[kind],flip=random()<.5?-1:1,first=num*ONE;
+      const num=hits++%HITS,[a,m]=KIND[kind],c=a+(which<0?floor(random()*m)%m:which),u0=.5+.25*(c%2),v0=(c>>1)/8,code=CODE[kind],flip=random()<.5?-1:1,first=num*ONE;
       P.set(at.x,at.y,at.z);light(P,N);const s=seen(P,N),up=s&&RAISE[s.kind]||0;tileOf[num]=s&&s.tile>=0?s.tile:-1;if(heat>.08)hot=clock;
       for(let j=1;j<SIDE-1;j++)for(let i=1;i<SIDE-1;i++){const x=(i-1)/(SIDE-3)-.5,y=(j-1)/(SIDE-3)-.5;T.set(at.x,at.y,at.z).addScaledVector(X,x*CELL*size).addScaledVector(Y,y*CELL*size);const ok=onto(T,N,.12);
         corner(first+j*SIDE+i,T,N,Y,u0+(x*flip*.98+.5)*.25,v0+(y*.98+.5)/8,ok?1:0,deep,code,clock,num,up,heat,x*CELL,y*CELL);}
@@ -273,7 +274,7 @@ const pickMarks=(()=>{
 
     // ---------- what happens ----------
     function on(e,d){
-      if(e==='bite'){const h=hands[d.i];h.on=false;h.firm=d.deep?1:.62;h.most=0;h.bit={at:new V(d.at.x,d.at.y,d.at.z),n:new V(d.n.x,d.n.y,d.n.z)};put('hole',d.at,d.n,null,(d.deep?1:.72)*(.95+random()*.15),d.deep?1:.7,d.deep?.95:.3,(random()-.5)*.3);sparks(d.at,d.n,d.deep?4:1,3);}
+      if(e==='bite'){const h=hands[d.i];h.on=false;h.firm=d.deep?1:.62;h.most=0;h.bit={at:new V(d.at.x,d.at.y,d.at.z),n:new V(d.n.x,d.n.y,d.n.z)};/* (as the blade stands in it; the first three are cracked: a firm strike) */put('hole',d.at,d.n,null,(d.deep?1:.74)*(.97+random()*.10),d.deep?1:.8,d.deep?.95:.3,(d.i?1:-1)*LEAN+(random()-.5)*.16,d.deep?floor(random()*3):3+floor(random()*2));sparks(d.at,d.n,d.deep?4:1,3);}
       else if(e==='chip'){put('chip',d.at,d.n,null,.9+random()*.3,.9,.5,(random()-.5)*1.2);sparks(d.at,d.n,2,2.6);}
       else if(e==='bounce'){put('dent',d.at,d.n,null,1.1,1,1.1,(random()-.5)*2.4);sparks(d.at,d.n,5,4);}
       else if(e==='out'){const h=hands[d.i],b=h.bit;h.bit=null;if(!b)return;const at=d.at||b.at,moved=h.on&&clock-h.last<.3;h.on=false;

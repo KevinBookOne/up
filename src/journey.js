@@ -56,7 +56,7 @@ function tripLevel(){
   for(const q of walls)if(!q.flat){const S=journeyRock.at(q);for(let v=S.LOW;v<=S.TOP;v+=v<q.ledges[0].v+8?9:22)for(const o of [4,18,32])keep.push({part:q.part,at:S.place(S.at0(v),v,o),own:2});}
   for(const s of starts)if(!s.wall&&s.part)keep.push({part:s.part,at:s.at});
   Object.assign(level,{
-    name:'journey',title:'THE GIANT',goal:'Climb him',note:'From his foot to his eye. He walks. Look for the warm light: there the way goes on.',walls,PLACES:starts,keep,
+    name:'journey',revolver:true,title:'THE GIANT',goal:'Climb him',note:'From his foot to his eye. He walks. Look for the warm light: there the way goes on.',walls,PLACES:starts,keep,
     // The vines on the faces are those of journey-vines.js; of the small ones that hang everywhere else on him (look.js) there are none here (VINES: so many times as many).
     bare(part,x,y,z,ny,die){for(const q of walls){if(q.part!==part||q.flat)continue;const S=journeyRock.at(q),[u,v]=S.uv(x,y,z);const b=S.shut(u,v);if(b>S.WIDE+1)continue;if(b>-.4)return true;const D=q.door;if(D&&Math.abs(u-D.u)<2.6&&v>D.v+.4&&v<D.v+5.2)return true;return ny<-.15||VINES;}return 0;},
     // What a pick meets: iron all round a climb: there it bounces; and one that is dragged against it catches in its rail (rim: climb.js).
@@ -180,7 +180,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
   let out=0,waits=0;const E0=new THREE.Vector3(),Q0=new THREE.Quaternion(),O0=new THREE.Vector3(),L0=new THREE.Matrix4(),QO=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
   function outside(camera,dt){
     waits=B.wait&&S.to===null?waits+dt:0;if(waits>.03&&primed>PRIME.length)out=1;else if(!B.wait)out=max(0,out-dt/.8);
-    if(base.arms&&out>=.03)for(const a of base.arms.arms)a.root.visible=false;/* (else climb.js says which one is seen: not the one whose hand has the handgun or the rope) */if(!out)return;const q=S.wall,n=q?q.n:[0,-1],s=q?q.s:[1,0],k=out*out*(3-2*out);E0.copy(camera.position);Q0.copy(camera.quaternion);
+    if(base.arms&&out>=.03){for(const a of base.arms.arms)a.root.visible=false;if(base.gun)base.gun.root.visible=false;/* REVOLVER: nor the gun, seen from outside */}/* (else climb.js says which one is seen: not the one whose hand has the handgun or the rope) */if(!out)return;const q=S.wall,n=q?q.n:[0,-1],s=q?q.s:[1,0],k=out*out*(3-2*out);E0.copy(camera.position);Q0.copy(camera.quaternion);
     O0.set(E0.x+n[0]*70+s[0]*18,E0.y+(q?14:46),E0.z+n[1]*70+s[1]*18);L0.lookAt(O0,E0,UP);QO.setFromRotationMatrix(L0);camera.position.lerpVectors(E0,O0,k);camera.quaternion.slerpQuaternions(Q0,QO,k);
   }
   // Iron, vines, storm and door of the climb one has just come to by the dark (put) wait until his rock is drawn under them: he is cut open round you at once, the coarse cubes stand there only some pictures later (middle.js looks every .3 s).

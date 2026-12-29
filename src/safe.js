@@ -303,7 +303,7 @@ function safeSystem(scene,p,fight,level){
     else if(item==='flame'&&typeof flamer!=='undefined')src=flamer.build(buildPart).group;
     else if(item==='rocket'&&typeof launcher!=='undefined')src=launcher.build(buildPart).group;
     else if(item==='rifle'&&typeof rifler!=='undefined')src=rifler.build(buildPart).group;
-    else if(item==='pick'&&typeof pickaxe!=='undefined')src=pickaxe.build(buildPart).group;
+    else if(item==='pick'&&typeof pickaxe!=='undefined')src=pickaxe.build(buildPart,1,true).group;
     else if(item==='grenade'){const q=new THREE.IcosahedronGeometry(.09,1);src=new THREE.Group();src.add(part('nadeBody',[q],0x5fb8f0,.6,.2,0x0e3c5a),part('nadePin',[new THREE.TorusGeometry(.025,.006,6,12).translate(0,.1,0)],0x9aa0aa,.8,.3));}
     else if(item==='turret'&&typeof turretArt!=='undefined'){src=new THREE.Group();src.add(turretArt.folded(level.look));}
     else if(item==='crystal'&&typeof crystalArt!=='undefined'){src=crystalArt(.32).group;}

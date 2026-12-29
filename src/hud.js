@@ -103,11 +103,13 @@ const screenHud = (() => {
       const ring=(ox,oy,c)=>{for(let a=0;a<40;a++)box(g,x+ox+round(cos(a*PI/20)*4.6),y+oy+round(sin(a*PI/20)*3.4),1,1,c);};
       ring(10,13,'#0b0806');ring(12,15,'#0b0806');ring(11,13,'#e2c28c');ring(11,14,'#a67c44');ring(12,14,'#e2c28c');
     }};
-  // (One pickaxe, its head up.)
-  Object.assign(ICONS,{pick:(g,x,y)=>sprite(g,['.....kkkkkk.............','...kkhhhhhhkkk..........','..khhllllllhhhkkkkk.....','.khlkkkkkkkllkooookkk...','khlk......kkkkpoooohhk..','klk.........kopkkkkllhk.','kk.........kopk....kkllk','..........kopk.......klk','.........kopk.........kk','........kopk............','.......kopk.............','......kopk..............','.....kopk...............','....kopk................','...kopk.................','..kopk..................','..kkk...................'],IRON,x,y+1)});
+  // (One pickaxe, its head up: black, its tip and its hammer bare steel, the red cloth under the head: pick-look.js.)
+  Object.assign(ICONS,{pick:(g,x,y)=>sprite(g,['.......kkkkkkk..........','....kkkhhhhhhhkkk.......','..kkhhhlllllllhhhkkkk...','.khhlllglglglllllkhhhk..','kwwlkkkkgglgglllgkhwwwk.','kwkk...kkkgllkkkkgggwwwk','.k......krrqk...kggggwk.','.......krrqqrk...kkkkk..','......kkrqqkrk..........','......ksdkk.k...........','.....ksdk...............','....ksdk................','...ktgk.................','..ktgk..................','.ktgk...................','.kkk....................'],{k:'#0b0806',h:'#969db0',l:'#5a6070',g:'#3b3f4b',w:'#e6e9f2',s:'#6a7080',d:'#3b3f4b',t:'#565c69',r:'#c4473a',q:'#8e2a22'},x,y+1)});
+  // (The revolver, five bullets: a heavy block of a barrel with slots at its mouth, a large drum, the red band: revolver-look.js.)
+  Object.assign(ICONS,{revolver:(g,x,y)=>sprite(g,['..........kk.........kk.','.kkkk...kkkkkkkkkkkkkokk','kssskkkkhhhhkqrqkhhhhhhk','.kkssklllllllkrqrlkskskk','..khhkgddkddgqrqllkgkgkk','..kllkgddkddgkqrqlllllkk','..kllklllklllkrqrggggkkk','..kgllgddkddgqrqkgggggk.','.kggglgddkddgkqrqggggk..','.kbekkkkkkkkkkrqkkkkk...','kbebkgkkgk...kqk........','kbebkkgkgk....k.........','kbekk.kkk...............','kbeek...................','kbbbk...................','.kkk....................'],{...IRON,s:'#eef0f6',h:'#c2c5d0',l:'#9598a8',g:'#6b6e80',d:'#3b3d4b',r:'#d2452f',q:'#8a2318',o:'#ff8a3a',b:'#1d1f26',e:'#3f434f'},x,y+1)});
   // (The wind horse: pale, its mane blown back.)
   Object.assign(ICONS,{horse:(g,x,y)=>sprite(g,['..............k.k.......','.............kwkwk......','........kkkkkwwwwkk.....','......kkmmmwwwwwwwwk....','....kkmmkkwwwweywwwwkk..','...kmmkkmmwwwwyywwwwwwk.','..kmk.kmmmwwwwwwwwwwwwwk','..kk.kmmkwwwwwwwwwwwwnwk','....kmmkmwwwwwwkkwwwwwk.','...kmkkmmwwwwwwk.kkwwk..','...kk.kmmwwwwwwwk..kk...','.....kmmkwwwwwwwk.......','....kmmkmwwwwwwwwk......','....kkkkmwwwwwwwwwk.....','.......kkkkkkkkkkkk.....'],{k:'#0b0806',w:'#efe6cc',m:'#b9a57e',y:'#ffb347',e:'#5a3a1c',n:'#5a3a1c'},x,y+3)});
-  const NAMES={pick:'Pickaxes',gun:'Handgun',pistol:'Pistol',rifle:'Rifle',flame:'Flamethrower',rocket:'Rockets',bomb:'Bombs',rope:'Rope sticks',turret:'Turret',horse:'Wind horse'};
+  const NAMES={pick:'Pickaxes',gun:'Handgun',revolver:'Revolver',pistol:'Pistol',rifle:'Rifle',flame:'Flamethrower',rocket:'Rockets',bomb:'Bombs',rope:'Rope sticks',turret:'Turret',horse:'Wind horse'};
 
   // ---------- the two canvases ----------
   // Sizes in letter pixels. TOP: how high above the screen's foot all of it ends (--bars, for what stands over it).
@@ -156,7 +158,7 @@ const screenHud = (() => {
     const on=q.on,hand=!!on&&on.hand,h=HIGH+(hand?UP:0),y=foot-h,w=WIDE;
     plate(g,x,y,w,h,1);frame(g,x,y,w,h,hand?C.lit:brass?C.brass:HIDE.top);if(hand)frame(g,x+1,y+1,w-2,h-2,C.brass);
     if(on){
-      ICONS[q.id](g,x+9,y+(hand?5:3));if(on.n===0||on.stands)box(g,x+2,y+2,w-4,h-4,C.dark,.55);
+      ICONS[on.look||q.id](g,x+9,y+(hand?5:3));if(on.n===0||on.stands)box(g,x+2,y+2,w-4,h-4,C.dark,.55);
       if(on.load>0){box(g,x+4,foot-7,w-8,3,C.hole);box(g,x+4,foot-7,(w-8)*min(1,on.load),3,AMBER[0]);}
       else{if(on.fills&&on.n<on.max){const l=round((h-4)*on.n/on.max);box(g,x+2,y+2,2,h-4,C.hole);box(g,x+2,foot-2-l,2,l,AMBER[0]);}
         if(on.n!==undefined)num(g,count(hand||on.n===Infinity?on:{...on,max:0}).replace(/^x/,''),x+w-3,foot-10,on.n===0?RED[1]:C.bone,1,1);}
@@ -168,7 +170,7 @@ const screenHud = (() => {
     const [W,H]=RIGHT,X=W-14-WIDE,foot=H-12,n=s.belt.length,end=X-(n-1)*STEP;
     g.clearRect(0,0,W,H);strap(g,W,H-33,W-end+(s.crystals>=0?27:5),17,-1);
     s.belt.forEach((q,i)=>place(g,q,X-i*STEP,foot,q.key==='2'||q.key==='3'));
-    const i=s.belt.findIndex(q=>q.on&&q.on.hand);if(i>=0)name(g,NAMES[s.belt[i].id],max(X-i*STEP+WIDE,70),foot-HIGH-UP-9,C.gold);
+    const i=s.belt.findIndex(q=>q.on&&q.on.hand);if(i>=0)name(g,NAMES[s.belt[i].on.look||s.belt[i].id],max(X-i*STEP+WIDE,70),foot-HIGH-UP-9,C.gold);
     if(s.crystals>=0){gem(g,end-11,H-28,s.got);num(g,s.crystals===Infinity?'∞':s.crystals,end-13,H-28,C.ice,1,1);}
   }
 

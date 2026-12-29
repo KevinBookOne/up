@@ -46,9 +46,14 @@ const climbRules = (() => {
   // The handgun: MAG rounds, DRAW: from F or 2 to the first shot, COOL: between shots, LOAD: the reload that starts by
   // itself after the last round (s), LEVEL: picks this close in height count as level: the right hand draws (m).
   const GUN={MAG:12,DRAW:.2,COOL:.14,LOAD:1.5,LEVEL:.02};
+  // THE REVOLVER (a level's `revolver`: it has it instead of the handgun). F is held: for HAMMER s the hammer goes back, then it fires; let go before, it does not. One press, one shot; COOL: the kick, before the hammer can go
+  // back again (so COOL + HAMMER from shot to shot). Loaded one by one, LOAD s each, until it is full or F stops it: then what is in it is fired. SHUT: full, he still closes it (s).
+  const REVOLVER={MAG:5,DRAW:.2,HAMMER:.2,COOL:.2,LOAD:.5,SHUT:.4};
   // Rounds at the handgun's level, and the pick's: less stamina hanging (upgrades.js; level 0: as here).
-  const up=(item,key,n)=>typeof upgrades==='undefined'?n:upgrades.val(item,key,n),mag=()=>Math.ceil(GUN.MAG*up('gun','ammo',1)-1e-9);
-  const gun=()=>({hand:-1,held:false,ammo:mag(),cool:0,load:0,t:0,want:false,shots:0});
+  const up=(item,key,n)=>typeof upgrades==='undefined'?n:upgrades.val(item,key,n),mag=g=>g&&g.rev?REVOLVER.MAG:Math.ceil(GUN.MAG*up('gun','ammo',1)-1e-9);// (g: which one)
+  // The revolver's (rev) besides: pull: s until the hammer falls (0: it is at rest), down: F is held, shut: s he still closes it, both: he loads in sight, with both hands; and counted for the picture: dries: it fell on an empty chamber,
+  // snaps: the loading was broken off by F, eases: the hammer went softly down again.
+  const gun=rev=>({hand:-1,held:false,ammo:mag({rev}),cool:0,load:0,t:0,want:false,shots:0,...rev?{rev:true,pull:0,down:false,shut:0,both:false,dries:0,snaps:0,eases:0}:{}}),times=g=>g.rev?REVOLVER:GUN;
   // Which hand draws: the free one if only one pick is stuck, else the lower pick's; off the wall the right one, or
   // the left one if the right has a bomb or a rope.
   function draws([a,b]){
@@ -57,22 +62,47 @@ const climbRules = (() => {
   }
   // One step: 'shot' when a press that came too early goes off now, 'load' or 'loaded', else null.
   function gunTick(g,dt){
-    if(g.hand<0)return null;
+    if(g.rev)return revTick(g,dt);if(g.hand<0)return null;
     g.t+=dt;g.cool=max(0,g.cool-dt);
     if(g.load>0){g.load=max(0,g.load-dt);if(g.load>1e-9)return null;g.load=0;g.ammo=mag();return 'loaded';}
     if(g.want&&g.cool<=1e-9)return gunFire(g);
     return null;
   }
   // R with the gun out: a reload, unless one is under way or nothing is missing.
-  const gunLoad=g=>g.hand>=0&&!g.load&&g.ammo<mag()?(g.load=GUN.LOAD,g.want=false,true):false;
+  const gunLoad=g=>g.hand>=0&&!g.load&&!g.pull&&g.ammo<mag(g)?(g.load=times(g).LOAD+(g.rev?g.cool:0),g.want=false,true):false;
   // F with the gun out: 'shot', 'early' (goes off as soon as it can) or 'dry' (reloading).
   function gunFire(g){
-    g.want=false;
+    if(g.rev)return revHold(g);g.want=false;
     if(g.load>0||!g.ammo)return 'dry';
     if(g.cool>1e-9){g.want=true;return 'early';}
     g.ammo--;g.shots++;g.cool=GUN.COOL;if(!g.ammo)g.load=GUN.LOAD;
     return 'shot';
   }
+  // ---------- the revolver ----------
+  // F goes down: 'haul' (the hammer begins to go back), 'early' (it will, as soon as it can, if F is still held), 'empty' (nothing in it yet: he goes on loading, and fires the first one that is in if F is still held).
+  function revHold(g){
+    g.down=g.want=true;if(g.pull>0){g.want=false;return 'early';}
+    return !g.ammo&&g.load>0?'empty':g.cool>1e-9||g.t<REVOLVER.DRAW-REVOLVER.HAMMER-1e-9?'early':haul(g);
+  }
+  // (Loading, or still closing it: broken off, and it comes up while the hammer goes back.)
+  function haul(g){g.want=false;if(g.load>0||g.shut>0){g.load=g.shut=0;g.snaps++;}g.pull=REVOLVER.HAMMER;return 'haul';}
+  // F is let go: the hammer goes softly down again: 'ease', else null.
+  function gunFree(g){if(!g.rev)return null;g.down=g.want=false;if(!(g.pull>0))return null;g.pull=0;g.eases++;return 'ease';}
+  // One step: 'haul', 'shot', 'dry' (it fell on an empty chamber), 'open' (after the last shot's kick he begins to load), 'load' (one more is in, the next one comes), 'loaded' (the last one), else null.
+  function revTick(g,dt){
+    g.cool=max(0,g.cool-dt);if(g.hand<0)return null;g.t+=dt;g.shut=max(0,g.shut-dt);
+    if(g.pull>0){
+      g.pull=max(0,g.pull-dt);if(g.pull>1e-9)return null;g.pull=0;g.cool=REVOLVER.COOL;const was=g.ammo;if(was){g.ammo--;g.shots++;}else g.dries++;
+      if(!g.ammo)g.load=REVOLVER.LOAD+g.cool;return was?'shot':'dry';
+    }
+    if(g.want&&g.down&&g.cool<=1e-9&&(g.ammo||!g.load))return haul(g);
+    if(g.load>0){const was=g.load;g.load=max(0,was-dt);if(g.load>1e-9)return was>REVOLVER.LOAD+1e-9&&g.load<=REVOLVER.LOAD+1e-9?'open':null;g.load=0;if(++g.ammo<REVOLVER.MAG){g.load=REVOLVER.LOAD;return 'load';}g.shut=REVOLVER.SHUT;return 'loaded';}
+    return null;
+  }
+  // Put away: it is closed with what is in it. Drawn: empty, he loads it at once.
+  const revAway=g=>{if(g.rev)Object.assign(g,{load:0,shut:0,pull:0,down:false,both:false});},revDraw=g=>{if(g.rev)Object.assign(g,{pull:0,shut:0,down:false,both:false,load:g.ammo?0:REVOLVER.LOAD+REVOLVER.DRAW});};
+  // In sight, with both hands, he loads it only while he stands safely and the other hand has nothing to do (hands: the two; stands: on ground or ledge). Else the gun is out of the picture until it is full.
+  const inSight=(g,hands,stands)=>{const h=hands[1-g.hand];return g.hand>=0&&g.load>0&&g.load<=REVOLVER.LOAD+1e-9&&stands&&!!h&&h.st==='free'&&!h.down;};
   // Where a ray (unit d) meets a hanging jar {x, y (its middle), z, r, h}, taken as an egg shape: metres, or Infinity.
   function jarHit(o,d,j){
     const k=j.r/(j.h/2),ox=o[0]-j.x,oy=(o[1]-j.y)*k,oz=o[2]-j.z,dy=d[1]*k;
@@ -159,7 +189,7 @@ const climbRules = (() => {
   const target=h=>!!h&&h.dist<=REACH+1e-9&&Math.abs(h.ny)<FLAT;
   return {REACH,FLAT,WINDUP,CHARGE,SNAP,RECOVER,BOUNCE_REST,STOP,SWIPE,SWIPE_REST,OFF,ARM,PARK,EYE,UP,DOWN,ACROSS,ACC,BRAKE,JUMP,JUMP_UP,JUMP_SIDE,JUMP_COST,JUMP_ONE,HOP_UP,HOP_SIDE,TIRED_UP,TIRED_SIDE,FULL,TWO,ONE,SHALLOW,LEAN,REFILL,WARN,
     SLIP,FREE,COST,SAVE_V,SAVE_SLIDE,SCRAPE1,SCRAPE2,SETTLE,STEER,BREAK,CRACK_WARN,REGROW,KNOCK,MANTLE,GRAVITY,
-    GUN,mag,gun,draws,gunLoad,gunTick,gunFire,jarHit,hand,press,lift,tick,rest,leap,hop,tiredHop,jumpCost,canJump,rise,drain,saveCost,caught,saveAt,scrape,tile,crack,tileTick,strikes,target};
+    GUN,REVOLVER,mag,gun,times,draws,gunLoad,gunTick,gunFire,gunFree,revAway,revDraw,inSight,jarHit,hand,press,lift,tick,rest,leap,hop,tiredHop,jumpCost,canJump,rise,drain,saveCost,caught,saveAt,scrape,tile,crack,tileTick,strikes,target};
 })();
 
 // ---------- the climbing (no drawing; runs in Node with a level's collision) ----------
@@ -183,7 +213,7 @@ function climbSystem(p,o){
   // n: on curved rock, the normal of the wall at the body.
   // carry: on a wall that moves, what that does to the hands (carryRules.hands), else null.
   // gun: hand: the one that holds it (-1: put away), held: switched to (key 2), t: seconds in it, load: reload left (s), want: fire once ready.
-  const S={mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,carry:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,
+  const S={mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(o.revolver),n:null,carry:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,
     v:{x:0,y:0,z:0},save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0};
   const eye=new V(),dir=new V(),ray=new THREE.Ray(),euler=new THREE.Euler(0,0,0,'YXZ'),hit={},moved={x:0,z:0},pt=new V();
   const stuck=()=>S.hands.filter(h=>h.st==='stuck');
@@ -308,11 +338,11 @@ function climbSystem(p,o){
     }
     return r;
   }
-  const lift=i=>R.lift(S.hands[i]);
+  const lift=i=>{if(i===S.gun.hand)release();return R.lift(S.hands[i]);};
   // The handgun away, the pickaxe back in that hand.
   function holster(){
     const g=S.gun,i=g.hand;if(i<0)return null;
-    R.press(S.hands[i]);Object.assign(g,{hand:-1,held:false,want:false});emit('holster',{i});return 'holster';
+    R.press(S.hands[i]);Object.assign(g,{hand:-1,held:false,want:false});R.revAway(g);emit('holster',{i});return 'holster';
   }
   // Key 2: the handgun in hand, to stay there until key 1 (holster).
   function wield(){const r=S.gun.hand<0?draw():null;if(S.gun.hand>=0)S.gun.held=true;return r;}
@@ -320,18 +350,21 @@ function climbSystem(p,o){
   // 'early', 'dry' or null.
   function trigger(){
     const g=S.gun;
-    if(g.hand>=0){const r=R.gunFire(g);if(r==='shot')shot();else if(r==='dry')emit('dry');return r;}
-    const r=draw();if(r)g.want=!g.load;return r;
+    if(g.hand>=0){const r=R.gunFire(g);if(r==='shot')shot();else if(r==='dry')emit('dry');else if(r==='haul')emit('haul');return r;}
+    // (The revolver's hammer goes back while it comes up.)
+    const r=draw();if(r&&g.rev){if(R.gunFire(g)==='haul')emit('haul');}else if(r)g.want=!g.load;return r;
   }
+  // F let go (the revolver: gunFree).
+  function release(){const r=R.gunFree(S.gun);if(r)emit(r);return r;}
   // (R.draws: the last pick is never taken out; a hand with a bomb or a rope keeps it.)
   function draw(){
     const g=S.gun,i=R.draws(S.hands),h=S.hands[i];if(h.st==='bomb'||h.st==='rope')return null;
     if(h.st==='stuck'){S.limit=null;emit('out',{i});}
-    R.rest(h,0);h.st='gun';Object.assign(g,{hand:i,held:false,t:0,cool:R.GUN.DRAW,want:false});emit('draw',{i});
+    R.rest(h,0);h.st='gun';Object.assign(g,{hand:i,held:false,t:0,cool:g.rev?g.cool:R.GUN.DRAW,want:false});R.revDraw(g);emit('draw',{i});
     return 'draw';
   }
-  const reload=()=>{const r=R.gunLoad(S.gun);if(r)emit('load');return r;};
-  function shot(){sight();emit('shot',{i:S.gun.hand,ray});if(S.gun.load>0)emit('load');}
+  const reload=()=>{const g=S.gun,r=R.gunLoad(g);if(r&&!(g.rev&&g.cool>0))emit(g.rev?'open':'load');return r;};
+  function shot(){sight();emit('shot',{i:S.gun.hand,ray});if(S.gun.load>0&&!S.gun.rev)emit('load');}
   // Space while on the wall: onto the ledge in reach (S.ledge), if there is one; else the jump, if a pick
   // holds still; without the stamina for it a small one that takes all that is left (S.nojump: why).
   // True if the key was the wall's, so it does not also jump.
@@ -541,8 +574,8 @@ function climbSystem(p,o){
   function body(dt){
     S.frozen=false;if(S.nojump&&(S.nojump.t-=dt)<=0)S.nojump=null;
     // (A bomb took its hand.)
-    if(S.gun.hand>=0&&S.hands[S.gun.hand].st!=='gun')Object.assign(S.gun,{hand:-1,held:false,want:false});
-    const g=R.gunTick(S.gun,dt);if(g==='shot')shot();else if(g)emit(g);
+    if(S.gun.hand>=0&&S.hands[S.gun.hand].st!=='gun'){Object.assign(S.gun,{hand:-1,held:false,want:false});R.revAway(S.gun);}
+    const g=R.gunTick(S.gun,dt);if(g==='shot')shot();else if(g)emit(g);if(S.gun.rev)S.gun.both=R.inSight(S.gun,S.hands,S.mode==='free'&&!!p.ground);
     if(S.stop>0){S.stop=max(0,S.stop-dt);S.frozen=true;return S.mode!=='free';}
     tiles.forEach((q,i)=>{
       const e=R.tileTick(q,dt);
@@ -610,13 +643,13 @@ function climbSystem(p,o){
   // The buttons let go with nothing happening (pause): no strike.
   function halt(){for(const h of S.hands){h.down=h.want=false;if(h.st==='wind')R.rest(h,0);}}
   function reset(){
-    Object.assign(S,{mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(),n:null,carry:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,v:{x:0,y:0,z:0},
+    Object.assign(S,{mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(o.revolver),n:null,carry:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,v:{x:0,y:0,z:0},
       save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0});
     for(const q of tiles){q.state='whole';q.t=0;}
     p.ropeFling=false;
   }
   // fling(v): off the wall or the ground at once, with velocity v (a blast).
-  return {state:S,aim,press,lift,trigger,wield,holster,reload,jump,body,hold,halt,reset,shift,loosen,ledge,climbOn,bubble,fling(v){S.mantle=null;free(v);},get active(){return S.mode!=='free';},get stuck(){return stuck().length;}};
+  return {state:S,aim,press,lift,trigger,release,wield,holster,reload,jump,body,hold,halt,reset,shift,loosen,ledge,climbOn,bubble,fling(v){S.mantle=null;free(v);},get active(){return S.mode!=='free';},get stuck(){return stuck().length;}};
 }
 
 // ---------- chips, dust and the picks' marks (browser only) ----------
@@ -712,12 +745,16 @@ function climbArms(layer){
   // The elbow of a stuck arm, metres from the eye: to its side, down, and out from the wall.
   const ELBOW={side:.32,down:.5,out:.1},SHOULDER=new V(.22,-.42,.32);// The shoulder: behind and under the view, wherever you look.
   // out.bones: [forearm, upper arm] (m): an arm goes straight, it does not stretch; out.wind: the wind on your free hand (Vector3 or null), out.beat: its clock. (carry.js, carryBody)
-  const out={bones:null,wind:null,beat:0},flow=new V();
+  // DEEP: how deep a pick goes into the rock [light, firm]: m of its own measure (seen by the climber it is 1.34 times as much); only the picture: the rules know of a point (h.at). FAST, HOLD: how it drives in: hard, a tiny set-back, still.
+  // OFF: the shaft stands off the wall [at least, at most] (rad), GAP: so much room the fist wants (m): where rock stands out under the bite, the arm gives way.
+  const DEEP=[.038,.072],FAST=[3000,3400],HOLD=[74,66],OFF=[.10,.80],GAP=.105,LEANS=.45,probe={origin:new V(),direction:new V()};
+  // out.rock: {rayDistance}: where the rock is, or null.
+  const out={bones:null,wind:null,beat:0,rock:null},flow=new V();
   const camQ=new THREE.Quaternion(),lag={yaw:{x:0,v:0},pitch:{x:0,v:0},land:{x:0,v:0}};
   const arms=[0,1].map(i=>{
-    const root=new THREE.Group(),axe=pickaxe.build(buildPart);
+    const root=new THREE.Group(),axe=pickaxe.build(buildPart,i);
     root.add(axe.group);layer.add(root);
-    return {i,root,axe,pose:CARRY.map(x=>({x,v:0})),hang:{x:0,v:0},plant:{x:0,v:0},shake:[0,0,0],hit:0,at:{at:new V(),n:new V(),up:new V(),elbow:new V(),shoulder:SHOULDER,size:FOV},bite:{at:new V(),n:new V(0,0,1)},was:'free'};
+    return {i,root,axe,pose:CARRY.map(x=>({x,v:0})),hang:{x:0,v:0},plant:{x:0,v:0},shake:[0,0,0],hit:0,deep:{x:0,v:0},off:OFF[0],want:OFF[0],feel:0,steel:axe.pick.find(o=>o.bite)||null,at:{at:new V(),n:new V(),up:new V(),elbow:new V(),shoulder:SHOULDER,size:FOV},bite:{at:new V(),n:new V(0,0,1)},was:'free'};
   });
   function step(S,i,dt){
     lag.yaw.v+=1.3*tanh(i.dx*.0037);lag.pitch.v+=1.3*tanh(i.dy*.0037);
@@ -726,7 +763,10 @@ function climbArms(layer){
     for(const a of arms){
       const k=S.hands[a.i];
       if(a.was==='wind'&&k.st!=='wind')a.hit=.1;
-      if(a.was!=='stuck'&&k.st==='stuck')a.plant.v-=1.6;
+      if(a.was!=='stuck'&&k.st==='stuck'){a.plant.v-=1.6;a.deep.x=a.deep.v=0;a.feel=0;}
+      // (Where the fist is there may be rock that stands out: felt at the bite, and again as one slides.)
+      if(k.st==='stuck'&&(a.feel-=dt)<=0){const first=a.was!=='stuck';a.want=stands(k,a.i?1:-1);if(first)a.off=a.want;a.feel=S.mode==='hang'?1e9:.08;}
+      a.off+=(a.want-a.off)*min(1,dt*14);
       // The pick is lowered out of view before the handgun comes up, and comes back after it.
       a.busy=k.st==='bomb'||k.st==='rope'?(a.busy||(k.hid?1:0))+dt:0;a.root.visible=!(k.st==='gun'&&S.gun.t>.1||a.busy>.1);
       a.was=k.out&&!k.charged?'out':k.st;
@@ -743,9 +783,16 @@ function climbArms(layer){
         }
         for(let j=0;j<3;j++)a.shake[j]+=(((random()-.5)*.03*jolt)-a.shake[j])*min(1,h*70);
         spring(a.hang,k.st==='stuck'?1:0,k.st==='stuck'?4200:900,k.st==='stuck'?130:60,h);spring(a.plant,0,700,26,h);
+        const d=k.deep?1:0;if(k.st==='stuck')spring(a.deep,DEEP[d],FAST[d],HOLD[d],h);else spring(a.deep,0,900,60,h);
       }
       spring(lag.yaw,0,144,10.8,h);spring(lag.pitch,0,144,10.8,h);spring(lag.land,0,900,15,h);
     }
+  }
+  // How far a shaft has to stand off the wall there, so that the fist has room (rad). m: 1 the right hand, -1 the left.
+  function stands(k,m){
+    const r=out.rock;if(!r||!r.rayDistance)return OFF[0];const n=k.n,s=sin(LEANS)*.5*m,c=cos(LEANS)*.5;
+    probe.origin.set(k.at.x+n.z*s+n.x*.6,k.at.y-c,k.at.z-n.x*s+n.z*.6);probe.direction.set(-n.x,0,-n.z);const d=r.rayDistance(probe),bulge=.6-(d>=0?d:0);
+    return max(OFF[0],min(OFF[1],Math.asin(min(1,max(0,(bulge+GAP-.12)/.5)))));
   }
   const R_SNAP=climbRules.SNAP+.02;
   // A stuck pick is part of the world: its bite, its turn and the arm's elbow (at the body's side, by the wall, not
@@ -755,7 +802,7 @@ function climbArms(layer){
     // (How wide you see just now: a pick stays in its hole, however wide.) flow: the wind on your arms (carryBody), told where you look.
     const wide=Math.tan(camera.fov*PI/360)/Math.tan(27.5*PI/180),W=flow.set(0,0,0);
     const soft=x=>.075*tanh(x/.075),ly=soft(lag.yaw.x),lp=soft(lag.pitch.x);
-    camera.updateMatrixWorld();camera.getWorldQuaternion(camQ).invert();if(out.wind)W.copy(out.wind).applyQuaternion(camQ);const beat=out.wind?out.wind.length()*sin((out.beat||0)*21)*.02:0;
+    camera.updateMatrixWorld();camera.getWorldQuaternion(camQ).invert();shaders.uniforms.handUp.value.set(0,1,0).applyQuaternion(camQ);/* PICK: pick-look.js */if(out.wind)W.copy(out.wind).applyQuaternion(camQ);const beat=out.wind?out.wind.length()*sin((out.beat||0)*21)*.02:0;
     for(const a of arms){
       const k=S.hands[a.i],q=a.pose.map(c=>c.x),m=a.i?1:-1,P=a.at,B=a.bite,hang=min(1,max(0,a.hang.x));
       if(k.st==='stuck'){B.at.set(k.at.x-k.n.x*.02,k.at.y,k.at.z-k.n.z*.02);B.n.set(k.n.x,0,k.n.z).normalize();}
@@ -765,7 +812,7 @@ function climbArms(layer){
         P.elbow.set(B.n.z*m*ELBOW.side+B.n.x*ELBOW.out,-ELBOW.down,-B.n.x*m*ELBOW.side+B.n.z*ELBOW.out).applyQuaternion(camQ);
         P.at.x*=m;P.n.x*=m;P.up.x*=m;P.elbow.x*=m;
       }
-      P.size=wide;P.bones=out.bones;const loose=1-hang;
+      P.deep=max(0,a.deep.x-.02/wide);P.off=a.off;if(a.steel)a.steel.bite.value=hang>.04?min(1,hang):0;/* (the bite's place lies 2 cm in the rock already) */P.size=wide;P.bones=out.bones;const loose=1-hang;
       a.root.scale.set(1,1,1);a.root.updateMatrixWorld(true);
       a.axe.apply({pos:[q[0]-ly*.06*m+W.x*m*.13*loose,q[1]+lag.land.x*.6+lp*.05+(W.y*.12+beat)*loose,q[2]+W.z*.08*loose],rot:[q[3]+lp+(W.y*.3+beat*2)*loose,q[4]+ly*m,q[5]+ly*.4*m-W.x*m*.55*loose],hang,plant:a.plant.x,shake:a.shake},
         hang>.001?P:null,-1);
@@ -774,7 +821,7 @@ function climbArms(layer){
     }
   }
   // For checks: a planted pick's tip and its bite in the layer's view space.
-  const check=i=>({tip:arms[i].axe.group.localToWorld(pickaxe.TIP.clone()).toArray(),at:[arms[i].at.at.x*(i?1:-1)/FOV,arms[i].at.at.y/FOV,arms[i].at.at.z]});
+  const check=i=>({tip:arms[i].axe.group.localToWorld(pickaxe.TIP.clone()).toArray(),blade:arms[i].axe.group.localToWorld(pickaxe.blade(arms[i].at.deep||0,new V())).toArray(),deep:arms[i].deep.x,off:arms[i].off,at:[arms[i].at.at.x*(i?1:-1)/FOV,arms[i].at.at.y/FOV,arms[i].at.at.z]});
   return Object.assign(out,{step,pose,arms,check});
 }
 

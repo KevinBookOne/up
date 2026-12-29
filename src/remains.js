@@ -246,7 +246,7 @@ function remainsSpots(level,list){level.remains=remainsRules.place(level,list);l
 const remainsModel=(()=>{
   const {sin,cos,PI,abs,min,max,hypot,floor}=Math,V=THREE.Vector3;
   const CLAY=[[.74,.36,.19],[.78,.55,.28],[.6,.3,.19]],BONE=[.83,.76,.58],OLD=[.68,.6,.43],HOLE=[.055,.04,.03],LEATHER=[.42,.25,.13],DARK=[.22,.13,.07],CLOTH=[.23,.35,.42],BLANKET=[.46,.17,.11],TROUSERS=[.35,.28,.19],
-    BRASS=[.72,.52,.22],RUST=[.44,.29,.2],PAINT=[.7,.47,.13],TAPE=[.5,.27,.13],SHAFT=[.24,.2,.17];
+    BRASS=[.72,.52,.22],RUST=[.44,.29,.2],PAINT=[.7,.47,.13],AXE=()=>typeof pickaxe!=='undefined'&&pickaxe.LOOK==='old'?{TAPE:[.5,.27,.13],SHAFT:[.24,.2,.17]}:{TAPE:[.115,.12,.13],SHAFT:[.18,.185,.20],CLOTH:[.44,.15,.115]};// (the broken pickaxe: as weapon.js has yours)
   const M=new THREE.Matrix4(),N3=new THREE.Matrix3(),Q=new THREE.Quaternion(),E=new THREE.Euler(),v=new V();
   function part(q,when='both'){
     const P={q,when,pos:[],nrm:[],tint:[],look:[],shine:[],idx:[]};
@@ -386,13 +386,14 @@ const remainsModel=(()=>{
     },
     // The player's pickaxe (weapon.js), long rusted: the head with a stump of its shaft, and the broken off grip.
     axe(P){
-      const k=1.35,at=(x,y,z)=>[x*k,(y-.13)*k,z*k],b=(w,h,d,x,y,z,c=RUST,m=3,rot)=>P.put(box(w*k,h*k,d*k),c,m,at(x,y,z),rot,{flat:true});
+      const {SHAFT,CLOTH}=AXE(),k=1.35,at=(x,y,z)=>[x*k,(y-.13)*k,z*k],b=(w,h,d,x,y,z,c=RUST,m=3,rot)=>P.put(box(w*k,h*k,d*k),c,m,at(x,y,z),rot,{flat:true});
       b(.026,.2,.032,0,.235,0,SHAFT,2);b(.012,.03,.012,.006,.125,.004,SHAFT.map(v=>v*1.6),2,[.1,0,.15]);b(.01,.022,.01,-.007,.128,-.006,SHAFT.map(v=>v*1.6),2,[-.15,0,-.1]);
       b(.042,.05,.06,0,.37,0);b(.024,.032,.05,0,.372,-.05);b(.022,.028,.04,0,.364,-.092);b(.018,.024,.035,0,.352,-.128);b(.014,.02,.03,0,.338,-.16);b(.04,.016,.075,0,.38,.06);b(.05,.03,.02,0,.378,.1);
       b(.026,.006,.05,0,.391,-.05,[.62,.56,.5]);b(.024,.006,.04,0,.38,-.092,[.62,.56,.5]);
+      if(CLOTH){b(.035,.013,.041,0,.297,0,CLOTH,2,[.05,0,.06]);b(.034,.012,.040,0,.282,0,CLOTH.map(v=>v*.8),2,[-.06,0,-.05]);b(.005,.05,.016,.021,.262,.014,CLOTH,2,[.2,0,.12]);}// (what is left of its red cloth)
     },
     haft(P,q){
-      const k=1.35,b=(w,h,d,y,c,m=2)=>P.put(box(w*k,h*k,d*k),c,m,[0,y*k,0],[0,0,0],{flat:true});
+      const {SHAFT,TAPE}=AXE(),k=1.35,b=(w,h,d,y,c,m=2)=>P.put(box(w*k,h*k,d*k),c,m,[0,y*k,0],[0,0,0],{flat:true});
       b(.026,.17,.032,.085,SHAFT);b(.032,.085,.038,.055,TAPE);b(.034,.01,.04,.012,DARK);b(.034,.01,.04,.1,DARK);b(.022,.04,.024,-.01,RUST,3);
       P.put(box(.014*k,.04*k,.014*k),SHAFT.map(v=>v*1.6),2,[.006,.18*k,0],[.1,0,-.12],{flat:true});
     }};

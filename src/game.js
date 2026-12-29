@@ -462,6 +462,7 @@ const game = (() => {
     if(world.paint)world.paint(renderer,scene,camera,frame);else renderer.render(scene,camera);
     const px=shaders.uniforms.pixelScale,one=shaders.uniforms.fine,scale=px.value;px.value=scale/fine;one.value=1;
     renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear();
+    if(typeof handLight!=='undefined')handLight.view(dt,world,camera);// (the light of the place on your hands: hand-light.js)
     fight.render(renderer,dt,active);
     if(demo&&demo.render)demo.render(renderer,camera);
     renderer.setClearColor(0,1);px.value=scale;one.value=fine;

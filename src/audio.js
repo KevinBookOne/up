@@ -361,6 +361,13 @@ const audio = (() => {
     s.buffer=barks.get(x);g.gain.value=v;s.connect(g);if(pan){to=ctx.createStereoPanner();to.pan.value=pan;g.connect(to);}to.connect(bus);
     if(wait)s.start(ctx.currentTime+Math.max(0,wait),Math.max(0,-wait));else s.start();
   }
+  // A sound for both ears, [left, right] at so many samples a second (revolver.js); v: how loud, wait: s until then. Gives back what breaks it off.
+  const pairs=new Map();
+  function pair(x,rate,{v=1,wait=0}={}){
+    if(!ctx||!playing||muted)return;
+    if(!pairs.has(x)){const n=x[0]===x[1]?1:2,b=ctx.createBuffer(n,x[0].length,rate);for(let i=0;i<n;i++)b.getChannelData(i).set(x[i]);pairs.set(x,b);}
+    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=pairs.get(x);g.gain.value=v;s.connect(g).connect(bus);s.start(ctx.currentTime+wait);return ()=>g.gain.setTargetAtTime(0,ctx.currentTime,.004);
+  }
   // The swarm's wet feet, level 0..1; muffle 0..1: far off, or heard through a shield. stageSea: STAGE 1's ocean (stage.js);
   // stageCrawl: the bugs on a safe room; crowd: those walking near you.
   const FEET=1.35,MEAL=1.8,STEP=1.35;// against the game's own sounds: the table in tests/sound-tests.js
@@ -831,6 +838,7 @@ const audio = (() => {
     melt(){sound(6800,.22,.3);sound(3000,.12,.25,.02);},
     // The handgun (gun-sound.js).
     shot(){bark(gunSound.gun);},
+    pair,
     click(){sound(4900,.42,.07);sound(1900,.22,.078,.055);sound(801,.065,.095,0,320);},
     foot(v){sound(770,.62*v,.19);sound(1850,.14*v,.22);sound(97,.25*v,.14,0,36);},
     hit(){sound(1900,.33,.10);sound(1330,.14,.11,0,390);},

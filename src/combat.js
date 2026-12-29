@@ -525,6 +525,7 @@ function combatSystem(scene,camera,player,resetPlayer){
         plant.n.copy(pm.normal).applyQuaternion(camQ);plant.n.x/=FOV;plant.n.y/=FOV;plant.n.normalize();
         plant.up.set(0,1,0).applyQuaternion(camQ);
       }
+      camera.getWorldQuaternion(camQ).invert();shaders.uniforms.handUp.value.set(0,1,0).applyQuaternion(camQ);// PICK (pick-look.js)
       axe.apply(a,at,chalk?chalk.motion.k:-1);
     }else if(ropeModel.group.visible){
       ropeModel.apply(l);

@@ -510,9 +510,11 @@ const launcher = (() => {
 
 // The first-person climbing pickaxe: a short steel-headed ice axe held in the right hand, chunky like
 // the other models so it reads at 270 rows. A drooping pick blade in front, a flat adze behind, an
-// orange-taped grip and a spike at the foot. Frame: origin at the top of the right fist on the grip,
+// orange-taped grip and a spike at the foot (LOOK 'old'; the same blocks finer, in steel, wood and cloth: pick-look.js). Frame: origin at the top of the right fist on the grip,
 // shaft along +y, the blade along -z. While hanging the blade's tip is put on the bite point itself.
 const pickaxe = (() => {
+  // LOOK: 'black': the finished model, black with a red cloth band (pick-look.js); 'old': the grey blocks with the orange grip, as before 2026-12-28.
+  const LOOK='black';
   const {sin,min,max,tanh,random,ceil,PI}=Math,{spring}=handgun;
   const clamp=x=>min(1,max(0,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x);};
   // Poses as [x,y,z,pitch,yaw,roll], Euler order YXZ: carried at the right with the head up and
@@ -524,6 +526,9 @@ const pickaxe = (() => {
   const SWING=.26,HOPT=.32;
   // The blade's tip in the frame: what is put on the bite point.
   const TIP=new THREE.Vector3(0,.335,-.175);
+  // The middle of the blade so far behind its tip (m): [how far, y]: what lies on the bite point when it is that deep in the rock (plant.deep).
+  const ALONG=[[0,.335],[.025,.349],[.041,.358],[.073,.371],[.095,.376]];
+  function blade(d,v){let i=1;while(i<ALONG.length-1&&d>ALONG[i][0])i++;const [a,b]=ALONG[i-1],[c,e]=ALONG[i];return v.set(0,b+(e-b)*min(1,(d-a)/(c-a)),TIP.z+d);}
   // A swing's offset at u (0..1 of SWING): back for the first third, then the strike, then home.
   function swingPose(u){
     if(u<0||u>=1)return 0;
@@ -586,8 +591,9 @@ const pickaxe = (() => {
   // out to the right, so the fist is below and right of the bite. With plant.elbow (climb.js) the pick never
   // leaves the bite, whatever the view does: the arm runs to that elbow, the upper arm from there to plant.shoulder (behind
   // the view, so that its end is never seen), and the model is plant.size times larger.
-  function build(buildPart){
-    const V=THREE.Vector3;
+  // side: 0 the left one's look, 1 the right one's; world: it stands in the world, not in the hands' layer.
+  function build(buildPart,side=1,world=false){
+    const V=THREE.Vector3,worn=LOOK==='black'&&typeof pickLook!=='undefined'&&pickLook.there();
     const part=(name,geos,color,metalness,roughness,emissive)=>{
       const positions=[],normals=[],indices=[];
       for(const g of geos){
@@ -605,7 +611,7 @@ const pickaxe = (() => {
     // steel head with a pale edge along the blade's top, dark teeth; gloves and sleeves as the others'.
     const SHAFT=0x2b2e34,TAPE=0xc4622a,BAND=0x141518,STEEL=0x7a828c,EDGE=0xd2d6dc,DARK=0x30343a;
     const GLOVE=0x404349,KNUCKLE=0x5c6067,SLEEVE=0x80848c,HEM=0x2a2c30;
-    group.add(
+    if(worn)group.add(pickLook.mesh(side,world));else group.add(
       part('pickShaft',[box(.026,.36,.032,0,.15,0),box(.03,.05,.036,0,.335,.002)],SHAFT,.15,.7),
       part('pickTape',[box(.032,.1,.038,0,-.045,0),box(.03,.05,.036,0,.06,0)],TAPE,.05,.85),
       part('pickBands',[box(.034,.01,.04,0,.008,0),box(.034,.01,.04,0,-.098,0),box(.033,.008,.039,0,.088,0)],BAND,.05,.9),
@@ -617,6 +623,7 @@ const pickaxe = (() => {
       part('pickEdge',[box(.026,.006,.05,0,.391,-.05),box(.024,.006,.04,0,.38,-.092),box(.02,.006,.035,0,.366,-.128),
         box(.052,.006,.022,0,.394,.1)],EDGE,.6,.25),
       part('pickTeeth',[0,1,2,3].map(k=>box(.016,.012,.012,0,.346-.006*k,-.06-.028*k)),DARK,.5,.5));
+    const pick=[...group.children];// (the pickaxe without the hand: so it can also hang somewhere alone)
     // Right fist round the grip: the back of the hand on the right, fingers wrapped in front (-z),
     // the thumb over them on the left; a cuff and sleeve down to the elbow.
     group.add(part('pickGlove',[box(.02,.075,.05,.026,-.045,.004),box(.05,.075,.02,.004,-.045,.03),box(.044,.024,.05,.004,.0,.004)],GLOVE,.05,.9),
@@ -673,7 +680,9 @@ const pickaxe = (() => {
           // Frame axes: +z out of the wall, +y up the wall, then leaned about the normal.
           bz.copy(plant.n).normalize();by.copy(plant.up).addScaledVector(bz,-plant.up.dot(bz)).normalize();bx.crossVectors(by,bz);
           planted.setFromRotationMatrix(basis.makeBasis(bx,by,bz)).multiply(tilt.setFromAxisAngle(bz.set(0,0,1),LEAN));
-          w.copy(TIP).multiplyScalar(size).applyQuaternion(planted);hand.copy(anchor).sub(w);
+          // (deep: so far in, in its own measure; off: the shaft's foot stands so far off the wall, rad: climb.js.)
+          if(plant.off)planted.multiply(tilt.setFromAxisAngle(bz.set(1,0,0),-plant.off));
+          blade(plant.deep||0,w).multiplyScalar(size).applyQuaternion(planted);hand.copy(anchor).sub(w);
           seen=fixed?1:clamp((-anchor.z/Math.hypot(anchor.x,anchor.y,anchor.z)-.35)/.3);
           hangPos.lerp(hand,seen);hangQ.slerp(planted,seen);
         }
@@ -700,9 +709,9 @@ const pickaxe = (() => {
       }
       clapAt(clap);
     }
-    return {group,left,apply,TIP,get fore(){return fore;}};
+    return {group,left,pick,apply,TIP,get fore(){return fore;}};
   }
-  return {CARRY,HANG,SWING,TIP,swingPose,motion,build};
+  return {CARRY,HANG,SWING,TIP,LOOK,blade,swingPose,motion,build};
 })();
 
 // The first-person lasso rope: a coil of rope in the left hand and a loop hanging from the right fist,

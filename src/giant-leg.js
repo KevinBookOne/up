@@ -122,7 +122,7 @@ function giantLevel(){
   let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'],LEANS=-.3;
   const level={
-    name:'giant',title:'GIANT',goal:'Climb his leg to the top',note:'Test room: you climb a leg of the walking giant. He moves, and you slide the other way.',
+    name:'giant',revolver:true,title:'GIANT',goal:'Climb his leg to the top',note:'Test room: you climb a leg of the walking giant. He moves, and you slide the other way.',
     live:false,bloomLuma:true,kit:[],egg:null,start:LEDGES[0],sight:2600,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,noCrystals:true,
     LAND:TOP,TOP:55,WAY_UP:TOP,BELT,setBack,/* LIFT */RING,HOLE,THIGH,BOX,LIPS,TREES,RESTS,LEDGES,KINDS,SPOTS,inTree,LEANS,field,rock,F,normal,wallAt,stand,noise,rand,centre:()=>[0,0],
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>belted(q)?{kind:'bronze',tile:-1,lean:n.y<LEANS,rim:true}/* LIFT */:{kind:'stone',tile:-1,lean:n.y<LEANS},

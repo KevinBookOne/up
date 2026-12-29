@@ -202,7 +202,7 @@ function edgeLevel(){
   let seed=6161;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'];
   const level={
-    name:'edges',title:'BORDERS',goal:'Find the way to the light',note:'Test room: one climb on the giant, and what ends it: armour, a storm, and one way out.',
+    name:'edges',revolver:true,title:'BORDERS',goal:'Find the way to the light',note:'Test room: one climb on the giant, and what ends it: armour, a storm, and one way out.',
     live:false,bloomLuma:true,kit:[],egg:null,start:START,sight:SIGHT,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space,noCrystals:true,
     TOP:60,LAND:1e9,TIRE:.25,BOX,LEDGES,RESTS,PINS,HOLE,field,rock,skin,boulder,thick,F,normal,wallAt,stand,noise,rand,armour,relief,pinAt:pin,onPin,crownEnd:edgeOf,borders:climb,centre:()=>[0,0],
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface,places:()=>['gun',null],

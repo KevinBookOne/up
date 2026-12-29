@@ -35,7 +35,7 @@ function partLevel(name=LEVEL.slice(5)){
   const holds=(x,y,z)=>{const d=rock.at(x,y,z),w=X.whose(x,y,z,.3);return w&&X.S.near<d+.02?w.f.hold:!rock.slick(x,y,z);};
   let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const level={
-    name:'part-'+name,title:room.title||name,goal:room.goal||'',note:'A part of the giant, alone in a test room. Nothing hurts you here.',part_:room,
+    name:'part-'+name,revolver:true,title:room.title||name,goal:room.goal||'',note:'A part of the giant, alone in a test room. Nothing hurts you here.',part_:room,
     live:false,bloomLuma:true,kit:[],noCrystals:true,egg:null,start:{x:0,y:0,z:1,yaw:0,pitch:0},sight:9000,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space,
     LAND:999,TOP:top,LEDGES:[],LEANS:-.3,room,X,stone:rock.at,crag:rock,normal,rock:F,F,holds,centre:()=>[0,0],
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],

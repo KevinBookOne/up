@@ -184,7 +184,7 @@ function startHole({scene,level,camera,night=null,layer=null,fx=null,say=(k,...a
 
   // ---------- light: the drill's two lamps ----------
   // lampGlow: near them, round about; lampBeam: ahead of them, out over the ledge's edge down onto the grass. (All after haze(): the night is made in there.)
-  const at=[-.87,.87].map(u=>{const q=H.world(FLOOR,P.OUT-1.8-P.LEDGE,2.42,u);return new V(q.x,q.y,q.z);}),own={lamps:{value:at}},EDGE=(at[0].y-FLOOR+.2)/(at[0].z-H.Z-.3);
+  const at=[-.87,.87].map(u=>{const q=H.world(FLOOR,P.OUT-1.8-P.LEDGE,2.42,u);return new V(q.x,q.y,q.z);}),own={lamps:{value:at}}/* what they throw on your hands (hand-light.js) */,_=level.lamps_=at.map(q=>({at:new V4(q.x,q.y,q.z-.25,13),colour:new V(.80,.56,.32),low:FLOOR})),EDGE=(at[0].y-FLOOR+.2)/(at[0].z-H.Z-.3);
   const LIGHT=`uniform vec3 lamps_[2];
     float lampOn(){return (.93+.05*sin(t*2.1)*sin(t*13.)+.02*sin(t*47.))*${has('uniform float night')||has('float night')?'mix(.35,1.,night)':'1.'};}
     vec3 lampGlow(vec3 p,vec3 N){vec3 l=vec3(0.);for(int i=0;i<2;i++){vec3 d=lamps_[i]-p;d.z-=.25;float r=length(d),a=max(0.,1.-r/13.);l+=vec3(1.,.74,.44)*a*a*(.16+.84*max(0.,dot(N,d/r)))*1.5/(.6+r*.28);}return l*lampOn();}
@@ -274,10 +274,11 @@ function startHole({scene,level,camera,night=null,layer=null,fx=null,say=(k,...a
 
   // ---------- the climber ----------
   // Made of the same things one sees of oneself in the game: the pickaxes with the fists on them, the sleeves (pickaxe.build); a hood, a pack. One mesh, its parts moved in the shader.
-  const [PICK,FORE,ARM,CHEST,HEAD,HIP,THIGH,SHIN,FOOT,BONES]=[0,2,4,6,7,8,9,11,13,15],SIZE=Math.tan(35*PI/180)/Math.tan(27.5*PI/180),bones=Array.from({length:BONES},()=>new M4()),me={bones:{value:bones},near:{value:1}};
+  const [PICK,FORE,ARM,CHEST,HEAD,HIP,THIGH,SHIN,FOOT,BONES]=[0,2,4,6,7,8,9,11,13,15],SIZE=Math.tan(35*PI/180)/Math.tan(27.5*PI/180),bones=Array.from({length:BONES},()=>new M4()),me={bones:{value:bones},near:{value:1},skin:typeof pickLook!=='undefined'&&pickLook.there()?pickLook.skin():{value:null}};
   const climber=(()=>{
-    const pos=[],nor=[],tint=[],bone=[],c=new THREE.Color(),v=new V(),SLEEVE=0x80848c,GLOVE=0x404349,HEM=0x2a2c30,CLOTH=0x4c5058,DARK=0x23262b,TAPE=0xc4622a,LEG=0x3a3d44;
-    const put=(g,b,hex,flip=false)=>{c.set(hex).convertLinearToSRGB();const p=g.attributes.position,q=g.attributes.normal,I=g.index?g.index.array:p.array.map((_,i)=>i).slice(0,p.count);for(const i of I){v.fromBufferAttribute(p,i);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(q,i);nor.push(v.x,v.y,v.z);tint.push(c.r,c.g,c.b);bone.push(b);}g.dispose();};
+    const pos=[],nor=[],tint=[],bone=[],flat=[]/* PICK: where on the pickaxes' skin, or none */,c=new THREE.Color(),v=new V(),SLEEVE=0x80848c,GLOVE=0x404349,HEM=0x2a2c30,CLOTH=0x4c5058,DARK=0x23262b,TAPE=0xc4622a,LEG=0x3a3d44;
+    const put=(g,b,hex,flip=false)=>{c.set(max(0,hex)).convertLinearToSRGB();const p=g.attributes.position,q=g.attributes.normal,I=g.index?g.index.array:p.array.map((_,i)=>i).slice(0,p.count);for(const i of I){v.fromBufferAttribute(p,i);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(q,i);nor.push(v.x,v.y,v.z);tint.push(c.r,c.g,c.b);bone.push(b);if(g.attributes.uv&&hex===SKIN)flat.push(g.attributes.uv.getX(i),g.attributes.uv.getY(i));else flat.push(-1,-1);}g.dispose();},SKIN=-1,worn=pickaxe.LOOK==='worn'&&typeof pickLook!=='undefined'&&pickLook.there();
+    if(worn)for(const i of [0,1])put(pickLook.shape(i).clone(),PICK+i,SKIN);// (PICK: pick-look.js)
     pickaxe.build(q=>{if(/^pick|^cuff$|^hem$/.test(q.name)&&!/chalk/.test(q.name)&&q.color!==0xe9e7e0)for(const i of [0,1]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q.positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.normals,3));g.setIndex([...q.indices]);if(/^cuff|^hem/.test(q.name)){if(q.positions.length<30)continue;g.scale(1.35,1.35,1.35);put(g,FORE+i,q.color);}else put(g,PICK+i,q.color);}return new THREE.Object3D();});
     const cyl=(r0,r1,l,x=0,y=0,z=0,k=10,sz=1)=>new THREE.CylinderGeometry(r1,r0,l,k,1).scale(1,1,sz).translate(x,y+l/2,z),ball=(r,x,y,z,sx=1,sy=1,sz=1)=>new THREE.IcosahedronGeometry(r,2).scale(sx,sy,sz).translate(x,y,z),box=(w,h,d,x,y,z,rx=0)=>new THREE.BoxGeometry(w,h,d).rotateX(rx).translate(x,y,z);
     for(const i of [0,1]){
@@ -293,14 +294,14 @@ function startHole({scene,level,camera,night=null,layer=null,fx=null,say=(k,...a
     put(box(.27,.33,.13,0,.30,.185),CHEST,DARK);put(box(.21,.13,.05,0,.22,.265),CHEST,HEM);put(box(.275,.028,.135,0,.36,.187),CHEST,TAPE);put(new THREE.CylinderGeometry(.062,.062,.33,10).rotateZ(PI/2).translate(0,.505,.175),CHEST,TAPE);for(const x of [-.11,.11]){put(new THREE.CylinderGeometry(.064,.064,.025,10).rotateZ(PI/2).translate(x,.505,.175),CHEST,0x17181b);put(box(.042,.34,.02,x,.36,-.128,-.10),CHEST,DARK);}
     // The hood; in it only the dark.
     put(ball(.135,0,.005,.012,.94,1.10,1.06),HEAD,CLOTH);put(ball(.115,0,-.065,.035,1.05,.9,1.),HEAD,CLOTH);put(ball(.103,0,-.018,-.066,.86,1.02,.84),HEAD,0x050506);
-    const g=new THREE.BufferGeometry();for(const [k,a,n] of [['position',pos,3],['normal',nor,3],['tint',tint,3],['bone',bone,1]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));
-    const m=new THREE.Mesh(g,shader({side:THREE.DoubleSide,uniforms:me,vertexShader:`uniform mat4 bones[${BONES}];attribute vec3 tint;attribute float bone;varying vec3 p,n,c,q;varying float b;void main(){mat4 B=bones[int(bone+.5)];vec4 w=B*vec4(position,1.);q=position*3.+bone;b=bone;p=w.xyz;n=mat3(B)*normal;c=tint;gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader:`uniform float near;varying vec3 p,n,c,q;varying float b;void main(){
+    const g=new THREE.BufferGeometry();for(const [k,a,n] of [['position',pos,3],['normal',nor,3],['tint',tint,3],['bone',bone,1],['flat2',flat,2]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));
+    const m=new THREE.Mesh(g,shader({side:THREE.DoubleSide,uniforms:me,vertexShader:`uniform mat4 bones[${BONES}];attribute vec3 tint;attribute float bone;attribute vec2 flat2;varying vec2 w2;varying vec3 p,n,c,q;varying float b;void main(){w2=flat2;mat4 B=bones[int(bone+.5)];vec4 w=B*vec4(position,1.);q=position*3.+bone;b=bone;p=w.xyz;n=mat3(B)*normal;c=tint;gl_Position=projectionMatrix*viewMatrix*w;}`,
+      fragmentShader:`uniform float near;uniform sampler2D skin;varying vec2 w2;varying vec3 p,n,c,q;varying float b;void main(){
         // (As the camera comes into their head, what is not the hands thins out.)
         if(b>1.5&&near<1.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>near)discard;
-        vec3 N=normalize(n),E=normalize(cameraPosition-p);if(dot(N,E)<0.)N=-N;float g=tex(q.xy*.31+q.z*.2).r,f=tex(q.xy*1.7+q.zz).g;vec3 a=c*.62*(.62+.5*g+.25*f);float in_=1.-smoothstep(.5,7.5,p.z-${H.Z.toFixed(1)});
+        vec3 N=normalize(n),E=normalize(cameraPosition-p);if(dot(N,E)<0.)N=-N;float g=tex(q.xy*.31+q.z*.2).r,f=tex(q.xy*1.7+q.zz).g;vec3 a=(w2.x<-.5?c:texture2D(skin,w2).rgb)*.62*(.62+.5*g+.25*f);float in_=1.-smoothstep(.5,7.5,p.z-${H.Z.toFixed(1)});
         vec3 d=normalize(lamps_[0]+lamps_[1]-2.*p);float rim=pow(1.-max(0.,dot(N,E)),2.5)*max(0.,dot(N,d)+.35);
-        gl_FragColor=vec4((haze(a*plainLight(p,N,.3+.7*in_,in_),p)+a*(lampGlow(p,N)*.5+lampBeam(p,N)*.35)+vec3(.9,.62,.34)*rim*.22*lampOn())*mix(.6,1.,near),1.);}`}));m.frustumCulled=false;m.matrixAutoUpdate=false;group.add(m);return m;
+        gl_FragColor=vec4((haze(a*plainLight(p,N,.3+.7*in_,in_),p)+a*(lampGlow(p,N)*.5+lampBeam(p,N)*.35)+vec3(.9,.62,.34)*rim*.22*lampOn())*mix(b<1.5?.95:.6,1.,near),1.);}`}));m.frustumCulled=false;m.matrixAutoUpdate=false;group.add(m);return m;
   })();
   // A limb from a to b, in two pieces, its joint towards pole. A piece: along its y, from its lower end.
   const A=new V(),B=new V(),J=new V(),X=new V(),Y=new V(),Z=new V(),W=new V(),one=new V(1,1,1);
@@ -319,7 +320,7 @@ function startHole({scene,level,camera,night=null,layer=null,fx=null,say=(k,...a
       // The hand: at the side, swinging; up; into the rock.
       const g=S.grips.find(g=>g.i===i),up=soft(g.t-.50,g.t-.14,t),down=cl((t-g.t+.12)/.12)**2;
       hand.set(s*.07,-.44,-.17+b.swing*s*.17).applyQuaternion(turn).add(sh);tilt('carry',i,turn,QA);QA.slerp(tilt('raise',i,turn,QB),up);spot.set(s*.05,.30,-.10).applyQuaternion(turn).add(sh);hand.lerp(spot,up);
-      if(down>0){TIP.copy(pickaxe.TIP).multiplyScalar(SIZE);TIP.x*=s;TIP.applyQuaternion(PLANTED[i]);place([g.o,g.h,g.u],spot).sub(TIP);hand.lerp(spot,down);QA.slerp(PLANTED[i],down);}
+      if(down>0){pickaxe.blade(.07,TIP).multiplyScalar(SIZE);TIP.x*=s;TIP.applyQuaternion(PLANTED[i]);place([g.o,g.h,g.u],spot).sub(TIP);hand.lerp(spot,down);QA.slerp(PLANTED[i],down);}
       bones[PICK+i].compose(hand,QA,one).multiply(flip[i]);wrist.set(.012,-.09,.03).applyMatrix4(bones[PICK+i]);
       side.copy(right).multiplyScalar(s*(.7-.38*down)).addScaledVector(fwd,-.35);side.y-=.8;limb(bones[ARM+i],bones[FORE+i],sh,wrist,.31,.31,side,fwd);
       // The leg.

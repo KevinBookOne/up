@@ -133,7 +133,7 @@ function horseLevel(o={}){
   function normal(x,y,z,e=.1){const a=plain(x+e,y,z)-plain(x-e,y,z),b=plain(x,y+e,z)-plain(x,y-e,z),c=plain(x,y,z+e)-plain(x,y,z-e),l=hypot(a,b,c)||1;return [a/l,b/l,c/l];}
   let tex=null,ts=31337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const level={
-    name:'horse',title:'WIND HORSE',goal:'Call your horse',note:'Test room: a horse made of wind, and a foot of the giant to catch up with. If it steps on you, you are dead.',
+    name:'horse',revolver:true,title:'WIND HORSE',goal:'Call your horse',note:'Test room: a horse made of wind, and a foot of the giant to catch up with. If it steps on you, you are dead.',
     live:false,bloomLuma:false,kit:[],noCrystals:true,egg:null,start:START,sight:1700,SIDE:640,DOTS:2048,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,
     R,RING,hill,begin:!!o.begin/* START2 */,LAND:999,TOP,FOOT:null,HEART:null,SOLE:FOOT,LEG,LIPS,SPOTS,BIG,LEDGES:[START],LEANS:-.3,GROUND,KINDS,STONES,footField,ground,normal,rock:plain,F:rock,toFoot,walk,centre:()=>[0,0],from,
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<-.3}),
