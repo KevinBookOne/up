@@ -313,7 +313,9 @@ function bubbleHold(p,bubble,space){
     p.onBubble=!!p.ground&&p.y<low(p.x,p.z)+.11&&!(space&&space.floorAt(p.x,p.z,p.y)>p.y-.03);
     if(p.onBubble){const d=[p.x-b.c[0],p.y+R.BODY-b.c[1],p.z-b.c[2]],k=r/hypot(...d);for(let i=0;i<3;i++)feet[i]=b.c[i]+d[i]*k;}
   }
-  return {keep,low,high,floor,fits,wall,feet,get active(){return !!now();}};
+  // Another frame (the walking giant: full-room.js, body.moves): the body has been told anew by f([x,y,z]) -> [x,y,z], and so is its last place here.
+  function turn(f){if(!last)return;[last.x,last.y,last.z]=f([last.x,last.y+.9,last.z]);last.y-=.9;const q=f(feet);for(let i=0;i<3;i++)feet[i]=q[i];}
+  return {keep,low,high,floor,fits,wall,feet,turn,get active(){return !!now();}};
 }
 
 // The creatures of a room with a bubble, as a pure simulation (no drawing): a flood of them pours out of the
@@ -884,7 +886,7 @@ function crystalSystem(scene,p,fight,pick=null){
   const $=id=>document.getElementById(id);
   const floorY=0;
   // The bubble costs a crystal, but not in the test rooms (level.js).
-  const ENDS=!(typeof ENDLESS!=='undefined'&&ENDLESS);
+  const ENDS=!(typeof ENDLESS!=='undefined'&&ENDLESS)||!!world.crystalsCount;// (crystalsCount: here they count all the same: giant-crystals.js)
   const state={stock:R.STOCK,bubble:null,handBack:1,shock:-1,shockAt:new V(),deployed:0,bursts:0,lastBurst:null};
   const hold=bubbleHold(p,()=>state.bubble,world.space||null);
   // ----- the hand: an open glove, palm up, low at the right, the crystal turning just over it -----
@@ -948,7 +950,7 @@ function crystalSystem(scene,p,fight,pick=null){
   const ringMat=new THREE.MeshBasicMaterial({color:0xaee8ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   const shock=new THREE.Mesh(new THREE.RingGeometry(.94,1,96).rotateX(-PI/2),ringMat);shock.visible=false;scene.add(shock);
   const shell=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.MeshBasicMaterial({color:0xbfeaff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide}));
-  shell.visible=false;scene.add(shell);
+  shell.visible=false;scene.add(shell);scene.userData.bubble=[out.group,bubble,shock,shell];// (for who makes their shaders ready: giant-crystals.js)
 
   // ----- the wall clusters (world.clusters): mined with the pickaxe, HITS hits each, YIELD crystals -----
   const clusterArt=(world.clusters||[]).map((q,i)=>{
@@ -1307,8 +1309,10 @@ function crystalSystem(scene,p,fight,pick=null){
     if(swarm)swarm.reset();if(feet)feet.hush();
     hud();
   }
+  // Another frame: the bubble, the crystal on its way to its middle and the ring of a burst go along (f: a place, old -> new).
+  function turn(f){const b=state.bubble;if(b){const y=bubbleU.floorY.value;if(y>-900)bubbleU.floorY.value=f([b.c[0],y,b.c[2]])[1];const c=f(b.c),q=f(b.from);for(let i=0;i<3;i++){b.c[i]=c[i];b.from[i]=q[i];}}hold.turn(f);if(state.shock>=0)state.shockAt.set(...f(state.shockAt.toArray()));}
   reset();
-  return {state,swarm,mine,click,update,draw,reset,hold,
+  return {state,swarm,mine,click,update,draw,reset,hold,turn,
     get bubbleLife(){return state.bubble?state.bubble.life:R.LIFE;},
     // The bubble as the rules see it, for checks: {c, r, age, phase, left} or null.
     get bubble(){const b=state.bubble;return b?{c:b.c.slice(),r:R.radiusAt(b.age,b.life),age:b.age,phase:R.phase(b.age,b.life),left:R.left(b.age,b.life)}:null;},

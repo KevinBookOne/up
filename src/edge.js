@@ -146,7 +146,7 @@ function edgePlay(scene,p,fight,level,room,o){
   function body(dt){
     if(S.fade==='out'){S.dark=min(1,S.dark+dt/R.DARK);if(S.dark>=1){S.fade='in';S.falls++;const k=S.kept;o.put();if(o.give)o.give(k);start();S.kept=k;told('start');}}
     else if(S.fade==='in'){S.dark=max(0,S.dark-dt/R.LIGHT);if(!S.dark)S.fade='';}
-    const w=where(),s=climb.state;E.pull[0]=E.pull[1]=E.pull[2]=0;E.tire=1;
+    const w=level.safe&&level.safe()/* CRYSTALS: in a bubble */?S.here=null:where(),s=climb.state;E.pull[0]=E.pull[1]=E.pull[2]=0;E.tire=1;
     if(!w){Object.assign(B,{st:'',k:0,near:0,felt:0,lift:0,d:-1e9});return room.body(dt);}
     const holds=climb.active&&s.mode!=='mantle';
     const e=s.mode==='mantle'&&!B.st?null:R.step(c,B,hands(w),{holds,stands:p.ground,tired:holds&&s.stam<=1e-9},dt);

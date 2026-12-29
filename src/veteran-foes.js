@@ -244,7 +244,7 @@ function foesPlay(scene,p,fight,level,list,o,room){
     const s=climb.state,v=climb.active?s.v:{x:p.vx,y:p.vy,z:p.vz},at=[p.x,p.y+.95,p.z];
     herds.forEach((H,i)=>{
       if(!turn(H))return;const a=spot(H.to,at);H.him=H.him||{};Object.assign(H.him,{on:him.on,rest:him.rest,drag:way(H.to,M.S.air),blow:way(H.to,M.S.blow)});
-      H.update(dt,{at:a,y:a[1]-.95,v:way(H.to,[v.x,v.y,v.z]),eye:spot(H.to,[p.x,eyeY(),p.z]),bubble:null},H.him);H.grow(12);
+      H.update(dt,{at:a,y:a[1]-.95,v:way(H.to,[v.x,v.y,v.z]),eye:spot(H.to,[p.x,eyeY(),p.z]),bubble:level.bubble?level.bubble(H.to):null/* CRYSTALS */},H.him);H.grow(12);
       for(const e of H.pack.events.splice(0))if(e.type==='carried'){if(typeof audio!=='undefined'&&audio.latch)audio.latch.shed(0);}else if(e.type!=='gone')H.said.events.push({...e,...e.at?{at:spot(H.fro,e.at)}:null,...e.feet?{feet:e.feet.map(f=>spot(H.fro,f))}:null,...e.n?{n:way(H.fro,e.n)}:null});heard[i](at);
     });
     if(feet)feet.hear(dt);

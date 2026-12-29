@@ -35,7 +35,7 @@ function veteranLevel(){
     demo:(scene,p,fight)=>veteranPlay(tripPlay(scene,p,fight,level),p,level,q,scene)});
   // (No tree of his stands in the long tear, nor where one comes out in it.)
   {const S=journeyRock.at(q),c=q.camps[0];for(const [x,y] of [[33,85],[37,88],[40.5,91],[44,95]])for(const o of [0,8,16])level.keep.push({part:q.part,at:S.place(c.u+x,c.v+y,o),own:o>0});}
-  giantFoes(level,q.sleepers);giantBolts(level,q.bolts);tornArmour(level,{wall:q,rock:veteranArmourBase,...veteranArmourFoot});level.saplings=parts=>veteranGarden.saplings(q,parts);
+  giantFoes(level,q.sleepers);giantBolts(level,q.bolts);tornArmour(level,{wall:q,rock:veteranArmourBase,...veteranArmourFoot});giantCrystals(level,q.crystals);level.saplings=parts=>veteranGarden.saplings(q,parts);
   return level;
 }
 

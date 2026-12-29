@@ -465,6 +465,8 @@ const game = (() => {
     if(typeof handLight!=='undefined')handLight.view(dt,world,camera);// (the light of the place on your hands: hand-light.js)
     fight.render(renderer,dt,active);
     if(demo&&demo.render)demo.render(renderer,camera);
+    // (Hands that do not belong in the picture yet: drawn all the same, so that their shaders are there, and wiped away.)
+    if(demo&&demo.handless&&demo.handless())renderer.clear();
     renderer.setClearColor(0,1);px.value=scale;one.value=fine;
     renderer.setRenderTarget(null);
     renderer.render(screen,camera);

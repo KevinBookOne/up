@@ -209,8 +209,10 @@ const shaders = (() => {
       vec3 bloom=glow(uv,2.+up)*.14+glow(uv,3.5+up)*.20+glow(uv,5.+up)*.38+glow(uv,6.8+up)*.46;
       c=c*(1.-hand.a)+hand.rgb*handLight;/* NIGHT */
       c+=bloom*vec3(.63,.51,.34)*(1.-c*.64);
-      vec2 r=(uv-.5)*2.;
-      c*=1.-.21*dot(r,r);
+      // (The edges a little darker, as in a cave; under his open sky it would be a dark ring round the picture.)
+      #ifndef OPEN
+        vec2 r=(uv-.5)*2.;c*=1.-.21*dot(r,r);
+      #endif
       c=(c-.055)*1.075+.047;
       c=mix(c,vec3(dot(c,vec3(.30,.58,.12))),.069);
       float grain=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
@@ -255,7 +257,7 @@ const shaders = (() => {
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
       uniforms:{frame:{value:frame.texture},depth:{value:frame.depthTexture},front:{value:front.texture},range:{value:new THREE.Vector2(camera.near,camera.far)},fine:uniforms.fine,handLight:uniforms.handLight/* NIGHT */,t:uniforms.t},depthTest:false,depthWrite:false,
       // Bloom keys on red in the Caldera's lava light; on the brighter of red and green elsewhere.
-      defines:world.bloomLuma?{LUMA:1}:{},
+      defines:{...(world.bloomLuma?{LUMA:1}:{}),...(world.sight?{OPEN:1}:{})},
       vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader:post
     }));

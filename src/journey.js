@@ -163,7 +163,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
       if(R.inside(q,x,y,z))return through();
       if(q.belts&&over.size<q.belts.length){const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),l=picks(q);for(const z of q.belts)if(!over.has(z)&&R.above(K,z,a,h,p.ground,l)){over.add(z);S.flew=true;}}
       // (Nobody stands on the iron: whoever comes down on it slides off, out and towards the rock one can climb.)
-      const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),b=max(K.shut(a,h),K.shut(a,h-.15));if(p.ground&&!climb.active&&b>.15&&b<K.WIDE+.3&&!(K.metal&&!K.metal(a,h-.1,K.uv(x,y,z)[2]))/* VET */&&!(K.ribs&&K.ribs(a,h-.1,K.uv(x,y,z)[2])<.5)/* LIFT: on the rib one stands */&&!(level.bolts&&level.bolts.stands)/* VET: and on a giant bolt */){const to=K.inward?K.inward(a,h)[0]/* VET */:a<K.at0(h)?1:-1;p.ground=false;p.grace=0;p.y+=.02;p.vx=q.n[0]*2.4+q.s[0]*to*1.6;p.vz=q.n[1]*2.4+q.s[1]*to*1.6;p.vy=min(p.vy,-1);}
+      const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),b=max(K.shut(a,h),K.shut(a,h-.15));if(p.ground&&!climb.active&&b>.15&&b<K.WIDE+.3&&!(K.metal&&!K.metal(a,h-.1,K.uv(x,y,z)[2]))/* VET */&&!(K.ribs&&K.ribs(a,h-.1,K.uv(x,y,z)[2])<.5)/* LIFT: on the rib one stands */&&!(level.bolts&&level.bolts.stands)/* VET: and on a giant bolt */&&!(level.safe&&level.safe())/* CRYSTALS: nor out of a bubble */){const to=K.inward?K.inward(a,h)[0]/* VET */:a<K.at0(h)?1:-1;p.ground=false;p.grace=0;p.y+=.02;p.vx=q.n[0]*2.4+q.s[0]*to*1.6;p.vz=q.n[1]*2.4+q.s[1]*to*1.6;p.vy=min(p.vy,-1);}
       const [,v,w]=journeyRock.at(q).uv(x,y,z);if(v<R.low(q)||w-journeyRock.at(q).base(...journeyRock.at(q).uv(x,y,z))>R.AWAY)return fall();
     }else if(!climb.active&&p.ground)return fall();
   }

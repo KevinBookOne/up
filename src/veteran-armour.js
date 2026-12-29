@@ -18,7 +18,7 @@ function tornArmour(level,o){
   if(level.keep)for(const [u,v,w] of A.clear())level.keep.push({part,at:[q.n[0]*w+q.s[0]*u,v,q.n[1]*w+q.s[1]*u],own:1});
   // Whoever comes to stand on the edge of a plate slides off, out from the wall and towards the wound. (Farther out on the armour: journey.js.)
   function step(){
-    if(!body||body.S.here!==mine||body.S.wait||!p.ground||room.climb.active||!iron({x:p.x,y:p.y-.05,z:p.z}))return;const [u,v]=uvw(p),to=S.inward(u,v)[0]*1.6;p.ground=false;p.grace=0;p.y+=.02;p.vx=q.n[0]*2.4+q.s[0]*to;p.vz=q.n[1]*2.4+q.s[1]*to;p.vy=Math.min(p.vy,-1);
+    if(!body||body.S.here!==mine||body.S.wait||!p.ground||room.climb.active||level.safe&&level.safe()/* CRYSTALS: not in a bubble: it would only shake him there; as it bursts he slides off */||!iron({x:p.x,y:p.y-.05,z:p.z}))return;const [u,v]=uvw(p),to=S.inward(u,v)[0]*1.6;p.ground=false;p.grace=0;p.y+=.02;p.vx=q.n[0]*2.4+q.s[0]*to;p.vz=q.n[1]*2.4+q.s[1]*to;p.vy=Math.min(p.vy,-1);
   }
   const demo=level.demo;level.demo=(scene,me,fight)=>{
     const base=demo(scene,me,fight);p=me;room=base;body=level.body;near=body.near;mine=body.part(part);const was=near.S.more;

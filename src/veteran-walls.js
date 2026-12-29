@@ -69,6 +69,8 @@ const veteranWalls=(()=>{
     [-10,67.5,17,1.8,9,6,'whole']].map(([x,y,long,thick,tilt,turn,kind])=>({u:X+x,v:Y+y,long,thick,tilt,turn,kind}));
   // CREATURES asleep (veteran-foes.js), high up, 7 m and more beside every way, 3.8 m and more from the armour (it hangs in up to 2 m, their beds are 2.1 m wide): who wakes one has gone to look for it. [x, y, how many].
   const sleepers=[[-7.5,80.4,2],[26,69.4,1],[-7.9,103.1,1]];
+  // THE BLUE CRYSTALS (giant-crystals.js): [x, y]: one over the start, in one's first look, the others off every way: one sees them glint from afar. In that order: over the start; high at the garden's rim, seen from the start; on the pillar's far side; under the first roof; over the second one's right end, where his DOWN throws one (or one climbs round to it); beside the sleepers on the shield; in the short tear on the left; three far out in the long tear on the right.
+  const crystals=[[-2.1,3.6],[-24.9,23.6],[-7.3,38.9],[22.2,33.4],[27.4,77],[-3.1,79.6],[-28.4,72.4],[43.4,92.9],[44.1,94.2],[45.2,94.6]];
   // THE SIGN somebody has scratched into the rock beside the gap: an arrow to it, under it a lantern. Strokes [x, y] ..
   const sign=[[[22.96,30.79],[24.81,30.9]],[[24.22,31.34],[24.85,30.9],[24.33,30.42]],[[23.33,30.3],[23.78,30.3],[23.85,29.75],[23.26,29.75],[23.33,30.3]],[[23.55,30.3],[23.55,30.49]],[[23.55,30.12],[23.55,29.9]]];
   // THE GARDEN (veteran-garden.js): roots come down over the edges of its floors: [x, y, metres before the rock, how thick] ..; small trees: [x, y of the floor, metres behind its edge, kind (0 round, 1 fir, 2 bush), how high, how wide, tone]; old ropes: [x, y, how long].
@@ -78,7 +80,7 @@ const veteranWalls=(()=>{
   const U=l=>l.map(([x,y,...r])=>[X+x,Y+y,...r]);
   return [{id:'scar',...(typeof veteranBase!=='undefined'?veteranBase:{}),mid:X+4,half:44,rim:1.3,over:[.14,.33,X-18,X-9],leans:[[X-10,X+4,Y,.02]],tiers:[{pts:U(TERRACE)},{pts:U(HIGH)}],seed:5,outline:U(outline),lines:lines.map(l=>({...l,pts:U(l.pts),...(l.top!==undefined?{top:Y+l.top}:{})})),bumps:U(bumps),pits:typeof giantBolts!=='undefined'?giantBolts.bumps(bolts):[],faces:[{size:7,out:.40,tilt:.08,soft:1.6,seed:5},{size:17,out:1.1,tilt:.05,soft:2.4,seed:9}],ledges,below,
     brows:brows.map(l=>({...l,pts:U(l.pts),top:Y+l.top})),hollows:hollows.map(c=>({...c,u:X+c.u,v:Y+c.v,floor:Y+c.floor})),holes:holes.map(l=>({...l,pts:U(l.pts),...(l.floor!==undefined?{floor:Y+l.floor}:{})})),stones:U(stones),steps:steps.map(([x,y,e,w,d])=>[X+x,Y+y,e,w,d,.5]),
-    burst:U([[26.8,29.7,3.4],[40.6,91.6,3]]),sleepers:sleepers.map(([x,y,n])=>({u:X+x,v:Y+y,n})),sign:sign.map(U),glow:[X+33.6,Y+28.5,-7.5],dark:U([[28.2,30.3,-1.1],[29.2,30.4,-2.4],[30.2,30.5,-3.8],[31.2,30.5,-5]]),roots:roots.map(U),saplings:U(saplings),oldRopes:U(oldRopes),
+    burst:U([[26.8,29.7,3.4],[40.6,91.6,3]]),sleepers:sleepers.map(([x,y,n])=>({u:X+x,v:Y+y,n})),crystals:crystals.map(([x,y])=>({u:X+x,v:Y+y})),sign:sign.map(U),glow:[X+33.6,Y+28.5,-7.5],dark:U([[28.2,30.3,-1.1],[29.2,30.4,-2.4],[30.2,30.5,-3.8],[31.2,30.5,-5]]),roots:roots.map(U),saplings:U(saplings),oldRopes:U(oldRopes),
     garden:U(lines[0].pts.map(([x,y,w])=>[x,y,w+3.5])),camps:camps.map(c=>({...c,u:X+c.x,v:Y+c.y})),bolts,door:{u:X,v:Y+100}}];
 })();
 if(typeof module!=='undefined')module.exports={veteranWalls};

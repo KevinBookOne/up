@@ -225,6 +225,7 @@ function fullPlay(scene,p,fight,level){
   level.moves={drag:body.carry,blow:body.blow,heave:body.heave,share:body.share,on(e,d){if(e==='swept')body.swept(d.why);if(e!=='launch')rides(e,d);},scratch(d){if(base.fx&&Math.random()<.5){base.fx.chips(d.to,d.n,2,{speed:1.8});if(Math.random()<.4)base.fx.dust(d.to,d.n,1);}}};
   if(level.bolts)level.bolts.holds(level.moves);// VET: a firm pick in the wood of a giant bolt (veteran-bolts.js)
   if(level.trip&&typeof edgeMoves!=='undefined')edgeMoves(level);   // JOURNEY: the storm at the borders of a climb pulls, too (edge.js)
+  if(level.shelter)level.shelter(level.moves);const safe=()=>!!level.safe&&level.safe();// CRYSTALS: in a bubble none of it reaches you (giant-crystals.js)
   if(typeof giantSound!=='undefined'&&typeof audio!=='undefined')giantSound.ready();
   // SWING (swing.js): rope sticks on your belt: a rope hangs from his rock and goes with him, as in the small room (giant-room.js), exactly.
   const RM=new THREE.Matrix4(),wind={drag:null,blow:null,heave:0};level.ride={S(){const s=body.jolts.M.S;wind.drag=level.moves.drag();wind.blow=s.blow;wind.heave=s.heave;return wind;},tell:()=>S.here<0?null:body.jolts.M.tell(),tug:()=>body.jolts.M.tug(),
@@ -282,7 +283,7 @@ function fullPlay(scene,p,fight,level){
     if(q&&(!F.last||F.last.q!==q.q)){F.last={q:q.q,name:q.name,on:false};say('giant',BEFORE[q.name]||'creak',.75+.25*big,-.85*side(q.to));}
     if(q&&q.on&&!F.last.on){F.last.on=true;say('giant',AS[q.name]||'sweep',.75+.25*big,-.6*side(q.to));F.jolt=max(F.jolt,.3+.9*big);}
     F.hum+=((q?q.on?.7:q.near:0)*big-F.hum)*(1-exp(-dt*8));
-    const k=!q?0:q.on?max(min(1,hypot(...M.S.drag)/26),.42*min(1,v/6)):.42*q.near*big,D=body.carry();for(let i=0;i<3;i++)F.lean[i]+=((q?q.to[i]*k:D[i]*.05)-F.lean[i])*(1-exp(-dt*(q&&q.on?12:5)));
+    const k=!q?0:q.on?max(min(1,hypot(...M.S.drag)/26),.42*min(1,v/6)):.42*q.near*big,D=body.carry(),calm=safe()?.25:1/* CRYSTALS */;for(let i=0;i<3;i++)F.lean[i]+=((q?q.to[i]*k:D[i]*.05)*calm-F.lean[i])*(1-exp(-dt*(q&&q.on?12:5)));
     if(M.S.landed!==F.landed){F.landed=M.S.landed;F.jolt=max(F.jolt,.5+1.2*max(big,.4));F.far=min(3,.3+body.high()/2500);}
     if(F.far>0&&(F.far-=dt)<=0)say('giant','land',max(.35,1-body.high()/14000));
     if(F.fast>3&&v<.3&&F.last&&F.last.name){if(F.last.name!=='down'){say('giant','thud',.5);F.jolt=max(F.jolt,.35);}F.last.name='';}F.fast=v<.3?0:max(F.fast,v);
@@ -292,7 +293,7 @@ function fullPlay(scene,p,fight,level){
   // As in giant-room.js: the view gives way to the pull, and shakes, slow and wide; never into the rock.
   const clear=carryEye(),soft=carrySoft();
   function sway(camera,dt){
-    F.clock+=dt;const [x,y,z]=ropes.swinging?swingRules.STILL.drag/* SWING: all of you goes */:F.lean,c=Math.cos(p.yaw),s=Math.sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=F.jolt*(ropes.swinging?.25:1),t=F.clock*31,m=F.hum*.0035,sin=Math.sin,a=ahead>0?.17:.12,e=camera.position;
+    F.clock+=dt;const [x,y,z]=ropes.swinging?swingRules.STILL.drag/* SWING: all of you goes */:F.lean,c=Math.cos(p.yaw),s=Math.sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=F.jolt*(ropes.swinging||safe()/* CRYSTALS */?.25:1),t=F.clock*31,m=F.hum*.0035,sin=Math.sin,a=ahead>0?.17:.12,e=camera.position;
     e.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.022+sin(F.clock*61)*m;e.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.03+sin(F.clock*73+1)*m;e.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.022;
     camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
     {const v=climb.active?C.v:{x:p.vx,y:p.vy,z:p.vz};soft.step(e,[p.x+S.at.x,p.y+S.at.y,p.z+S.at.z],[v.x,v.y,v.z],dt,S.here+'/'+S.turns);}clear.step(e,level.rock,dt);// (carry.js: carrySoft, carryEye)
@@ -316,12 +317,13 @@ function fullPlay(scene,p,fight,level){
   level.part=()=>chute.open?3:ropePart(p)?ropePart(p)/* SWING */:S.seam&&!S.walk.rate?2:S.here<0?1:0;
   go(0);dark=1;
   return Object.assign(Object.create(room),{full:body,ropePart,drag:body.free,halt(){room.halt();say('giantAir',0);},go,runs,places:PL,get at(){return at;},get run(){return run;},
-    // (Until the rock round you is there you stay where you are.)
+    // (Until the rock round you is there you stay where you are, and the first picture stays: without hands, for nothing has told them yet what they hold.)
+    handless:()=>S.wait,
     body(dt){fight.state.weapon=fight.state.from='none';if(S.wait)return true;return room.body(dt);},hold(dt){if(S.wait){p.vx=p.vy=p.vz=0;return;}room.hold(dt);/* SWING */},
     key,update(dt){step(dt);vdt+=dt;if(S.here>=0&&!S.wait&&run){total+=dt;run.t+=dt;}room.update(dt);},
     view(camera){
       if(S.wait&&!vdt)body.rest();/* START */const dt=min(.1,vdt);vdt=0;camera.rotation.z+=S.roll;camera.position.add(S.off);room.view(camera);
-      {const l=C.hands.filter(h=>h.st==='stuck'),n=C.n||l[0]&&l[0].n,g=n||S.here<0?null:level.normal(p.x,p.y+1,p.z,.4),m=ropes.swinging?swingRules.STILL/* SWING */:body.jolts.M.S;flesh.step(dt,{blow:m.blow,heave:m.heave,feet:p.ground&&C.mode==='free'||C.footed,held:l.some(h=>h.deep),n:n||(g?{x:g[0],z:g[2]}:null)});flesh.on(camera,p.yaw);flesh.arms(room.arms);}
+      {const l=C.hands.filter(h=>h.st==='stuck'),n=C.n||l[0]&&l[0].n,g=n||S.here<0?null:level.normal(p.x,p.y+1,p.z,.4),m=ropes.swinging||safe()/* CRYSTALS */?swingRules.STILL/* SWING */:body.jolts.M.S;flesh.step(dt,{blow:m.blow,heave:m.heave,feet:p.ground&&C.mode==='free'||C.footed,held:l.some(h=>h.deep),n:n||(g?{x:g[0],z:g[2]}:null)});flesh.on(camera,p.yaw);flesh.arms(room.arms);}
       // (After it: sway keeps the eye out of the rock.)
       sway(camera,dt);
       room.arms.pose(C,camera);tellMove(dt);

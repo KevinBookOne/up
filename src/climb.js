@@ -214,7 +214,7 @@ function climbSystem(p,o){
   // carry: on a wall that moves, what that does to the hands (carryRules.hands), else null.
   // gun: hand: the one that holds it (-1: put away), held: switched to (key 2), t: seconds in it, load: reload left (s), want: fire once ready.
   const S={mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(o.revolver),n:null,carry:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,
-    v:{x:0,y:0,z:0},save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0};
+    v:{x:0,y:0,z:0},save:null,sv:0,mantle:null,duck:-1,low:0,got:0,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0};
   const eye=new V(),dir=new V(),ray=new THREE.Ray(),euler=new THREE.Euler(0,0,0,'YXZ'),hit={},moved={x:0,z:0},pt=new V();
   const stuck=()=>S.hands.filter(h=>h.st==='stuck');
   const bubble=()=>o.bubble&&o.bubble()||null;
@@ -274,6 +274,12 @@ function climbSystem(p,o){
       }
     }
     return r;
+  }
+  // A step aside of 2 cm (x, z: which way): is there no room for it where he is, but is there a little lower? (W lifts him until his head is at the roof. From then on no key aside did anything where that comes down by even a centimetre: every step would have ended with his head in it.)
+  const DUCK=[.02,.05,.1,.15,.2,.25];
+  function lower(x,z){
+    const fits=d=>{const y=p.y-d;K.slideCircle(p.x,p.z,p.x+x*.02,p.z+z*.02,y,H,moved);return (moved.x-p.x)*x+(moved.z-p.z)*z>.01&&!K.insideBody(moved.x,y,moved.z,H)&&!K.insideBody(p.x,y,p.z,H)&&(!K.brow||K.F(moved.x,y+R.EYE,moved.z)>=.06);};
+    return !fits(0)&&DUCK.some(fits);
   }
   // The ground under the feet, the bubble's inside too (it curves away under them: a hand over it still counts).
   const under=B=>{const f=K.floorAt(p.x,p.z,p.y);return B?max(f,B.low(p.x,p.z)):f;};
@@ -399,6 +405,7 @@ function climbSystem(p,o){
       if(f<p.y+.3||best&&best.r<=r||K.insideBody(x,f,z,H)||o.mayEdge&&!o.mayEdge(x,f,z)||B&&!(B.fits(x,f,z)&&B.fits(p.x,f,p.z)))continue;
       // The whole footprint on it, so the body does not teeter on the edge.
       if((K.over?K.over(x+cos(a)*.15,z+sin(a)*.15,f+K.STEP,f-.15):K.floorAt(x+cos(a)*.15,z+sin(a)*.15,f))<f-(o.beside?.14:.01))continue;
+      if(!stays(x,f,z))continue;
       let clear=true;
       for(let y=p.y;y<f&&clear;y+=.12)clear=!K.insideBody(p.x,y,p.z,H);
       // Nor may rock stand in the way over the edge.
@@ -406,6 +413,11 @@ function climbSystem(p,o){
       if(clear)best={x,y:f,z,r};
     }
     return best;
+  }
+  // Would he stay there? (Whoever stands is kept as far from the rock as his shoulders are wide, a ledge is only looked at as wide as his feet: so he is pushed out from the rock behind it, on a round rim again and again: there must be floor all the way until he stands. At the burst holes of THE VETERAN's bolts he crept over the edge within .1 s, and fell 10 and 23 m.)
+  function stays(x,y,z){
+    let f=y;for(let i=0;i<40;i++){if(K.pushOut(x,z,f+K.STEP,f+H,K.R||.35)<.0007)return true;x=K.pos[0];z=K.pos[1];f=K.floorAt(x,z,f);if(!(f>y-.15))return false;}
+    return false;
   }
   // S.ledge: kept up to date while on the wall (for the mark on it and for Space).
   function lookout(dt){
@@ -415,7 +427,10 @@ function climbSystem(p,o){
   function climbOn(q){allOut();S.mode='mantle';S.ledge=null;S.mantle={...q,t:0};emit('mantle');return true;}
   function mantling(dt){
     const m=S.mantle;m.t+=dt;
-    if(p.y<m.y-.01)shift(0,min(m.y-p.y,3.6*dt),0);
+    if(p.y<m.y-.01){
+      // (ledge() looks at this way each .12 m: a knob between two such places, .27 m from him in place of the .3 of his feet, held him under the edge till the time was up. That way has been promised: so he rises past it, as below over the edge.)
+      const y=p.y,up=min(m.y-y,3.6*dt);shift(0,up,0);if(p.y<=y&&!K.insideBody(p.x,y+up,p.z,H,.2))p.y=y+up;
+    }
     if(p.y>m.y-.3){
       const dx=m.x-p.x,dz=m.z-p.z,l=hypot(dx,dz),s=min(l,3.2*dt);
       // (JOURNEY: a hair short of it, held by a bump: it was seen that one can stand there: so it glides there, not down the wall.)
@@ -507,6 +522,8 @@ function climbSystem(p,o){
     }
     const n=S.n||list[0].n,rx=n.z,rz=-n.x,k=keys();
     let up=+k.has('KeyW')-k.has('KeyS'),side=sideways(n);
+    // (duck: his head is in the way of a step aside, a little lower it is not: he goes down for a moment, as by S, and W does not lift him again before he is past it.)
+    if(S.duck>-.3){S.duck-=dt;if(side)up=S.duck>0?-1:min(up,0);}
     if(S.footed&&up<0)up=0;
     const C=S.carry,q=C?C.keys:1;if(!q||S.pinned&&S.footed)up=side=0;// (dragged along, or pressed on, you climb slower: carried)
     const against=v=>C&&C.drags&&v<0?carryRules.AGAINST:1,qs=q*against(side*(C?C.u:0)),qu=q*against(up*(C?C.w:0));
@@ -544,6 +561,9 @@ function climbSystem(p,o){
     S.v.x=n.x*vn+rx*vt;S.v.z=n.z*vn+rz*vt;S.v.y=vy;
     const x=p.x,y=p.y,z=p.z,rests=!!o.carry&&S.footed&&!push;
     if(shift(S.v.x*dt,vy*dt,S.v.z*dt).up&&up>0&&o.space.brow)S.under=.3;
+    // (low: no lower than that, and what he still slides on, .25 m in all, until he has got on aside by 5 cm, got: not down and down where something else is in his way.)
+    const on1=((p.x-x)*rx+(p.z-z)*rz)*side;S.got+=on1;if(!side||S.got>.05){S.got=0;S.low=p.y-.2;}
+    if(side&&on1<abs(vt)*dt*.5&&p.y>S.low&&!S.footed&&!bubble()&&lower(rx*side,rz*side)){S.duck=.05;S.under=0;}
     // (On a wall that moves you rest by holding on: the pick never draws you off your feet, over the edge of a narrow ledge.)
     if(rests&&!onFloor()){Object.assign(p,{x,y,z});S.v.x=S.v.y=S.v.z=0;}
     if(hypot(p.x-x,p.z-z)<hypot(S.v.x,S.v.z)*dt*.5){S.v.x*=.5;S.v.z*=.5;}
@@ -644,7 +664,7 @@ function climbSystem(p,o){
   function halt(){for(const h of S.hands){h.down=h.want=false;if(h.st==='wind')R.rest(h,0);}}
   function reset(){
     Object.assign(S,{mode:'free',stam:R.FULL,hands:[R.hand(),R.hand()],gun:R.gun(o.revolver),n:null,carry:null,nojump:null,limit:null,ledge:null,look:0,stop:0,frozen:false,footed:false,v:{x:0,y:0,z:0},
-      save:null,sv:0,mantle:null,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0});
+      save:null,sv:0,mantle:null,duck:-1,low:0,got:0,warn:false,creak:0,used:0,bites:0,attacks:0,launches:0,hops:0,saves:0,scrapes:0,bounces:0,breaks:0,stabs:0});
     for(const q of tiles){q.state='whole';q.t=0;}
     p.ropeFling=false;
   }

@@ -43,7 +43,7 @@ const giantAir=(world,scene,o)=>{
   const {max,hypot,floor}=Math,V3=THREE.Vector3,M3=THREE.Matrix3,{cubes,tufts}=o,rules=airRules.make(),S=rules.S,A=giantAir.U,N=airRules.N;
   let seed=9091;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   // They are drawn after his plants, before all of them, with the same measure of depth (look.js, giantGreen: its scene).
-  const top=o.green.pairs[0][1].parent,U={look:{value:new M3()},here3:{value:new M3()},eyeW:cubes.U.eyeW,fast:{value:[new V3(),new V3()]},wall:{value:new THREE.Vector4(0,0,1,99)},wallAt:{value:new V3()},wallR:{value:new V3(1,0,0)},wallU:{value:new V3(0,1,0)},torn:{value:0},loose:{value:0},press:{value:new V3(0,0,1)},dot1:{value:.002}};
+  const top=o.green.pairs[0][1].parent,U={look:{value:new M3()},here3:{value:new M3()},eyeW:cubes.U.eyeW,fast:{value:[new V3(),new V3()]},wall:{value:new THREE.Vector4(0,0,1,99)},wallAt:{value:new V3()},wallR:{value:new V3(1,0,0)},wallU:{value:new V3(0,1,0)},torn:{value:0},loose:{value:0},press:{value:new V3(0,0,1)},dot1:{value:.002},hull:{value:new THREE.Vector4(0,0,0,0)}/* CRYSTALS: a bubble round you: its middle from your eye, how wide (0: none): nothing blows in it */};
   const still=world.glsl.replace(/gl_FragCoord/g,'vec4(0.)').replace(/\bfwidth\(/g,'abs(').replace(/\bdFd[xy]\(/g,'abs(').replace(/cameraPosition/g,'eyeW');
   // What lights a grain of it: sun, sky, and by night his core, lamps and the moon. (rel: from your eyes, in the frame.)
   const LIGHT='uniform vec3 eyeW;'+still+`uniform mat3 look,here3;vec3 lightAt(vec3 rel){vec3 w=eyeW+here3*rel,n=normalize(-here3*rel);vec3 q=(shadeMat*vec4(w,1.)).xyz;float s=q.x<.002||q.x>.998||q.y<.002||q.y>.998||q.z>1.?1.:step(q.z,texture2D(shadeMap,q.xy).r);if(night>0.)s*=smoothstep(0.,1.,(w.y-duskLine.x)/duskLine.y);
@@ -54,16 +54,17 @@ const giantAir=(world,scene,o)=>{
   const BOX=[[400,1.3],[200,2.5],[210,5],[320,6],[460,16],[600,48]],WALL=3,STONES=[60,3],LEAVES=640,LOTS=[...BOX.map(q=>q[0]),STONES[0],LEAVES],ALL=LOTS.reduce((a,b)=>a+b,0),OFFS=BOX.length+2,air=(()=>{
     const g=new THREE.InstancedBufferGeometry(),a=new Float32Array(ALL*4),k=new Float32Array(ALL*2);let i=0;LOTS.forEach((m,q)=>{for(let j=0;j<m;j++,i++){a.set([rand(),rand(),rand(),rand()],i*4);k.set([q,rand()],i*2);}});
     g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('at',new THREE.InstancedBufferAttribute(a,4));g.setAttribute('kind',new THREE.InstancedBufferAttribute(k,2));g.instanceCount=ALL;U.off={value:LOTS.map(()=>new V3())};
-    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...world.U,...U},transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:LIGHT+`uniform vec3 off[${OFFS}],fast[2],wallR,wallU,wallAt;uniform vec4 wall;uniform vec3 press;uniform float dot1,time,torn,loose;attribute vec4 at;attribute vec2 kind;varying vec4 vC;varying vec2 vU;varying vec3 vS;
+    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...world.U,...U},transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:LIGHT+`uniform vec3 off[${OFFS}],fast[2],wallR,wallU,wallAt;uniform vec4 wall,hull;uniform vec3 press;uniform float dot1,time,torn,loose;attribute vec4 at;attribute vec2 kind;varying vec4 vC;varying vec2 vU;varying vec3 vS;
+      float outside(vec3 p,float l){return hull.w>0.?smoothstep(hull.w-.05,hull.w+.1,length(p-hull.xyz)-l):1.;}   // CRYSTALS
       // A place on the rock before you: B: how wide the box, H: how far out from it, o: how far all has moved.
       vec3 onWall(float B,float H,vec3 o,out float k){vec2 m=mod(at.xy*B+o.xy+B*.5,B)-B*.5;float h=mod(at.z*H+o.z,H);k=1.-smoothstep(.36,.5,max(abs(m.x),abs(m.y))/B);return wallAt+wallR*m.x+wallU*m.y+wall.xyz*(h*h/H+.02);}
       vec3 inBox(float B,vec3 o,out float k){vec3 p=mod(at.xyz*B+o+B*.5,B)-B*.5,e=abs(p)/B;k=1.-smoothstep(.40,.5,max(e.x,max(e.y,e.z)));return p;}
       void main(){int q=int(kind.x+.5);float k=1.;vec3 p;vU=position.xy;
         if(q==${BOX.length}){   // a small stone, trickling the way he will go
-          float own=kind.y,l;p=onWall(${STONES[1].toFixed(1)},.5,off[q],k);l=length(p);k*=(1.-smoothstep(4.5,7.,wall.w))*smoothstep(own*.7,own*.7+.3,loose)*smoothstep(.3,.7,l);float s=(.007+.011*at.w)*(1.+.16*l)*k;
+          float own=kind.y,l;p=onWall(${STONES[1].toFixed(1)},.5,off[q],k);l=length(p);k*=outside(p,0.)/* CRYSTALS */*(1.-smoothstep(4.5,7.,wall.w))*smoothstep(own*.7,own*.7+.3,loose)*smoothstep(.3,.7,l);float s=(.007+.011*at.w)*(1.+.16*l)*k;
           vec3 X=normalize(cross(vec3(0.,1.,0.),p)+1e-4),Y=normalize(cross(p,X));vC=vec4(show(vec3(.215,.180,.140)*(.6+.7*own)*lightAt(p)*.75),1.);vS=vec3(own*6.28,0.,1.);gl_Position=k<.02?vec4(0.,0.,2.,1.):projectionMatrix*vec4(look*(p+(X*position.x*(.8+.5*own)+Y*position.y)*s),1.);return;}
         if(q==${BOX.length+1}){   // a leaf that he tears off
-          float B=at.w<.3?8.:at.w<.65?16.:48.,own=fract(at.w*37.7);p=inBox(B,off[q],k);float l=length(p);k*=smoothstep(own*.8,own*.8+.2,torn);p+=.35*vec3(sin(time*3.1+own*50.),sin(time*2.3+own*90.),cos(time*2.7+own*70.));
+          float B=at.w<.3?8.:at.w<.65?16.:48.,own=fract(at.w*37.7);p=inBox(B,off[q],k);float l=length(p);k*=smoothstep(own*.8,own*.8+.2,torn);p+=.35*vec3(sin(time*3.1+own*50.),sin(time*2.3+own*90.),cos(time*2.7+own*70.));k*=outside(p,.06);// CRYSTALS
           vec3 a=vec3(own*6.28+time*(3.+4.*own),at.x*6.28+time*(2.+5.*at.y),0.),X=vec3(cos(a.y),sin(a.x)*sin(a.y),cos(a.x)*sin(a.y)),Y=vec3(0.,cos(a.x),-sin(a.x));
           float s=max(.035+.045*at.z,dot1*l*2.6)*k*smoothstep(1.,2.4,l);vec3 c=own<.55?vec3(.10,.15,.035):own<.8?vec3(.28,.20,.05):vec3(.26,.10,.035);vC=vec4(show(c*lightAt(p)*(.7+.5*abs(Y.y))),1.);vS=vec3(0.,0.,2.);gl_Position=k<.01?vec4(0.,0.,2.,1.):projectionMatrix*vec4(look*(p+(X*position.x+Y*position.y*.6)*s),1.);return;}
         float B=${BOX.map(([,b],i)=>i<BOX.length-1?`q<${i+1}?${b.toFixed(1)}:`:b.toFixed(1)).join('')};vec3 f=q<4?fast[1]:fast[0];float v=length(f);
@@ -75,7 +76,7 @@ const giantAir=(world,scene,o)=>{
         float light=1.-smoothstep(.1,.8,night),l=length(p),big=step(.80,at.w),wide=(1.+.5*light)*max(dot1*l*mix(1.9,3.1,big),(q<1?.0020:q<2?.0032:q<4?.0055:.0080)*(1.+big)),go=smoothstep(.25,2.,v),len=max(wide,min(1.65*sqrt(v)*go*mix(.050,.15,smoothstep(1.5,20.,l))*(.65+.8*kind.y*kind.y),.34*l));vec3 d=v>.05?f/v:vec3(0.,1.,0.),s=normalize(cross(d,p/l)+1e-4);if(v<=.05)d=normalize(cross(s,p/l));
         // While he stands: a little dust that drifts.
         p+=(1.-go)*.05*vec3(sin(time*.7+at.x*40.),sin(time*.5+at.y*40.),cos(time*.6+at.z*40.))*B*.5;
-        k*=(q<1?smoothstep(.07,.18,l):q<2?smoothstep(.12,.32,l):smoothstep(.30,.75,l))*mix(q<${WALL}?.25:.16*step(.6,at.w),mix(1.,.85,big),go);if(k<.004){gl_Position=vec4(0.,0.,2.,1.);return;}
+        k*=(q<1?smoothstep(.07,.18,l):q<2?smoothstep(.12,.32,l):smoothstep(.30,.75,l))*mix(q<${WALL}?.25:.16*step(.6,at.w),mix(1.,.85,big),go);k*=outside(p,len);/* CRYSTALS */if(k<.004){gl_Position=vec4(0.,0.,2.,1.);return;}
         // Light grit with the colour of the light there, never dim: it has to be seen before dark rock and by night; by day, before the bright sky, it has a dark rim, and more of the grains are dark.
         float dark=step(mix(.93,.70,light),fract(at.w*7.3+kind.y*3.));vec3 L=lightAt(p),hue=L/max(max(L.r,max(L.g,L.b)),1e-3),c=dark>.5?show(vec3(.030,.025,.020)*L):max(show(vec3(.86,.78,.62)*L),vec3(.95,.90,.78)*mix(vec3(1.),hue,.4)*mix(.45,.88,go));
         vC=vec4(c,k);vS=vec3(go,dark>.5?0.:.7*light*go,0.);gl_Position=projectionMatrix*vec4(look*(p+d*position.y*len+s*position.x*wide),1.);}`,
