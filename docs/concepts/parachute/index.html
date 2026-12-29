@@ -43,7 +43,9 @@
 <script>
   const L = [['cloth', 'Old cloth', 'Round, striped and patched. Everyone knows at once what it is.'], ['leaf', 'Big leaf', 'One huge leaf on creepers. My pick: it belongs in the jungle.'],
     ['seed', 'Dandelion', 'A seed on the wind. You see through it, so it hides nothing.'], ['wing', 'Wing', 'A modern one, made of cells. It looks quick and easy to steer.'], ['cap', 'Mushroom', 'A mushroom\'s cap, its gills over your head. The funniest.']];
-  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><div class="pics"><video src="${id}.mp4" poster="${id}.jpg" autoplay loop muted playsinline aria-label="${name}"></video><div><div><img src="${id}.jpg" alt="${name}, from outside"><span>From outside</span></div><div><img src="${id}-you.jpg" alt="${name}, as you see it"><span>Looking up</span></div></div></div><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
+  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><div class="pics"><video data-tube="${id}.mp4" poster="${id}.jpg" autoplay loop muted playsinline aria-label="${name}"></video><div><div><img src="${id}.jpg" alt="${name}, from outside"><span>From outside</span></div><div><img src="${id}-you.jpg" alt="${name}, as you see it"><span>Looking up</span></div></div></div><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
 </script>
 </body>
 </html>
+
+<script src="../../report/tube.js"></script>

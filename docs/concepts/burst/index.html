@@ -38,7 +38,9 @@
   const L = [['pop', 'Pop', 'It swells like a balloon and bursts. Three legs fly off.'], ['splat', 'Slime', 'Purple drops, and each leaves a stain on the ground.'],
     ['fire', 'Little bomb', 'Fire, sparks, black smoke, burnt ground. The strongest, but it hides what comes behind it.'], ['blocks', 'Blocks', 'It falls into little blocks that jump and roll. My pick: it suits the pixel look and hides nothing.'],
     ['spores', 'Spores', 'A puff of glowing dust, and small mushrooms grow where it died.']];
-  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><video src="${id}.mp4" poster="${id}.jpg" autoplay loop muted playsinline aria-label="${name}"></video><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
+  document.querySelector('.looks').innerHTML = L.map(([id, name, line], i) => `<figure><video data-tube="${id}.mp4" poster="${id}.jpg" autoplay loop muted playsinline aria-label="${name}"></video><span class="mark">${'ABCDE'[i]}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
 </script>
 </body>
 </html>
+
+<script src="../../report/tube.js"></script>

@@ -44,7 +44,7 @@
     ['8', '8', 'Dull earth', 'A muffled blow into the ground, and a few crumbs.', 'land'], ['9', '9', 'Only a tremble', 'No blow at all, the ground just shakes.', 'land'], ['step-now', 'Now', 'The dong', 'To compare.', 'land']], [['A', 'A', 'Old iron ship', 'A huge iron hull bends and groans.'], ['B', 'B', 'War horn', 'A cracked horn, blown deep inside him.'], ['C', 'C', 'Lonely whale', 'A long, sad call in a stone cave.'],
     ['D', 'D', 'Old beast', 'A deep, rough roar from a chest as big as a hill.'], ['E', 'E', 'Waking machine', 'A growling engine and heavy gears.'], ['F', 'F', 'Moving mountain', 'Rock grinds on rock, almost like a voice.']],
     [['G', 'G', 'Today\'s voice, louder', 'The same stone groan.'], ['now', 'Before', 'As it was', 'To compare.']]];
-  document.querySelectorAll('.looks').forEach((box, n) => box.innerHTML = L[n].map(([id, k, name, line, still = 'step']) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video src="${id}.mp4" poster="${still}.jpg" preload="metadata" playsinline></video><i></i></button><span class="mark ${id}">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join(''));
+  document.querySelectorAll('.looks').forEach((box, n) => box.innerHTML = L[n].map(([id, k, name, line, still = 'step']) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video data-tube="${id}.mp4" poster="${still}.jpg" preload="metadata" playsinline></video><i></i></button><span class="mark ${id}">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join(''));
   const films = [...document.querySelectorAll('.film')], stop = b => { const v = b.firstChild; v.pause(); b.classList.remove('playing'); };
   for (const b of films) {
     const v = b.firstChild;
@@ -54,3 +54,5 @@
 </script>
 </body>
 </html>
+
+<script src="../../report/tube.js"></script>

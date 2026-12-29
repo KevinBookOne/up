@@ -165,9 +165,9 @@
   .reel .go { position: absolute; right: 14px; bottom: 14px; width: 52px; height: 52px; background: #15110bc4; clip-path: var(--cut); display: grid; place-items: center; transition: background .15s, color .15s; }
   .reel .go svg { width: 22px; height: 22px; fill: currentColor; shape-rendering: crispEdges; }
   .reel.live .go { visibility: hidden; }
-  button.reel:hover .go { background: var(--ember); color: #241607; }
-  button.reel:focus-visible { outline: none; }
-  button.reel:focus-visible::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--ember); clip-path: var(--cut); }
+  :is(a, button).reel:hover .go { background: var(--ember); color: #241607; }
+  :is(a, button).reel:focus-visible { outline: none; }
+  :is(a, button).reel:focus-visible::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--ember); clip-path: var(--cut); }
   .reel.pend { background: repeating-conic-gradient(#2a2319 0 25%, #241e15 0 50%) 0 0/18px 18px; display: grid; place-items: center; color: var(--dim); font-size: 16px; font-weight: 600; }
   .reel.pend span { background: var(--rock); padding: 6px 12px; }
   .row .what { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 16px; font-weight: 600; line-height: 1.2; }
@@ -179,14 +179,17 @@
   .row .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 14px; font-size: 16px; }
   .shot { display: block; width: 100%; position: relative; clip-path: var(--cut); background: var(--deep); aspect-ratio: 16/9; overflow: hidden; }
   .shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s cubic-bezier(.2,.7,.2,1), filter .2s; }
-  button.shot:hover img, button.shot:hover video { transform: scale(1.035); filter: brightness(1.12); }
-  button.shot:focus-visible { outline: none; }
-  button.shot:focus-visible::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--ember); clip-path: var(--cut); }
+  :is(a, button).shot:hover img, button.shot:hover video { transform: scale(1.035); filter: brightness(1.12); }
+  :is(a, button).shot:focus-visible { outline: none; }
+  :is(a, button).shot:focus-visible::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--ember); clip-path: var(--cut); }
   .shot .go { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; background: #15110bc4; clip-path: var(--cut); display: grid; place-items: center; transition: background .15s, color .15s; }
   .shot .go svg { width: 18px; height: 18px; fill: currentColor; shape-rendering: crispEdges; }
-  button.shot:hover .go { background: var(--ember); color: #241607; }
+  :is(a, button).shot:hover .go { background: var(--ember); color: #241607; }
   .shot.pend { background: repeating-conic-gradient(#2a2319 0 25%, #241e15 0 50%) 0 0/18px 18px; display: grid; place-items: center; color: var(--dim); font-size: 15px; font-weight: 600; cursor: default; }
   .shot.pend span { background: var(--rock); padding: 6px 12px; }
+  /* a film that is on YouTube: a link in place of the button */
+  a:is(.reel, .shot, .away) { color: inherit; text-decoration: none; } .day li a.shot { margin-left: 0; } .choices ol .shot { margin-bottom: 8px; }
+  dialog .film .away { display: block; position: relative; } dialog .film .away .go { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; background: #15110bc4; clip-path: var(--cut); display: grid; place-items: center; } .away .go svg { width: 34px; height: 34px; fill: currentColor; shape-rendering: crispEdges; } .away:hover .go { color: var(--ember); }
   .strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .strip > div { width: 92px; font-size: 14px; line-height: 1.25; color: var(--dim); }
   .strip .shot { margin-bottom: 5px; } .strip > div:hover { color: var(--bone); }
@@ -331,7 +334,7 @@
   <div class="film"></div><div class="strip"></div><div class="info"></div>
 </div></dialog>
 <div id="tip" role="status" hidden></div>
-<script src="docs/report/dates.js"></script>
+<script src="docs/report/dates.js"></script><script src="docs/report/tube.js"></script>
 <script src="docs/concepts/giant-veteran/maps.js"></script><script src="docs/concepts/giant-veteran/plan.js"></script><script src="docs/concepts/giant-veteran/book.js"></script><script>{const b=document.getElementById('planBox'),n=document.querySelector('nav'),t=()=>b.style.setProperty('--top',n.offsetHeight+'px');t();addEventListener('resize',t);veteranBook(b,'docs/concepts/',{inPage:true});}</script>
 <script>
 'use strict';
@@ -366,6 +369,12 @@ const JOURNEY = [
 
 // Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
 const CHOICES = [
+  {name: 'Sliding on a rope', pick: '1', page: 'docs/concepts/slide-ride/index.html', dir: 'docs/concepts/slide-ride/',
+    options: [['1', 'Both hands'], ['2', 'One hand']]},
+  {name: 'The new shield beetle', pick: '2', page: 'docs/concepts/beetle-looks/index.html', dir: 'docs/concepts/beetle-looks/',
+    options: [['1', 'The ram', '1.jpg'], ['2', 'The bomb', '2.jpg'], ['3', 'The blade', '3.jpg']]},
+  {name: 'The sound of the shield beetle', pick: '1', page: 'docs/concepts/beetle-sounds/index.html', dir: 'docs/concepts/beetle-sounds/',
+    options: [['1', 'Deep and slow'], ['2', 'Rough and angry'], ['3', 'Fast and sharp']]},
   {name: 'Six modern pickaxes', pick: '3', page: 'docs/concepts/pickaxe-looks-2/index.html', dir: 'docs/concepts/pickaxe-looks-2/',
     options: [['1', 'The ice tool', '1.jpg'], ['2', 'The twin of revolver K', '2.jpg'], ['3', 'The black one', '3.jpg'], ['4', 'The light one', '4.jpg'], ['5', 'The rescue tool', '5.jpg'], ['6', 'The heavy breaker', '6.jpg']]},
   {name: 'Four big modern revolvers', pick: 'K, 1.7 times', page: 'docs/concepts/revolver-looks-3/index.html', dir: 'docs/concepts/revolver-looks-3/',
@@ -709,6 +718,9 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-30', 'game', 'The 108 old films (cut ideas, old sounds and looks) are on YouTube now. On the public page a press on one opens YouTube at the right second; on your computer all plays from the disk as before.', '', ['Film 1', 'https://youtu.be/bgZsd7NSCqQ']],
+  ['2026-12-29', 'climbing', 'Repaired: edges that threw you down again are not offered any more, and under a roof you duck and climb on.', 'before-after/climb-repair.mp4', ['Open', 'index.html?level=veteran']],
+  ['2026-12-29', 'climbing', 'Ten blue crystals on his foot. Each gives you one bubble (Q): five seconds of rest, whatever he does.', '', ['Open', 'index.html?level=veteran']],
   ['2026-12-29', 'game', 'Repaired: at the start of the giant\'s levels the old handgun stood in the picture for some seconds.', '', ['Open', 'index.html?level=veteran']],
   ['2026-12-29', 'game', 'One page for the plan, all creatures and all mechanisms, with a map of the three ways for each part. It is here on the report and in the level editor.', '', ['Open', 'docs/concepts/giant-veteran/book.html']],
   ['2026-12-29', 'game', 'No dark ring round the picture any more under the open sky.', '', ['Open', 'index.html?level=veteran']],
@@ -1176,6 +1188,8 @@ const icon = (k, c) => { const s = squares(ICONS[k]); if (c !== undefined) s.sty
 // Online (tools/publish.py) the backups and the text files are not there: no links to them.
 const gone = href => /^https?:/.test(location.protocol) && /^(backups\/|README|CHANGELOG|recordings\/$)/.test(href);
 const link = ([name, href]) => gone(href) ? null : el('a', {href}, name);
+// Old films are on YouTube, for the public page only (docs/report/tube.js); at home onTube() says '' and all plays from the disk.
+const out = (href, name) => ({href, target: '_blank', rel: 'noopener', 'aria-label': `Play ${name}, on YouTube`});
 for (const a of document.querySelectorAll('footer a')) if (gone(a.getAttribute('href'))) a.remove();
 
 // ---------- the name, in squares ----------
@@ -1350,7 +1364,7 @@ function table(head, rows) { return el('div.scroll', {}, el('table', {}, el('the
   draw(1.2); if (!STILL) { let t = 1.2; run($('.journey'), dt => draw(t += dt), 24); }
 }
 $('.choices').append(...CHOICES.map(c => el('li' + (c.pick ? '.made' : ''), {}, el('h4', {}, c.name, el('span.chip.' + (c.pick ? 'done' : 'build'), {}, c.pick ? 'You chose ' + c.pick : 'Your turn')),
-  el('ol' + (c.options.some(o => o[3]) ? '.clips' : c.options.some(o => o[2]) ? '' : '.words'), {}, c.options.map(([k, n, src, clip]) => el('li' + ((c.pick || '').includes(k) ? '.pick' : ''), {}, clip ? el('video', {'data-src': c.dir + clip, poster: c.dir + src, muted: true, loop: true, playsInline: true, preload: 'none', 'aria-label': n}) : src && el('img', {src: c.dir + src, alt: '', loading: 'lazy'}), el('b', {}, k), n))), link([c.pick ? 'See them again' : c.page.includes('sounds') ? 'Listen and choose' : 'Look and choose', c.page]))));
+  el('ol' + (c.options.some(o => o[3]) ? '.clips' : c.options.some(o => o[2]) ? '' : '.words'), {}, c.options.map(([k, n, src, clip]) => el('li' + ((c.pick || '').includes(k) ? '.pick' : ''), {}, clip && onTube(c.dir + clip) ? el('a.shot', out(onTube(c.dir + clip), c.name + ', ' + n), el('img', {src: c.dir + src, alt: '', loading: 'lazy'}), el('span.go', {}, squares(ICONS.play)), tubeTag(15)) : clip ? el('video', {'data-src': c.dir + clip, poster: c.dir + src, muted: true, loop: true, playsInline: true, preload: 'none', 'aria-label': n}) : src && el('img', {src: c.dir + src, alt: '', loading: 'lazy'}), el('b', {}, k), n))), link([c.pick ? 'See them again' : c.page.includes('sounds') ? 'Listen and choose' : 'Look and choose', c.page]))));
 // The clips of a choice play only while you see them.
 const plays = new IntersectionObserver(l => l.forEach(({target: v, isIntersecting: on}) => { if (!on) return v.pause(); v.muted = true; if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); }), {rootMargin: '80px'});
 if (!STILL) $$('.choices video').forEach(v => plays.observe(v));
@@ -1359,6 +1373,7 @@ $('.ideas').append(...PLANNED.map(p => el('li', {}, el('h4', {}, p.name), [p.q, 
 // ---------- pictures and videos ----------
 const FILES = 'recordings/', POSTERS = 'docs/report/posters/', asMedia = m => typeof m === 'string' ? {src: m} : m;
 const labelOf = m => m.label || (m.src.startsWith('before-after/') ? 'Before / after' : 'In use');
+const away = m => m.src ? onTube(FILES + m.src, m.from) : '';
 const nameOf = m => m.pic || m.src.replace(/\.mp4$/, '').replace(/\//g, '_');
 // What posters.sh wrote down of a video: [date and time, width, height]; nothing: not there, or the script has not run since.
 const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
@@ -1376,6 +1391,7 @@ function clip(m, props) {
 // The small picture of a video as a button; pending: a tile that says so.
 function shot(m, see, open, name) {
   if (!see) return el('span.shot.pend', {}, el('span', {}, 'video pending'));
+  if (away(m)) return el('a.shot', out(away(m), `${name}: ${labelOf(m)}`), sight(see, m), el('span.go', {}, squares(ICONS.play)), tubeTag(11));
   return el('button.shot', {type: 'button', 'aria-label': `${m.img ? 'Show' : 'Play'} ${name}: ${labelOf(m)}`, onclick: open}, sight(see, m), !m.img && el('span.go', {}, squares(ICONS.play)));
 }
 const strip = (list, name, open) => el('div.strip', {}, list.map(({m, see, i}) => el('div', {'data-i': i}, shot(m, see, () => open(i), name), el('span', {}, labelOf(m)))));
@@ -1415,9 +1431,11 @@ function fill(row, found) { // found: what look() saw of the videos the script d
   let film = el('span.reel.pend', {style: 'aspect-ratio:32/9'}, el('span', {}, 'video pending'));
   if (main.see) {
     const big = main.see.video || main.m.img ? main.see : {img: POSTERS + 'big/' + nameOf(main.m) + '.jpg'};
-    film = el('button.reel', {type: 'button', style: `aspect-ratio:${size ? size[1] + '/' + size[2] : '16/9'}`, 'aria-label': `${main.m.img ? 'Show' : 'Play'} ${card.name}, large`, onclick: () => open(main.i)}, sight(big, main.m), main.m.src && el('span.go', {}, squares(ICONS.play)));
+    const style = `aspect-ratio:${size ? size[1] + '/' + size[2] : '16/9'}`, far = away(main.m);
+    film = far ? el('a.reel', {style, ...out(far, card.name)}, sight(big, main.m), el('span.go', {}, squares(ICONS.play)), tubeTag(17))
+      : el('button.reel', {type: 'button', style, 'aria-label': `${main.m.img ? 'Show' : 'Play'} ${card.name}, large`, onclick: () => open(main.i)}, sight(big, main.m), main.m.src && el('span.go', {}, squares(ICONS.play)));
     if (big.img && main.m.src) $('img', film).onerror = e => { e.target.onerror = null; e.target.src = main.see.img; };
-    if (big.img && main.m.src) { const f = {node: film, m: main.m}; films.push(f); film.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') preview.hover(f); }); }
+    if (big.img && main.m.src && !far) { const f = {node: film, m: main.m}; films.push(f); film.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') preview.hover(f); }); }
   }
   node.replaceChildren(el('div', {}, film), el('div', {},
     el('div.what', {}, icon(card.kind, ''), KINDS[card.kind], time && el('time', {datetime: time.replace(' ', 'T')}, time.slice(11, 16))),
@@ -1447,6 +1465,7 @@ const viewer = (() => {
   function play(i) {
     stop(); at = i; const m = asMedia(card.media[i]);
     if (m.img) film.append(el('a', {href: m.img, target: '_blank', title: 'Full size'}, el('img', {src: m.img, alt: card.name + ', ' + labelOf(m)})));
+    else if (away(m)) film.append(el('a.away', out(away(m), card.name), el('img', {src: POSTERS + 'big/' + nameOf(m) + '.jpg', alt: ''}), el('span.go', {}, squares(ICONS.play)), tubeTag(20)));
     else {
       const v = clip(m, {controls: true}); v.muted = !SOUND.includes(m.src);
       v.addEventListener('error', () => { if (v.getAttribute('src')) film.replaceChildren(el('span.shot.pend', {}, el('span', {}, 'video pending'))); }); film.append(v); v.play().catch(() => {});

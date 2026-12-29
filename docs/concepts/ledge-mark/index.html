@@ -27,7 +27,7 @@
 <main>
   <header>
     <div><h1>Which mark for a ledge?</h1><p>All six are drawn into the real game, at the same spot. Tell me the letter. Two together is fine too, for example A + C.</p></div>
-    <figure><video src="old.mp4" autoplay loop muted playsinline aria-label="The green arrow in the game now"></video><figcaption>Now: the green arrow</figcaption></figure>
+    <figure><video data-tube="old.mp4" autoplay loop muted playsinline aria-label="The green arrow in the game now"></video><figcaption>Now: the green arrow</figcaption></figure>
   </header>
   <div class="grid"></div>
 </main>
@@ -41,9 +41,11 @@
     ['hand', 'Climber sign', 'A small sign in the frame of the tutorial cards.'],
   ];
   document.querySelector('.grid').innerHTML = MARKS.map(([id, name, line], i) =>
-    `<figure><video src="${id}.mp4" autoplay loop muted playsinline aria-label="${name}"></video><figcaption><b>${'ABCDEF'[i]}</b><div><h2>${name}</h2><p>${line}</p></div></figcaption></figure>`).join('');
+    `<figure><video data-tube="${id}.mp4" autoplay loop muted playsinline aria-label="${name}"></video><figcaption><b>${'ABCDEF'[i]}</b><div><h2>${name}</h2><p>${line}</p></div></figcaption></figure>`).join('');
   // Less motion wished for: still pictures, with the controls to play them.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('video')) { v.autoplay = false; v.pause(); v.controls = true; }
 </script>
 </body>
 </html>
+
+<script src="../../report/tube.js"></script>

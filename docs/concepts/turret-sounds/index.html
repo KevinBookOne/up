@@ -35,7 +35,7 @@
   const L = [['now', 'Now', 'As it is', 'A dull thud with no crack.'], ['A', 'A', 'Heavy machine gun', 'A hard, deep punch, and a short echo off the rock. My pick.'], ['B', 'B', 'Cannon', 'The biggest: a deep boom that rolls on into the next shot.'],
     ['C', 'C', 'Sentry gun', 'A sharp, tight crack, the shortest of the five.'], ['D', 'D', 'Iron hammer', 'A crack, then the iron parts slam back and forward.'], ['E', 'E', 'Three at once', 'A quick burst each time it fires: brrt, brrt.']];
   const box = document.querySelector('.looks');
-  box.innerHTML = L.map(([id, k, name, line]) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video src="${id}.mp4" poster="shot.jpg" preload="auto" playsinline></video><i></i></button><span class="mark">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
+  box.innerHTML = L.map(([id, k, name, line]) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video data-tube="${id}.mp4" poster="shot.jpg" preload="auto" playsinline></video><i></i></button><span class="mark">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join('');
   const films = [...box.querySelectorAll('.film')], stop = b => { const v = b.firstChild; v.pause(); b.classList.remove('playing'); };
   for (const b of films) {
     const v = b.firstChild;
@@ -45,3 +45,5 @@
 </script>
 </body>
 </html>
+
+<script src="../../report/tube.js"></script>

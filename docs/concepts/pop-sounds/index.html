@@ -44,7 +44,7 @@
     ['I', 'I', 'Rubber balloon', 'One long, broad bang.'], ['J', 'J', 'Seed pod', 'A dry, woody crack. The brightest.'], ['K', 'K', 'Leather bag', 'A low thump of air, and leather rips.']],
     [['A', 'A', 'Dry balloon', 'The skin creaks, then one short, dry snap.'], ['B', 'B', 'Ripe fruit', 'A dull, wet burst, and bits slap down.'], ['C', 'C', 'Hollow cork', 'A short, hollow knock.'],
     ['D', 'D', 'Soft puff', 'A small tick, and the air goes out.'], ['E', 'E', 'Dry shell', 'A few quick cracks, with a soft wet end.'], ['now', 'Now', 'In the game today', 'A puff of noise and a falling whistle.']]];
-  document.querySelectorAll('.looks').forEach((box, n) => box.innerHTML = L[n].map(([id, k, name, line]) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video src="${id}.mp4" poster="shot.jpg" preload="metadata" playsinline></video><i></i></button><span class="mark ${id}">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join(''));
+  document.querySelectorAll('.looks').forEach((box, n) => box.innerHTML = L[n].map(([id, k, name, line]) => `<figure><button class="film" type="button" aria-label="Play: ${name}"><video data-tube="${id}.mp4" poster="shot.jpg" preload="metadata" playsinline></video><i></i></button><span class="mark ${id}">${k}</span><figcaption><h2>${name}</h2><p>${line}</p></figcaption></figure>`).join(''));
   const films = [...document.querySelectorAll('.film')], stop = b => { const v = b.firstChild; v.pause(); b.classList.remove('playing'); };
   for (const b of films) {
     const v = b.firstChild;
@@ -54,3 +54,5 @@
 </script>
 </body>
 </html>
+
+<script src="../../report/tube.js"></script>
