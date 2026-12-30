@@ -316,6 +316,8 @@
 <!-- ============================ 2 ============================ -->
 <section class="part" id="videos"><div class="wrap wide">
   <div class="lead"><h2>Videos</h2></div>
+  <style>#byHand video{display:block;width:100%;aspect-ratio:16/9;background:#171310;border-radius:12px}</style>
+  <div id="byHand" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin:0 0 44px"></div>
   <div class="filter" role="group" aria-label="Show"></div>
   <div id="shelf"></div>
 </div></section>
@@ -334,7 +336,7 @@
   <div class="film"></div><div class="strip"></div><div class="info"></div>
 </div></dialog>
 <div id="tip" role="status" hidden></div>
-<script src="docs/report/dates.js"></script><script src="docs/report/tube.js"></script>
+<script src="docs/report/dates.js"></script><script src="docs/report/tube.js"></script><script src="docs/films/list.js"></script>
 <script src="docs/concepts/giant-veteran/maps.js"></script><script src="docs/concepts/giant-veteran/plan.js"></script><script src="docs/concepts/giant-veteran/book.js"></script><script>{const b=document.getElementById('planBox'),n=document.querySelector('nav'),t=()=>b.style.setProperty('--top',n.offsetHeight+'px');t();addEventListener('resize',t);veteranBook(b,'docs/concepts/',{inPage:true});}</script>
 <script>
 'use strict';
@@ -718,6 +720,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2026-12-30', 'game', 'Fourteen films, played and recorded by hand, stand first under Videos: climbing, shooting, the giant, the ride to his foot, his four moves, the big bird, the false stone, the snail, the banner, the harpoon, the clock.', '', ['Only the films', 'docs/films/index.html']],
   ['2026-12-30', 'game', 'The revolver is the gun of every level now, in the tutorial too: hold F, five bullets, loaded one by one. The rifle and the turret stay.', 'before-after/revolver-everywhere.mp4'],
   ['2026-12-30', 'game', 'Seven films, played and recorded by hand: the climbing, the giant, his foot, the false stone, the war banner, the harpoon, the clock.', '', ['The films', 'docs/films/index.html']],
   ['2026-12-30', 'game', 'A record button: F9, or the button on the start and pause page, films what you play, with sound. F9 again saves it in your Downloads.', 'before-after/recorder.mp4'],
@@ -1449,6 +1452,7 @@ function fill(row, found) { // found: what look() saw of the videos the script d
     rest.length ? strip(rest, card.name, open) : null, late > 0 && main.see && el('p.late', {}, late === 1 ? 'One more video pending' : late + ' more videos pending'),
     card.chip || card.open ? el('div.foot', {}, card.chip && el('span.chip.' + card.chip, {}, CHIPS[card.chip]), (card.open || []).map(link)) : null));
 }
+handFilms($('#byHand'), 'docs/films/');// The owner's own films, before all others.
 {
   const shelf = $('#shelf'), bar = $('.filter'), lines = [], plain = el('ul.plain', {}, ASIDE.filter(([, , l]) => !l.some(a => gone(a[1]))).map(([n, w, l]) => el('li', {}, el('b', {}, n), el('span', {}, w, l.flatMap(a => [' ', link(a)])))));
   const kinds = ['all', 'climbing', 'weapons', 'gadgets', 'creatures', 'rooms', 'tutorial', 'aside', ...CARDS.some(c => c.kind === 'game') ? ['game'] : []];
