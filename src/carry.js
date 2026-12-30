@@ -139,6 +139,7 @@ const carryRules=(()=>{
     const {hypot,max,min,exp}=Math,H=S.heave,b=S.blow,w=hypot(b[0],b[2]),k=q.torn>0?q.pull:p.swung?SWUNG:1,away=S.t-q.at;q.torn-=dt;
     // (Back from the wall: who only held on where he stood has stood there all the while; who comes from elsewhere has just arrived.)
     if(S.t-q.at>.1)q.been=hypot(p.x-q.x,p.y-q.y,p.z-q.z)<1.2?q.been+S.t-q.at:0;q.at=S.t;if(p.ground){q.been+=dt;q.air=0;q.x=p.x;q.y=p.y;q.z=p.z;}else if((q.air+=dt)>HOPS)q.been=0;
+    if(p.fresh){placed(q,S);q.been=-p.fresh;p.fresh=0;}// BANNER: up from the cloth: he has just arrived, whatever he stood on before; fresh: so many s more to take hold (war-banner.js: reach)
     if(H<=.3&&w<=.3){q.ripe=q.been>BALANCE;q.swept=false;}
     // Where the flight counts from: where you stood, or left the wall; when Space was pressed.
     if(p.ground||away>.05)q.base=p.y;if(p.ground||away>.05||H<-.3)q.fly=null;const wait=p.jumpWait||0;if(p.leapt||!p.ground&&wait>q.wait)q.space=S.t;p.leapt=false;q.wait=max(0,wait);p.borne=!!q.fly&&q.fly.k<.25&&p.y>q.fly.base-1;/* (chute.js: he lets you down softly himself) */

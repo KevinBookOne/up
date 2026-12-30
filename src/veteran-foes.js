@@ -240,7 +240,7 @@ function foesPlay(scene,p,fight,level,list,o,room){
     room.update(dt);
     // Set down somewhere else: those on you are off, all lie at their places again.
     if((near.S.puts||0)!==puts){puts=near.S.puts;cover.clear();if(feet)feet.hush();for(const H of herds)H.home(anew);anew=false;rest=R.CALM;fell=false;}
-    if(B.wait)return;fair(dt);const M=body.jolts.M,q=M.tell();him.on=!!q&&q.on;him.name=q?q.name:'';him.t=q?q.t:9;him.rest=rest>0||fell;
+    if(B.wait)return;fair(dt);const M=body.jolts.M,q=M.tell();him.on=!!q&&q.on;him.name=q?q.name:'';him.t=q?q.t:9;him.rest=rest>0||fell||!!level.perils&&level.perils.some(q=>q.on());/* BEETLE: one danger at a time (foe-beetle.js) */
     const s=climb.state,v=climb.active?s.v:{x:p.vx,y:p.vy,z:p.vz},at=[p.x,p.y+.95,p.z];
     herds.forEach((H,i)=>{
       if(!turn(H))return;const a=spot(H.to,at);H.him=H.him||{};Object.assign(H.him,{on:him.on,rest:him.rest,drag:way(H.to,M.S.air),blow:way(H.to,M.S.blow)});

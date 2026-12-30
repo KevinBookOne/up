@@ -228,7 +228,7 @@ function bow(level,list,o={}){
   const M=()=>body?body.jolts.M:room.giant?room.giant.M:room.course?room.course.M:null;
   // s until he moves; Infinity: he stands and goes on standing.
   function calm(tell){if(o.calm)return o.calm();if(tell)return tell.on?0:max(0,-tell.t);if(body)return body.S.walk.rate>0&&!body.S.calm?body.jolts.until():Infinity;const C=room.course;return C?C.due??0:Infinity;}
-  const others=()=>(level.busy||[]).some(f=>f!==busy&&f())||!!(room.cover&&room.cover.onYou&&room.cover.onYou())||!!(room.herds&&room.herds.some(H=>H.pack.list.some(c=>c.st==='crouch'||c.st==='leap'))),busy=()=>all.some(b=>b.S.st==='sign');(level.busy=level.busy||[]).push(busy);
+  const others=()=>(level.busy||[]).some(f=>f!==busy&&f())||(level.perils||[]).some(q=>q.who!=='bow'&&q.on())/* ALL: the one list of dangers: listener, beetle, mine, vines */||!!(room.cover&&room.cover.onYou&&room.cover.onYou())||!!(room.herds&&room.herds.some(H=>H.pack.list.some(c=>c.st==='crouch'||c.st==='leap'))),busy=()=>all.some(b=>b.S.st==='sign');(level.busy=level.busy||[]).push(busy);(level.perils=level.perils||[]).push({who:'bow',on:busy});
   function you(dt){
     const s=room.climb.state,m=s.mode,hangs=m==='hang'||room.climb.active&&s.footed,stands=p.ground&&m==='free',swings=!!(room.sticks&&room.sticks.swinging),glides=!!(room.chute&&room.chute.open);
     if(!hangs&&!stands){if(p.vy<-6||m==='save'||m==='scrape')S.fell=true;S.holds=0;}else S.holds+=dt;

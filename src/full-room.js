@@ -80,7 +80,7 @@ function fullBody(p,o){
   const leg=n=>{const s=n<0?'':o.parts[n];return /^(thigh|shin|foot|toes)/.test(s)?s.slice(-1):/^(pelvis|waist|chest)$/.test(s)?'L':'';};   // (Round his open middle: the left one, for only then the root there reaches the stone below.)
   function step(dt,held,bites){
     // Is the rock there?
-    if(S.wait){near.update(middle(),24);if(near.ready(8,0)&&near.ready(30,1)&&(!S.whole||S.whole())/* JOURNEY: a whole climb */&&(!o.painted||o.painted())/* START: and no picture has to wait for a shader any more */){S.wait=false;if(o.deep)o.deep(2);const y=o.space().floorAt(p.x,p.z,p.y+.8,.8);if(y>p.y-6)p.y=y;}return;}
+    if(S.wait){near.update(middle(),24);if(near.ready(8,0)&&near.ready(30,1)&&(!S.whole||S.whole())/* JOURNEY: a whole climb */&&(!o.painted||o.painted())/* START: and no picture has to wait for a shader any more */){S.wait=false;if(o.deep)o.deep(2);if(!(held&&bites.length)){const y=o.space().floorAt(p.x,p.z,p.y+.8,.8);if(y>p.y-6)p.y=y;}/* who hangs on a pick stays there */}return;}
     // (JOURNEY: nobody waits in the middle of a climb: its rock is there; a thigh that swings by has none yet, and that is no matter. Only where his own rock is missing one is lost: far outside.)
     if(S.lost){if(near.S.own<2.2)S.lost();}else if(!near.ready(2.2,0)){S.wait=true;S.hold=true;return;}
     along();

@@ -381,7 +381,7 @@ function bombRoom(scene,p,fight,level){
     else if(e==='tick')play('bombTick',d.k,d.at?near(d.at):1);
     else if(e==='throw')play('pickWhiff');
     else if(e==='bounce')play('bombBounce',near(d.at)*Math.min(1,d.v/9));
-    else if(e==='boom')boom(d.at);
+    else if(e==='boom'){boom(d.at);if(typeof giantNoise!=='undefined')giantNoise.yours(p,giantNoise.LOUD.blast,'blast');}// NOISE (noise.js): they come to who threw it
   }
   // ---------- the explosion ----------
   let blown=false;

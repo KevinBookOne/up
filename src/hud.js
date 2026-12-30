@@ -175,7 +175,7 @@ const screenHud = (() => {
   }
 
   const items=[],off=new Set(),white={seen:R.FULL,hp:R.FULL,wait:0};let clock=0,places=()=>[];
-  return {rules:R,NAMES,
+  return {rules:R,NAMES,icons:ICONS/* STONE: for the sign of a pick that is away (false-stone-cord.js) */,
     item(id,read){const q=items.find(o=>o.id===id);if(q)q.read=read;else items.push({id,read,on:null});},
     places(read){places=read;},
     tags(l){named=l;if(page)page.r='';},

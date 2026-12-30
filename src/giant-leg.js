@@ -30,7 +30,7 @@ const giantLeg=(()=>{
   return {WIDE,DEEP,CORNER,ROW,ROUND,deg,TAU,hash,ease,slab,out,column,radius};
 })();
 
-function giantLevel(o={}){// CRAB: o.shape({LIPS, TREES, SPIKES}): a room may have ledges of its own
+function giantLevel(o={}){const dig=o.dig||null;// CRAB: o.shape({LIPS, TREES, SPIKES}): a room may have ledges of its own; LISTENER: o.dig(x, y, z, a: metres to the rock there) -> as it is with that room's own holes in it; FALL: o.carve(x, y, z, metres to his plain face) -> metres to what is cut out of it there (less than 0: air)
   const {abs,min,max,hypot,atan2,sin,cos,PI}=Math,L=giantLeg,{deg}=L,{smin,smax}=caveMath,noise=caveNoise(20261226);
   // TOP: the ledge over his knee, where the way ends. RING: how far the ledge you start on stands out, all the way round.
   const TOP=38,RING=3.1,THIGH=.66,BOX={x0:-13,x1:13,y0:-4,y1:57,z0:-13.5,z1:13.5,cell:.25};// LIFT: up to 57 m, for the collar (47 before)
@@ -83,7 +83,7 @@ function giantLevel(o={}){// CRAB: o.shape({LIPS, TREES, SPIKES}): a room may ha
       }
       // The collar of rock you start on; it leans out from below.
       if(ring){const k=max(0,min(1,(y+4.6)/4.4));a=smin(a,smax((base-RING*L.ease(k)*(1+.09*noise(x*.35,y*.3,z*.35)))*.8,y-.09*noise(x*.5,0,z*.5)-.04*noise(x*1.3,0,z*1.3),.3),.35);}
-      return a;
+      return dig?dig(x,y,z,a)/* LISTENER */:o.carve?smax(a,-o.carve(x,y,z,base),.15)/* FALL */:a;
     };
   }
   const field=caveField(layer,BOX),rock=field.at;

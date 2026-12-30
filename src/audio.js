@@ -662,6 +662,19 @@ const audio = (() => {
           air.a.g.gain.setTargetAtTime(3*q.air,t,.12);air.h.g.gain.setTargetAtTime(3*q.howl,t,.12);air.h.s.playbackRate.setTargetAtTime(q.pace,t,.2);air.f.frequency.setTargetAtTime(q.tone,t,.12);air.p.pan.setTargetAtTime(q.pan,t,.1);
         }};
     })(),
+    // ---------- the camp fire (fire-sound.js) ----------
+    // fire(what, v, pan): strike, kindle, whoof, fizz, each played as one source; fireBurn(v, pan): the nearest fire that burns: how loud, from where; 0 ends it.
+    ...(()=>{
+      const kept=new Map(),buffer=what=>{const x=fireSound.next(what);let b=kept.get(x);if(!b){b=ctx.createBuffer(1,x.length,fireSound.RATE);b.getChannelData(0).set(x);kept.set(x,b);}return b;};let air=null;
+      return {
+        fire(what,v=1,pan=0){if(!ctx||!playing||muted||!(v>.03)||typeof fireSound==='undefined'||!fireSound.KINDS[what])return;const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(what);g.gain.value=3*v;q.pan.value=.7*Math.max(-1,Math.min(1,pan));s.connect(g).connect(q).connect(bus);s.start();},
+        fireBurn(v,pan=0){
+          const t=ctx?ctx.currentTime:0;
+          if(!(v>.004)||!ctx||!playing||muted){if(air){air.g.gain.setTargetAtTime(0,t,.15);air.s.stop(t+1);air=null;}return;}
+          if(!air){const s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();s.buffer=buffer('burn');s.loop=true;g.gain.setValueAtTime(0,t);s.connect(g).connect(p).connect(bus);s.start(0,3);air={s,g,p};}
+          air.g.gain.setTargetAtTime(3*v,t,.15);air.p.pan.setTargetAtTime(.75*Math.max(-1,Math.min(1,pan)),t,.1);
+        }};
+    })(),
     // ---------- the wind horse (horse-sound.js) ----------
     // horse(what, v, pan): call, hoof, breath, burst, mount, leap, gone, shade, each played as one source; horseAir(level, pitch 0..1): the wind of its speed, 0 ends it.
     ...(()=>{
@@ -683,15 +696,15 @@ const audio = (() => {
       return {iron(what,v=1,pan=0){if(!ctx||!playing||muted||!(v>.03)||!wheelSound.KINDS[what])return;const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(what,v<.6?1:0);g.gain.value=3*v;q.pan.value=.75*Math.max(-1,Math.min(1,pan));s.connect(g).connect(q).connect(bus);s.start();}};
     })(),
     // ---------- his parts (parts/kit-sound.js) ----------
-    // part(x: samples, {v, pan, pitch, wait, rate}): once, wait s from now; partLoop(key, x, v, pan, pitch): round and round, v 0 ends it.
+    // part(x: samples, {v, pan, pitch, wait, rate, corner}): once, wait s from now; partLoop(key, x, v, pan, pitch, rate, corner): round and round, v 0 ends it. corner: what is above it (Hz) is lost on the way (0: nothing).
     ...(()=>{
-      const kept=new Map(),buffer=(x,rate)=>{let b=kept.get(x);if(!b){b=ctx.createBuffer(1,x.length,rate);b.getChannelData(0).set(x);kept.set(x,b);}return b;},loops={};
+      const kept=new Map(),buffer=(x,rate)=>{let b=kept.get(x);if(!b){b=ctx.createBuffer(1,x.length,rate);b.getChannelData(0).set(x);kept.set(x,b);}return b;},loops={},dull=(s,corner)=>{if(!corner)return s;const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=-6;f.frequency.value=corner;s.connect(f);return f;};
       return {
-        part(x,{v=1,pan=0,pitch=1,wait=0,rate=24000}={}){if(!ctx||!playing||muted||!(v>.01))return;const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(x,rate);s.playbackRate.value=pitch;g.gain.value=3*v;q.pan.value=.75*Math.max(-1,Math.min(1,pan));s.connect(g).connect(q).connect(bus);s.start(ctx.currentTime+wait);},
-        partLoop(key,x,v=0,pan=0,pitch=1,rate=24000){
+        part(x,{v=1,pan=0,pitch=1,wait=0,rate=24000,corner=0}={}){if(!ctx||!playing||muted||!(v>.01))return;const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(x,rate);s.playbackRate.value=pitch;g.gain.value=3*v;q.pan.value=.75*Math.max(-1,Math.min(1,pan));dull(s,corner).connect(g).connect(q).connect(bus);s.start(ctx.currentTime+wait);},
+        partLoop(key,x,v=0,pan=0,pitch=1,rate=24000,corner=0){
           const t=ctx?ctx.currentTime:0;let l=loops[key];if(!(v>.004)||!ctx||!playing||muted){if(l){l.g.gain.setTargetAtTime(0,t,.08);l.s.stop(t+.6);loops[key]=null;}return;}
-          if(!l){const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(x,rate);s.loop=true;g.gain.setValueAtTime(0,t);s.connect(g).connect(q).connect(bus);s.start();l=loops[key]={s,g,q};}
-          l.g.gain.setTargetAtTime(3*v,t,.07);l.q.pan.setTargetAtTime(.75*Math.max(-1,Math.min(1,pan)),t,.07);l.s.playbackRate.setTargetAtTime(pitch,t,.1);
+          if(!l){const s=ctx.createBufferSource(),g=ctx.createGain(),q=ctx.createStereoPanner();s.buffer=buffer(x,rate);s.loop=true;g.gain.setValueAtTime(0,t);const f=dull(s,corner);f.connect(g).connect(q).connect(bus);s.start();l=loops[key]={s,g,q,f};}
+          l.g.gain.setTargetAtTime(3*v,t,.07);l.q.pan.setTargetAtTime(.75*Math.max(-1,Math.min(1,pan)),t,.07);l.s.playbackRate.setTargetAtTime(pitch,t,.1);if(corner&&l.f.frequency)l.f.frequency.setTargetAtTime(corner,t,.07);
         }};
     })(),
     // ---------- the wind ring (ring-sound.js) ----------

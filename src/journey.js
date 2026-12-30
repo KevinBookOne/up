@@ -49,6 +49,7 @@ const tripRules=(()=>{
 function tripLevel(){
   const VINES=1e-6,R=typeof veteranTrip!=='undefined'?veteranTrip:tripRules/* VET */,level=fullLevel(),walls=[...R.walls||journeyWalls,...R.STEPS.filter(s=>s.place).map(s=>({id:s.id,part:s.place.part,flat:s.place.flat,ring:true}))];
   const bolts=typeof giantBolts!=='undefined'&&typeof location!=='undefined'&&/[?&]bolts=1/.test(location.search)?giantBolts.TRY:null;if(bolts)walls[0].bumps=giantBolts.bumps(bolts);// VET: to try the giant bolts at his foot (veteran-bolts.js)
+  const falls=typeof waterfall!=='undefined'?waterfall.asked(walls):null;// FALL: to try it out on him (waterfall.js)
   const starts=R.STEPS.map(c=>{const q=c.climb?R.wall(walls,c.id):null,s=q?R.start(q):c.place;return {id:c.id,title:c.name,name:c.name.toLowerCase(),part:s.part,at:s.at,yaw:s.yaw,pitch:s.pitch,high:0,wall:q};});
   // Nothing grows where one climbs, nor in the stretch under it (trees.js, meadow.js): places all along each way.
   const keep=[];for(const q of walls){if(q.flat)continue;const S=journeyRock.at(q);for(let v=S.LOW-4;v<=S.TOP+2;v+=5)for(const a of [-9,0,9])for(const o of [0,12,24])keep.push({part:q.part,at:S.place(S.at0(v)+a,v,o),own:!!(a||o)});}/* (own: only what stands on this part of him) */
@@ -65,8 +66,11 @@ function tripLevel(){
   });
   if(typeof location!=='undefined'&&typeof giantFoes!=='undefined'){const m=/[?&]foes=(\d+)/.exec(location.search);if(m)giantFoes(level,giantFoes.few(+m[1]));}// VET: sleeping creatures, to try them out (veteran-foes.js)
   if(typeof location!=='undefined'&&typeof warBanner!=='undefined'&&!R.walls){const m=/[?&]banner=(\d)/.exec(location.search),c=/[?&]climb=(\w+)/.exec(location.search);if(m)warBanner.try(level,+m[1],c?c[1]:'foot');}// BANNER: to try it out on him (war-banner.js)
+  if(typeof location!=='undefined'&&typeof falseStone!=='undefined'&&!R.walls){const m=/[?&]stone=(\d)/.exec(location.search),c=/[?&]climb=(\w+)/.exec(location.search);if(m)falseStone.try(level,+m[1],c?c[1]:'foot');}// STONE: to try them out on him (false-stone.js)
   if(bolts)giantBolts(level,bolts);// VET
   if(typeof location!=='undefined'&&typeof slimeSnail!=='undefined'&&!R.walls){const m=/[?&]snail=(\d)/.exec(location.search),c=/[?&]climb=(\w+)/.exec(location.search);if(m)slimeSnail.try(level,+m[1],c?c[1]:'foot');}// SNAIL: to try it out on him (slime-snail.js)
+  if(typeof location!=='undefined'&&typeof beetle!=='undefined'&&!R.walls){const m=/[?&]beetle=(\d)/.exec(location.search),c=/[?&]climb=(\w+)/.exec(location.search);if(m)beetle.try(level,+m[1],c?c[1]:'foot');}// BEETLE: to try it out on him (foe-beetle.js)
+  if(falls){level.fallsAsked=falls;if(!R.walls)waterfall(level,falls);}// FALL
   return typeof startLevel!=='undefined'&&!R.walls/* VET */&&startRules.begins(location.search)?startLevel(level):level;// START2: with its beginning (start.js)
 }
 

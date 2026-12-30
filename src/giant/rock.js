@@ -85,6 +85,7 @@ const giantRock=(()=>{
     // His head: the pieces that hover before it are lit from the fire within: as rock is lit, by its colour, on the side that looks there.
     text=text.replace('shine+=fire*(.10+.30*c.a)*smoothstep(.1,1.,dot(nl,normalize(vec3(0.,38.,8.)-vO)));','{vec3 to=vec3(0.,38.,8.)-vO;float d2=dot(to,to),t=max(0.,dot(nl,to/sqrt(d2)));shine+=fire*(col*4.2+.004)*t*t/(1.+d2/900.);}');
     if(cube&&typeof tornArmour!=='undefined'&&tornArmour.marks)text=tornArmour.marks.dress(text);// VET: what the armour left on his bare rock (veteran-armour-look.js)
+    if(cube&&typeof fireLight!=='undefined')text=fireLight.dress(text);// CAMP FIRE: its light on the rock near you (camp-fire.js)
     if(!cube)text=text.replace('SUNLIGHT','sunlight(vW,normalize(vN))');
     if(bad.length)console.error('giant: his shader has changed, rock.js does not find: '+bad.join(' | '));
     return text;
@@ -96,7 +97,7 @@ const giantRock=(()=>{
           float rust=smoothstep(.40,.62,g.a*.75+h.a*.30+(b.a-.5)*.9);vec3 M=mix((col*1.5+.007)*(.55+.9*h.a),vec3(.085,.040,.018)*(.35+1.3*h.a),rust*.75*(1.-dirt));
           col=mix(col,M,fine);nl=normalize(nl+(h.xyz*(.6+1.1*rust+1.2*dirt)+g.xyz*.7)*fine);}}
       `+at);m.needsUpdate=true;}
-  const uniforms=shared=>({colorMap:shared.colorMap,surfaceMap:shared.surfaceMap,rockNormal:shared.rockNormal,dotAt:{value:.001},...(typeof tornArmour!=='undefined'&&tornArmour.marks?tornArmour.marks.uniforms():{})/* VET */});
+  const uniforms=shared=>({colorMap:shared.colorMap,surfaceMap:shared.surfaceMap,rockNormal:shared.rockNormal,dotAt:{value:.001},...(typeof tornArmour!=='undefined'&&tornArmour.marks?tornArmour.marks.uniforms():{})/* VET */,...(typeof fireLight!=='undefined'?fireLight.uniforms():{})/* CAMP FIRE */});
   return {dress,uniforms,metal,BARK,wants:[FROM,TO,...LIGHT.map(q=>q[0])]};
 })();
 if(typeof module!=='undefined')module.exports={giantRock};

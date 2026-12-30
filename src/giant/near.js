@@ -19,7 +19,9 @@ const giantNear=o=>{
   const made=h=>{const q=parts.get(h.part);if(!q)return !h.cubes.length;const m=q.cubes[0];for(const c of h.cubes){const e=m.get(key(...c));if(!e||!e.done)return false;}return true;};
   const add=n=>{let q=parts.get(n);if(!q)parts.set(n,q={part:n,at:new M4(),back:new M4(),e:null,cubes:[new Map(),new Map(),new Map()],seen:0,last:[null,null],far:[0,0,0],fast:0,rush:false,was:null,told:0/* EACH PART */});return q;};
   // Metres to this part's rock, seen from its own joint. Level 0, else 1.
-  function own(q,x,y,z){
+  // (LISTENER: S.less(part, x, y, z, metres to the rock as it was made) -> as it is with a hole taken out of it.)
+  function own(q,x,y,z){const d=made0(q,x,y,z);return S.less?S.less(q.part,x,y,z,d):d;}
+  function made0(q,x,y,z){// LISTENER (this was own)
     for(let l=0;l<2;l++){
       const C=CELL[l],w=CELLS*C,i=floor(x/w),j=floor(y/w),k=floor(z/w);let c=q.last[l];
       if(!c||c.i!==i||c.j!==j||c.k!==k){c=q.cubes[l].get(key(i,j,k));if(!c||!c.done)continue;q.last[l]=c;}

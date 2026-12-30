@@ -15,6 +15,7 @@ function climbRoom(scene,p,fight,level){
   // Sounds, chips, scratches and the camera's jolt for what the climbing reports.
   function stone(at,n){shake.k=max(shake.k,.5);play('climbCrack',false);fx&&(fx.chips(at,n,12),fx.dust(at,n,3),fx.mark('chip',{at,n}));}
   function on(e,d){
+    if(typeof giantNoise!=='undefined')giantNoise.climb(e,d,p);// NOISE: picks and gun are heard (noise.js)
     if(e!=='scratch'){events.push(e);if(events.length>400)events.shift();if(fx)fx.mark(e,d);}
     const q=d.tile>=0&&level.tiles[d.tile],out=q&&q.n||{x:0,z:1},mid=q&&spot(q,0);
     if(e==='bite'||e==='bounce'||e==='whiff')through(e==='whiff'?R.REACH:Infinity);
@@ -85,7 +86,7 @@ function climbRoom(scene,p,fight,level){
   }
   const climb=climbSystem(p,{revolver:level.revolver,space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
     bubble:()=>{const c=typeof game!=='undefined'&&game?game.crystal:null,h=c&&c.hold;return h&&h.active?h:null;},
-    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.tug?level.tug(level.moves&&level.moves.drag):level.moves&&level.moves.drag/* VINES: they pull as well */,blow:level.moves&&level.moves.blow,heave:level.moves&&level.moves.heave,share:level.moves&&level.moves.share,tires:level.moves&&level.moves.tires||(level.tug&&!level.moves?()=>1:undefined)/* VINES */,front:level.moves&&level.moves.front,mayEdge:level.mayEdge});
+    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.tug?level.tug(level.moves&&level.moves.drag):level.moves&&level.moves.drag/* VINES: they pull as well */,blow:level.moves&&level.moves.blow,heave:level.moves&&level.moves.heave,share:level.moves&&level.moves.share,tires:level.moves&&level.moves.tires||(level.tug&&!level.moves?()=>1:undefined)/* VINES */,front:level.moves&&level.moves.front,mayEdge:level.mayEdge,water:level.falls&&level.falls.water/* FALL */});
   const S=()=>climb.state;
 
   // ---------- the screen (hud.js) and one hint line ----------
@@ -173,7 +174,7 @@ function climbRoom(scene,p,fight,level){
     fight.state.weapon=fight.state.from='none';
     return climb.body(dt);
   }
-  const mv={dx:0,dy:0,landed:0,ground:true,speed:0,stride:0,clock:0};
+  const mv={dx:0,dy:0,landed:0,ground:true,speed:0,stride:0,clock:0};let heard=0;
   function update(dt){
     clock+=dt;vdt+=dt;
     const at=p.onBubble?-1:level.ledgeAt(p);if(at>last)last=at;
@@ -182,6 +183,7 @@ function climbRoom(scene,p,fight,level){
     shake.k*=exp(-dt*11);
     if(fx)fx.update(dt);
     if(p.landed)mv.landed=max(mv.landed,p.landed);
+    {const v=p.landed||0;if(v>heard&&typeof giantNoise!=='undefined')giantNoise.land(p,v);heard=v;}// NOISE: a hard landing
     if((hudT+=dt)>=1/75){hud(hudT);hudT=0;}   // FAST: once a picture, not in each of its steps
   }
   function look(dx,dy){mv.dx+=dx;mv.dy+=dy;}

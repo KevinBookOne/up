@@ -29,7 +29,7 @@ const veteranTrip=(()=>{
 
 function veteranLevel(){
   const level=tripLevel(),q=level.walls[0],surface=level.surface;
-  Object.assign(level,{name:'veteran',revolver:true,sun:[-.62,.50,.42],/* a morning sun, on his right: it shines on the wound (scene.js, night.js) */title:'THE VETERAN',goal:'Climb him',note:'Part 1, the great scar on his foot. Three ways up; one may leave each of them anywhere. A lantern is a camp: there you start again.',
+  Object.assign(level,{name:'veteran',revolver:true,sun:[-.62,.50,.42],/* a morning sun, on his right: it shines on the wound (scene.js, night.js) */title:'THE VETERAN',goal:'Climb him',note:'Part 1, the great scar on his foot. Three ways up; one may leave each of them anywhere. Light the camp fires (E): at the last one you lit you start again.',
     // (Armour only where it is: not in the way behind it.)
     surface(at,n){const B=level.body.S,S=journeyRock.at(q);if(level.body.part(q.part)===B.here&&S.metal(...S.uv(at.x+B.at.x,at.y+B.at.y,at.z+B.at.z)))return {kind:'bronze',tile:-1,lean:n.y<-.3,rim:true};return {kind:'stone',tile:-1,lean:n.y<-.3};},
     demo:(scene,p,fight)=>veteranPlay(tripPlay(scene,p,fight,level),p,level,q,scene)});
@@ -39,19 +39,29 @@ function veteranLevel(){
   if(typeof location!=='undefined'&&typeof grabVines!=='undefined'&&/[?&]vines=1/.test(location.search))grabVines.try(level,q);// VINES: to try them out on him (grab-vines.js); off by default
   giantFoes(level,q.sleepers);giantBolts(level,q.bolts);tornArmour(level,{wall:q,rock:veteranArmourBase,...veteranArmourFoot});giantCrystals(level,q.crystals);if(typeof location!=='undefined'&&typeof giantPistons!=='undefined'&&/[?&]pistons=1/.test(location.search))giantPistons(level,giantPistons.TRY);/* PISTONS: to try them on him; off by default */if(typeof location!=='undefined'&&typeof siegeLadders!=='undefined'&&/[?&]ladders=1/.test(location.search))siegeLadders(level,siegeLadders.TRY,{again:20,key:'KeyE'});/* LADDERS: to try them on him; off by default */if(typeof location!=='undefined'&&typeof rivetPlates!=='undefined'&&/[?&]rivets=1/.test(location.search))rivetPlates(level,rivetPlates.TRY,{again:20,key:'KeyE'});/* RIVET: to try them on him; off by default */if(typeof location!=='undefined'&&typeof oldMines!=='undefined'&&/[?&]mines=1/.test(location.search)){brittleRock(level,brittleRock.TRY,{again:20});oldMines(level,oldMines.TRY,{again:20});}/* MINE: to try them on him; off by default */level.saplings=parts=>veteranGarden.saplings(q,parts);{const m=typeof location!=='undefined'&&typeof warBanner!=='undefined'&&/[?&]banner=(\d)/.exec(location.search);if(m)warBanner.try(level,+m[1],q.id);}/* BANNER: to try it out on him */{const m=typeof location!=='undefined'&&typeof crab!=='undefined'&&/[?&]crab=(\d)/.exec(location.search);if(m)crab.try(level,+m[1],q);}// CRAB: to try it out on him (crab.js)
   if(typeof location!=='undefined'&&typeof bow!=='undefined'&&/[?&]bow=1/.test(location.search)){const c=q.camps[0];bow(level,[{u:c.u+15,v:c.v+19}],{covers:[{u:c.u-4,v:c.v+10,h:2.6},{u:c.u+1,v:c.v+16},{u:c.u-6,v:c.v+22,loose:true}]});}// BOW: to try it out (foe-bow.js); off by default
+  {const m=typeof location!=='undefined'&&typeof falseStone!=='undefined'&&/[?&]stone=(\d)/.exec(location.search);if(m)falseStone.try(level,+m[1],q.id);}// STONE: to try them out on him (false-stone.js)
+  {const m=typeof location!=='undefined'&&typeof listener!=='undefined'&&/[?&]listener=(\d)/.exec(location.search);if(m)listener.try(level,+m[1]);}// LISTENER: to try it out on him (foe-listener.js)
+  {const m=typeof location!=='undefined'&&typeof beetle!=='undefined'&&/[?&]beetle=(\d)/.exec(location.search);if(m)beetle.try(level,+m[1],q.id);}// BEETLE: to try it out on him
+  if(level.fallsAsked)waterfall(level,level.fallsAsked);// FALL: to try it out on him
   return level;
 }
 
 // ---------- the play ----------
-// Camps, starting again at the last one, the end. T: journey.js's (tripPlay). .veteran: {camp: which one, met: those one has been in, done}.
+// Camps, starting again at the last fire one has lit, the end. T: journey.js's (tripPlay). .veteran: {camp: where one starts again (0 at first, lit or not), met: the fires that burn, done}. (How one is lit: camp-fire.js: campHearth.)
 function veteranPlay(T,p,level,q,scene){
-  const R=veteranTrip,J=T.journey,B=level.body.S,K=journeyRock.at(q),start=level.PLACES[0],S={camp:0,met:new Set([0]),done:false,card:false,said:0,out:0},say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
+  const R=veteranTrip,J=T.journey,B=level.body.S,K=journeyRock.at(q),start=level.PLACES[0],X=fireRules,bare=q.fires===false/* (a wall without fires: there one's way is saved as one comes to a camp) */,S={camp:0,met:new Set(),done:false,card:false,said:0,out:0},say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
   const stand=i=>{S.camp=i;const c=R.camp(q,i);Object.assign(start,{at:c.at,yaw:c.yaw,pitch:c.pitch});};
-  const css=document.createElement('style');css.textContent=`#vetCamp,#vetEnd{position:fixed;left:0;right:0;pointer-events:none;text-align:center;font:400 calc(var(--u,2px)*21)/calc(var(--u,2px)*24) Thin,Arial,sans-serif;color:#fff3e0;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .4s}#vetCamp{top:24%}
-#vetEnd{top:22%;color:#f6ead6}#vetEnd b{display:block;font-weight:400;font-size:calc(var(--u,2px)*42);line-height:calc(var(--u,2px)*50);color:#fff3e0}#vetEnd span{display:inline-block;padding:calc(var(--u,2px)*6) calc(var(--u,2px)*16);background:#0b0705b8}#vetEnd.on,#vetCamp.on{opacity:1}`;document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent=`#vetCamp,#vetEnd{position:fixed;left:0;right:0;pointer-events:none;text-align:center;font:400 calc(var(--u,2px)*21)/calc(var(--u,2px)*24) Thin,Arial,sans-serif;color:#fff3e0;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .4s}#vetCamp{top:15%}
+#vetEnd{top:22%;color:#f6ead6}#vetEnd b{display:block;font-weight:400;font-size:calc(var(--u,2px)*42);line-height:calc(var(--u,2px)*50);color:#fff3e0}#vetEnd span{display:inline-block;padding:calc(var(--u,2px)*6) calc(var(--u,2px)*16);background:#0b0705b8}#vetCamp small{display:block;font-size:calc(var(--u,2px)*14);line-height:calc(var(--u,2px)*17);color:#ecd9bb}#vetEnd.on,#vetCamp.on{opacity:1}`;document.head.appendChild(css);
   const div=id=>{const e=document.createElement('div');e.id=id;document.body.insertBefore(e,document.querySelector('main'));return e;},word=div('vetCamp'),last=div('vetEnd');
   const card=on=>{S.card=on;if(on)last.innerHTML=`<span><b>Part 1 is done</b>Time ${R.time(J.t)} · Falls ${J.falls}<br>Climb on where you like · - : from the start again</span>`;last.classList.toggle('on',on);};
-  // Has one come to a camp? (On its floor, or hanging at it with the feet on it.)
+  const tell=(big,small='')=>{word.innerHTML=big+(small?`<small>${small}</small>`:'');S.said=X.SAID;};
+  // From now on one starts again at camp i, if it does not lie far under the last one.
+  function save(i){
+    const first=!S.met.has(i),yes=X.saves(q.camps,S.camp,i,R.NEXT);S.met.add(i);if(yes)stand(i);
+    if(first)tell(...yes?['Saved',q.camps[i].name]:['The fire burns','You start again higher up: '+q.camps[S.camp].name]);if(i===q.camps.length-1&&!S.done){S.done=true;S.shown=0;S.said=0;card(true);}
+  }
+  // At a camp whose fire burns one starts again there, too: who has gone over to another way. (On its floor, or hanging at it with the feet on it.)
   function camps(dt){
     S.said=Math.max(0,S.said-dt);word.classList.toggle('on',S.said>0);
     if(S.card&&(S.shown+=dt)>9)card(false);
@@ -59,18 +69,16 @@ function veteranPlay(T,p,level,q,scene){
     const [u,v]=K.uv(p.x+B.at.x,p.y+B.at.y,p.z+B.at.z);
     // (Beyond the armour is his bare rock, too: whoever comes to rest there has fallen: back to the last camp.)
     S.out=(p.ground||T.climb.active)&&K.shut(u,v)>K.WIDE+.5?S.out+dt:0;if(S.out>R.OUTSIDE){S.out=0;J.fall();return;}
-    if(!(p.ground||T.climb.state.footed))return;const i=R.near(q,u,v);if(i<0||i===S.camp||q.camps[i].v<q.camps[S.camp].v-R.NEXT)return;
-    const first=!S.met.has(i);S.met.add(i);stand(i);
-    if(first){word.textContent='Camp: '+q.camps[i].name;S.said=3;say('climbTick');}
-    if(i===q.camps.length-1&&!S.done){S.done=true;S.shown=0;S.said=0;card(true);}
+    if(!(p.ground||T.climb.state.footed))return;const i=R.near(q,u,v);if(i<0||i===S.camp&&(S.met.has(i)||!bare)||!bare&&!S.met.has(i))return;if(X.saves(q.camps,S.camp,i,R.NEXT))save(i);
   }
   function key(code){
+    if(hearth&&hearth.key(code))return 'eat';
     // (3, 2: the next camp, the one before: to look at a place at once.)
     if(code==='Item:next'||code==='Item:before'){if(J.to===null){stand(Math.max(0,Math.min(q.camps.length-1,S.camp+(code==='Item:next'?1:-1))));J.pass(0);}return 'eat';}
-    if(code==='Minus'){S.met.clear();S.met.add(0);S.done=false;card(false);stand(0);}
+    if(code==='Minus'){S.met.clear();S.done=false;card(false);stand(0);}
     return T.key(code);
   }
-  const nav=document.querySelector('nav.climb');if(nav)nav.innerHTML=nav.innerHTML.replace('Next climb','Next camp').replace('The climb before','The camp before').replace('This climb again','Your last camp again');
+  const nav=document.querySelector('nav.climb');if(nav)nav.innerHTML=nav.innerHTML.replace('Next climb','Next camp').replace('The climb before','The camp before').replace('This climb again','Your last fire again')+'<span><kbd>E</kbd> Light the camp fire: your way is saved</span>';
   document.body.classList.add('level-journey');// (its letters)
   // (&camp=2: it begins there.)
   {const c=/[?&]camp=(\d)/.exec(location.search);if(c){stand(Math.min(q.camps.length-1,+c[1]));J.go(0);}}
@@ -78,6 +86,7 @@ function veteranPlay(T,p,level,q,scene){
   if(typeof giantGap!=='undefined'){const was=giantGap.bare,dark=veteranGarden.inside(q);giantGap.bare=(n,x,y,z)=>n===q.part&&dark(x*10,y*10,z*10)||was(n,x,y,z);}// (meadow.js: no grass in there)
 
   const lamps=typeof veteranCamps!=='undefined'?veteranCamps(scene,q,level.world):null;let then=performance.now();
-  return Object.assign(Object.create(T),{veteran:S,stand,/* (for the bots) */toCamp(i){stand(i);J.go(0);},key,view(camera){T.view(camera);const now=performance.now(),dt=Math.min(.1,Math.max(0,now-then)/1000);then=now;if(lamps)lamps.view(camera,level.body,dt,S.met);if(wood)wood(level.body);},update(dt){T.update(dt);ropes.step(dt);camps(dt);},oldRopes:ropes});
+  const hearth=lamps?campHearth(T,p,level,q,lamps.fires,{lit:S.met,save}):null;Object.assign(S,{save,tell,fire:hearth?hearth.S:X.make()});
+  return Object.assign(Object.create(T),{veteran:S,stand,/* (for the bots) */toCamp(i){stand(i);J.go(0);},key,view(camera){T.view(camera);const now=performance.now(),dt=Math.min(.1,Math.max(0,now-then)/1000);then=now;if(hearth)hearth.crouch(camera);if(lamps)lamps.view(camera,level.body,dt,S.met);if(hearth)hearth.burns();if(wood)wood(level.body);},update(dt){T.update(dt);ropes.step(dt);if(hearth)hearth.step(dt);camps(dt);},halt(){T.halt();if(hearth)hearth.halt();},oldRopes:ropes});
 }
 if(typeof module!=='undefined')module.exports={veteranTrip};

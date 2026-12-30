@@ -22,7 +22,7 @@ function buildGiantScene(scene,shared,level){
   function open(x,y,z,d,far){let q=.12;while(q<far){const e=rock(x+d[0]*q,y+d[1]*q,z+d[2]*q);if(e<.01)return q/far;q+=max(.12,e*.9);if(y+d[1]*q>56/* LIFT (46) */||hypot(x+d[0]*q,z+d[2]*q)>12.6)return 1;}return 1;}
   const SIDES=[[1,.2,0],[-1,.2,0],[0,1,.1],[0,-1,.1],[.1,.1,1],[.1,.1,-1]],S0=SUN.toArray();
   function shade(x,y,z,n){let a=0,w=0;for(const d of SIDES){const k=max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2])+.1;a+=k*open(x+n[0]*.06,y+n[1]*.06,z+n[2]*.06,d,2.6);w+=k;}return [min(1,a/w*1.08),.4,open(x+n[0]*.12,y+n[1]*.12,z+n[2]*.12,S0,26)>=1?1:0];}
-  level.look={U,common,lightsGLSL,daylight,shade};
+  level.look={U,common,lightsGLSL,daylight,shade,world/* STONE: its light and air, for a stone of the same rock (false-stone-look.js) */};
 
   // ---------- his stone ----------
   // slab: how far it is from the slab's edge (m), which one. size: how coarse its grain is (his far parts).
@@ -172,7 +172,7 @@ function buildGiantScene(scene,shared,level){
   giantBelt(scene,level,{U,common,world});// LIFT: the collar over his knee (giant-belt.js)
 
   // ---------- thin falls of water: each drop flies on as it left the rock, and he moves away from it ----------
-  const FALLS=[[46,33.5,1.75],[-140,35,1.8],[-38,19,1.6]].map(([f,y,T])=>{const w=level.wallAt(f,y),n=w.n,N=34,g=new THREE.BufferGeometry(),pos=new Float32Array((N+1)*6),k=new Float32Array((N+1)*4),idx=[];
+  const FALLS=(level.falls?[]/* FALL: in its room only his waterfall runs */:[[46,33.5,1.75],[-140,35,1.8],[-38,19,1.6]]).map(([f,y,T])=>{const w=level.wallAt(f,y),n=w.n,N=34,g=new THREE.BufferGeometry(),pos=new Float32Array((N+1)*6),k=new Float32Array((N+1)*4),idx=[];
     for(let i=0;i<=N;i++){k.set([-1,i/N,1,i/N],i*4);if(i)idx.push(i*2-2,i*2-1,i*2,i*2-1,i*2+1,i*2);}g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('k',new THREE.BufferAttribute(k,2));g.setIndex(idx);
     const o=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:`attribute vec2 k;varying vec2 u;void main(){u=k;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
       fragmentShader:common+`varying vec2 u;void main(){float n=tex(vec2(u.x*.09+.2,sqrt(u.y)*1.5-t*.9)).r*.6+tex(vec2(u.x*.2,sqrt(u.y)*3.1-t*1.8)).g*.4,a=(1.-smoothstep(.4,1.,abs(u.x)))*smoothstep(.3+.22*u.y,.62,n+.14)*(1.-smoothstep(.75,1.,u.y))*.8;if(a<.02)discard;gl_FragColor=vec4(.80,.87,.92,a*.8);}`}));

@@ -6,7 +6,7 @@ function giantRoom(scene,p,fight,level){
   const {min,max,exp,abs,sin,cos,hypot,random}=Math,R=carryRules,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},the=()=>typeof game!=='undefined'?game:null,keys=()=>the()&&the().keys;
   if(typeof giantSound!=='undefined'&&typeof audio!=='undefined')giantSound.ready();
   // rock: the climbing room under the bombs and ropes: its chips and dust, its shaking.
-  let room=null,rock=null;const G=carryPlay(p,{i:level.course??+(new URLSearchParams(location.search).get('at')||1)-1,/* BEETLE: a room may begin with his walk *//* LIFT: ?level=giant&at=13: begins there */level,climb:()=>room.climb,rope:()=>!!room.sticks&&room.sticks.swinging/* SWING */,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);},thrown(){J.jolt=max(J.jolt,1);along();/* (no sound as one flies off: the owner's wish) */}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
+  let room=null,rock=null;const G=carryPlay(p,{i:level.course??+(new URLSearchParams(location.search).get('at')||1)-1,/* BEETLE, FALL: a room may begin with his walk *//* LIFT: ?level=giant&at=13: begins there */level,climb:()=>room.climb,rope:()=>!!room.sticks&&room.sticks.swinging/* SWING */,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);},thrown(){J.jolt=max(J.jolt,1);along();/* (no sound as one flies off: the owner's wish) */}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
   // Torn or thrown off: bits of vine, leaves, dust and crumbs fly the way you do.
   function along(){const at=[p.x,p.y+1.2,p.z],how={wide:.7,v:1.2,out:[p.vx,p.vz]};out.crumble(at,24,{...how,kind:'leaf',size:.75});out.crumble(at,14,{...how,wide:.9,kind:'vine'});out.crumble(at,46,{...how,kind:'dust',size:1.3});out.crumble(at,10,how);}
   // jolt: the view shakes; lean: which way it leans (the way you are pulled); hum: how hard he trembles.
@@ -56,7 +56,7 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
   const dark=document.createElement('div');dark.id='giantDark';document.body.insertBefore(dark,document.querySelector('main'));
   const rows=[...list.querySelectorAll('p')],hint=document.getElementById('climbHint');let drawn='',shade=-1,good=null;
   function draw(){
-    const s=C.i+'|'+C.ok.map(Number).join('')+C.walking;if(s!==drawn){drawn=s;rows.forEach((e,i)=>{e.className=(C.ok[i]?'ok ':'')+(i===C.i?'on':'');});list.classList.toggle('off',C.walking);screenHud.have('bomb',C.walking);screenHud.have('rope',true);/* SWING: a rope everywhere */level.spiked=thorns.visible=C.walking&&!level.thornless/* BEETLE */;}
+    const s=C.i+'|'+C.ok.map(Number).join('')+C.walking;if(s!==drawn){drawn=s;rows.forEach((e,i)=>{e.className=(C.ok[i]?'ok ':'')+(i===C.i?'on':'');});list.classList.toggle('off',C.walking);screenHud.have('bomb',C.walking);screenHud.have('rope',true);/* SWING: a rope everywhere */level.spiked=thorns.visible=C.walking&&!level.thornless/* BEETLE, FALL */;}
     if(C.line!==level.hints[0])level.hints[0]=C.line;if(good!==C.good)hint.classList.toggle('good',good=C.good);
     const d=Math.round(G.dark*20)/20;if(d!==shade)dark.style.opacity=shade=d;
   }

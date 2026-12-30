@@ -272,8 +272,10 @@ function bannerPlay(scene,p,fight,level,o,room){
   // Its face there, taken large: not each small fold. (side: 1: its sign's side.)
   function face(b,a,s,side){const C=b.C,l=C.at(max(-C.W/2,a-.5),s).p,r=C.at(min(C.W/2,a+.5),s).p,u=C.at(a,max(0,s-.55)).p,d=C.at(a,min(C.L,s+.55)).p,x=[0,1,2].map(k=>r[k]-l[k]),y=[0,1,2].map(k=>u[k]-d[k]),n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],m=hypot(...n)||1;return n.map(v=>v/m*side);}
   const HANGS=.42;// (never told steeper than this: one can always strike at it)
-  function meets(r,h){const a=[r.origin.x,r.origin.y,r.origin.z],d=[r.direction.x,r.direction.y,r.direction.z],q=cloth(a,d,min(h.dist??FARTHEST,6));if(!q||q.t>=h.dist)return h;const n=b_n(q);h.dist=q.t;h.nx=n[0];h.ny=n[1];h.nz=n[2];last=q;return h;}
-  function b_n(q){let n=q.b.turnFrom(q.wood||face(q.b,q.a,q.s,q.front?1:-1));const y=max(-HANGS,min(HANGS,n[1])),l=hypot(n[0],n[2])||1e-6,k=Math.sqrt(1-y*y)/l;return [n[0]*k,y,n[2]*k];}
+  function meets(r,h){const a=[r.origin.x,r.origin.y,r.origin.z],d=[r.direction.x,r.direction.y,r.direction.z],q=cloth(a,d,min(h.dist??FARTHEST,6));if(!q||q.t>=h.dist)return h;const n=b_n(q,d);h.dist=q.t;h.nx=n[0];h.ny=n[1];h.nz=n[2];last=q;return h;}
+  function b_n(q,d){let n=q.b.turnFrom(q.wood||face(q.b,q.a,q.s,q.front?1:-1));if(q.wood)n=hither(n,[-d[0],0,-d[2]]);const y=max(-HANGS,min(HANGS,n[1])),l=hypot(n[0],n[2])||1e-6,k=Math.sqrt(1-y*y)/l;return [n[0]*k,y,n[2]*k];}
+  // (Round wood: struck from below, a little past its lowest line, it looks away from him: he stays on his side all the same, and is not taken round to the other one. v: whither he is.)
+  const hither=(n,v)=>n[0]*v[0]+n[2]*v[2]<0?[-n[0],n[1],-n[2]]:n;
   let last=null;const NO3=[0,0,0];
   // The cloth at a place of yours, within e: {b, a, s, front} or null.
   function whose(q,e=.30,n=null){if(last){const w=last.b.from(last.p);if(hypot(w[0]-q.x,w[1]-q.y,w[2]-q.z)<.12)return last;}
@@ -299,7 +301,7 @@ function bannerPlay(scene,p,fight,level,o,room){
     const behind=b.grips.filter(g=>g.back);b.pad=behind.length?(y,x)=>{let k=0;for(const g of behind)k=max(k,1-hypot(y-g.b-.4,x-g.a)/1.9);return 1.05*max(0,k);}:null;}
   function carry(dt){
     const l=hands();rides=l.some(h=>h.cloth);if(!rides){rest.fill(0);return;}const k=1/l.length;let x=0,y=0,z=0;
-    for(const h of l){const g=h.cloth;if(!g)continue;const q=g.wood?{p:g.b.C.bark(g.a,g.wood)}:g.b.C.at(g.a,g.s),n=g.b.turnFrom(g.wood||face(g.b,g.a,g.s,g.front?1:-1));g.k=(g.k||0)+((C_().mode==='hang'?1:0)-(g.k||0))*(1-exp(-dt*9));const e_=g.wood?0:R.TENT*g.k*(g.front?1:-1),w=g.b.from(g.wood?q.p:[0,1,2].map(i=>q.p[i]+q.n[i]*e_)),m=hypot(n[0],n[2]);
+    for(const h of l){const g=h.cloth;if(!g)continue;const q=g.wood?{p:g.b.C.bark(g.a,g.wood)}:g.b.C.at(g.a,g.s),n=g.wood?hither(g.b.turnFrom(g.wood),[h.n.x,0,h.n.z]):g.b.turnFrom(face(g.b,g.a,g.s,g.front?1:-1));g.k=(g.k||0)+((C_().mode==='hang'?1:0)-(g.k||0))*(1-exp(-dt*9));const e_=g.wood?0:R.TENT*g.k*(g.front?1:-1),w=g.b.from(g.wood?q.p:[0,1,2].map(i=>q.p[i]+q.n[i]*e_)),m=hypot(n[0],n[2]);
       if(g.put){x+=(w[0]-h.at.x)*k;y+=(w[1]-h.at.y)*k;z+=(w[2]-h.at.z)*k;}V3(h.at,w);g.put=w;g.out=g.wood?NO3:g.b.turnFrom(q.n.map(v=>v*e_));if(m>.2){const e=1-exp(-dt*6);h.n.x+=(n[0]/m-h.n.x)*e;h.n.z+=(n[2]/m-h.n.z)*e;const c=hypot(h.n.x,h.n.z)||1;h.n.x/=c;h.n.z/=c;}h.ny=max(-HANGS,min(HANGS,n[1]));}
     if(C_().footed||C_().mode==='mantle'){rest.fill(0);return;}
     // (His body follows a little later: he is heavy, and the eye does not tremble with each fold.)
@@ -308,6 +310,22 @@ function bannerPlay(scene,p,fight,level,o,room){
     // (Too far from a pick: it is out.)
     const eye=p.y+1.5;climb.loosen(h=>h.cloth&&hypot(h.at.x-p.x,h.at.y-eye,h.at.z-p.z)>2.25);
   }
+  // ---------- from it onto a ledge ----------
+  // The ledge he has been shown stays in reach while the cloth sways and gives under him, STAYS m lower, too: at the very edge of his reach it came and went, and Space, meant for the ledge, was a leap off it.
+  // And up there he has just arrived: what he stood on before, far below, does not count (carry.js, feet: p.fresh): else he is thrown off at once, in the middle of a move. FRESH: s longer than elsewhere till that can happen: as he lifts his foot nobody gets a step nearer to the wall, for 2 s, and only then can one take hold of it.
+  const STAYS=.4,ELSEWHERE=1.2,FRESH=2.5;let led=null,came=false;const stood=[NaN,0,0];
+  // (Under the brow the way up is not free: then from a little farther out, OUT m: he leans out and goes up round it. from: where that is.)
+  const OUT=[0,.12,.24,.36];
+  function still(){
+    if(!led)return null;const X=p.x,Z=p.z,l=hypot(X-led.x,Z-led.z)||1,ax=(X-led.x)/l,az=(Z-led.z)/l;let q=null;
+    for(const k of OUT){p.x=X+ax*k;p.z=Z+az*k;if(k&&K.insideBody(p.x,p.y,p.z,1.8))break;q=climb.ledge(climbRules.MANTLE+STAYS,(x,z)=>hypot(x-led.x,z-led.z)<.6);if(q){q.from=[p.x,p.z];break;}}
+    p.x=X;p.z=Z;return q;
+  }
+  function reach(){
+    const s=C_();if(s.mode==='free'||s.mode==='mantle'){led=null;if(s.mode==='free'&&p.ground){if(came&&!(hypot(p.x-stood[0],p.y-stood[1],p.z-stood[2])<ELSEWHERE))p.fresh=FRESH;came=false;stood[0]=p.x;stood[1]=p.y;stood[2]=p.z;}return;}
+    if(!rides){led=null;return;}came=true;if(s.ledge)led=s.ledge;else if(led){s.ledge=still();if(!s.ledge)led=null;}
+  }
+  {const jump=climb.jump;climb.jump=()=>{const s=C_();if(rides&&led&&s.mode!=='free'&&s.mode!=='mantle'&&!climb.ledge()){const q=still();if(q){[p.x,p.z]=q.from;return climb.climbOn(q);}}return jump();};}
   // ---------- the shot ----------
   const other=level.foes;
   level.foes=Object.assign(Object.create(other||null),{
@@ -364,6 +382,6 @@ function bannerPlay(scene,p,fight,level,o,room){
   make();
   const api={make,fits,open,up,anew,meets,whose,struck,shot,fit,get rides(){return rides;},held:()=>hands().some(h=>h.deep&&h.cloth)&&!C_().footed};
   Object.defineProperty(api,'list',{get:()=>all});api.all=()=>{const l=hands();return l.length>0&&l.every(h=>h.cloth);};B.play=api;
-  return Object.assign(Object.create(room),{banners:api,body(dt){step(dt);return room.body(dt);},key(code){if(code==='Minus')anew();if(o.key&&code===o.key){for(const b of all)if(b.C.st==='open'&&!b.grips.length)up(b);return 'eat';}return room.key(code);},view,halt(){room.halt();if(typeof bannerSound!=='undefined')bannerSound.halt();}});
+  return Object.assign(Object.create(room),{banners:api,body(dt){step(dt);reach();const r=room.body(dt);reach();return r;},key(code){if(code==='Minus'){anew();p.fresh=FRESH;/* (put down anew: he has just arrived, too) */}if(o.key&&code===o.key){for(const b of all)if(b.C.st==='open'&&!b.grips.length)up(b);return 'eat';}return room.key(code);},view,halt(){room.halt();if(typeof bannerSound!=='undefined')bannerSound.halt();}});
 }
 if(typeof module!=='undefined')module.exports={bannerRules,bannerCloth,warBanner};

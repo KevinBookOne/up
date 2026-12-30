@@ -1,10 +1,10 @@
 'use strict';
-// THE CAMPS IN THE WOUND (?level=veteran; browser only): where others have rested before: an old beam is driven into the rock over the floor and reaches out past its edge; from it hangs a lantern: one sees it from far below, it swings as he walks. Until one has been there it burns low.
-// veteranCamps(scene, q, world) -> {view(camera, body, dt, met: a Set of those one has been in)}. world: level.world (full-room.js), for its light. (Its lantern is that of the doors: journey-door.js.)
+// THE CAMPS IN THE WOUND (?level=veteran; browser only): where others have rested before: a fireplace on the floor, that E lights (camp-fire.js). Also here: a lantern behind the gap on the right, the veils of dark in there, the sign cut into the rock.
+// veteranCamps(scene, q, world) -> {fires: campFires, view(camera, body, dt, lit: a Set of those that burn)}. world: level.world (full-room.js), for its light. (The lantern is that of the doors: journey-door.js.)
 const veteranCamps=(scene,q,world)=>{
   const V3=THREE.Vector3,M4=THREE.Matrix4,S=journeyRock.at(q),U=world.world.U,time={value:0},{max,min,hypot,exp,sin,ceil,atan2}=Math,[nx,nz]=q.n,[sx,sz]=q.s;
-  // OUT: how far before the back wall the lantern hangs, UP: how high the beam begins over the floor, RISE: so much higher it ends, DROP: the chain; LIGHT, WIDE: how strong it shines on the rock, how far (his units).
-  const OUT=4.7,UP=3.1,RISE=.75,DROP=.95,LIGHT=[.10,.24],WIDE=3.4,W=[.24,.155,.09],I=[.10,.09,.085],R=.30,H=.62;
+  // DROP: the chain; LIGHT: how strong the lantern shines on the rock.
+  const fires=campFires(scene,q,world),DROP=.95,LIGHT=[.10,.24],I=[.10,.09,.085],R=.30,H=.62;
   const box=(w,h,d,x,y,z,c,rx=0,ry=0,rz=0)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed();g.applyMatrix4(new M4().compose(new V3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V3(1,1,1)));const n=g.attributes.position.count,k=new Float32Array(n*3);for(let i=0;i<n;i++)k.set(c,i*3);g.setAttribute('color',new THREE.BufferAttribute(k,3));return g;};
   const join=l=>{const g=new THREE.BufferGeometry();for(const k of ['position','normal','color']){const a=new Float32Array(l.reduce((s,q)=>s+q.attributes[k].array.length,0));let o=0;for(const q of l){a.set(q.attributes[k].array,o);o+=q.attributes[k].array.length;}g.setAttribute(k,new THREE.BufferAttribute(a,3));}return g;};
   const sun={value:new V3()},wood=()=>new THREE.ShaderMaterial({uniforms:{sun,lampAt:{value:new V3()},burn:{value:1},sunCol:U.sunCol,skyCol:U.skyCol},vertexShader:'attribute vec3 color;varying vec3 n,c,w,o;void main(){n=mat3(modelMatrix)*normal;c=color;o=position;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
@@ -14,15 +14,10 @@ const veteranCamps=(scene,q,world)=>{
   const star=()=>{const size={value:1},much={value:1},m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{size,much,time},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     vertexShader:'uniform float size;varying vec2 u;void main(){u=position.xy;vec4 v=modelViewMatrix*vec4(0.,0.,0.,1.);v.xy+=position.xy*size;v.xyz*=1.-.9/max(1.2,length(v.xyz));gl_Position=projectionMatrix*v;}',
     fragmentShader:'uniform float much,time;varying vec2 u;void main(){float r=length(u);if(r>1.)discard;float e=(1.-r)*(1.-r),g=e*exp(-r*r*5.)*.42+exp(-r*r*70.)*.5;gl_FragColor=vec4(vec3(1.,.60,.27)*g*much*(.96+.04*sin(time*5.)),1.);}'}));m.frustumCulled=false;m.renderOrder=30;m.userData={size,much};return m;};
-  const tilt=atan2(RISE,OUT+1.6),beam=join([box(.24,.28,OUT+2.2,0,UP+RISE*.5,(OUT-1)/2,W,-tilt),box(.18,.2,2.6,0,UP-.62,.75,[.19,.12,.07],-.72),box(.30,.12,.32,0,UP+RISE*.98+.12,OUT-.1,I)]);
   const lantern=y=>join([box(.045,DROP-.4,.045,0,-(DROP-.4)/2,0,I),box(.72,.08,.72,0,y-H/2,0,I),box(.80,.09,.80,0,y+H/2,0,I),box(.52,.12,.52,0,y+H/2+.10,0,I),box(.24,.14,.24,0,y+H/2+.22,0,I),...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([x,z])=>box(.07,H,.07,x*R,y,z*R,I)),...[0,1,2,3].map(k=>box(k&1?.03:.6,.035,k&1?.6:.03,k===1?R:k===3?-R:0,y,k===0?R:k===2?-R:0,I))]),glass=new THREE.BoxGeometry(R*1.9,H*.94,R*1.9);
   // What lies about: a rolled blanket, a pot.
   const things=join([box(.95,.26,.26,.2,.14,-.1,[.20,.13,.10]),box(.99,.10,.28,.2,.22,-.1,[.28,.20,.13]),box(.30,.26,.30,-.75,.14,.15,I),box(.36,.04,.36,-.75,.28,.15,I)]);
-  const lights=world.giant.tech&&world.giant.tech.lights,all=q.camps.map(c=>{
-    const g=new THREE.Group(),m=wood(),f=fire(),u=c.u+(c.side??1.7),w=S.high(u,c.v+UP)-.25,hang=new THREE.Group(),flame=new THREE.Mesh(glass,f),k=star(),y=UP+RISE*.98-.02;
-    hang.position.set(0,y,OUT-.1);flame.position.y=k.position.y=-DROP;hang.add(new THREE.Mesh(lantern(-DROP),m),flame,k);const t=new THREE.Mesh(things,m),o=max(.7,S.high(u,c.v+.4)-w+.75);t.position.set(.5,.04,o);g.add(new THREE.Mesh(beam,m),hang,t);g.visible=false;scene.add(g);
-    const at=[nx*w+sx*u,c.v,nz*w+sz*u],l=[q.part,[at[0]+nx*(OUT-.1),c.v+y-DROP,at[2]+nz*(OUT-.1)].map(v=>v/10),[1,.56,.24],0,WIDE];if(lights)lights.unshift(l);
-    return {c,g,m,f,k,hang,flame,at,l,burn:.4,s:{x:0,z:0,vx:0,vz:0}};});
+  const lights=world.giant.tech&&world.giant.tech.lights,all=[];
   // Behind the gap on the right (q.glow: u, v, metres before his smooth surface): one stands on the floor and burns low: a little of its light comes out. Two have slept there.
   if(q.glow){const [u,v,e]=q.glow,g=new THREE.Group(),m=wood(),f=fire(),k=star(),hang=new THREE.Group(),flame=new THREE.Mesh(glass,f),w=S.base(u,v)+e;hang.position.y=DROP+H/2+.05;flame.position.y=k.position.y=-DROP;hang.add(new THREE.Mesh(lantern(-DROP),m),flame,k);for(const [x,z,a] of [[1.3,-.7,.5],[-.6,-1.2,-1.9]]){const t=new THREE.Mesh(things,m);t.position.set(x,.03,z);t.rotation.y=a;g.add(t);}g.add(hang);g.visible=false;scene.add(g);
     const at=[nx*w+sx*u,v,nz*w+sz*u],l=[q.part,[at[0],v+.75,at[2]].map(v=>v/10),[1,.56,.24],0,1.5];if(lights)lights.unshift(l);all.push({c:null,low:.75,g,m,f,k,hang,flame,at,l,burn:.75,s:{x:0,z:0,vx:0,vz:0}});}
@@ -34,12 +29,13 @@ const veteranCamps=(scene,q,world)=>{
       for(let j=0;j<n;j++){const A=pt(j/n,1),B=pt(j/n,-1),C=pt((j+1)/n,1),D=pt((j+1)/n,-1);P.push(...A,...B,...C,...C,...B,...D);}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));sign=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{sunCol:U.sunCol,skyCol:U.skyCol},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,vertexShader:'varying vec3 o;void main(){o=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 sunCol,skyCol;varying vec3 o;void main(){float g=.8+.2*fract(sin(dot(floor(o*40.),vec3(12.9,78.2,37.7)))*43758.5);vec3 a=vec3(.72,.66,.54)*g*(skyCol*.9+sunCol*.30+.04);gl_FragColor=vec4(pow(a/(a+.62)*1.25,vec3(.80)),1.);}'}));sign.userData.at=o;sign.visible=false;sign.frustumCulled=false;scene.add(sign);}
   const eye=new V3(),m4=new M4();
-  return {all,view(camera,body,dt,met){
+  return {all,fires,view(camera,body,dt,lit){
+    fires.view(camera,body,dt,lit);
     const o=body.S.at,here=body.S.here===body.part(q.part),c=body.carry(),ax=c[0]*sx+c[2]*sz,az=c[0]*nx+c[2]*nz,n=max(1,ceil(dt/.02));time.value=(time.value+dt)%1000;sun.value.copy(U.sun.value).transformDirection(m4.copy(world.cubes.U.here.value).invert());camera.updateMatrixWorld();eye.setFromMatrixPosition(camera.matrixWorld);
     for(const m of veils){m.visible=here;const a=m.userData.at;m.position.set(a[0]-o.x,a[1]-o.y,a[2]-o.z);m.material.uniforms.much.value=.55*journeyRock.ease(1.2,4.5,eye.distanceTo(m.getWorldPosition(at9)));}
     if(sign){sign.visible=here;const a=sign.userData.at;sign.position.set(a[0]-o.x,a[1]-o.y,a[2]-o.z);}
     all.forEach((a,i)=>{
-      a.g.visible=here;if(!here)return;a.g.position.set(a.at[0]-o.x,a.at[1]-o.y,a.at[2]-o.z);a.g.rotation.y=atan2(nx,nz);a.burn+=((a.low||(met.has(i)?1:.45))-a.burn)*(1-exp(-dt*2.5));
+      a.g.visible=here;if(!here)return;a.g.position.set(a.at[0]-o.x,a.at[1]-o.y,a.at[2]-o.z);a.g.rotation.y=atan2(nx,nz);
       const s=a.s;for(let j=0;j<n;j++){const h=dt/n;s.vx+=(-8.2*s.x-.5*s.vx+ax*.06)*h;s.vz+=(-8.2*s.z-.5*s.vz+az*.06)*h;s.x=max(-.9,min(.9,s.x+s.vx*h));s.z=max(-.9,min(.9,s.z+s.vz*h));}
       if(a.low)s.x=s.z=0;a.hang.rotation.set(-s.z-.03*sin(time.value*1.3+i),0,s.x+.03*sin(time.value*1.7+i));a.g.updateMatrixWorld(true);a.m.uniforms.lampAt.value.setFromMatrixPosition(a.flame.matrixWorld);a.m.uniforms.burn.value=a.burn;a.f.uniforms.burn.value=.55+.45*a.burn;
       const d=eye.distanceTo(a.m.uniforms.lampAt.value);a.k.userData.size.value=1.5+d*.075;a.k.userData.much.value=(.6+min(1,d*.02))*a.burn;a.l[3]+=((LIGHT[0]+(LIGHT[1]-LIGHT[0])*(a.burn-.45)/.55)*(1-journeyRock.ease(90,170,d))-a.l[3])*(1-exp(-dt*3));});

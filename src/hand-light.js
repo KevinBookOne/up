@@ -57,7 +57,7 @@ const handLight=(()=>{
       if(look||cut){const s=L.shade?L.shade(c.x,c.y-.3,c.z,[0,1,0]):[1,0,0];for(let i=0;i<3;i++)open[i]=s[i];}
       cave(c.x,c.y-.3,c.z,U.lampPos.value,U.lampCol.value,open,U.boom&&U.boom.value,e);
     }else e.fill(1);
-    seen(e,to);for(let i=0;i<3;i++)now[i]+=(to[i]-now[i])*(cut?1:1-exp(-dt*(to[i]>now[i]?RISE:FALL)));was=level;shaders.uniforms.handLight.value.set(now[0],now[1],now[2]);
+    seen(e,to);if(level.fires){const k=level.fires.warm(c);if(k>0){to[0]*=1+.34*k;to[1]*=1+.09*k;to[2]*=1-.10*k;}}/* CAMP FIRE: by day, too (camp-fire.js) */for(let i=0;i<3;i++)now[i]+=(to[i]-now[i])*(cut?1:1-exp(-dt*(to[i]>now[i]?RISE:FALL)));was=level;shaders.uniforms.handLight.value.set(now[0],now[1],now[2]);
   }
   return {DAY,LEAST,MOST,TINT,seen,cave,his,plain,evening,view,now};
 })();

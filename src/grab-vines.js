@@ -241,7 +241,7 @@ function grabPlay(scene,p,fight,level,list,o,room){
     if(sound){let v=0,at=null;for(const P of patches)if(P.host.on()&&!P.fire&&P.near<9&&P.grown===1){const k=(1-P.near/9)*(.35+.4*P.wake);if(k>v){v=k;at=P.fr.out(P.o.at);}}sound.level('stir',v,at);sound.level('hold',hold.held?.8:0,null);sound.step(dt);}
   }
   function key(code){
-    if(o.key&&code===o.key){for(const P of patches)P.reset();if(level.onVines)level.onVines({type:'anew'},null);return 'eat';}
+    if(o.key&&code===o.key){if(room.veteran&&room.key(code)==='eat')return 'eat';/* CAMP FIRE: beside a cold one E lights it */for(const P of patches)P.reset();if(level.onVines)level.onVines({type:'anew'},null);return 'eat';}
     if(code==='Minus')for(const P of patches)P.reset();return room.key(code);
   }
   function look(dx,dy){hold.look(dx);if(room.look)room.look(dx,dy);}
