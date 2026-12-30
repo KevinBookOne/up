@@ -95,10 +95,12 @@ const listenerStuff=(()=>{
       gl_FragColor=vec4(finish(c),1.);}`;
   const one=()=>({time:{value:0},swell:{value:0},wind:{value:1},leaf:{value:new THREE.Vector4(0,0,.01,0)},cave:{value:1},flush:{value:0},thick:{value:SHELLS},B:{value:new Float32Array(BONES*16)},den:{value:new THREE.Matrix4()},denSun:{value:new THREE.Vector3(0,.6,.8)},seen:{value:1},noiseMap:{value:noise()}});
   // host: {world, cubes}: the great giant's; null: the small leg.
+  // day: a room's own light in place of the small leg's: {sun, sunCol, skyCol, low} (level.daylight; BELL)
+  const v3=v=>`vec3(${v.map(e=>e.toFixed(4)).join()})`,lit=q=>LEG.replace('vec3(.5013,.6016,-.6217)',v3(q.sun)).replace('vec3(1.30,1.08,.76)',v3(q.sunCol)).replace('vec3(.27,.33,.40)',v3(q.skyCol)).replace('vec3(.19,.16,.115)',v3(q.low)).replace('vec3(.50,.60,.68)','vec3(.62,.44,.40)');
   function material(host,o={}){
-    const u=one(),common={side:THREE.FrontSide,...o};let m;
+    const {day,...more}=o,u=one(),common={side:THREE.FrontSide,...more};let m;
     if(host){const U=host.cubes.U;m=host.world.shader({...common,uniforms:{...u,here:U.here,eyeW:U.eyeW,nearMap:U.nearMap,nearMat:U.nearMat},vertexShader:VERT,fragmentShader:FRAG(HIM)});m.fragmentShader=giantCubes.eyes(m.fragmentShader);}
-    else m=new THREE.ShaderMaterial({...common,uniforms:{...u,here:{value:new THREE.Matrix4()}},vertexShader:VERT,fragmentShader:FRAG(LEG)});
+    else m=new THREE.ShaderMaterial({...common,uniforms:{...u,here:{value:new THREE.Matrix4()}},vertexShader:VERT,fragmentShader:FRAG(o.day?lit(o.day):LEG)});
     return m;
   }
   // Its skin, claws and ears in one; its coat: only the triangles that have hair, drawn SHELLS times.
@@ -108,7 +110,7 @@ const listenerStuff=(()=>{
     const g=new THREE.BufferGeometry(),c=new THREE.InstancedBufferGeometry();for(const [k,a,n] of [['position',P,3],['normal',N,3],['bone',B,4],['much',W,4],['hair',H,4],['tell',L,4]]){const q=new THREE.BufferAttribute(new Float32Array(a),n);g.setAttribute(k,q);c.setAttribute(k,q);}
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(I),1));c.setIndex(new THREE.BufferAttribute(new Uint16Array(C),1));c.instanceCount=SHELLS;return made={skin:g,coat:c,corners:P.length/3,triangles:I.length/3,hairy:C.length/3};
   }
-  return {LEG,noise,material,shapes,SHELLS,BONES};
+  return {LEG,noise,material,shapes,SHELLS,BONES,v3};
 })();
 
 // ---------- hands and feet ----------
@@ -177,14 +179,14 @@ function listenerHoles(scene,host,H,own){
 
 // ---------- one den ----------
 function listenerLook(scene,level,H){
-  const R=listenerRules,F=listenerForm,S=listenerStuff,{sin,cos,min,max,abs,hypot,exp,PI,floor,atan2}=Math,{add,sub,mul,dot,cross,unit,mix,mix3,ease,len}=R,host=level.world&&level.world.cubes?{world:level.world.world,cubes:level.world.cubes}:null,M4=THREE.Matrix4,V3=THREE.Vector3,Y=[0,1,0],SHOW=150,SUN=[.5013,.6016,-.6217];
+  const R=listenerRules,F=listenerForm,S=listenerStuff,{sin,cos,min,max,abs,hypot,exp,PI,floor,atan2}=Math,{add,sub,mul,dot,cross,unit,mix,mix3,ease,len}=R,host=level.world&&level.world.cubes?{world:level.world.world,cubes:level.world.cubes}:null,M4=THREE.Matrix4,V3=THREE.Vector3,Y=[0,1,0],SHOW=150,DAY=!host&&level.daylight||null/* BELL */,SUN=DAY?DAY.sun:[.5013,.6016,-.6217],TINT=DAY&&DAY.tint?'*'+S.v3(DAY.tint):''/* BELL: nest and rubbed rock in that light */;
   const X=new M4(),FRO=new M4(),v0=new V3(),rnd=Math.random,shape=S.shapes();
   const mesh=(g,m,order=0)=>{const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.matrixAutoUpdate=false;o.renderOrder=order;o.visible=false;scene.add(o);return o;};
   // (Its shadow on the great giant is his own near rock's: the same map, one more thing in it.)
   const depth=host?new THREE.ShaderMaterial({uniforms:{B:{value:null}},vertexShader:`attribute vec4 bone,much;uniform mat4 B[${S.BONES}];void main(){mat4 b=B[int(bone.x+.5)]*much.x+B[int(bone.y+.5)]*much.y+B[int(bone.z+.5)]*much.z+B[int(bone.w+.5)]*much.w;gl_Position=projectionMatrix*modelViewMatrix*(b*vec4(position,1.));}`,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'}):null;
   const cast=B=>{if(!host||!host.cubes.shades)return null;const m=depth.clone();m.uniforms.B.value=B;const s=new THREE.Mesh(shape.skin,m);s.frustumCulled=false;s.matrixAutoUpdate=false;s.visible=false;host.cubes.shades.add(s);return s;};
   const dens=H.list.map((c,i)=>{
-    const m=S.material(host),w=S.material(host,{defines:{COAT:1}});for(const k of ['time','swell','wind','leaf','cave','B','den','denSun','seen'])w.uniforms[k]=m.uniforms[k];const o=mesh(shape.skin,m),coat=new THREE.InstancedBufferGeometry();for(const k in shape.coat.attributes)coat.setAttribute(k,shape.coat.attributes[k]);coat.setIndex(shape.coat.index);coat.instanceCount=S.SHELLS;const q=mesh(coat,w,1);o.name='listener';q.name='listener coat';
+    const m=S.material(host,{day:DAY}),w=S.material(host,{day:DAY,defines:{COAT:1}});for(const k of ['time','swell','wind','leaf','cave','B','den','denSun','seen'])w.uniforms[k]=m.uniforms[k];const o=mesh(shape.skin,m),coat=new THREE.InstancedBufferGeometry();for(const k in shape.coat.attributes)coat.setAttribute(k,shape.coat.attributes[k]);coat.setIndex(shape.coat.index);coat.instanceCount=S.SHELLS;const q=mesh(coat,w,1);o.name='listener';q.name='listener coat';
     // What its body does by itself: twitches, breath, where it looks: each eased towards what it should be. (s: how it stands just now.)
     return {c,m,w,o,q,coat,twin:cast(m.uniforms.B.value),limbs:listenerLimbs(H,c,{on:(k,l)=>{if(c.st==='homes'||c.st==='runs')crumble(l.p,l.n,c.st==='runs'?5:2);}}),t:i*2.7,lit:1,look:0,s:{arch:.25,side:0,aside:0,up:-.22,tilt:0,push:0,down:0,ears:[{x:0,y:1,z:.3,turn:0,curl:.45},{x:0,y:1,z:.3,turn:0,curl:.42}]},tw:[0,0],next:[1.5,2.2],scan:[0,0],scanAt:0,swell:0,push:0,bed:null};});
 
@@ -223,7 +225,7 @@ function listenerLook(scene,level,H){
           float s=0.;for(int i=0;i<13;i++){float n=float(i),w=-1.57+(h(n+3.)-.5)*4.6,d=1.06+.34*h(n+20.),t=w+(h(n+40.)-.5)*1.1,l=.16+.26*h(n+60.);vec2 o=vec2(cos(w)*1.62,sin(w)*1.12)*d,e=vec2(cos(t),sin(t)),x=vec2(-e.y,e.x)*.085;for(int j=0;j<4;j++){float k=float(j)-1.5;s=max(s,line(q,o+x*k-e*l*(1.-.12*abs(k)),o+x*k*1.12+e*l*(.8+.3*h(n*4.+float(j))),.015));}}
           c=mix(c,vec3(.40,.345,.27)*day,s*.9);a=max(a,s*.46);
           float p=0.;for(int i=0;i<11;i++){float n=float(i)+100.,x=(h(n)-.5)*2.3,l=.5+2.7*h(n+10.)*h(n+20.),y=-.98-.10*h(n+50.)-q.y,k=clamp(y/l,0.,1.),w=(.025+.055*h(n+30.))*(1.-.55*k);if(y>0.&&y<l+.05)p=max(p,(1.-smoothstep(w*.35,w*1.35+fwidth(q.x),abs(q.x-x-.06*sin(q.y*3.+n))))*(1.-smoothstep(l*.7,l,y)));}
-          p*=.35+.65*smoothstep(.2,.6,no(q*vec2(17.,7.)));c=mix(c,vec3(.50,.46,.38)*day,p*.85);a=max(a,p*.40);a*=smoothstep(2.06,2.30,v.z);if(a<.01)discard;gl_FragColor=vec4(c,a);}`}),-2);o.name='listener bed';o.org=O;return o;
+          p*=.35+.65*smoothstep(.2,.6,no(q*vec2(17.,7.)));c=mix(c,vec3(.50,.46,.38)*day,p*.85);a=max(a,p*.40);a*=smoothstep(2.06,2.30,v.z);if(a<.01)discard;gl_FragColor=vec4(c${TINT},a);}`}),-2);o.name='listener bed';o.org=O;return o;
   }
 
   // ---------- its nest: old dry stuff over the floor of the hole, trodden flat where it lies ----------
@@ -236,7 +238,7 @@ function listenerLook(scene,level,H){
         void main(){vec2 q=v.xy;float e=max(-v.z,q.y-.02)+(no(q*5.)-.5)*.16+(no(q*23.)-.5)*.14;if(e>0.)discard;float t=0.,b=0.;
           // Stalks, thin sticks, hair: many short strokes over one another.
           for(int i=0;i<9;i++){float n=float(i),w=no(q*1.6+n*7.)*6.3+n*1.7;vec2 d=vec2(cos(w),sin(w)),u=vec2(dot(q,d),dot(q,vec2(-d.y,d.x)));u.y+=.05*sin(u.x*4.+n);vec2 c=vec2(floor(u.x/.30+h2(vec2(floor(u.y/.017),n))),floor(u.y/.017));float r=h2(c+n*3.1),k=smoothstep(.5,.15,abs(fract(u.y/.017)-.5))*step(.52,r);if(k>.3){t=.35+.65*fract(r*17.);b=k;}}
-          vec3 c=mix(vec3(.055,.042,.030),mix(vec3(.15,.11,.070),vec3(.30,.235,.15),t),b*.85)*(.6+.6*no(q*2.3));float deep=smoothstep(.3,-2.2,q.y);c*=mix(1.,.28,deep)*(.62+.75*sun*smoothstep(-1.2,.1,q.y))*day;gl_FragColor=vec4(pow(c,vec3(1./1.65)),1.);}`}),-1);o.name='listener nest';o.org=O;return o;
+          vec3 c=mix(vec3(.055,.042,.030),mix(vec3(.15,.11,.070),vec3(.30,.235,.15),t),b*.85)*(.6+.6*no(q*2.3));float deep=smoothstep(.3,-2.2,q.y);c*=mix(1.,.28,deep)*(.62+.75*sun*smoothstep(-1.2,.1,q.y))*day;gl_FragColor=vec4(pow(c,vec3(1./1.65))${TINT},1.);}`}),-1);o.name='listener nest';o.org=O;return o;
   }
 
   // ---------- dust and crumbs ----------

@@ -19,7 +19,7 @@ function climbRoom(scene,p,fight,level){
     if(e!=='scratch'){events.push(e);if(events.length>400)events.shift();if(fx)fx.mark(e,d);}
     const q=d.tile>=0&&level.tiles[d.tile],out=q&&q.n||{x:0,z:1},mid=q&&spot(q,0);
     if(e==='bite'||e==='bounce'||e==='whiff')through(e==='whiff'?R.REACH:Infinity);
-    if(e==='bite'){shake.k=max(shake.k,d.deep?1:.7);if(d.kind==='cloth'){level.banners.play.struck(d);return;}/* BANNER */if(d.kind==='wood'&&(level.bolts||level.ladders/* LADDERS */))play('stickHit',d.deep?1:.7);else/* VET: the wood of a giant bolt */play('climbCrack',d.deep);fx&&(fx.chips(d.at,d.n,d.deep?16:10),fx.dust(d.at,d.n,4));}
+    if(e==='bite'){shake.k=max(shake.k,d.deep?1:.7);if(d.kind==='cloth'){level.banners.play.struck(d);return;}/* BANNER */if(d.kind==='wood'&&(level.bolts||level.ladders/* LADDERS */||level.clocks/* CLOCK */))play('stickHit',d.deep?1:.7);else/* VET: the wood of a giant bolt */play('climbCrack',d.deep);fx&&(fx.chips(d.at,d.n,d.deep?16:10),fx.dust(d.at,d.n,4));}
     else if(e==='attack'){
       // A jar in the way breaks; else chips fly off whatever is struck.
       const j=targets.rayHit(d.ray.origin.toArray(),d.ray.direction.toArray());
@@ -56,7 +56,7 @@ function climbRoom(scene,p,fight,level){
   // A held strike, or one that catches the wall, breaks a jar in its way too.
   function through(far){
     const o=eyeRay(),j=targets.rayHit(o.origin.toArray(),o.direction.toArray());
-    if(j&&j.jar&&j.dist<=min(far,R.REACH)&&j.dist<level.rayDistance(o)+.05)targets.shoot(j);
+    if(j&&(j.jar||j.bell/* BELL */)&&j.dist<=min(far,R.REACH)&&j.dist<level.rayDistance(o)+.05)targets.shoot(j,j.bell?'pick':undefined);
   }
   const eyed=new THREE.Ray();
   function eyeRay(){eyed.origin.set(p.x,p.y+(p.eye||1.68),p.z);eyed.direction.set(-Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),-Math.cos(p.yaw)*Math.cos(p.pitch));return eyed;}

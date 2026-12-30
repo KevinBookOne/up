@@ -230,6 +230,7 @@ function fullPlay(scene,p,fight,level){
   if(level.crabs)level.crabs.holds(level.moves);// CRAB: whoever hangs on it is safe from his moves (crab.js)
   if(level.bolts)level.bolts.holds(level.moves);// VET: a firm pick in the wood of a giant bolt (veteran-bolts.js)
   if(level.banners)level.banners.holds(level.moves);// BANNER: .. and by the cloth of a banner (war-banner.js)
+  if(level.clocks)level.clocks.holds(level.moves);// CLOCK: .. and by a hand of his clock (his-clock.js)
   if(level.snails)level.snails.holds(level.moves);// SNAIL: .. and in its shell (slime-snail.js)
   for(const f of level.grips||[])f(level.moves);// CAROUSEL: a firm pick in the wood of the lying wheel (carousel.js); PISTONS: the same line for any machine (kit-on-him.js)
   if(level.trip&&typeof edgeMoves!=='undefined')edgeMoves(level);   // JOURNEY: the storm at the borders of a climb pulls, too (edge.js)
