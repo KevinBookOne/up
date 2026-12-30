@@ -7,6 +7,7 @@ LEVELS.push('bomb');// BOMB ROOM, bombs that blow the rock away (bomb-room.js, b
 LEVELS.push('climb');// CLIMBING ROOM, two pickaxes up a winding cave (cave-room.js, cave.js, climb.js)
 LEVELS.push('rope');// ROPE STICK, a stick with a rope to swing on (rope-stick-room.js, rope-stick.js)
 LEVELS.push('worm');// WORM ROOM, a worm that digs in the rock (worm-room.js, worm.js, worm-art.js)
+LEVELS.push('vines');// GRABBING VINES, living vines that get whoever climbs there, and the oil lamp that burns them away (vines-room.js, grab-vines*.js, oil-lamps*.js, vines-sound.js, shot-shine.js, level-frame.js; its rock and light: parts/kit*.js)
 LEVELS.push('turret');// TURRET, it stands and shoots (turret-room.js, turret.js, turret-art.js)
 LEVELS.push('spikes');// SPIKE ROOM, walls that stab whoever climbs on them (spike-room.js, spikes.js, spikes-art.js)
 LEVELS.push('flower');// FLOWER ROOM, the man-eating flower (flower-room.js, flower.js, flower-art.js, flower-sound.js)
@@ -14,17 +15,26 @@ LEVELS.push('diamond');// DIAMOND ROOM, the big diamond that plugs a hole (diamo
 LEVELS.push('chute');// PARACHUTE ROOM, a deep fall opens it by itself (chute-room.js, chute.js)
 LEVELS.push('wind');// WIND WALL, a circle of wind one cannot walk out of (wind-room.js, wind-wall.js, wind-plain.js, wind-sound.js)
 LEVELS.push('giant');// GIANT, a leg of the walking giant: he moves, you slide (giant-leg.js, giant-room.js, giant-art.js, giant-sound.js, carry.js)
+LEVELS.push('bow');// SIEGE BOW, an old enemy bow that still sticks in him and still shoots (foe-bow-room.js, foe-bow.js, foe-bow-look.js, foe-bow-sound.js; its light: parts/kit-sky.js, kit-looks.js)
+LEVELS.push('crab');// ARMOUR CRAB, a huge kind crab that carries one up and down on him (crab*.js; on the small leg of 'giant')
 LEVELS.push('horse');// WIND HORSE, a horse of wind to call and ride, and a foot of the giant to catch up with (horse-room.js, horse-ride.js, horse.js, horse-gait.js, horse-plain.js, horse-sound.js)
 LEVELS.push('ring');// WIND RING, a ring of wind that throws you: round a broken tower, down through it, far out and back (ring-room.js, ring-rules.js, ring-play.js, ring-art.js, ring-tower.js, ring-plain.js, ring-sound.js)
+LEVELS.push('bird');// THE BIG BIRD, it comes by, one hangs from it and lets go over the next rock (bird-room.js, bird.js, bird-shape.js, bird-look.js, bird-play.js, bird-sound.js; the plain: ring-room.js)
 LEVELS.push('edges');// BORDERS, one climb on the giant and what ends it: armour, a storm, one way out, a fall (edge-room.js, edge.js, edge-leg.js, edge-look.js, edge-iron.js, edge-grow.js, edge-art.js, edge-sound.js, edge-auto.js)
 LEVELS.push('wheel');// HIS HIP, the climb on his machines: a chain, a rod, the great wheel (wheel-room.js, wheel-rules.js, wheel-play.js, wheel-rock.js, edge-rock.js, wheel-art.js, wheel-forms.js, wheel-scene.js, wheel-sky.js, wheel-life.js, wheel-sound.js)
+LEVELS.push('mine');// THE OLD MINE, left from the war: it ticks and blinks as one comes near, and goes off; shot from far it opens a way (old-mine*.js, brittle-rock.js; its rock and light: parts/kit*.js)
 // PART-NAME, one of his parts alone (src/parts/NAME.js, CONTRACT.md): any name, only the one that is asked for (src/parts/kit*.js)
 try{const v=new URLSearchParams(location.search).get('level')||localStorage.getItem('cinderfall.level')||'';if(/^part-[a-z0-9]+$/.test(v))LEVELS.push(v);}catch{}
 LEVELS.push('full');// GIANT, FULL SIZE, all 10,000 m of him to climb (full-room.js, giant/, docs/concepts/stone-giant)
 LEVELS.push('journey');// THE GIANT, the journey: from his foot to his eye, five climbs on him while he walks (journey*.js, and all of 'full')
 LEVELS.push('veteran');// THE VETERAN, a fork of the journey: one wide wound at his foot, three ways up (veteran*.js, and all of 'journey')
+LEVELS.push('pistons');// THE GREAT PISTONS, outside on him: a shot at its valve shoots one 9 m up (pistons-room.js, giant-pistons.js, giant-parts.js, parts/pistons.js, level-frame.js, shot-shine.js; on the giant: kit-on-him*.js)
+LEVELS.push('snail');// SLIME SNAIL, as long as a cart, its wet slime holds no pick; its shell carries you (slime-snail*.js; on the small leg of 'giant')
+LEVELS.push('ladders');// THE SIEGE LADDERS, old ladders from the war; pale steps break (ladders-room.js, siege-ladders*.js, ladder-sound.js, level-frame.js, level-solid.js; its rock and light: parts/kit*.js)
+LEVELS.push('rivet');// THE LAST RIVET, a plate of his armour that hangs on one rivet: shot off it falls, and behind it is a way (rivet-room.js, rivet-plates*.js, rivet-sound.js, shot-shine.js, level-frame.js; its rock and light: parts/kit*.js)
 LEVELS.push('part3','part4','part5');// The tutorial's bombs, its safe room and its drill, each alone while it is being built (tutorial.js, SPANS)
 LEVELS.push('tutorial');// TUTORIAL, the Climbing Room with a waking up, cards and a showcase on Tab (tutorial.js)
+LEVELS.push('banner');// WAR BANNER, a rolled-up banner high on him: shoot its cord, and climb the cloth (war-banner-room.js, war-banner.js, war-banner-look.js, war-banner-sound.js; old-kit.js, level-frame.js, shot-shine.js; its light: parts/kit-sky.js, kit-looks.js)
 // The other test rooms are in backups/test-rooms-2026-12-23; Level 1, the Caldera and the Temple in backups/levels-2026-12-23;
 // Stage 1 in backups/stage-1-2026-12-23 (its files stay here too: the tutorial uses its safe room).
 const LEVEL = (() => {
@@ -35,7 +45,7 @@ const LEVEL = (() => {
 })();
 // In the test rooms nothing you carry runs out: bombs, sticks, the bubble, the rack's weapons. (Crystals for upgrades are
 // still mined and spent.) Not in the normal stages.
-const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='journey'||LEVEL==='veteran'/* VET */||LEVEL==='edges'||LEVEL==='wheel'||/^part-/.test(LEVEL);
+const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='journey'||LEVEL==='veteran'/* VET */||LEVEL==='edges'||LEVEL==='pistons'/* PISTONS */||LEVEL==='bow'/* BOW */||LEVEL==='mine'/* MINE */||LEVEL==='ladders'/* LADDERS */||LEVEL==='rivet'/* RIVET */||LEVEL==='vines'/* VINES */||LEVEL==='bird'||LEVEL==='wheel'||LEVEL==='snail'/* SNAIL */||LEVEL==='crab'/* CRAB */||LEVEL==='banner'/* BANNER */||/^part-/.test(LEVEL);
 // Remembers the choice and reloads into it.
 function chooseLevel(name){
   if(!LEVELS.includes(name)&&!/^part-[a-z0-9]+$/.test(name))return;

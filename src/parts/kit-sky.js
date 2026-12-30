@@ -27,7 +27,7 @@ function partSky(scene,shared,renderer,level,o){
     const vec3 SUNLIGHT=vec3(4.9,2.55,1.08);
     // The evening sky as light: d: where one looks; soft: 0: sharp .. 1: all round.
     vec3 dome(vec3 d,float soft){
-      float a=dot(normalize(d.xz+1e-4),normalize(sunAt.xz))*.5+.5,h=d.y,s=max(dot(d,sunAt),0.),w=mix(1.,.55,soft);
+      float a=max(0.,dot(normalize(d.xz+1e-4),normalize(sunAt.xz))*.5+.5),h=d.y,s=max(dot(d,sunAt),0.),w=mix(1.,.55,soft);
       vec3 low=mix(vec3(.185,.145,.235),vec3(.98,.31,.085),pow(a,3.4)),mid=mix(vec3(.115,.135,.265),vec3(.46,.215,.190),pow(a,2.2)),top=vec3(.048,.078,.185);
       vec3 c=mix(low,mid,smoothstep(-.02,.22+.2*soft,h));c=mix(c,top,smoothstep(.12,.85,h));
       vec3 under=mix(vec3(.10,.085,.14),vec3(.50,.20,.10),pow(a,2.5));c=mix(under,c,smoothstep(-.10-.3*soft,.03+.2*soft,h));
@@ -72,7 +72,7 @@ function partSky(scene,shared,renderer,level,o){
     fragmentShader:common+`varying vec3 d;uniform vec3 O;
       float heap(vec2 q){vec4 a=tex(q*.000021+.13),b=tex(q*.000085+.4),c=tex(q*.00037);return a.r*.56+b.r*.30+c.r*.14;}
       void main(){
-        vec3 D=normalize(d),c;float s=max(dot(D,sunAt),0.),a=dot(normalize(D.xz),normalize(sunAt.xz))*.5+.5;
+        vec3 D=normalize(d),c;float s=max(dot(D,sunAt),0.),a=max(0.,dot(normalize(D.xz),normalize(sunAt.xz))*.5+.5);/* HARPOON: right opposite the sun it could be a hair under 0, and its powers no number: a thin black line there */
         if(D.y<0.004){
           float y=max(-D.y,.0008),H=cameraPosition.y+O.y;vec3 far=dome(vec3(D.x,.012,D.z),0.);
           // The land, far below.

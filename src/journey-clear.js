@@ -159,10 +159,10 @@ function clearPlay(p,level,o){
   // ---------- the eye ----------
   const eye=carryEye();
   function view(camera){
-    fresh=true;make(false);const ring=o.ring();if(!ring||!ring.flies)return;
+    fresh=true;make(false);const ring=o.ring();if(!ring||!ring.flies||level.tow&&level.tow.airy/* BIRD */)return;
     eye.step(camera.position,level.rock,1/60);// (carry.js: carryEye)
   }
   const last=e=>{if(!S)return null;const P=F.spot(body.frame().elements,e),d=J.near(S,stands(B.walk.u),...P);return {d,part:J.last.part<0?'':S.names[J.last.part],P};};
-  return {state,way,guard,step,view,last,make,get shape(){return S;}};
+  return {state,way,see/* BIRD */,guard,step,view,last,make,get shape(){return S;}};
 }
 if(typeof module!=='undefined')module.exports={journeyClear};

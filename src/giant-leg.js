@@ -30,7 +30,7 @@ const giantLeg=(()=>{
   return {WIDE,DEEP,CORNER,ROW,ROUND,deg,TAU,hash,ease,slab,out,column,radius};
 })();
 
-function giantLevel(){
+function giantLevel(o={}){// CRAB: o.shape({LIPS, TREES, SPIKES}): a room may have ledges of its own
   const {abs,min,max,hypot,atan2,sin,cos,PI}=Math,L=giantLeg,{deg}=L,{smin,smax}=caveMath,noise=caveNoise(20261226);
   // TOP: the ledge over his knee, where the way ends. RING: how far the ledge you start on stands out, all the way round.
   const TOP=38,RING=3.1,THIGH=.66,BOX={x0:-13,x1:13,y0:-4,y1:57,z0:-13.5,z1:13.5,cell:.25};// LIFT: up to 57 m, for the collar (47 before)
@@ -49,6 +49,7 @@ function giantLevel(){
   const TREES=[{f:71,y:14.4},{f:17,y:17.4},{f:164,y:17.8},{f:-68,y:23.3}];
   // On his walk only: the walls that stab (spikes.js), beside the way up, where he can drag you.
   const SPIKES=[[-8,9.7,0],[13,24.7,2],[92,16.6,1],[103,29.6,3],[187,10.1,2],[-104,10.6,3],[-103,30.1,1]].map(([f,y,look])=>({f,y,look:['trap','vines','burrs','canes'][look],size:.95}));
+  if(o.shape){o.shape({LIPS,TREES,SPIKES});for(const q of LIPS){q.a=q.f*deg;q.kind=q.cut?'ledge':'bulge';q.h=q.h||2.6;}}// CRAB
   // A slab that has fallen out, beside the ledge on his left side, toward his rear: from z0 to z1, y0 to y1, so deep (m). (Its foot slopes out: nothing to stand on.)
   const HOLE={x:-L.WIDE,z0:1.15,z1:4.6,y0:17.6,y1:25.4,deep:2.3};
   const turn=a=>a-2*PI*Math.round(a/(2*PI)),thick=y=>THIGH+(y>46?.95*L.ease(min(1,(y-46)/46)):0);// LIFT: (as giant-art.js draws the rest of it)
@@ -103,7 +104,8 @@ function giantLevel(){
     return d*.96;
   }
   // All that is solid: the rock and the trunks.
-  function F(x,y,z){const d=rock(x,y,z);if(d<=0)return d;let e=d;for(const q of TREES){const v=y-q.y;if(v>-3&&v<5.4&&abs(x-q.x)<3.4&&abs(z-q.z)<3.4)e=min(e,trunk(x,y,z,q));}return e;}
+  let more=null;function F(x,y,z){let d=bareF(x,y,z);if(more&&d>0)d=more(x,y,z,d);return F.more&&d>0?F.more(x,y,z,d):d;}// SNAIL, CRAB: what else is solid on him (setMore, F.more)
+  function bareF(x,y,z){const d=rock(x,y,z);if(d<=0)return d;let e=d;for(const q of TREES){const v=y-q.y;if(v>-3&&v<5.4&&abs(x-q.x)<3.4&&abs(z-q.z)<3.4)e=min(e,trunk(x,y,z,q));}return e;}
   // Whether a pick at q {x,y,z} is in a tree: wood holds it fast, whatever he does (carryPlay).
   const inTree=q=>TREES.some(t=>abs(q.y-t.y-1.2)<4.6&&hypot(q.x-t.x,q.z-t.z)<3.4&&trunk(q.x,q.y,q.z,t)<min(.1,rock(q.x,q.y,q.z)));
   const belted=q=>q.y>BELT.y0-.04&&q.y<BELT.y1+(hypot(q.x,q.z)>5.4?BELT.rim+.1:.05)&&hypot(q.x,q.z)<9;// LIFT
@@ -124,7 +126,7 @@ function giantLevel(){
   const level={
     name:'giant',revolver:true,title:'GIANT',goal:'Climb his leg to the top',note:'Test room: you climb a leg of the walking giant. He moves, and you slide the other way.',
     live:false,bloomLuma:true,kit:[],egg:null,start:LEDGES[0],sight:2600,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,noCrystals:true,
-    LAND:TOP,TOP:55,WAY_UP:TOP,BELT,setBack,/* LIFT */RING,HOLE,THIGH,BOX,LIPS,TREES,RESTS,LEDGES,KINDS,SPOTS,inTree,LEANS,field,rock,F,normal,wallAt,stand,noise,rand,centre:()=>[0,0],
+    LAND:TOP,TOP:55,WAY_UP:TOP,BELT,setBack,/* LIFT */RING,HOLE,THIGH,BOX,LIPS,TREES,RESTS,LEDGES,KINDS,SPOTS,inTree,LEANS,field,rock,F,bareF,setMore(f){more=f;},/* SNAIL */normal,wallAt,stand,noise,rand,centre:()=>[0,0],
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>belted(q)?{kind:'bronze',tile:-1,lean:n.y<LEANS,rim:true}/* LIFT */:{kind:'stone',tile:-1,lean:n.y<LEANS},
     bombs:Infinity,places:()=>['gun',null],
     floorAt:kit.floorAt,ceilingAt:kit.ceilingAt,slideCircle:kit.slideCircle,insideBody:kit.insideBody,solidAt:kit.solidAt,rayDistance:kit.rayDistance,rayHit:kit.rayHit,beside:kit.beside,

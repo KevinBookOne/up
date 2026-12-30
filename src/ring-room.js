@@ -1,7 +1,7 @@
 'use strict';
 // WIND RING (?level=ring): the wide plain, a broken tower in its middle (ring-tower.js) and three rings of wind (ring-play.js): from the grass once and a half round the tower up to its top; from there down again through the hole in it and
 // under its arch; and from the high rock on the top far out over the plain and back. ringLevel: the place (pure but for buildScene: ring-plain.js); ringRoom: its play.
-function ringLevel(){
+function ringLevel(bird/* BIRD: bird-room.js: no rings, a second high rock: bird(T, ground) */){
   const {abs,min,max,hypot,sin,cos,floor,PI}=Math,noise=caveNoise(20261228),K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'],D=PI/180;
   const ease=(a,b,t)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k);};
   // ---------- the ground ----------
@@ -51,10 +51,11 @@ function ringLevel(){
   const stonesAt=about();
 
   // ---------- all of it: metres to the nearest rock or the ground ----------
-  const LOW=[];for(const q of RINGS){LOW.push([1,q.at()]);const e=q.to();if(!LOW.some(o=>o[0]===0&&hypot(o[1][0]-e.x,o[1][2]-e.z)<1))LOW.push([0,[e.x,e.y,e.z]]);}
+  const second=bird?bird(T,ground):null;/* BIRD */
+  const LOW=[];if(!bird)for(const q of RINGS){LOW.push([1,q.at()]);const e=q.to();if(!LOW.some(o=>o[0]===0&&hypot(o[1][0]-e.x,o[1][2]-e.z)<1))LOW.push([0,[e.x,e.y,e.z]]);}
   function rock(x,y,z){
     let d=min((y-ground(x,z))*.96,T.F(x,y,z));for(const [k,q] of LOW){const a=abs(x-q[0]),b=abs(z-q[2]);if(a<d+3&&b<d+3)d=min(d,ringStone.rock(k,x-q[0],y-q[1],z-q[2]));}
-    d=min(d,max(FAR,y-9));const l=y<9&&stonesAt(x,z);if(l)for(const q of l)if(hypot(x-q.x,z-q.z)-q.reach<d)d=min(d,from(q,x,y,z));return d;
+    if(second)d=min(d,second.F(x,y,z));/* BIRD */d=min(d,max(FAR,y-9));const l=y<9&&stonesAt(x,z);if(l)for(const q of l)if(hypot(x-q.x,z-q.z)-q.reach<d)d=min(d,from(q,x,y,z));return d;
   }
   // Metres to the nearest of the ways one flies: there nothing may grow.
   const AIR=[];for(const q of RINGS){const e=q.to(),a=q.at(),w=ringRules.way([[a[0],a[1]+ringRules.HIGH,a[2]],...q.way(),[e.x,e.y+ringRules.HIGH,e.z]],q.out(),q.into());for(let s=0;s<=w.L;s+=5)AIR.push([...w.at(s).at]);}
@@ -65,7 +66,7 @@ function ringLevel(){
   const level={
     name:'ring',title:'WIND RING',goal:'Jump into the ring',note:'Test room: a ring of wind that sends you flying: round a broken tower, down through it, and far out over the plain.',
     live:false,bloomLuma:false,kit:[],noCrystals:true,egg:null,start:START,sight:7000,SIDE:640,DOTS:2048,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,
-    LAND:999,TOP,FOOT:null,HEART:null,LEDGES:[START],LEANS:-.3,GROUND,KINDS,STONES,tower:T,RINGS,CLEAR,ground,normal,rock,F:rock,centre:()=>[0,0],from,
+    LAND:999,TOP,FOOT:null,HEART:null,LEDGES:[START],LEANS:-.3,GROUND,KINDS,STONES,tower:T,second,RINGS,CLEAR,ground,normal,rock,F:rock,centre:()=>[0,0],from,
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],surface:(q,n)=>({kind:'stone',tile:-1,lean:n.y<-.3}),
     floorAt:kit.floorAt,ceilingAt:kit.ceilingAt,slideCircle:kit.slideCircle,insideBody:kit.insideBody,solidAt:kit.solidAt,rayDistance:kit.rayDistance,rayHit:kit.rayHit,beside:kit.beside,
     hazard:()=>false,height:(x,z)=>ground(x,z),walkable:()=>false,

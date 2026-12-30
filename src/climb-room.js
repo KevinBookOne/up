@@ -18,7 +18,7 @@ function climbRoom(scene,p,fight,level){
     if(e!=='scratch'){events.push(e);if(events.length>400)events.shift();if(fx)fx.mark(e,d);}
     const q=d.tile>=0&&level.tiles[d.tile],out=q&&q.n||{x:0,z:1},mid=q&&spot(q,0);
     if(e==='bite'||e==='bounce'||e==='whiff')through(e==='whiff'?R.REACH:Infinity);
-    if(e==='bite'){shake.k=max(shake.k,d.deep?1:.7);if(d.kind==='wood'&&level.bolts)play('stickHit',d.deep?1:.7);else/* VET: the wood of a giant bolt */play('climbCrack',d.deep);fx&&(fx.chips(d.at,d.n,d.deep?16:10),fx.dust(d.at,d.n,4));}
+    if(e==='bite'){shake.k=max(shake.k,d.deep?1:.7);if(d.kind==='cloth'){level.banners.play.struck(d);return;}/* BANNER */if(d.kind==='wood'&&(level.bolts||level.ladders/* LADDERS */))play('stickHit',d.deep?1:.7);else/* VET: the wood of a giant bolt */play('climbCrack',d.deep);fx&&(fx.chips(d.at,d.n,d.deep?16:10),fx.dust(d.at,d.n,4));}
     else if(e==='attack'){
       // A jar in the way breaks; else chips fly off whatever is struck.
       const j=targets.rayHit(d.ray.origin.toArray(),d.ray.direction.toArray());
@@ -26,6 +26,7 @@ function climbRoom(scene,p,fight,level){
       if(level.struck&&level.struck(d.ray,j?j.dist:Infinity))shake.k=max(shake.k,.8);
       else if(j&&j.dist<=R.SWIPE&&j.dist<level.rayDistance(d.ray)){shake.k=max(shake.k,.8);if(j.foe&&!j.shut)play('pickFlesh');targets.shoot(j,'pick');}
       else if(d.ok&&d.kind==='bronze'){shake.k=max(shake.k,.6);play('climbBounce');fight.spark(at.copy(d.at).addScaledVector(d.n,.05),'rock',12);if(fx)fx.mark('bounce',d);}
+      else if(d.ok&&d.kind==='cloth')level.banners.play.struck(d,true);// BANNER
       else if(d.ok)stone(d.at,d.n);
       else if(d.near)stone(d.near.at,d.near.n);
       else play('pickWhiff');
@@ -47,7 +48,7 @@ function climbRoom(scene,p,fight,level){
     else if(e==='mantle')play('ropeMantle');
     // (A wall that moves: carry.js. Set by the room that has it.)
     else if(e==='swept'||e==='bump'){if(level.moves)level.moves.on(e,d);}
-    else if(e==='shot'){shake.k=max(shake.k,gun.jolt||.35);if(!(gun.says&&gun.says(e,S().gun)))play('shot');hits(d.ray);}
+    else if(e==='shot'){shake.k=max(shake.k,gun.jolt||.35);if(!(gun.says&&gun.says(e,S().gun)))play('shot');if(level.banners)level.banners.play.shot(d.ray);/* BANNER */hits(d.ray);}
     else if(gun.says&&gun.says(e,S().gun));// (the revolver has its own sounds)
     else if(e==='draw'||e==='holster'||e==='load'||e==='loaded'||e==='dry')play('click');
   }
@@ -84,7 +85,7 @@ function climbRoom(scene,p,fight,level){
   }
   const climb=climbSystem(p,{revolver:level.revolver,space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
     bubble:()=>{const c=typeof game!=='undefined'&&game?game.crystal:null,h=c&&c.hold;return h&&h.active?h:null;},
-    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.moves&&level.moves.drag,blow:level.moves&&level.moves.blow,heave:level.moves&&level.moves.heave,share:level.moves&&level.moves.share,tires:level.moves&&level.moves.tires,front:level.moves&&level.moves.front,mayEdge:level.mayEdge});
+    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.tug?level.tug(level.moves&&level.moves.drag):level.moves&&level.moves.drag/* VINES: they pull as well */,blow:level.moves&&level.moves.blow,heave:level.moves&&level.moves.heave,share:level.moves&&level.moves.share,tires:level.moves&&level.moves.tires||(level.tug&&!level.moves?()=>1:undefined)/* VINES */,front:level.moves&&level.moves.front,mayEdge:level.mayEdge});
   const S=()=>climb.state;
 
   // ---------- the screen (hud.js) and one hint line ----------
@@ -199,7 +200,7 @@ function climbRoom(scene,p,fight,level){
     if(fx)fx.draw();
     if(level.panels)level.panels.draw(clock);
     if(level.drawJars)level.drawJars();
-    play('climbScrape',s.mode==='save'?1:s.mode==='scrape'?min(1,.55+s.sv*.05):s.mode==='hang'&&s.carry&&!s.carry.keys?min(1,.35+hypot(s.carry.u,s.carry.w)*.16):s.mode==='hang'&&!s.footed&&s.hands.some(h=>h.st==='stuck'&&!h.deep)&&!s.hands.some(h=>h.st==='stuck'&&h.deep)?.12:0,!!s.carry);
+    play('climbScrape',level.snails&&level.snails.play&&level.snails.play.slides?0/* SNAIL: in slime no stone is heard */:level.banners&&level.banners.play&&level.banners.play.rides?0/* BANNER: no stone is heard in cloth */:s.mode==='save'?1:s.mode==='scrape'?min(1,.55+s.sv*.05):s.mode==='hang'&&s.carry&&!s.carry.keys?min(1,.35+hypot(s.carry.u,s.carry.w)*.16):s.mode==='hang'&&!s.footed&&s.hands.some(h=>h.st==='stuck'&&!h.deep)&&!s.hands.some(h=>h.st==='stuck'&&h.deep)?.12:0,!!s.carry);
   }
   return {body,hold:climb.hold,mouse,key,look,view,update,freeLook:true,halt(){climb.halt();play('climbScrape',0);},climb,arms,gun,fx,mark,events,go,
     get time(){return time;},get topAt(){return topAt;},get last(){return last;},shake};

@@ -63,7 +63,7 @@ function giantGrow(scene,level,{U,common,world}){
   const light=`vec3 glow(vec3 c,float day,vec3 p){return air(c*(vec3(.74,.78,.74)+vec3(1.25,1.08,.7)*day*cloudy(p+O,1.)),length(cameraPosition-p));}`;
   // Only what is near is drawn: what: {name: numbers each}, all: every plant's numbers one after the other; near: so far (m).
   function field(shape,what,all,near,vertex,fragment){
-    const g=new THREE.InstancedBufferGeometry(),size=Object.values(what).reduce((a,b)=>a+b,0),n=all.length/size,buf={};for(const k in shape)g.setAttribute(k,shape[k]);if(shape.index){g.setIndex(shape.index);g.deleteAttribute('index');}
+    const size=Object.values(what).reduce((a,b)=>a+b,0);if(level.bareAt){const l=[];for(let i=0;i<all.length;i+=size)if(!level.bareAt(all[i],all[i+1],all[i+2]))for(let j=0;j<size;j++)l.push(all[i+j]);all=l;}/* CRAB: nothing grows on its way */const g=new THREE.InstancedBufferGeometry();if(level.barren){const no=Array.from({length:all.length/size},(_,i)=>level.barren(all[i*size],all[i*size+1],all[i*size+2]));all=all.filter((v,i)=>!no[i/size|0]);}/* SNAIL: where nothing grows */const n=all.length/size,buf={};for(const k in shape)g.setAttribute(k,shape[k]);if(shape.index){g.setIndex(shape.index);g.deleteAttribute('index');}
     for(const k in what){buf[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*what[k]),what[k]);buf[k].setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,buf[k]);}
     const o=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,vertexShader:vertex,fragmentShader:fragment}));o.frustumCulled=false;scene.add(o);let was=null;
     return {mesh:o,n,pick(c){

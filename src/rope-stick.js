@@ -45,6 +45,7 @@ const stickRules = (() => {
     const a=at(L,L.t),b=at(L,L.t+STEP),l=dist(a,b),u={x:(b.x-a.x)/l,y:(b.y-a.y)/l,z:(b.z-a.z)/l},d=heading(L,L.t+STEP/2);
     if(w.wind&&w.wind()&&w.wind().stops(b.x,b.z))return {kind:'wind',at:b,d};
     const s=rockAt(w.F,a,u,l),f=w.foe&&w.foe([a.x,a.y,a.z],[u.x,u.y,u.z]),on=t=>({x:a.x+u.x*t,y:a.y+u.y*t,z:a.z+u.z*t});
+    const g=w.tow?w.tow([a.x,a.y,a.z],[u.x,u.y,u.z],l,L.t):-1;if(g>=0&&g<=min(l,s))return {kind:'tow',at:on(g),d};// BIRD: through the ring under the big bird (bird-play.js)
     if(f&&f.dist<=min(l,s))return {kind:'foe',at:on(f.dist),d,foe:f};
     if(s<=l){
       const q=on(s),n=normal(w.F,q),k=w.surface(q,n),holds=climbRules.strikes(k.kind)==='stick';
@@ -139,10 +140,12 @@ function stickPouch(p,o){
   const mv={x:0,z:0},hit={},ray={origin:{x:0,y:0,z:0},direction:{x:0,y:0,z:0}};
   let look=0,seek=0,shut=0;const ride=()=>o.ride?o.ride():null,RW=o.ride?swingRules:null,wall={n:[0,0,0],d:9};// SWING
 
+  // BIRD: what flies by and carries off whoever throws a stick through its ring: o.tow(): bird-play.js's, or null.
+  const tow=()=>o.tow&&o.tow()||null,ahead2=(a,u,l,t)=>{const q=tow();return q?q.hit(a,u,l,t):-1;};
   const eye=()=>({x:p.x,y:p.y+(p.eye||climbRules.EYE),z:p.z}),view=()=>({x:-sin(p.yaw)*cos(p.pitch),y:sin(p.pitch),z:-cos(p.yaw)*cos(p.pitch)});
   const hands=()=>({x:p.x,y:p.y+ropeRules.HAND,z:p.z}),end=r=>r.pins[r.pins.length-1];
   const used=r=>{let l=0;for(let i=1;i<r.pins.length;i++)l+=dist(r.pins[i-1],r.pins[i]);return l;};
-  const world={F,surface:o.surface,wind:o.wind,foe:(a,d)=>{const f=o.foes&&o.foes();return f?f.rayHit(a,d):null;}};
+  const world={F,surface:o.surface,wind:o.wind,foe:(a,d)=>{const f=o.foes&&o.foes();return f?f.rayHit(a,d):null;},tow:(a,u,l)=>{const q=tow();return q?q.hit(a,u,l,0):-1;}/* BIRD */};
   const claim=i=>{const h=hand(i);if(h.st!=='rope'){climbRules.rest(h,0);h.st='rope';}};
   const open=i=>{if(i>=0&&hand(i).st==='rope')climbRules.rest(hand(i),.1);};
 
@@ -156,7 +159,7 @@ function stickPouch(p,o){
   }
   function away(){if(S.hand<0)return false;open(S.hand);S.hand=-1;emit('away');return true;}
   // Where it would go now, as the throw does it: {pts, end}; null with none in hand.
-  const aim=()=>S.hand<0?null:R.path(eye(),view(),world);
+  const aim=()=>S.hand<0?null:R.path(eye(),view(),tow()?{...world,tow:ahead2}/* BIRD: where it will be by then */:world);
   function toss(){
     const s={st:'fly',L:R.launch(eye(),view()),d:view(),at:eye(),tail:eye(),chain:stickChain(F),rope:1,tile:-1,age:0};
     s.chain.lay(s.tail,hands());S.sticks.push(s);
@@ -165,6 +168,11 @@ function stickPouch(p,o){
   // What the flight ended at.
   function arrive(e){
     const {s,hand:i}=S.fly;S.fly=null;
+    if(e.kind==='tow'){// BIRD
+      const h=R.LENGTH/2;Object.assign(s,{st:'in',tow:true,at:{...e.at},d:e.d,n:{x:0,y:-1,z:0},tail:{x:e.at.x-e.d.x*h,y:e.at.y-e.d.y*h,z:e.at.z-e.d.z*h},turned:0,tile:-1});S.stats.held++;emit('ring',{at:e.at,s});
+      if(hand(i).st!=='rope'){leave(s);return;}if(S.rope)letGo('swap');if(climb.active){climb.fling({x:0,y:0,z:0});claim(i);}
+      S.rope={s,hand:i,back:-1,pins:[s.tail],len:dist(s.tail,hands()),swing:true,ledge:null,seen:9,m:null,pull:0};p.swung=false;p.fling=p.ropeFling=p.skid=p.sliding=false;p.boost=0;tow().caught(s,S.rope);return;
+    }
     if(e.kind==='stick'){
       stay(s,e);S.stats.held++;emit('stick',{at:e.at,n:e.n,d:e.d,s});
       if(dist(hands(),s.tail)>R.ROPE||hand(i).st!=='rope'){open(i);leave(s);return;}
@@ -216,7 +224,7 @@ function stickPouch(p,o){
   function letGo(why){
     const r=S.rope;if(!r)return false;
     S.rope=null;open(r.hand);leave(r.s);r.s.rest=r.swing?R.AGAIN:0;
-    if(r.swing&&why!=='pick'&&why!=='ledge'){
+    if(r.s.tow){r.s.rest=99;tow()&&tow().off(why);}/* BIRD */else if(r.swing&&why!=='pick'&&why!=='ledge'){
       const v=r.m?RW.letGo(r.m,{x:p.vx,y:p.vy,z:p.vz},why,ride()):ropeRules.letGo({x:p.vx,y:p.vy,z:p.vz},why);p.swung=r.m?{y:p.y}:false;/* SWING: from how high */p.vx=v.x;p.vy=v.y;p.vz=v.z;p.ground=false;p.fling=p.ropeFling=true;p.jumpWait=0;
     }
     if(why!=='swap')emit('off',{why});return true;
@@ -252,6 +260,7 @@ function stickPouch(p,o){
   // SWING: the wall your feet can reach: {n: its way out, level, d: how far from your middle}, or null.
   function legs(){const x=p.x,z=p.z;let y=p.y+.9,d=F(x,y,z);if(d>RW.LEG+2)return null;for(const h of [.4,1.5]){const e=F(x,p.y+h,z);if(e<d){d=e;y=p.y+h;}}if(d>RW.LEG+.7||d<=0)return null;const n=R.normal(F,{x,y,z},.15),l=hypot(n.x,n.z);if(Math.abs(n.y)>.6||l<.5)return null;wall.n[0]=n.x/l;wall.n[1]=0;wall.n[2]=n.z/l;wall.d=d;return wall;}
   function swing(dt){
+    if(S.rope.s.tow)return tow().hold(dt,S.rope);// BIRD
     const r=S.rope,Q=ropeRules,ox=p.x,oy=p.y,oz=p.z,k=keys(),n=(...c)=>c.some(q=>k.has(q))?1:0;
     const c=Q.ropeKeys({w:n('KeyW'),a:n('KeyA'),s:n('KeyS'),d:n('KeyD'),shift:n('ShiftLeft','ShiftRight'),ctrl:n('ControlLeft','ControlRight'),c:n('KeyC')},true);
     // (The crystal's bubble holds the body: the rope gives way, and its inside is ground.)
@@ -328,6 +337,7 @@ function stickPouch(p,o){
   function jump(){
     const r=S.rope,s=climb.state;if(!r)return false;
     // (A bit higher than the edge: its lip rises towards the ground behind it.)
+    if(r.swing&&r.s.tow&&!tow().may())return true;// BIRD: (just lifted off: not yet)
     if(r.swing){const q=brim(r,.12);if(q){letGo('ledge');climb.climbOn({...q,y:q.y+.15});}else letGo('jump');return true;}
     // On the wall: off it, onto the rope (a glowing edge first).
     if(climb.active&&s.mode!=='mantle'&&!s.ledge&&!s.footed){const n=s.n||s.hands.find(h=>h.st==='stuck').n;climb.fling({x:n.x*1.2,y:0,z:n.z*1.2});return true;}
@@ -346,7 +356,7 @@ function stickPouch(p,o){
     if(!r)return false;
     if(!r.swing){if(i!==r.hand)return false;const wall=climb.active;letGo('click');return !wall;}
     if(hand(i).st==='gun'||hand(i).st==='bomb')return false;
-    if(!stone())return true;
+    if(!stone()){if(r.s.tow&&tow().lands())letGo('click');/* BIRD */return true;}
     // The hand on the rope strikes: the other one takes the rope, or it holds on by itself until the pick bites.
     if(i===r.hand){const k=1-i;if(hand(k).st==='free'){r.hand=k;claim(k);}else{r.hand=-1;r.back=i;}climbRules.rest(hand(i),0);}
     return false;
@@ -380,6 +390,7 @@ function stickPouch(p,o){
   }
   // SWING: a stick in another part of him than the one you are on goes with that part.
   function part(s){
+    if(s.tow)return;// BIRD
     const O=o.part,h=O.here();if(s.own===undefined)s.own=O.of(s.at);if(s.own===h){s.home=null;return;}
     const e=O.to(s.own),spot=q=>({x:e[0]*q.x+e[4]*q.y+e[8]*q.z+e[12],y:e[1]*q.x+e[5]*q.y+e[9]*q.z+e[13],z:e[2]*q.x+e[6]*q.y+e[10]*q.z+e[14]}),way=q=>({x:e[0]*q.x+e[4]*q.y+e[8]*q.z,y:e[1]*q.x+e[5]*q.y+e[9]*q.z,z:e[2]*q.x+e[6]*q.y+e[10]*q.z}),back=q=>({x:e[0]*q.x+e[1]*q.y+e[2]*q.z,y:e[4]*q.x+e[5]*q.y+e[6]*q.z,z:e[8]*q.x+e[9]*q.y+e[10]*q.z}),from=q=>back({x:q.x-e[12],y:q.y-e[13],z:q.z-e[14]});
     if(!s.home){s.home={at:from(s.at),tail:from(s.tail),d:back(s.d),n:back(s.n)};return;}
@@ -388,6 +399,7 @@ function stickPouch(p,o){
   }
   // The stone it is in broke or was blown away: it falls out.
   function loose(s,now){
+    if(s.tow)return;// BIRD
     const T=s.tile>=0&&o.tiles?o.tiles[s.tile]:null,d=s.d;if(!now&&o.part&&hypot(s.at.x-p.x,s.at.y-p.y,s.at.z-p.z)>17.5)return;/* SWING: (far from you his rock is not told so finely) */if(!now&&!(T&&T.state==='gone')&&F(s.at.x+d.x*R.IN,s.at.y+d.y*R.IN,s.at.z+d.z*R.IN)<=.05)return;
     if(S.rope&&S.rope.s===s)letGo('lost');
     const m=R.LENGTH/2-R.OUT;Object.assign(s,{st:'fall',age:0,tile:-1,at:{x:s.at.x+d.x*m,y:s.at.y+d.y*m,z:s.at.z+d.z*m},v:{x:0,y:0,z:0},w:{x:d.z*3,y:1,z:-d.x*3}});emit('loose',{at:s.at});
@@ -402,6 +414,7 @@ function stickPouch(p,o){
     }
     for(let i=S.sticks.length-1;i>=0;i--){
       const s=S.sticks[i],c=s.chain,h=S.grip||hands();
+      if(s.tow&&!(tow()&&tow().carry(s))){S.sticks.splice(i,1);S.left++;continue;}// BIRD
       if(s.rest>0)s.rest-=dt;if(o.part&&s.st==='in')part(s);// SWING
       // (The wind wall comes over one that lies or sticks there: it takes it along.)
       if((s.st==='in'||s.st==='lie')&&o.wind&&o.wind()&&o.wind().takes(s.at.x,s.at.z))loose(s,true);
@@ -589,7 +602,7 @@ function stickView(scene,layer,p,pouch,look){
     // Where the stick in hand would go.
     const aim=f?null:pouch.aim();arc.visible=mark.visible=!!aim;
     if(aim){
-      const {pts,end:e}=aim,A=pts[0],T=pts.length-1,x=grip.x-A.x,y=grip.y-A.y,z=grip.z-A.z;let m=0;kind.value=e.kind==='stick'?0:e.kind==='foe'?2:1;tone.value.fromArray(TONE[kind.value]);
+      const {pts,end:e}=aim,A=pts[0],T=pts.length-1,x=grip.x-A.x,y=grip.y-A.y,z=grip.z-A.z;let m=0;kind.value=e.kind==='stick'||e.kind==='tow'/* BIRD */?0:e.kind==='foe'?2:1;tone.value.fromArray(TONE[kind.value]);
       for(let i=2;i<T&&m<DOTS;i++){const u=(1-i/T)**2;D.array.set([pts[i].x+x*u,pts[i].y+y*u,pts[i].z+z*u],m++*3);}
       D.needsUpdate=true;dots.setDrawRange(0,m);
       mark.position.set(e.at.x,e.at.y,e.at.z);const d=mark.position.distanceTo(camera.position);mark.scale.setScalar(max(.12,d*.05));mark.quaternion.copy(camera.quaternion);

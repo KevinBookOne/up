@@ -34,7 +34,8 @@ const giantNear=o=>{
   function F(x,y,z){
     let d=FAR*2;which=-1;if(S.ground){d=S.ground(x,y,z);}
     for(const q of parts.values()){const e=q.e;if(!e)continue;const f=own(q,e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]);if(f<d){d=f;which=q.part;}}
-    {const m=S.more,q=m&&parts.get(m.part),e=q&&q.e;if(e){const f=m.F(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14],d);if(f<d){d=f;which=m.part;}}}// VET: what sticks in him: the giant bolts (veteran-bolts.js)
+    if(S.also)for(const m of S.also){const q=parts.get(m.part),e=q&&q.e;if(e){const f=m.F(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14],d);if(f<d){d=f;which=m.part;}}}// CRAB: and what walks on him: any number, on any part (crab.js)
+    for(let m=S.more;m;m=m.next/* STICKS: things on several parts of him at once: level-solid.js, kit-on-him.js */){const q=parts.get(m.part),e=q&&q.e;if(e){const f=m.F(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14],d);if(f<d){d=f;which=m.part;}}}// VET: what sticks in him: the giant bolts (veteran-bolts.js)
     return d;
   }
   // The frame has moved: list: [[part, frame -> part (Matrix4)], ..] of the parts near you.

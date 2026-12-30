@@ -208,6 +208,9 @@ const shaders = (() => {
       float up=log2(fine);
       vec3 bloom=glow(uv,2.+up)*.14+glow(uv,3.5+up)*.20+glow(uv,5.+up)*.38+glow(uv,6.8+up)*.46;
       c=c*(1.-hand.a)+hand.rgb*handLight;/* NIGHT */
+      #ifdef DARKHANDS
+        bloom*=1.-.8*hand.a;// MINE (a bright sky behind them does not lie over the hands like fog)
+      #endif
       c+=bloom*vec3(.63,.51,.34)*(1.-c*.64);
       // (The edges a little darker, as in a cave; under his open sky it would be a dark ring round the picture.)
       #ifndef OPEN
@@ -257,7 +260,7 @@ const shaders = (() => {
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
       uniforms:{frame:{value:frame.texture},depth:{value:frame.depthTexture},front:{value:front.texture},range:{value:new THREE.Vector2(camera.near,camera.far)},fine:uniforms.fine,handLight:uniforms.handLight/* NIGHT */,t:uniforms.t},depthTest:false,depthWrite:false,
       // Bloom keys on red in the Caldera's lava light; on the brighter of red and green elsewhere.
-      defines:{...(world.bloomLuma?{LUMA:1}:{}),...(world.sight?{OPEN:1}:{})},
+      defines:{...(world.bloomLuma?{LUMA:1}:{}),...(world.sight?{OPEN:1}:{}),...(world.darkHands?{DARKHANDS:1}:{})/* MINE */},
       vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader:post
     }));

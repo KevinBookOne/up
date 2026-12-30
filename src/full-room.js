@@ -137,7 +137,7 @@ function fullBody(p,o){
   // From the climbing: torn off.
   function swept(why){const C=carryRules;J.torn=why==='edge'?0:C.CATCH;J.pull=C.NEAR;if(why==='stand'){J.been=C.BALANCE+1;J.ripe=true;J.at=M.S.t;}}
   const carry=()=>drag,blow=()=>M.S.blow,heave=()=>M.S.heave,share=d=>S.walk.rate>0?carryRules.share(M.throws(d)):1;
-  return {S,near,F:near.F,rest,stand,frame,neighbours,place,put,over,along,step,ride,high,carry,blow,heave,share,free,swept,jolts:J,sign,moves,land,middle,part,rigid,now,get trodden(){return fresh;}};
+  return {S,near,F:near.F,rest,stand,frame,neighbours,place,put,over,along,step,ride,high,carry,blow,heave,share,free,swept,BEATS/* PISTONS */,PACE:SPEED,jolts:J,sign,moves,land,middle,part,rigid,now,get trodden(){return fresh;}};
 }
 
 // ==================== the level ====================
@@ -223,7 +223,11 @@ function fullPlay(scene,p,fight,level){
   level.setField(body.F);level.eye=p;
   // What his walk does to you (carry.js; climb.js asks for it).
   level.moves={drag:body.carry,blow:body.blow,heave:body.heave,share:body.share,on(e,d){if(e==='swept')body.swept(d.why);if(e!=='launch')rides(e,d);},scratch(d){if(base.fx&&Math.random()<.5){base.fx.chips(d.to,d.n,2,{speed:1.8});if(Math.random()<.4)base.fx.dust(d.to,d.n,1);}}};
+  if(level.crabs)level.crabs.holds(level.moves);// CRAB: whoever hangs on it is safe from his moves (crab.js)
   if(level.bolts)level.bolts.holds(level.moves);// VET: a firm pick in the wood of a giant bolt (veteran-bolts.js)
+  if(level.banners)level.banners.holds(level.moves);// BANNER: .. and by the cloth of a banner (war-banner.js)
+  if(level.snails)level.snails.holds(level.moves);// SNAIL: .. and in its shell (slime-snail.js)
+  for(const f of level.grips||[])f(level.moves);// CAROUSEL: a firm pick in the wood of the lying wheel (carousel.js); PISTONS: the same line for any machine (kit-on-him.js)
   if(level.trip&&typeof edgeMoves!=='undefined')edgeMoves(level);   // JOURNEY: the storm at the borders of a climb pulls, too (edge.js)
   if(level.shelter)level.shelter(level.moves);const safe=()=>!!level.safe&&level.safe();// CRYSTALS: in a bubble none of it reaches you (giant-crystals.js)
   if(typeof giantSound!=='undefined'&&typeof audio!=='undefined')giantSound.ready();
@@ -296,7 +300,7 @@ function fullPlay(scene,p,fight,level){
     F.clock+=dt;const [x,y,z]=ropes.swinging?swingRules.STILL.drag/* SWING: all of you goes */:F.lean,c=Math.cos(p.yaw),s=Math.sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=F.jolt*(ropes.swinging||safe()/* CRYSTALS */?.25:1),t=F.clock*31,m=F.hum*.0035,sin=Math.sin,a=ahead>0?.17:.12,e=camera.position;
     e.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.022+sin(F.clock*61)*m;e.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.03+sin(F.clock*73+1)*m;e.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.022;
     camera.rotation.z-=over*.095-sin(t*.71)*k*.008;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.007;
-    {const v=climb.active?C.v:{x:p.vx,y:p.vy,z:p.vz};soft.step(e,[p.x+S.at.x,p.y+S.at.y,p.z+S.at.z],[v.x,v.y,v.z],dt,S.here+'/'+S.turns);}clear.step(e,level.rock,dt);// (carry.js: carrySoft, carryEye)
+    {const v=climb.active?C.v:{x:p.vx,y:p.vy,z:p.vz};soft.step(e,[p.x+S.at.x,p.y+S.at.y,p.z+S.at.z],[v.x,v.y,v.z],dt,level.tow&&level.tow.rides?NaN/* BIRD: it carries you: nothing to soften */:S.here+'/'+S.turns);}if(!(level.tow&&level.tow.airy))/* BIRD: in free air: no rock, whatever it says there */clear.step(e,level.rock,dt);// (carry.js: carrySoft, carryEye)
     say('giantAir',.10+.5*F.wind,F.wind*.8);
   }
   // The gauge low in the picture: only while you are on him. (No marks in the middle of the picture: what comes to you, the grass, the vines, the dust, the view and the sound tell. The owner's wish.)

@@ -47,7 +47,7 @@ const pistonRules=(()=>{
 const pistonMachine=(o)=>{
   const R=pistonRules,{STROKE:H,KING,clamp}=R,{min,max,abs,sin,cos,exp,hypot,sqrt,atan2,PI}=Math,UP=[0,0,PI/2],DARK={kind:'plate',tone:.8},WOOD={kind:'wood'},Z=o.z??3.4,DEEP=o.deep??-8.6,WIDE=2.3;
   // r: how wide (m), h: how thick its wooden head is, skirt: so much longer its staves are, thick: of its cylinder, cone: how high its gland is, long: its rod, top: where its cylinder ends.
-  const GREAT=(o.great||[]).map(q=>{const k=q.g==='king';q={z:Z,r:k?2.5:1.5,h:k?2.2:1.7,rod:k?.75:.42,thick:k?1.65:1.15,skirt:0,foot:DEEP,...q,leg:q.leg||0,stroke:k?KING:H};q.cone=max(.9,(q.thick*.97-q.rod-.1)*1.8);q.long=q.stroke+q.cone+.9;q.top=q.low-q.h-q.cone-.24;return q;}),king=GREAT.find(q=>q.g==='king');
+  const GREAT=(o.great||[]).map(q=>{const k=q.g==='king';q={z:Z,r:k?2.5:1.5,h:k?2.2:1.7,rod:k?.75:.42,thick:k?1.65:1.15,skirt:0,foot:DEEP,...q,leg:q.leg||0,stroke:k?KING:H};q.cone=max(.9,(q.thick*.97-q.rod-.1)*1.8);q.long=q.reach??q.stroke+q.cone+.9;/* VET: reach: so long is its rod: where another one rides below, no longer than it must be */q.top=q.low-q.h-q.cone-.24;return q;}),king=GREAT.find(q=>q.g==='king');
   const LIFTS=(o.lifts||[]).map(q=>({leg:0,z:Z,rod:.2,thick:.72,cone:.85,foot:DEEP,broken:-1,...q}));
   // A cylinder, upright, from y0 to y1: dark iron, bands of bronze; on it the gland: so steep that nobody stands under the head, and a nut as of a watch.
   function cylinder(q,y0,y1,rod=q.rod){
@@ -70,8 +70,9 @@ const pistonMachine=(o)=>{
     if(k0)o.push({ring:[r-.14,r,k0],at:[0,-h-k0/2,0],turn:UP,...WOOD,seen:false,edge:false});
     for(const y of [-.26,-H1+.26])o.push({ring:[r-.1,r+.06,.16],at:[0,y,0],turn:UP,kind:'rust',ghost:true});
     o.push({ring:[rod,r-.12,.1],at:[0,-h-.03,0],turn:UP,kind:'plate',edge:false},{rod:[rod,q.long],at:[0,-h-q.long/2,0],turn:UP,kind:'steel',edge:false,seen:false});
-    const p=r>2?.26:.17,t=r>2?1.7:1.35;o.push({rod:[p,t],at:[0,t/2,0],turn:UP,...WOOD,tone:.9,edge:false},{ring:[p-.02,p+.07,.2],at:[0,t*.62,0],turn:UP,kind:'rope',ghost:true},{ring:[p-.02,p+.05,.09],at:[0,t-.06,0],turn:UP,kind:'gold',ghost:true},{ring:[p-.03,p+.16,.12],at:[0,.05,0],turn:UP,kind:'rust',ghost:true});
+    const p=r>2?.26:.17,t=r>2?1.7:1.35,at=o.length;o.push({rod:[p,t],at:[0,t/2,0],turn:UP,...WOOD,tone:.9,edge:false},{ring:[p-.02,p+.07,.2],at:[0,t*.62,0],turn:UP,kind:'rope',ghost:true},{ring:[p-.02,p+.05,.09],at:[0,t-.06,0],turn:UP,kind:'gold',ghost:true},{ring:[p-.03,p+.16,.12],at:[0,.05,0],turn:UP,kind:'rust',ghost:true});
     for(const y of [.03,.34])o.push({ring:[.05,.13,.03],at:[0,t+y,0],turn:UP,kind:'rust',ghost:true});for(let i=0;i<4;i++)o.push({rod:[.012,.32],at:[.11*sin(i*PI/2),t+.18,.11*cos(i*PI/2)],turn:UP,kind:'rust',ghost:true});
+    if(q.post)for(const f of o.slice(at)){f.at[0]+=q.post[0];f.at[2]+=q.post[1];}/* SHOTS: the post stands aside: one leaps onto the middle (giant-pistons.js) */
     // Which move of his lifts it, in bronze: up, forward, down, as the gauge shows it.
     // (On two sides: a disc of iron, on it two bars; e: which way it looks.)
     const s=r>2?1.5:1.15,D=PI/4,B=q.g==='up'?[[-.17,0,D],[.17,0,-D]]:q.g==='forward'?[[0,.17,-D],[0,-.17,D]]:[[-.17,0,-D],[.17,0,D]];
@@ -273,6 +274,8 @@ const pistonTones=(()=>{
     squeal:[1.25,.040,o=>{let p=0;for(let i=0;i<o.length;i++){const t=i/RATE,f=455+70*sin(t*5.3)+34*sin(t*41)+18*sin(t*97);p+=2*PI*f/RATE;const v=swell(t,.35,1.2)*(.55+.45*sin(t*27+2*sin(t*9)));o[i]+=v*(sin(p)+.5*sin(2*p+.6)+.33*sin(3*p)+.2*sin(4.02*p));}air(o,()=>980,3,t=>.5*swell(t,.4,1.2));}],
     // He breaks loose.
     bang:[1.8,.14,o=>{struck(o,.004,IRON,1.1);struck(o,.03,OAK,.9);struck(o,.09,IRON,.5);air(o,t=>420+2600*exp(-t/.05),.6,t=>1.6*exp(-t/.09)+.35*swell(t,.35,1.5));}],
+    // SHOTS: steam shoots one up past you (giant-pistons.js): a roar that climbs, and is over.
+    whoosh:[1.25,.15,o=>{air(o,t=>240+2900*min(1,t/.62)**1.5,.55,t=>swell(t,.40,1.15));air(o,t=>150+260*min(1,t/.6),.8,t=>1.3*swell(t,.16,.95));}],
     // And sinks, tired.
     sigh:[4.2,.050,o=>{air(o,t=>520-65*t,.8,t=>swell(t,.9,4.1)*(.9+.1*sin(t*7)));air(o,t=>1300-160*t,.9,t=>.28*swell(t,.7,3.6));}]};
   function get(k){if(made[k])return made[k];const [s,v,f]=MAKE[k],o=buf(s);f(o);const m=round(.05*RATE);let e=0,top=0;for(let i=0;i<o.length;i++){e+=o[i]*o[i];if(i>=m)e-=o[i-m]*o[i-m];top=max(top,e);}const g=v/(sqrt(top/m)||1),n=o.length;for(let i=0;i<n;i++)o[i]=v*3.4*tanh(o[i]*g/(v*3.4))*min(1,i/48,(n-1-i)/360);return made[k]=o;}
@@ -311,8 +314,8 @@ function pistonsLook(scene,M,machine,o={}){
     for(const q of machine.PISTONS){const [lo,hi]=q.shaft||[-q.h-q.long,-q.h],g=new THREE.CylinderGeometry(q.rod,q.rod,hi-lo,30,1);g.translate(0,(lo+hi)/2,0);const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.matrixAutoUpdate=false;scene.add(e);if(sky.cast)sky.cast(e);rods.push([q.id,e]);}
   }
   // ---------- breath from the seals ----------
-  const P=Array.from({length:44},()=>({t:9,T:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:1}));let turn=0;
-  function breathe(at,n,wide=1){for(let i=0;i<n;i++){const p=P[turn++%P.length],a=random()*2*PI,v=(.8+1.6*random())*wide;Object.assign(p,{t:0,T:.9+random()*.9,x:at[0]+sin(a)*.6*wide,y:at[1]+random()*.3,z:at[2]+cos(a)*.6*wide,vx:sin(a)*v,vy:.3+.8*random(),vz:cos(a)*v,s:(.5+.5*random())*wide});}}
+  const P=Array.from({length:o.puffs||44/* SHOTS: more of them for those one shoots (giant-pistons.js) */},()=>({t:9,T:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:1}));let turn=0;
+  function breathe(at,n,wide=1,pale=.30){for(let i=0;i<n;i++){const p=P[turn++%P.length],a=random()*2*PI,v=(.8+1.6*random())*wide;Object.assign(p,{t:0,T:.9+random()*.9,x:at[0]+sin(a)*.6*wide,y:at[1]+random()*.3,z:at[2]+cos(a)*.6*wide,vx:sin(a)*v,vy:.3+.8*random(),vz:cos(a)*v,s:(.5+.5*random())*wide,c:pale});}}
   // ---------- each picture ----------
   const tones=typeof audio!=='undefined'&&audio.part?pistonTones:null;if(tones)for(const k in tones.MAKE)tones.get(k);
   function view(camera,dt){
@@ -329,7 +332,8 @@ function pistonsLook(scene,M,machine,o={}){
     // What it does: heard from its side, softer farther off; and its breath.
     for(const [name,v,at,pitch] of A.loud.splice(0)){const x=at[0]-ear[0],y=at[1]-ear[1],z=at[2]-ear[2],d=hypot(x,y,z);if(tones){const yaw=ear[3];audio.part(tones.get(name),{v:v*(.12+.88/(1+(d/15)**2)),pan:(x*cos(yaw)-z*sin(yaw))/(hypot(x,z)||1)*min(1,hypot(x,z)/2),pitch,rate:tones.RATE});}
       if(d<30){if(name==='hiss')breathe([at[0],at[1]-3.2,at[2]],7);if(name==='bang')breathe([at[0],at[1]-1,at[2]],20,2);if(name==='sigh')breathe([at[0],at[1]-1,at[2]],14,1.7);}}
-    P.forEach((p,j)=>{p.t+=dt;const u=p.t/p.T;if(u>=1){puffs.at.array.set([0,-900,0,0],j*4);puffs.how.array[j*4]=0;return;}const k=exp(-dt*1.8);p.vx*=k;p.vz*=k;p.vy*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;puffs.at.array.set([p.x,p.y,p.z,p.s*(.4+1.1*Math.sqrt(u))],j*4);puffs.how.array.set([.34*min(1,u*8)*(1-u),j*.137%1,.30,0],j*4);});puffs.at.needsUpdate=puffs.how.needsUpdate=true;
+    if(A.steam)for(const [at,n,w] of A.steam.splice(0))if(hypot(at[0]-ear[0],at[1]-ear[1],at[2]-ear[2])<60)breathe(at,n,w,o.steam||.75);/* SHOTS */
+    P.forEach((p,j)=>{p.t+=dt;const u=p.t/p.T;if(u>=1){puffs.at.array.set([0,-900,0,0],j*4);puffs.how.array[j*4]=0;return;}const k=exp(-dt*1.8);p.vx*=k;p.vz*=k;p.vy*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;puffs.at.array.set([p.x,p.y,p.z,p.s*(.4+1.1*Math.sqrt(u))],j*4);puffs.how.array.set([(p.c>.3?.62:.34)*min(1,u*8)*(1-u),j*.137%1,p.c||.30,0],j*4);});puffs.at.needsUpdate=puffs.how.needsUpdate=true;
   }
   return {view};
 }

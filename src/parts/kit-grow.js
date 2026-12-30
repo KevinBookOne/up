@@ -17,7 +17,7 @@ function partGrow(scene,level,sky){
 
   // ---------- grass, ferns, vines ----------
   // On rock: a tuft: [x,y,z, how long, n.., dice, kind]; a vine: where it hangs from.
-  const tufts=[],vines=[],TW=9,VW=8,clear=(x,y,z)=>!X.whose(x,y,z,.35)&&R.sunk(x,y)<-.1;
+  const tufts=[],vines=[],TW=9,VW=8,clear=(x,y,z)=>!X.whose(x,y,z,.35)&&R.sunk(x,y)<-.1&&!(level.barren&&level.barren(x,y,z))/* VINES */;
   const tuft=(x,y,z,n,len,kind)=>{if(clear(x,y,z))tufts.push(x,y,z,len,n[0],n[1],n[2],rand(),kind);},vine=(x,y,z,n,len)=>{if(clear(x,y,z)&&clear(x,y-len*.6,z+.1))vines.push(x+n[0]*.04,y,z+n[2]*.04,len,n[0],0,n[2],rand());};
   // On the ledges, thick at their backs and rims; on what looks up in the rock; in its seams.
   for(const q of R.ledges)for(let i=0;i<q.w*q.d*26;i++){const u=A(-1,1),v=A(-1,1),x=q.x+u*q.w*.5,z=q.z+v*q.d*.5,rim=max(abs(u),abs(v));if(rand()>.10+.9*rim**5)continue;const y=level.space.floorAt(x,z,q.y+.4,.3);if(!(abs(y-q.y)<.5))continue;tuft(x,y-.02,z,grad(rockAt,x,y,z),A(.08,.26)*(.5+.6*rim),rand()<.12?1:0);}

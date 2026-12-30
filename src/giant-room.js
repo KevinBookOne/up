@@ -6,7 +6,7 @@ function giantRoom(scene,p,fight,level){
   const {min,max,exp,abs,sin,cos,hypot,random}=Math,R=carryRules,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},the=()=>typeof game!=='undefined'?game:null,keys=()=>the()&&the().keys;
   if(typeof giantSound!=='undefined'&&typeof audio!=='undefined')giantSound.ready();
   // rock: the climbing room under the bombs and ropes: its chips and dust, its shaking.
-  let room=null,rock=null;const G=carryPlay(p,{i:+(new URLSearchParams(location.search).get('at')||1)-1,/* LIFT: ?level=giant&at=13: begins there */level,climb:()=>room.climb,rope:()=>!!room.sticks&&room.sticks.swinging/* SWING */,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);},thrown(){J.jolt=max(J.jolt,1);along();/* (no sound as one flies off: the owner's wish) */}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
+  let room=null,rock=null;const G=carryPlay(p,{i:level.course??+(new URLSearchParams(location.search).get('at')||1)-1,/* BEETLE: a room may begin with his walk *//* LIFT: ?level=giant&at=13: begins there */level,climb:()=>room.climb,rope:()=>!!room.sticks&&room.sticks.swinging/* SWING */,keys,put:i=>{if(room.sticks)room.sticks.drop();if(health.dead||!C.walking)health.reset();room.go(i);},thrown(){J.jolt=max(J.jolt,1);along();/* (no sound as one flies off: the owner's wish) */}}),C=G.course,M=G.M,out=level.outside,at=new THREE.Vector3();
   // Torn or thrown off: bits of vine, leaves, dust and crumbs fly the way you do.
   function along(){const at=[p.x,p.y+1.2,p.z],how={wide:.7,v:1.2,out:[p.vx,p.vz]};out.crumble(at,24,{...how,kind:'leaf',size:.75});out.crumble(at,14,{...how,wide:.9,kind:'vine'});out.crumble(at,46,{...how,kind:'dust',size:1.3});out.crumble(at,10,how);}
   // jolt: the view shakes; lean: which way it leans (the way you are pulled); hum: how hard he trembles.
@@ -17,6 +17,9 @@ function giantRoom(scene,p,fight,level){
       else{J.jolt=max(J.jolt,1);if(e==='swept')along();}},
     // The picks plough through the stone.
     scratch(d){if(random()<.5){rock.fx.chips(d.to,d.n,2,{speed:1.8});if(random()<.4)rock.fx.dust(d.to,d.n,1);}if(random()<.12)out.crumble([d.to.x+d.n.x*.08,d.to.y,d.to.z+d.n.z*.08],1,{wide:.05});}};
+  if(level.banners)level.banners.holds(level.moves);// BANNER: whoever hangs by the cloth goes with it (war-banner.js)
+  if(level.crabs)level.crabs.holds(level.moves);// CRAB: whoever hangs on it is safe from his moves (crab.js)
+  if(level.snails)level.snails.holds(level.moves);// SNAIL: a firm pick in its shell
   // The walls that stab (spikes.js), on his walk only: these do take your health; without any you are back where you last rested, with all of it. A fall costs none.
   const health=level.health=bodyHealth({on(e){if(e==='dead')G.die();}}),thorns=new THREE.Group();scene.add(thorns);
   // Bombs (bombRoom): here they blow no rock away.
@@ -53,7 +56,7 @@ body.giant-room :is(#climbHint,#giantList) kbd{display:inline-block;box-sizing:b
   const dark=document.createElement('div');dark.id='giantDark';document.body.insertBefore(dark,document.querySelector('main'));
   const rows=[...list.querySelectorAll('p')],hint=document.getElementById('climbHint');let drawn='',shade=-1,good=null;
   function draw(){
-    const s=C.i+'|'+C.ok.map(Number).join('')+C.walking;if(s!==drawn){drawn=s;rows.forEach((e,i)=>{e.className=(C.ok[i]?'ok ':'')+(i===C.i?'on':'');});list.classList.toggle('off',C.walking);screenHud.have('bomb',C.walking);screenHud.have('rope',true);/* SWING: a rope everywhere */level.spiked=thorns.visible=C.walking;}
+    const s=C.i+'|'+C.ok.map(Number).join('')+C.walking;if(s!==drawn){drawn=s;rows.forEach((e,i)=>{e.className=(C.ok[i]?'ok ':'')+(i===C.i?'on':'');});list.classList.toggle('off',C.walking);screenHud.have('bomb',C.walking);screenHud.have('rope',true);/* SWING: a rope everywhere */level.spiked=thorns.visible=C.walking&&!level.thornless/* BEETLE */;}
     if(C.line!==level.hints[0])level.hints[0]=C.line;if(good!==C.good)hint.classList.toggle('good',good=C.good);
     const d=Math.round(G.dark*20)/20;if(d!==shade)dark.style.opacity=shade=d;
   }

@@ -15,7 +15,8 @@ function buildRingPlain(scene,shared,level){
   // whirls: the rings on the grass: x, z, how strong; low: under you as you fly: x, z, how strong, how far it has spread.
   const ON=level.RINGS.map(q=>q.at()).filter(q=>q[1]<20),U={towerShade:{value:shade},whirls:{value:Array.from({length:2},(_,i)=>new V4(...(ON[i]?[ON[i][0],ON[i][2],1,0]:[1e6,1e6,0,0])))},low:{value:Array.from({length:6},()=>new V4(0,0,0,1))}};
   level.PLAIN={U,glsl:`uniform sampler2D towerShade;uniform vec4 whirls[2],low[6];
-    float under(vec2 q){vec2 u=(q-vec2(${BOX.x}.,${BOX.z}.))/vec2(${BOX.w}.,${BOX.h}.);if(min(min(u.x,u.y),min(1.-u.x,1.-u.y))<=0.)return 1.;return .06+.94*textureLod(towerShade,u,0.).r;}
+    float ${level.second?'under1':'under'}(vec2 q){vec2 u=(q-vec2(${BOX.x}.,${BOX.z}.))/vec2(${BOX.w}.,${BOX.h}.);if(min(min(u.x,u.y),min(1.-u.x,1.-u.y))<=0.)return 1.;return .06+.94*textureLod(towerShade,u,0.).r;}
+    ${level.second?level.second.UNDER:''/* BIRD: the second rock's shadow */}
     float trod(vec2 q){float k=0.;for(int i=0;i<2;i++){float r=length(q-whirls[i].xy);k=max(k,(1.-smoothstep(2.2,3.1,r))*step(.01,whirls[i].z));}return k;}
     vec2 tread(vec2 q){vec2 o=vec2(0.);
       for(int i=0;i<2;i++){vec2 d=q-whirls[i].xy;float r=length(d);if(r<16.){d/=max(r,.1);o+=(vec2(d.y,-d.x)*1.1+d*.3)*whirls[i].z*exp(-max(0.,r-2.)*.26)*(.85+.25*sin(r*1.6-t*3.1));}}
@@ -72,6 +73,7 @@ function buildRingPlain(scene,shared,level){
       const e=fine?.3:.9;sh[k*3]=o/3;sh[k*3+1]=q[0]*SUN.x+q[1]*SUN.y+q[2]*SUN.z<-.05?0:min(1,lit(x+q[0]*e,y+q[1]*e,z+q[2]*e,fine?.3:.8,200,14));sh[k*3+2]=fine&&abs(y-T.TOP)<.12?1-R.ease(12.0,13.6,hypot(x,z)):i===1||y>T.TOP-7?0:-T.split(x,y,z);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(m.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('sh',new THREE.BufferAttribute(sh,3));g.setIndex(m.idx);count+=m.idx.length/3;
     const mesh=still(new THREE.Mesh(g,shader({side:THREE.DoubleSide,vertexShader:vert,fragmentShader:ROCK})));
+    if(level.second&&i!==1){const f=new THREE.InstancedMesh(g,shader({side:THREE.DoubleSide,vertexShader:vert.replace('p=o=position;n=normal;','vec4 e=instanceMatrix*vec4(position,1.);o=position;p=e.xyz;n=normalize(mat3(instanceMatrix)*normal);'),fragmentShader:ROCK}),1);f.setMatrixAt(0,new THREE.Matrix4().set(...level.second.M));still(f);}// BIRD
     // The far ones: the same arch, turned, larger or smaller. (Its shadows on itself are another's: left out.)
     if(i===1){const l=T.FAR,e=new THREE.BufferGeometry();e.setAttribute('position',g.attributes.position);e.setAttribute('normal',g.attributes.normal);e.setAttribute('sh',new THREE.BufferAttribute(own,3));e.setIndex(whole);const f=new THREE.InstancedMesh(e,shader({side:THREE.DoubleSide,vertexShader:vert.replace('p=o=position;n=normal;','vec4 e=instanceMatrix*vec4(position,1.);o=position;p=e.xyz;n=normalize(mat3(instanceMatrix)*normal);'),fragmentShader:ROCK}),l.length),M=new THREE.Matrix4();
       l.forEach((q,j)=>f.setMatrixAt(j,M.set(q.c*q.k,0,q.s*q.k,q.x-q.c*q.k*T.ARCH.x, 0,q.k,0,level.ground(q.x,q.z)-3, -q.s*q.k,0,q.c*q.k,q.z+q.s*q.k*T.ARCH.x, 0,0,0,1)));still(f);}

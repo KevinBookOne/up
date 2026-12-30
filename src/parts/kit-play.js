@@ -37,6 +37,7 @@ function partPlay(p,o){
   const told=(how,h,i)=>tell(how,{i,at:{...h.at},n:{...h.n}}),pull=(which,how)=>those(which,(h,i)=>{told(how,h,i);o.climb().loosen(q=>q===h);});
   MX.loose=w=>pull(w,'loose');MX.knock=w=>pull(w,'knock');MX.slack=w=>those(w,(h,i)=>{if(h.deep){h.deep=false;told('slack',h,i);}});
   // The view trembles, k 0..1; of: who hangs by one light pick in one of these bodies slides down.
+  MX.press=v=>{p.eyeV=(p.eyeV||0)-v;};/* PISTONS: his knees give as something shoots up under him (m/s) */
   MX.shake=(k,of=null)=>{if(k>=S.shake)S.shake=k;if(of&&k>0)S.shakes={k,of};};
   // Out of it, at that speed; for half a second that body is not in his way.
   MX.toss=(v,id,s=.5)=>{if(!v.every(Number.isFinite))return;const c=o.climb(),b=X.by[id],l=max(1,hypot(...v)/MOST),q={x:v[0]/l,y:v[1]/l,z:v[2]/l};if(b)b.off=s;if(c.active)c.fling(q);else Object.assign(p,{vx:q.x,vy:q.y,vz:q.z,ground:false,grace:0,fling:true,ropeFling:true,skid:false,sliding:false});S.wasOn=null;S.at[0]=S.at[1]=null;S.bites[0]=S.bites[1]=null;tell('thrown',{v:hypot(...v)/l});};

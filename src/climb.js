@@ -834,6 +834,7 @@ function climbArms(layer){
       }
       P.deep=max(0,a.deep.x-.02/wide);P.off=a.off;if(a.steel)a.steel.bite.value=hang>.04?min(1,hang):0;/* (the bite's place lies 2 cm in the rock already) */P.size=wide;P.bones=out.bones;const loose=1-hang;
       a.root.scale.set(1,1,1);a.root.updateMatrixWorld(true);
+      if(out.bend&&hang>.001)out.bend(P,a.i,k,camQ);// CRAB: riding on its back one's elbows are bent, and sway with its steps (crab.js)
       a.axe.apply({pos:[q[0]-ly*.06*m+W.x*m*.13*loose,q[1]+lag.land.x*.6+lp*.05+(W.y*.12+beat)*loose,q[2]+W.z*.08*loose],rot:[q[3]+lp+(W.y*.3+beat*2)*loose,q[4]+ly*m,q[5]+ly*.4*m-W.x*m*.55*loose],hang,plant:a.plant.x,shake:a.shake},
         hang>.001?P:null,-1);
       const f=1+(1/wide-1)*hang;
