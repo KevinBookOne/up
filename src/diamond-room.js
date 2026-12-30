@@ -20,7 +20,7 @@ function diamondLevel(){
     clear:(x,y,z)=>!level.diamonds.some(q=>hypot(x-q.x,z-q.z)<1.25)&&hypot(x-plate.x,z-plate.z)>plate.r+.35,
     clusters:[],sleepers:[],crawl:level.rock,barred:()=>false,ledgeAt:p=>p.ground?level.LEDGES.findIndex(q=>abs(p.y-q.y)<.5&&hypot(p.x-q.x,p.z-q.z)<1.9):-1,
     // The last five are the arms' (climbRoom), before them bombRoom's and climbFoes'.
-    hints:['Five big diamonds: go to one','Hold <kbd>E</kbd>: pull it out','Keep holding <kbd>E</kbd>!','Both hands full: <kbd>E</kbd> puts it down · then fight','Creatures! <kbd>E</kbd>: put it down, then fight','<kbd>2</kbd> handgun · <kbd>B</kbd> bomb · <kbd>3</kbd> turret · keep moving','The big one: shoot its legs off, or its middle','The hole is empty: bring the diamond to the white plate','<kbd>E</kbd>: put it down on the plate','5 crystals','No room for it here: turn round','<kbd>E</kbd>: lift it',
+    hints:['Five big diamonds: go to one','Hold <kbd>E</kbd>: pull it out','Keep holding <kbd>E</kbd>!','Both hands full: <kbd>E</kbd> puts it down · then fight','Creatures! <kbd>E</kbd>: put it down, then fight','<kbd>2</kbd> revolver · <kbd>B</kbd> bomb · <kbd>3</kbd> turret · keep moving','The big one: shoot its legs off, or its middle','The hole is empty: bring the diamond to the white plate','<kbd>E</kbd>: put it down on the plate','5 crystals','No room for it here: turn round','<kbd>E</kbd>: lift it',
       'Left arm at full reach: click '+K[0]+' to let go','Right arm at full reach: click '+K[1]+' to let go','As far as you reach: grip further on',
       '<kbd>F</kbd> shoot · '+K[0]+' pickaxe back','<kbd>F</kbd> shoot · '+K[1]+' pickaxe back'],
     demo:(scene,p,fight)=>diamondTeach(p,fight,level,diamondRoom(scene,p,fight,level))});

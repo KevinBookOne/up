@@ -1,5 +1,5 @@
 'use strict';
-// THE BAG (where level.rules is true: the tutorial): it holds two things: handgun, rifle, turret. Rope sticks and bombs count for nothing: they
+// THE BAG (where level.rules is true: the tutorial): it holds two things: revolver, rifle, turret. Rope sticks and bombs count for nothing: they
 // hang on your belt. Each lies somewhere until you take it with E; a full bag then leaves the old one where you stand, with what is left
 // in it, to be taken back, and the new one gets its place: keys 2 and 3 are the two places, nothing moves from one to the other. (A turret that stands somewhere, turret.js, keeps its place in the bag.) Pickaxes, crystals and the bubble are
 // no things of the bag. What is in it is shown by hud.js.
@@ -9,7 +9,7 @@ const bagRules=(()=>{
   // ROOM: things in the bag; LOOSE: those that need no place in it. E takes what lies within REACH (m, along the ground), HIGH (m, up or down) and LOOK (cosine) off the
   // middle of the view.
   const ROOM=2,LOOSE=['rope','bomb'],REACH=1.8,HIGH=1.6,LOOK=.8,MID=.45,counts=id=>!LOOSE.includes(id);
-  const NAMES={gun:'handgun',rope:'rope sticks',bomb:'bombs',rifle:'rifle',turret:'turret'};
+  const NAMES={gun:'revolver',rope:'rope sticks',bomb:'bombs',rifle:'rifle',turret:'turret'};
   // What you start each part with, when it is played from there (journeyRules.PARTS).
   const START=[['gun'],['gun'],['gun','rope'],['gun','rope','bomb'],['rifle','turret','rope','bomb']];
   // Where the others lie at first, by part. kept: in the crate, on the rack: drawn by those. The turret stands on the bench under the rack.
@@ -27,7 +27,7 @@ const bagRules=(()=>{
   // Every thing's own state (of), what of it goes along with it (full: as new, none: while it is not yours), and how it leaves the hands.
   // (give, drop: its own way in and out; away: it stands somewhere outside.)
   const pockets=({climb,sticks,bombs})=>({
-    gun:{of:()=>climb.state.gun,full:()=>({ammo:climbRules.mag(),load:0}),none:{},stow(){climb.holster();}},
+    gun:{of:()=>climb.state.gun,full:()=>({ammo:climbRules.mag(climb.state.gun),load:0}),none:{},stow(){climb.holster();}},
     rope:{of:()=>sticks.state,full:()=>({left:stickRules.STOCK}),none:{left:0},stow(){sticks.drop();}},
     bomb:{of:()=>bombs.state,full:()=>({left:journeyRules.BOMBS}),none:{left:0},stow(){if(bombs.state.hand>=0)bombs.key();}}});
   // T(): turret.js's.
@@ -89,7 +89,7 @@ function bagPlay(scene,p,fight,level,{inner,shelter,note,busy}){
   // ---------- the things ----------
   const art={gun:new THREE.Group(),rope:new THREE.Group(),bomb:new THREE.Group(),rifle:new THREE.Group(),turret:new THREE.Group()},bits={rope:[],bomb:[]};
   {const m=turretArt.folded(),b=new THREE.Box3().setFromObject(m);m.position.y=-b.min.y;art.turret.add(m);}// (folded, as it is carried)
-  // The handgun and the rifle on their sides, a little larger than in the hand; bombs in a heap; sticks side by side on a coil of rope.
+  // The revolver and the rifle on their sides, a little larger than in the hand; bombs in a heap; sticks side by side on a coil of rope.
   for(const [id,size] of [['gun',.4],['rifle',.95]]){const m=safe.model(id,size);m.rotation.z=PI/2;m.position.y=.035;art[id].add(m);}
   for(const [x,z] of [[0,-.17],[-.18,.03],[.17,.05],[-.02,.24],[.3,-.18]]){const a=bombArt();a.set(-1);a.group.position.set(x,bombRules.SIZE,z);a.group.rotation.set(x*3,z*20,.3);art.bomb.add(a.group);bits.bomb.push(a.group);}
   const coil=new THREE.ShaderMaterial({vertexShader:'varying vec3 n,q;void main(){n=normalMatrix*normal;q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

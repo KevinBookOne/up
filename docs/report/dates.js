@@ -1,5 +1,7 @@
 // Made by posters.sh, do not edit. video: [date and time of the file, width, height]
 const DATES = {
+  'before-after/revolver-everywhere.mp4': ['2026-12-30 22:50:02', 2560, 720],
+  'tutorial/jar.mp4': ['2026-12-30 22:49:59', 1280, 720],
   'before-after/recorder.mp4': ['2026-12-30 22:02:46', 1280, 706],
   'before-after/climb-repair.mp4': ['2026-12-29 18:12:55', 1280, 720],
   'revolver-k.mp4': ['2026-12-29 01:25:34', 1440, 880],
@@ -78,7 +80,6 @@ const DATES = {
   'tutorial/swing.mp4': ['2026-12-24 21:44:17', 1280, 720],
   'tutorial/stick.mp4': ['2026-12-24 21:44:17', 1280, 720],
   'tutorial/rifle.mp4': ['2026-12-24 21:44:17', 1280, 720],
-  'tutorial/jar.mp4': ['2026-12-24 21:44:17', 1280, 720],
   'tutorial/crystal.mp4': ['2026-12-24 21:44:17', 1280, 720],
   'tutorial/bomb.mp4': ['2026-12-24 21:44:17', 1280, 720],
   'before-after/gun-sounds.mp4': ['2026-12-24 21:25:13', 1920, 1080],

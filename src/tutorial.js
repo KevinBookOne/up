@@ -69,9 +69,9 @@ const tutorialRules=(()=>{
         'It plugs a hole. Out it comes: <em>so do creatures, two waves.</em>',
         `*Hold ${k('E')}: pull. ${k('E')} again: put it down, and fight.`,
         `In a safe room it is worth 5 crystals.`]],
-      ['jar','Jars and the handgun',0,`Clay jar: hit it, or shoot it with ${k('F')}.`,[
+      ['jar','Jars and your gun',0,`Clay jar: hit it, or shoot it: hold ${k('F')}.`,[
         'A jar breaks when you hit it or shoot it.',
-        `*${k('F')}: shoot, even while you hang on a wall.`,
+        `*Hold ${k('F')}: shoot, even while you hang on a wall.`,
         'Quick click: use the pickaxe.',
         `${k('2')}: gun in hand. ${k('1')}: pickaxes.`]],
       ['bones','Old bones',0,'Old bones: hit them, some climbers carried crystals.',[

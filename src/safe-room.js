@@ -169,7 +169,7 @@ function safeLevel(){
     live:false,bloomLuma:true,egg:null,clusters,
     // In hand at the start: 'none' of combat.js's weapons, the two picks (climb.js); 1 goes back to them. offerRack: the
     // offers are made of the player's own (upgradable) and what the rack holds.
-    kit:['none','crystal'],hand:'none',climbs:true,upgradable:['pick','crystal','gun'],offerRack:true,rack:['rifle'],
+    kit:['none','crystal'],hand:'none',climbs:true,upgradable:['pick','crystal'],/* (not the revolver: five chambers stay five) */offerRack:true,rack:['rifle'],
     space:kit,surface,tiles:[],jars:[],LEDGES,LAND:NY,hints:HINTS,
     part:p=>S.inChamber(p.x,p.y,p.z)?room.shield?2:5:p.ground?0:1,
     ledgeAt:p=>p.ground?LEDGES.findIndex(q=>abs(p.y-q.y)<.3&&hypot(p.x-q.x,p.z-q.z)<1.7):-1,
@@ -429,7 +429,7 @@ function safeRoom(scene,p,fight,level){
     clock+=dt;hook();room.update(dt);safe.update(dt);
     if(mess>0){mess-=dt;fx.step(dt);}
     // An upgrade taken back takes its rounds along.
-    const g=climb.state.gun;g.ammo=min(g.ammo,climbRules.mag());
+    const g=climb.state.gun;g.ammo=min(g.ammo,climbRules.mag(g));
     hands.update(dt);hands.rest(dt,safe.atDesk());
   }
   // (The left pick also makes way for the hand at the desk.)

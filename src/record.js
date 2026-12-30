@@ -9,6 +9,8 @@ const recordRules=(()=>{
   const KEY='F9',FPS=60,LONGEST=20*60,KINDS=['video/mp4;codecs="avc1.640034,mp4a.40.2"','video/mp4;codecs="avc1.640034,opus"','video/mp4;codecs="avc1.4d0033,opus"','video/webm;codecs="vp9,opus"','video/webm;codecs="vp8,opus"','video/webm'];
   // How large the film is: the picture's shape, at most WIDE by HIGH, both even (the film's own rule). fit: where a picture of w by h lies in it: [x, y, w, h], whole, in the middle.
   const WIDE=1920,HIGH=1080,size=(w,h)=>{const k=Math.min(1,WIDE/w,HIGH/h);return [w,h].map(q=>Math.max(2,Math.round(q*k/2)*2));};
+  // The picture it begins with: F9 on the start or pause page, before the game takes the whole screen (your click does that): the screen's, or the film has dark stripes at its sides.
+  const from=(w,h,playing,full,screen)=>playing||full||!screen||!(screen.width>0&&screen.height>0)?[w,h]:[screen.width,screen.height];
   const fit=(w,h,W,H)=>{const k=Math.min(W/w,H/h);return [(W-w*k)/2,(H-h*k)/2,w*k,h*k];};
   const two=n=>String(n).padStart(2,'0');
   // Bits a second: .11 a pixel and picture, 8 to 40 million.
@@ -18,7 +20,7 @@ const recordRules=(()=>{
   // &shot=3a (or 4a-crab) in the address: the film is for that slide of a talk, and has it in its name.
   const shot=search=>(/[?&]shot=([0-9a-z]{1,4}(?:-[a-z]{1,16})?)(?:&|$)/.exec(search)||[,''])[1];
   const best=can=>KINDS.find(k=>can(k))||'';
-  return {KEY,FPS,LONGEST,KINDS,size,fit,bits,clock,name,shot,best};
+  return {KEY,FPS,LONGEST,KINDS,size,from,fit,bits,clock,name,shot,best};
 })();
 if(typeof module!=='undefined')module.exports=recordRules;
 const recorder=typeof document==='undefined'||typeof game==='undefined'?null:(()=>{
@@ -45,7 +47,7 @@ const recorder=typeof document==='undefined'||typeof game==='undefined'?null:(()
   // All one hears: audio.js gives it; an older game in a test room does not know of it yet: from its bus.
   let old=null;function listen(){if(audio.ear)return audio.ear();const t=audio.tap&&audio.tap();if(!t)return null;if(!old){old=t.ctx.createMediaStreamDestination();t.bus.connect(old);}return old.stream;}
   function start(){
-    if(now||!able)return false;const kind=R.best(k=>MediaRecorder.isTypeSupported(k)),[wide,high]=R.size(canvas.width,canvas.height);copy.width=wide;copy.height=high;const stream=copy.captureStream(R.FPS);audio.start();const ear=listen();if(ear)for(const t of ear.getAudioTracks())stream.addTrack(t);
+    if(now||!able)return false;const kind=R.best(k=>MediaRecorder.isTypeSupported(k)),[wide,high]=R.size(...R.from(canvas.width,canvas.height,game.active,!!document.fullscreenElement||!document.fullscreenEnabled,window.screen));copy.width=wide;copy.height=high;const stream=copy.captureStream(R.FPS);audio.start();const ear=listen();if(ear)for(const t of ear.getAudioTracks())stream.addTrack(t);
     let rec;try{rec=new MediaRecorder(stream,{...(kind?{mimeType:kind}:{}),videoBitsPerSecond:R.bits(wide,high),audioBitsPerSecond:192000});}catch(e){console.error('recorder:',e);say('This browser cannot record');return false;}
     const q=now={rec,parts:[],kind:rec.mimeType||kind,from:new Date(),s:0,t:performance.now(),stream};
     rec.ondataavailable=e=>{if(e.data&&e.data.size)q.parts.push(e.data);};rec.onerror=e=>{console.error('recorder:',e.error||e);if(now===q)stop();};rec.onstop=()=>keep(q);

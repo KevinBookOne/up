@@ -280,7 +280,7 @@ function journeyLevel(level,span=journeyRules.SPAN){
   // The safe room (safe.js): climbs: two picks are in hand; what the offers are made of; what lies on the rack; no creature
   // crawls in; its shield holds until you open it.
   level.kit.push('none');
-  Object.assign(level,{climbs:true,upgradable:['pick','crystal','gun'],rack:['rifle'],size:Z,room:{shield:false,climb:false},holds:true,
+  Object.assign(level,{climbs:true,upgradable:['pick','crystal','rifle'],/* (not the revolver: five chambers stay five) */rack:['rifle'],size:Z,room:{shield:false,climb:false},holds:true,
     barred:(q,n)=>q[2]>S0?!!barred&&barred(q,n):q[2]<Q.z+1.2});
   level.turret=span[1]>2;// (turret.js: made at load, though it is yours later)
   Object.assign(level,{words:{goal:'Find the way out',note:'Climb, swing, throw bombs, rest, fight. Tab shows how a thing works.'},far:rooms,span,swing:made,rock,F,space:kit,stats:kit.stats,gates,barHit,firstOre:first,blast,restore,changes:[],drop:()=>[],follow(){},bombs:0,WAVE:0,

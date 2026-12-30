@@ -299,7 +299,8 @@ function safeSystem(scene,p,fight,level){
   function model(item,size=.42){
     const holder=new THREE.Group(),inner=new THREE.Group();holder.add(inner);
     let src=null;
-    if(item==='gun'&&typeof handgun!=='undefined')src=handgun.build(buildPart,{value:0}).group;
+    if(item==='gun'&&level.revolver&&typeof revolverLook!=='undefined'&&revolverLook.there())src=revolverLook.build().gun;
+    else if(item==='gun'&&typeof handgun!=='undefined')src=handgun.build(buildPart,{value:0}).group;
     else if(item==='flame'&&typeof flamer!=='undefined')src=flamer.build(buildPart).group;
     else if(item==='rocket'&&typeof launcher!=='undefined')src=launcher.build(buildPart).group;
     else if(item==='rifle'&&typeof rifler!=='undefined')src=rifler.build(buildPart).group;

@@ -76,7 +76,7 @@ function windLevel(){
     move:M.move,floor:M.floor,rise:M.rise,cap:M.cap,slope:M.slope,settle:M.settle,
     isHazard:()=>false,hazardTop:()=>-Infinity,groundBelow:(x,y,z)=>kit.floorAt(x,z,y,0),placeAt:()=>null,
     // The room's own; the last five are the arms' (climbRoom), before them the bomb's and the stick's.
-    hints:['Walk in any direction: you will meet the wind','It pushes you back. Throw something at it · <kbd>B</kbd> bomb, <kbd>X</kbd> rope stick, <kbd>F</kbd> handgun','<kbd>G</kbd>: the circle walks, the wind takes you along',
+    hints:['Walk in any direction: you will meet the wind','It pushes you back. Throw something at it · <kbd>B</kbd> bomb, <kbd>X</kbd> rope stick, <kbd>F</kbd> revolver','<kbd>G</kbd>: the circle walks, the wind takes you along',
       'Only the circle walks here: the ring of dust is its middle · <kbd>G</kbd>: back','<kbd>E</kbd>: the machine stops','It dies down: you can walk out · <kbd>E</kbd>: it starts again','First back into the circle: the wind comes once you are inside',
       'Left arm at full reach: click '+K[0]+' to let go','Right arm at full reach: click '+K[1]+' to let go','As far as you reach: grip further on','<kbd>F</kbd> shoot · '+K[0]+' pickaxe back','<kbd>F</kbd> shoot · '+K[1]+' pickaxe back'],
     part:()=>0,ledgeAt:p=>p.ground?LEDGES.findIndex(q=>abs(p.y-q.y)<.5&&hypot(p.x-q.x,p.z-q.z)<1.9):-1,
