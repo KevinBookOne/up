@@ -31,6 +31,7 @@ try{const v=new URLSearchParams(location.search).get('level')||localStorage.getI
 LEVELS.push('full');// GIANT, FULL SIZE, all 10,000 m of him to climb (full-room.js, giant/, docs/concepts/stone-giant)
 LEVELS.push('journey');// THE GIANT, the journey: from his foot to his eye, five climbs on him while he walks (journey*.js, and all of 'full')
 LEVELS.push('veteran');// THE VETERAN, a fork of the journey: one wide wound at his foot, three ways up (veteran*.js, and all of 'journey')
+LEVELS.push('hand');// THE VETERAN, part 6: his hand, at night, by the light of his eye (veteran-hand*.js, and all of 'veteran')
 LEVELS.push('pistons');// THE GREAT PISTONS, outside on him: a shot at its valve shoots one 9 m up (pistons-room.js, giant-pistons.js, giant-parts.js, parts/pistons.js, level-frame.js, shot-shine.js; on the giant: kit-on-him*.js)
 LEVELS.push('snail');// SLIME SNAIL, as long as a cart, its wet slime holds no pick; its shell carries you (slime-snail*.js; on the small leg of 'giant')
 LEVELS.push('ladders');// THE SIEGE LADDERS, old ladders from the war; pale steps break (ladders-room.js, siege-ladders*.js, ladder-sound.js, level-frame.js, level-solid.js; its rock and light: parts/kit*.js)
@@ -49,7 +50,7 @@ const LEVEL = (() => {
 })();
 // In the test rooms nothing you carry runs out: bombs, sticks, the bubble, the rack's weapons. (Crystals for upgrades are
 // still mined and spent.) Not in the normal stages.
-const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='journey'||LEVEL==='veteran'/* VET */||LEVEL==='edges'||LEVEL==='pistons'/* PISTONS */||LEVEL==='bow'/* BOW */||LEVEL==='mine'/* MINE */||LEVEL==='ladders'/* LADDERS */||LEVEL==='rivet'/* RIVET */||LEVEL==='vines'/* VINES */||LEVEL==='bird'||LEVEL==='wheel'||LEVEL==='snail'/* SNAIL */||LEVEL==='crab'/* CRAB */||LEVEL==='banner'/* BANNER */||LEVEL==='stone'/* STONE */||LEVEL==='listener'/* LISTENER */||LEVEL==='beetle'/* BEETLE */||LEVEL==='fall'/* FALL */||/^part-/.test(LEVEL);
+const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='journey'||LEVEL==='veteran'/* VET */||LEVEL==='hand'||LEVEL==='edges'||LEVEL==='pistons'/* PISTONS */||LEVEL==='bow'/* BOW */||LEVEL==='mine'/* MINE */||LEVEL==='ladders'/* LADDERS */||LEVEL==='rivet'/* RIVET */||LEVEL==='vines'/* VINES */||LEVEL==='bird'||LEVEL==='wheel'||LEVEL==='snail'/* SNAIL */||LEVEL==='crab'/* CRAB */||LEVEL==='banner'/* BANNER */||LEVEL==='stone'/* STONE */||LEVEL==='listener'/* LISTENER */||LEVEL==='beetle'/* BEETLE */||LEVEL==='fall'/* FALL */||/^part-/.test(LEVEL);
 // Remembers the choice and reloads into it.
 function chooseLevel(name){
   if(!LEVELS.includes(name)&&!/^part-[a-z0-9]+$/.test(name))return;

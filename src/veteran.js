@@ -24,20 +24,25 @@ const veteranTrip=(()=>{
     const c=E.climb({metres:1,way,start:{x:at[0],y:at[1],z:at[2]},out:null,low:-1e9,at:(x,y,z)=>[x*q.s[0]+z*q.s[1]-m,y]}),beyond=(f,y)=>K.shut(f+m,y)-K.WIDE,S={d:0,k:0,u:0,v:0};
     c.beyond=beyond;c.sense=(f,y,d=beyond(f,y))=>d;c.storm=(f,y)=>{const d=S.d=beyond(f,y);S.k=E.ease(0,c.soft,d);[S.u,S.v]=d>-E.NEAR?K.inward(f+m,y):[0,0];return S;};return Object.assign(c,{K,m,belts:[]});
   }
-  return {...T,LOW,NEXT,OUTSIDE,walls:veteranWalls,ALL:1,STEPS:[{id:'scar',climb:1,name:'His foot',more:'Hold on when he moves, also on a ledge'}],camp,near,cubes,storm,start:q=>camp(q,0),low:q=>rock(q).LOW-LOW,past:(q,u,v)=>rock(q).shut(u,v),inside:()=>false,above:()=>false};
+  return (typeof veteranFrame!=='undefined'?veteranFrame.trip:o=>o)/* FRAME: all his parts, not the foot alone (veteran-frame-play.js) */({...T,LOW,NEXT,OUTSIDE,walls:veteranWalls,ALL:1,STEPS:[{id:'scar',climb:1,name:'His foot',more:'Hold on when he moves, also on a ledge'}],camp,near,cubes,storm,start:q=>camp(q,0),low:q=>rock(q).LOW-LOW,past:(q,u,v)=>rock(q).shut(u,v),inside:()=>false,above:()=>false});
 })();
 
 function veteranLevel(){
+  if(typeof veteranFrame!=='undefined'&&veteranFrame.on)return veteranFrame.level();// FRAME
   const level=tripLevel(),q=level.walls[0],surface=level.surface;
   Object.assign(level,{name:'veteran',revolver:true,sun:[-.62,.50,.42],/* a morning sun, on his right: it shines on the wound (scene.js, night.js) */title:'THE VETERAN',goal:'Climb him',note:'Part 1, the great scar on his foot. Three ways up; one may leave each of them anywhere. Light the camp fires (E): at the last one you lit you start again.',
     // (Armour only where it is: not in the way behind it.)
     surface(at,n){const B=level.body.S,S=journeyRock.at(q);if(level.body.part(q.part)===B.here&&S.metal(...S.uv(at.x+B.at.x,at.y+B.at.y,at.z+B.at.z)))return {kind:'bronze',tile:-1,lean:n.y<-.3,rim:true};return {kind:'stone',tile:-1,lean:n.y<-.3};},
     demo:(scene,p,fight)=>veteranPlay(tripPlay(scene,p,fight,level),p,level,q,scene)});
+  return veteranFoot(level,q);
+}
+// All that stands on his foot, hung into the level. (FRAME: a function of its own: with all his parts in one level the foot comes and goes like the others.)
+function veteranFoot(level,q){
   // (No tree of his stands in the long tear, nor where one comes out in it.)
   {const S=journeyRock.at(q),c=q.camps[0];for(const [x,y] of [[33,85],[37,88],[40.5,91],[44,95]])for(const o of [0,8,16])level.keep.push({part:q.part,at:S.place(c.u+x,c.v+y,o),own:o>0});}
   {const m=typeof location!=='undefined'&&typeof slimeSnail!=='undefined'&&/[?&]snail=(\d)/.exec(location.search);if(m)slimeSnail.try(level,+m[1],q.id);}// SNAIL: to try it out on him
   if(typeof location!=='undefined'&&typeof grabVines!=='undefined'&&/[?&]vines=1/.test(location.search))grabVines.try(level,q);// VINES: to try them out on him (grab-vines.js); off by default
-  giantFoes(level,q.sleepers);giantBolts(level,q.bolts);tornArmour(level,{wall:q,rock:veteranArmourBase,...veteranArmourFoot});giantCrystals(level,q.crystals);if(typeof location!=='undefined'&&typeof giantPistons!=='undefined'&&/[?&]pistons=1/.test(location.search))giantPistons(level,giantPistons.TRY);/* PISTONS: to try them on him; off by default */if(typeof location!=='undefined'&&typeof siegeLadders!=='undefined'&&/[?&]ladders=1/.test(location.search))siegeLadders(level,siegeLadders.TRY,{again:20,key:'KeyE'});/* LADDERS: to try them on him; off by default */if(typeof location!=='undefined'&&typeof rivetPlates!=='undefined'&&/[?&]rivets=1/.test(location.search))rivetPlates(level,rivetPlates.TRY,{again:20,key:'KeyE'});/* RIVET: to try them on him; off by default */if(typeof location!=='undefined'&&typeof oldMines!=='undefined'&&/[?&]mines=1/.test(location.search)){brittleRock(level,brittleRock.TRY,{again:20});oldMines(level,oldMines.TRY,{again:20});}/* MINE: to try them on him; off by default */level.saplings=parts=>veteranGarden.saplings(q,parts);{const m=typeof location!=='undefined'&&typeof warBanner!=='undefined'&&/[?&]banner=(\d)/.exec(location.search);if(m)warBanner.try(level,+m[1],q.id);}/* BANNER: to try it out on him */{const m=typeof location!=='undefined'&&typeof crab!=='undefined'&&/[?&]crab=(\d)/.exec(location.search);if(m)crab.try(level,+m[1],q);}// CRAB: to try it out on him (crab.js)
+  giantFoes(level,q.sleepers);giantBolts(level,q.bolts);tornArmour(level,{wall:q,rock:veteranArmourBase,...veteranArmourFoot,marks:level.marks/* FRAME */});giantCrystals(level,q.crystals);if(typeof location!=='undefined'&&typeof giantPistons!=='undefined'&&/[?&]pistons=1/.test(location.search))giantPistons(level,giantPistons.TRY);/* PISTONS: to try them on him; off by default */if(typeof location!=='undefined'&&typeof siegeLadders!=='undefined'&&/[?&]ladders=1/.test(location.search))siegeLadders(level,siegeLadders.TRY,{again:20,key:'KeyE'});/* LADDERS: to try them on him; off by default */if(typeof location!=='undefined'&&typeof rivetPlates!=='undefined'&&/[?&]rivets=1/.test(location.search))rivetPlates(level,rivetPlates.TRY,{again:20,key:'KeyE'});/* RIVET: to try them on him; off by default */if(typeof location!=='undefined'&&typeof oldMines!=='undefined'&&/[?&]mines=1/.test(location.search)){brittleRock(level,brittleRock.TRY,{again:20});oldMines(level,oldMines.TRY,{again:20});}/* MINE: to try them on him; off by default */level.saplings=parts=>veteranGarden.saplings(q,parts);{const m=typeof location!=='undefined'&&typeof warBanner!=='undefined'&&/[?&]banner=(\d)/.exec(location.search);if(m)warBanner.try(level,+m[1],q.id);}/* BANNER: to try it out on him */{const m=typeof location!=='undefined'&&typeof crab!=='undefined'&&/[?&]crab=(\d)/.exec(location.search);if(m)crab.try(level,+m[1],q);}// CRAB: to try it out on him (crab.js)
   if(typeof location!=='undefined'&&typeof bow!=='undefined'&&/[?&]bow=1/.test(location.search)){const c=q.camps[0];bow(level,[{u:c.u+15,v:c.v+19}],{covers:[{u:c.u-4,v:c.v+10,h:2.6},{u:c.u+1,v:c.v+16},{u:c.u-6,v:c.v+22,loose:true}]});}// BOW: to try it out (foe-bow.js); off by default
   {const m=typeof location!=='undefined'&&typeof falseStone!=='undefined'&&/[?&]stone=(\d)/.exec(location.search);if(m)falseStone.try(level,+m[1],q.id);}// STONE: to try them out on him (false-stone.js)
   {const m=typeof location!=='undefined'&&typeof listener!=='undefined'&&/[?&]listener=(\d)/.exec(location.search);if(m)listener.try(level,+m[1]);}// LISTENER: to try it out on him (foe-listener.js)
@@ -48,17 +53,18 @@ function veteranLevel(){
 
 // ---------- the play ----------
 // Camps, starting again at the last fire one has lit, the end. T: journey.js's (tripPlay). .veteran: {camp: where one starts again (0 at first, lit or not), met: the fires that burn, done}. (How one is lit: camp-fire.js: campHearth.)
-function veteranPlay(T,p,level,q,scene){
-  const R=veteranTrip,J=T.journey,B=level.body.S,K=journeyRock.at(q),start=level.PLACES[0],X=fireRules,bare=q.fires===false/* (a wall without fires: there one's way is saved as one comes to a camp) */,S={camp:0,met:new Set(),done:false,card:false,said:0,out:0},say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
+// o: FRAME: its place among the parts: {start: where one is set down (level.PLACES), camp, lit, done: as it was saved, saved(i, S): that fire burns now, finish(S): the last one does, step(code, S) -> true: over the end of this part (keys 2, 3), anew(): from the very beginning}.
+function veteranPlay(T,p,level,q,scene,o=null){
+  const R=veteranTrip,J=T.journey,B=level.body.S,K=journeyRock.at(q),start=o?o.start:level.PLACES[0],X=fireRules,bare=q.fires===false/* (a wall without fires: there one's way is saved as one comes to a camp) */,S={camp:0,met:new Set(o&&o.lit||[]),done:!!o&&!!o.done,card:false,said:0,out:0},say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
   const stand=i=>{S.camp=i;const c=R.camp(q,i);Object.assign(start,{at:c.at,yaw:c.yaw,pitch:c.pitch});};
   const css=document.createElement('style');css.textContent=`#vetCamp,#vetEnd{position:fixed;left:0;right:0;pointer-events:none;text-align:center;font:400 calc(var(--u,2px)*21)/calc(var(--u,2px)*24) Thin,Arial,sans-serif;color:#fff3e0;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .4s}#vetCamp{top:15%}
 #vetEnd{top:22%;color:#f6ead6}#vetEnd b{display:block;font-weight:400;font-size:calc(var(--u,2px)*42);line-height:calc(var(--u,2px)*50);color:#fff3e0}#vetEnd span{display:inline-block;padding:calc(var(--u,2px)*6) calc(var(--u,2px)*16);background:#0b0705b8}#vetCamp small{display:block;font-size:calc(var(--u,2px)*14);line-height:calc(var(--u,2px)*17);color:#ecd9bb}#vetEnd.on,#vetCamp.on{opacity:1}`;document.head.appendChild(css);
   const div=id=>{const e=document.createElement('div');e.id=id;document.body.insertBefore(e,document.querySelector('main'));return e;},word=div('vetCamp'),last=div('vetEnd');
-  const card=on=>{S.card=on;if(on)last.innerHTML=`<span><b>Part 1 is done</b>Time ${R.time(J.t)} · Falls ${J.falls}<br>Climb on where you like · - : from the start again</span>`;last.classList.toggle('on',on);};
+  const card=on=>{if(o){if(on)o.finish(S);return;}/* FRAME */S.card=on;if(on)last.innerHTML=`<span><b>Part 1 is done</b>Time ${R.time(J.t)} · Falls ${J.falls}<br>Climb on where you like · - : from the start again</span>`;last.classList.toggle('on',on);};
   const tell=(big,small='')=>{word.innerHTML=big+(small?`<small>${small}</small>`:'');S.said=X.SAID;};
   // From now on one starts again at camp i, if it does not lie far under the last one.
   function save(i){
-    const first=!S.met.has(i),yes=X.saves(q.camps,S.camp,i,R.NEXT);S.met.add(i);if(yes)stand(i);
+    const first=!S.met.has(i),yes=X.saves(q.camps,S.camp,i,R.NEXT);S.met.add(i);if(yes)stand(i);if(o)o.saved(i,S);/* FRAME */
     if(first)tell(...yes?['Saved',q.camps[i].name]:['The fire burns','You start again higher up: '+q.camps[S.camp].name]);if(i===q.camps.length-1&&!S.done){S.done=true;S.shown=0;S.said=0;card(true);}
   }
   // At a camp whose fire burns one starts again there, too: who has gone over to another way. (On its floor, or hanging at it with the feet on it.)
@@ -74,19 +80,21 @@ function veteranPlay(T,p,level,q,scene){
   function key(code){
     if(hearth&&hearth.key(code))return 'eat';
     // (3, 2: the next camp, the one before: to look at a place at once.)
-    if(code==='Item:next'||code==='Item:before'){if(J.to===null){stand(Math.max(0,Math.min(q.camps.length-1,S.camp+(code==='Item:next'?1:-1))));J.pass(0);}return 'eat';}
-    if(code==='Minus'){S.met.clear();S.done=false;card(false);stand(0);}
+    if(o&&o.step(code,S))return 'eat';// FRAME
+    if(code==='Item:next'||code==='Item:before'){if(J.to===null){stand(Math.max(0,Math.min(q.camps.length-1,S.camp+(code==='Item:next'?1:-1))));J.pass(J.step);}return 'eat';}
+    if(code==='Minus'&&o)return o.anew();/* FRAME */if(code==='Minus'){S.met.clear();S.done=false;card(false);stand(0);}
     return T.key(code);
   }
-  const nav=document.querySelector('nav.climb');if(nav)nav.innerHTML=nav.innerHTML.replace('Next climb','Next camp').replace('The climb before','The camp before').replace('This climb again','Your last fire again')+'<span><kbd>E</kbd> Light the camp fire: your way is saved</span>';
+  const nav=o&&!o.first?null:document.querySelector('nav.climb');if(nav)nav.innerHTML=nav.innerHTML.replace('Next climb','Next camp').replace('The climb before','The camp before').replace('This climb again','Your last fire again')+'<span><kbd>E</kbd> Light the camp fire: your way is saved</span>';
   document.body.classList.add('level-journey');// (its letters)
   // (&camp=2: it begins there.)
-  {const c=/[?&]camp=(\d)/.exec(location.search);if(c){stand(Math.min(q.camps.length-1,+c[1]));J.go(0);}}
+  if(o)stand(Math.min(q.camps.length-1,o.camp||0));// FRAME
+  {const c=!o&&/[?&]camp=(\d)/.exec(location.search);if(c){stand(Math.min(q.camps.length-1,+c[1]));J.go(0);}}
   const ropes=veteranGarden.ropes(T,p,level,q),wood=level.world?veteranGarden.wood(scene,q,level.world):null;
   if(typeof giantGap!=='undefined'){const was=giantGap.bare,dark=veteranGarden.inside(q);giantGap.bare=(n,x,y,z)=>n===q.part&&dark(x*10,y*10,z*10)||was(n,x,y,z);}// (meadow.js: no grass in there)
 
   const lamps=typeof veteranCamps!=='undefined'?veteranCamps(scene,q,level.world):null;let then=performance.now();
   const hearth=lamps?campHearth(T,p,level,q,lamps.fires,{lit:S.met,save}):null;Object.assign(S,{save,tell,fire:hearth?hearth.S:X.make()});
-  return Object.assign(Object.create(T),{veteran:S,stand,/* (for the bots) */toCamp(i){stand(i);J.go(0);},key,view(camera){T.view(camera);const now=performance.now(),dt=Math.min(.1,Math.max(0,now-then)/1000);then=now;if(hearth)hearth.crouch(camera);if(lamps)lamps.view(camera,level.body,dt,S.met);if(hearth)hearth.burns();if(wood)wood(level.body);},update(dt){T.update(dt);ropes.step(dt);if(hearth)hearth.step(dt);camps(dt);},halt(){T.halt();if(hearth)hearth.halt();},oldRopes:ropes});
+  return Object.assign(Object.create(T),{veteran:S,stand,/* (for the bots) */toCamp(i){stand(i);J.go(J.step);},key,view(camera){T.view(camera);const now=performance.now(),dt=Math.min(.1,Math.max(0,now-then)/1000);then=now;if(hearth)hearth.crouch(camera);if(lamps)lamps.view(camera,level.body,dt,S.met);if(hearth)hearth.burns();if(wood)wood(level.body);},update(dt){T.update(dt);ropes.step(dt);if(hearth)hearth.step(dt);camps(dt);},halt(){T.halt();if(hearth)hearth.halt();},off(){if(hearth)hearth.off();const L=level.world&&level.world.world.giant.tech&&level.world.world.giant.tech.lights;if(L&&lamps)for(const f of lamps.fires.all){const i=L.indexOf(f.l);if(i>=0)L.splice(i,1);}}/* FRAME: one has left this part */,oldRopes:ropes});
 }
 if(typeof module!=='undefined')module.exports={veteranTrip};

@@ -101,7 +101,7 @@ aside{opacity:0;transition:opacity .2s;pointer-events:none}
 #partLevels b.off{color:#8d8177;cursor:default;background:none}
 #testLevels:hover,#testLevels:focus-within{opacity:1}#testLevels span{font-size:9px;letter-spacing:.3em;padding:0 6px 3px}
 #testLevels b{cursor:pointer;font-weight:400;padding:4px 6px;border-left:2px solid #f7c8a833}#testLevels b:hover{color:#fff1df}#testLevels b.on{color:#ffb271;border-color:#ffb271}
-#levelNote{font:12px Arial,sans-serif;letter-spacing:.05em;color:#f7e4d3cc;margin-top:-14px;min-height:14px}
+#levelNote{font:12px/1.5 Arial,sans-serif;letter-spacing:.05em;color:#f7e4d3cc;margin:-14px auto 0;min-height:14px;max-width:min(620px,56vw);text-align:center;text-wrap:balance}
 .level-temple #goal .bar{display:none}
 /* What the level's kit leaves out (game.js sets no-<item> and kit-limited on the body). */
 .no-grenade #nade,.no-turret #turret,.kit-limited #health,.no-gun.no-flame.no-rocket.no-rifle #ammo{display:none}
@@ -211,7 +211,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <div id="victory"><h2>Egg destroyed</h2><div id="result"></div></div>
 <footer>
 <div id="levels" role="radiogroup" aria-label="Stages"><b role="radio" tabindex="0" data-level="tutorial">TUTORIAL</b></div>
-<div id="testLevels" role="radiogroup" aria-label="Test stages"><span>TEST</span><b role="radio" tabindex="0" data-level="climb">Climbing</b><b role="radio" tabindex="0" data-level="bomb">Bomb</b><b role="radio" tabindex="0" data-level="safe">Safe Room</b><b role="radio" tabindex="0" data-level="rope">Rope Stick</b><b role="radio" tabindex="0" data-level="worm">Worm</b><b role="radio" tabindex="0" data-level="turret">Turret</b><b role="radio" tabindex="0" data-level="bow">Siege Bow</b><b role="radio" tabindex="0" data-level="banner">War Banner</b><b role="radio" tabindex="0" data-level="spikes">Spikes</b><b role="radio" tabindex="0" data-level="flower">Flower</b><b role="radio" tabindex="0" data-level="diamond">Diamond</b><b role="radio" tabindex="0" data-level="wind">Wind Wall</b><b role="radio" tabindex="0" data-level="giant">Giant</b><b role="radio" tabindex="0" data-level="snail">Slime Snail</b><b role="radio" tabindex="0" data-level="crab">Armour Crab</b><b role="radio" tabindex="0" data-level="stone">False Stone</b><b role="radio" tabindex="0" data-level="listener">The Listener</b><b role="radio" tabindex="0" data-level="beetle">Shield Beetle</b><b role="radio" tabindex="0" data-level="fall">Waterfall</b><b role="radio" tabindex="0" data-level="full">Giant, full size</b><b role="radio" tabindex="0" data-level="journey">The Giant</b><b role="radio" tabindex="0" data-level="veteran">The Veteran</b><b role="radio" tabindex="0" data-level="edges">Borders</b><b role="radio" tabindex="0" data-level="wheel">His hip</b><b role="radio" tabindex="0" data-level="horse">Horse</b><b role="radio" tabindex="0" data-level="ring">Wind ring</b><b role="radio" tabindex="0" data-level="pistons">Great pistons</b><b role="radio" tabindex="0" data-level="bird">Big bird</b><b role="radio" tabindex="0" data-level="ladders">Siege ladders</b><b role="radio" tabindex="0" data-level="rivet">Last rivet</b><b role="radio" tabindex="0" data-level="mine">Old mine</b><b role="radio" tabindex="0" data-level="part3">Part 3</b><b role="radio" tabindex="0" data-level="part4">Part 4</b><b role="radio" tabindex="0" data-level="part5">Part 5</b><b role="radio" tabindex="0" data-level="vines">Vines</b></div>
+<div id="testLevels" role="radiogroup" aria-label="Test stages"><span>TEST</span><b role="radio" tabindex="0" data-level="climb">Climbing</b><b role="radio" tabindex="0" data-level="bomb">Bomb</b><b role="radio" tabindex="0" data-level="safe">Safe Room</b><b role="radio" tabindex="0" data-level="rope">Rope Stick</b><b role="radio" tabindex="0" data-level="worm">Worm</b><b role="radio" tabindex="0" data-level="turret">Turret</b><b role="radio" tabindex="0" data-level="bow">Siege Bow</b><b role="radio" tabindex="0" data-level="banner">War Banner</b><b role="radio" tabindex="0" data-level="spikes">Spikes</b><b role="radio" tabindex="0" data-level="flower">Flower</b><b role="radio" tabindex="0" data-level="diamond">Diamond</b><b role="radio" tabindex="0" data-level="wind">Wind Wall</b><b role="radio" tabindex="0" data-level="giant">Giant</b><b role="radio" tabindex="0" data-level="snail">Slime Snail</b><b role="radio" tabindex="0" data-level="crab">Armour Crab</b><b role="radio" tabindex="0" data-level="stone">False Stone</b><b role="radio" tabindex="0" data-level="listener">The Listener</b><b role="radio" tabindex="0" data-level="beetle">Shield Beetle</b><b role="radio" tabindex="0" data-level="fall">Waterfall</b><b role="radio" tabindex="0" data-level="full">Giant, full size</b><b role="radio" tabindex="0" data-level="journey">The Giant</b><b role="radio" tabindex="0" data-level="veteran">The Veteran</b><b role="radio" tabindex="0" data-level="hand">His Hand</b><b role="radio" tabindex="0" data-level="edges">Borders</b><b role="radio" tabindex="0" data-level="wheel">His hip</b><b role="radio" tabindex="0" data-level="horse">Horse</b><b role="radio" tabindex="0" data-level="ring">Wind ring</b><b role="radio" tabindex="0" data-level="pistons">Great pistons</b><b role="radio" tabindex="0" data-level="bird">Big bird</b><b role="radio" tabindex="0" data-level="ladders">Siege ladders</b><b role="radio" tabindex="0" data-level="rivet">Last rivet</b><b role="radio" tabindex="0" data-level="mine">Old mine</b><b role="radio" tabindex="0" data-level="part3">Part 3</b><b role="radio" tabindex="0" data-level="part4">Part 4</b><b role="radio" tabindex="0" data-level="part5">Part 5</b><b role="radio" tabindex="0" data-level="vines">Vines</b></div>
 <div id="partLevels" role="radiogroup" aria-label="Parts of the giant"><span>HIS PARTS</span><b class="off" role="radio" tabindex="-1" data-level="part-wheel">Wheel</b><b class="off" role="radio" tabindex="-1" data-level="part-clock">Clock</b><b class="off" role="radio" tabindex="-1" data-level="part-weights">Weights</b><b class="off" role="radio" tabindex="-1" data-level="part-bell">Bell</b><b class="off" role="radio" tabindex="-1" data-level="part-buckets">Buckets</b><b class="off" role="radio" tabindex="-1" data-level="part-tendon">Tendons</b><b class="off" role="radio" tabindex="-1" data-level="part-screw">Screw</b><b class="off" role="radio" tabindex="-1" data-level="part-bellows">Lung</b><b class="off" role="radio" tabindex="-1" data-level="part-pistons">Pistons</b></div>
 <div id="levelNote"></div>
 <button><i></i><span id="action">Click to enter</span><i></i></button>
@@ -232,7 +232,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <!-- The game's scripts, in the order in which they run. -->
 <template id="scripts">
 <script src="vendor/three.min.js" data-size="669884"></script>
-<script src="src/level.js" data-size="8504"></script>
+<script src="src/level.js" data-size="8649"></script>
 <script src="src/upgrades.js" data-size="1755"></script>
 <script src="src/loot.js" data-size="42578"></script>
 <script src="src/temple.js" data-size="60219"></script>
@@ -287,7 +287,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/giant-auto.js" data-size="3401"></script>
 <script src="src/giant-room.js" data-size="15115"></script>
 <script src="src/horse-gait.js" data-size="20067"></script>
-<script src="src/horse.js" data-size="44353"></script>
+<script src="src/horse.js" data-size="44359"></script>
 <script src="src/horse-ride.js" data-size="25570"></script>
 <script src="assets/far-giant.js" data-size="138081"></script>
 <script src="src/horse-plain.js" data-size="16182"></script>
@@ -299,10 +299,10 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/ring-plain.js" data-size="21780"></script>
 <script src="src/ring-room.js" data-size="14400"></script>
 <script data-only="bird journey" src="src/bird-shape.js" data-size="30046"></script><!-- BIRD: these six -->
-<script data-only="bird journey" src="src/bird.js" data-size="31982"></script>
+<script data-only="bird journey" src="src/bird.js" data-size="32849"></script>
 <script data-only="bird journey" src="src/bird-sound.js" data-size="7166"></script>
 <script data-only="bird journey" src="src/bird-look.js" data-size="19383"></script>
-<script data-only="bird journey" src="src/bird-play.js" data-size="21536"></script>
+<script data-only="bird journey" src="src/bird-play.js" data-size="21939"></script>
 <script data-only="bird" src="src/bird-room.js" data-size="8046"></script>
 <script src="src/edge.js" data-size="17679"></script>
 <script src="src/edge-rock.js" data-size="4488"></script>
@@ -361,32 +361,55 @@ body:not(.no-rope) #ropeHud{display:block}
 <script data-only="full journey" src="docs/concepts/stone-giant/tech.js" data-size="93816"></script>
 <script data-only="full journey" src="docs/concepts/stone-giant/night.js" data-size="40902"></script>
 <script data-only="full journey" src="docs/concepts/stone-giant/prints.js" data-size="33681"></script>
+<script data-only="hand veteran" src="src/veteran-hand-rock.js" data-size="5433"></script><!-- VET: his hand: its rock, how he raises it, the light of his eye: before scene.js -->
+<script data-only="hand veteran" src="src/veteran-hand.js" data-size="12156"></script>
+<script data-only="hand veteran" src="src/veteran-hand-light.js" data-size="17981"></script>
 <script data-only="full journey" src="docs/concepts/stone-giant/scene.js" data-size="55725"></script>
-<script data-only="journey" src="src/journey-rock.js" data-size="15037"></script>
+<script data-only="journey" src="src/journey-rock.js" data-size="15354"></script>
 <script data-only="journey" src="src/journey-walls.js" data-size="38314"></script>
 <!-- VET: the fork: all of the journey, and these -->
 <script data-only="veteran" src="src/veteran-base.js" data-size="14367"></script>
-<script data-only="veteran" src="src/veteran-rock.js" data-size="14981"></script>
+<script data-only="veteran" src="src/veteran-rock.js" data-size="15165"></script>
 <script data-only="journey veteran" src="src/veteran-bolts.js" data-size="24636"></script>
-<script data-only="journey veteran" src="src/veteran-bolts-look.js" data-size="31657"></script>
+<script data-only="journey veteran" src="src/veteran-bolts-look.js" data-size="31823"></script>
 <script data-only="veteran" src="src/veteran-walls.js" data-size="13243"></script>
+<script data-only="veteran" src="src/veteran-part-shin-edges.js" data-size="24727"></script>
+<script data-only="veteran" src="src/veteran-part-shin-look.js" data-size="5426"></script>
+<!-- (FRAME: here the parts: src/veteran-part-NAME.js) -->
+<script data-only="veteran" src="src/veteran-part-shoulder-base.js" data-size="50107"></script><script data-only="veteran" src="src/veteran-part-shoulder-look.js" data-size="11669"></script><script data-only="veteran" src="src/veteran-part-shoulder.js" data-size="17209"></script>
+<script data-only="veteran" src="src/veteran-part-back-base.js" data-size="51464"></script><script data-only="veteran" src="src/veteran-part-back.js" data-size="11610"></script><script data-only="veteran" src="src/veteran-part-back-look.js" data-size="11662"></script>
+<script data-only="veteran" src="src/veteran-part-hip-base.js" data-size="40895"></script>
+<script data-only="veteran" src="src/veteran-part-hip.js" data-size="14329"></script>
+<script data-only="veteran" src="src/veteran-part-hip-edges.js" data-size="119615"></script>
+<script data-only="veteran" src="src/veteran-part-hip-look.js" data-size="6364"></script>
+<script data-only="veteran" src="src/veteran-own-light.js" data-size="1660"></script>
+<script data-only="veteran" src="src/veteran-part-knee-base.js" data-size="66135"></script><script data-only="veteran" src="src/veteran-part-knee.js" data-size="14156"></script><script data-only="veteran" src="src/veteran-part-knee-edges.js" data-size="97224"></script><script data-only="veteran" src="src/veteran-part-knee-look.js" data-size="5437"></script>
+<script data-only="veteran" src="src/veteran-part-shin.js" data-size="61403"></script>
+<script data-only="veteran" src="src/veteran-ride-rules.js" data-size="18306"></script><script data-only="veteran" src="src/veteran-ride-sound.js" data-size="9107"></script><script data-only="veteran" src="src/veteran-ride-look.js" data-size="28128"></script><script data-only="veteran" src="src/veteran-ride-play.js" data-size="22716"></script><script data-only="veteran" src="src/veteran-part-ride.js" data-size="23505"></script>
+<script data-only="hand veteran" src="src/veteran-hand-base.js" data-size="26280"></script>
+<script data-only="hand veteran" src="src/veteran-hand-walls.js" data-size="7187"></script>
+<script data-only="veteran" src="src/veteran-stand.js" data-size="24762"></script><!-- FRAME: these five -->
+<script data-only="veteran" src="src/veteran-saplings.js" data-size="5348"></script>
+<script data-only="veteran" src="src/veteran-frame.js" data-size="20164"></script>
+<script data-only="veteran" src="src/veteran-layers.js" data-size="11511"></script>
+<script data-only="veteran" src="src/veteran-frame-play.js" data-size="34906"></script>
 <script data-only="veteran" src="src/veteran-armour-base.js" data-size="28267"></script>
 <script data-only="veteran" src="src/veteran-armour-foot.js" data-size="1991"></script>
-<script data-only="veteran" src="src/veteran-armour.js" data-size="14772"></script>
-<script data-only="veteran" src="src/veteran-armour-look.js" data-size="40793"></script>
+<script data-only="veteran" src="src/veteran-armour.js" data-size="15342"></script>
+<script data-only="veteran" src="src/veteran-armour-look.js" data-size="40964"></script>
 <script data-only="full journey" src="src/giant/skin.js" data-size="29679"></script>
 <script data-only="full journey" src="src/giant/roots.js" data-size="6532"></script>
 <script data-only="full journey" src="src/giant/metal.js" data-size="3109"></script>
-<script data-only="full journey" src="src/giant/near.js" data-size="13498"></script>
+<script data-only="full journey" src="src/giant/near.js" data-size="15697"></script>
 <script data-only="full journey" src="src/giant/rock.js" data-size="12336"></script>
 <script data-only="full journey" src="src/giant/fast.js" data-size="36076"></script>
 <script data-only="full journey" src="src/giant/look.js" data-size="38126"></script>
-<script data-only="full journey" src="src/giant/middle.js" data-size="7556"></script>
+<script data-only="full journey" src="src/giant/middle.js" data-size="7858"></script>
 <script data-only="full journey" src="src/giant/air.js" data-size="25891"></script>
-<script data-only="full journey" src="src/giant/trees.js" data-size="42746"></script>
-<script data-only="full journey" src="src/giant/meadow.js" data-size="11525"></script>
+<script data-only="full journey" src="src/giant/trees.js" data-size="42783"></script>
+<script data-only="full journey" src="src/giant/meadow.js" data-size="11682"></script>
 <script data-only="full journey" src="src/giant/grove.js" data-size="5816"></script>
-<script data-only="full journey" src="src/full-room.js" data-size="42364"></script>
+<script data-only="full journey" src="src/full-room.js" data-size="43894"></script>
 <script data-only="journey" src="src/journey-fly.js" data-size="7043"></script>
 <script data-only="journey" src="assets/giant-shape.js" data-size="1018344"></script>
 <script data-only="journey" src="src/journey-clear.js" data-size="17024"></script>
@@ -394,7 +417,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <script data-only="journey" src="src/journey-door.js" data-size="9909"></script>
 <script data-only="journey giant crab listener beetle" src="src/journey-iron.js" data-size="20485"></script>
 <script data-only="journey" src="src/journey-storm.js" data-size="7935"></script>
-<script data-only="journey" src="src/journey-vines.js" data-size="19122"></script>
+<script data-only="journey" src="src/journey-vines.js" data-size="19468"></script>
 <script data-only="journey" src="src/journey-auto.js" data-size="17362"></script>
 <!-- START2: the beginning of the journey: film, hole, ride -->
 <script data-only="journey" src="src/start-film.js" data-size="16469"></script>
@@ -446,11 +469,11 @@ body:not(.no-rope) #ropeHud{display:block}
 <script data-only="fall journey veteran" src="src/waterfall-sound.js" data-size="6917"></script>
 <script data-only="fall journey veteran" src="src/waterfall-look.js" data-size="28076"></script>
 <script data-only="fall" src="src/waterfall-room.js" data-size="4187"></script>
-<script data-only="journey" src="src/journey.js" data-size="30692"></script>
+<script data-only="journey" src="src/journey.js" data-size="31770"></script>
 <script data-only="veteran" src="src/veteran-garden.js" data-size="7199"></script>
 <script data-only="veteran" src="src/camp-fire.js" data-size="48140"></script>
 <script data-only="veteran" src="src/veteran-camps.js" data-size="8869"></script>
-<script data-only="veteran" src="src/veteran.js" data-size="12187"></script>
+<script data-only="veteran" src="src/veteran.js" data-size="13479"></script>
 <!-- STONE: the false stone, on him and in its own room -->
 <script data-only="stone journey veteran" src="src/false-stone.js" data-size="64566"></script>
 <script data-only="stone journey veteran" src="src/false-stone-sound.js" data-size="8918"></script>
@@ -511,9 +534,10 @@ body:not(.no-rope) #ropeHud{display:block}
 <script data-only="pistons" src="src/pistons-room.js" data-size="2028"></script>
 <script data-only="veteran" src="src/kit-on-him.js" data-size="9579"></script>
 <script data-only="veteran" src="src/kit-on-him-look.js" data-size="8965"></script>
+<script data-only="hand veteran" src="src/veteran-hand-level.js" data-size="26640"></script><!-- HAND -->
 <script data-only="part-demo" src="src/parts/demo.js" data-size="2812"></script>
 <script src="src/parts/kit-list.js" data-size="1839"></script>
-<script src="src/world.js" data-size="20728"></script>
+<script src="src/world.js" data-size="20801"></script>
 <script src="src/nav.js" data-size="2689"></script>
 <script src="assets/rock.js" data-size="11629341"></script>
 <script src="src/picture.js" data-size="2885"></script>
@@ -542,7 +566,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/limbs.js" data-size="20704"></script>
 <script src="assets/pick-look.js" data-size="1140218"></script>
 <script src="src/pick-look.js" data-size="6106"></script>
-<script src="src/hand-light.js" data-size="6962"></script>
+<script src="src/hand-light.js" data-size="7065"></script>
 <script src="assets/revolver-look.js" data-size="828834"></script>
 <script src="src/revolver-look.js" data-size="6002"></script>
 <script src="src/revolver-moves.js" data-size="8436"></script>
@@ -579,9 +603,9 @@ body:not(.no-rope) #ropeHud{display:block}
 // (data-only: what only that level needs, the whole giant, is not even loaded elsewhere.)
 {let l=null;try{l=new URLSearchParams(location.search).get('level')||localStorage.getItem('cinderfall.level');}catch{}
 // (part-NAME: the kit, data-only="part", and of his parts the one asked for. Each has its line in the list: what is not there does not get into the public copy.)
-const part=/^part-/.test(l||'')||l==='pistons'/* PISTONS: made with the kit of his parts */||l==='ladders'/* LADDERS: made with the kit of his parts */||l==='rivet'/* RIVET: made with the kit of his parts */||l==='vines'/* VINES: made with the kit of his parts */||l==='mine'/* MINE: made with the kit of his parts */;for(const s of document.getElementById('scripts').content.querySelectorAll('[data-only]')){const only=s.dataset.only.split(' ');if(!only.includes(l)&&!(l==='veteran'&&only.includes('journey'))/* VET */&&!(l==='snail'&&only.includes('giant'))/* SNAIL */&&!(l==='stone'&&only.includes('giant'))/* STONE */&&!(l==='fall'&&only.includes('giant'))/* FALL */&&!(part&&only.includes('part')))s.remove();else if(!part&&l!=='giant'&&l!=='horse'/* NIGHT */&&l!=='snail'/* SNAIL */&&l!=='crab'/* CRAB */&&l!=='stone'/* STONE */&&l!=='listener'/* LISTENER */&&l!=='beetle'/* BEETLE */&&l!=='fall'/* FALL */)loadingRules.HEAVY['src/game.js']=16000;}
+const part=/^part-/.test(l||'')||l==='pistons'/* PISTONS: made with the kit of his parts */||l==='ladders'/* LADDERS: made with the kit of his parts */||l==='rivet'/* RIVET: made with the kit of his parts */||l==='vines'/* VINES: made with the kit of his parts */||l==='mine'/* MINE: made with the kit of his parts */;for(const s of document.getElementById('scripts').content.querySelectorAll('[data-only]')){const only=s.dataset.only.split(' ');if(!only.includes(l)&&!((l==='veteran'||l==='hand')&&only.includes('journey'))/* VET */&&!(l==='hand'&&only.includes('veteran'))/* HAND */&&!(l==='snail'&&only.includes('giant'))/* SNAIL */&&!(l==='stone'&&only.includes('giant'))/* STONE */&&!(l==='fall'&&only.includes('giant'))/* FALL */&&!(part&&only.includes('part')))s.remove();else if(!part&&l!=='giant'&&l!=='horse'/* NIGHT */&&l!=='snail'/* SNAIL */&&l!=='crab'/* CRAB */&&l!=='stone'/* STONE */&&l!=='listener'/* LISTENER */&&l!=='beetle'/* BEETLE */&&l!=='fall'/* FALL */)loadingRules.HEAVY['src/game.js']=16000;}
 let brings=false;try{brings=loading.start();}catch(e){console.warn(e);}
-if(!brings&&(l==='full'||l==='journey'||l==='veteran')){// (From the disk he takes his time: first the page, then his scripts, one after another.)
+if(!brings&&(l==='full'||l==='journey'||l==='veteran'||l==='hand')){// (From the disk he takes his time: first the page, then his scripts, one after another.)
   document.querySelector('#loading p').textContent='He is being built. This takes a while.';
   requestAnimationFrame(()=>setTimeout(()=>{const t=[...document.getElementById('scripts').content.querySelectorAll('script')].map(q=>{const s=document.createElement('script');s.src=q.getAttribute('src');s.async=false;return s;});t[t.length-1].onload=()=>{dispatchEvent(new Event('load'));document.getElementById('loading').remove();};document.body.append(...t);},60));
 }else if(!brings){document.getElementById('loading')?.remove();document.write(document.getElementById('scripts').innerHTML);}}

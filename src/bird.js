@@ -65,8 +65,12 @@ const bigBirdRules=(()=>{
       let s=0;ts=P.map((p,j)=>{if(j)s+=len(add(p,P[j-1],-1));return s;});const all=s;ts=ts.map(s=>l.when(s/all*w.L)).slice(2,-2);yield;}
     // What of him swings by just then (his shin under his knee ..): its way bends softly round it. free(t, at): {d: metres from him to there, t s after it set out, n: away from him}, all in the metres of r.frame. Told by knots, KN s apart, each a soft hill (cubic).
     const KN=.85,W=[],hill=x=>{x=abs(x);return x<1?2/3-x*x+x*x*x/2:x<2?(2-x)**3/6:0;},hills=x=>{const a=abs(x);return a<1?-2*x+1.5*x*a:a<2?-Math.sign(x)*(2-a)**2/2:0;},bent=x=>{x=abs(x);return x<1?3*x-2:x<2?2-x:0;},aside=(t,f=hill,k=1)=>{const v=[0,0,0],c=t/KN;for(let i=max(0,ceil(c-2));i<=c+2&&i<W.length;i++)if(W[i]){const b=f(c-i)*k;for(let j=0;j<3;j++)v[j]+=W[i][j]*b;}return v;};
+    // FRAME: as it will really be then: its first and last points go along with the parts he moves (at: below); measured where they were as it set out, it was pushed away from rock that is not there any more, right into him.
+    const along=t=>{const A=first(go(t)),B=last(end(t)),n=P.length;P[0]=A[0];P[1]=A[1];P[n-2]=B[0];P[n-1]=B[1];w.set(P,A[2],B[2]);};
     if(free){const o={at:[0,0,0],to:[0,0,1],bend:[0,0,0]},N=ceil((T-6)/KN),need=t=>AWAY*ease(1.3,3.6,t)*(1-ease(T-9,T-6.5,t));for(let i=0;i<N;i++)W.push(null);
-      for(let q=0;q<14;q++){let worst=0;for(let i=2;i<N;i++){const t=i*KN;w.at(l.far(t),o);const f=free(t,add(o.at,aside(t))),lack=need(t)-f.d;if(lack>1){worst=max(worst,lack);const v=W[i]||(W[i]=[0,0,0]);for(let j=0;j<3;j++)v[j]+=f.n[j]*lack;}if(i%14===13)yield;}yield;if(worst<4)break;}}
+      let best=1e9,kept=null;/* FRAME: the best round counts, not the last: where a leg swings by fast the pushes add up, and once inside him the way out is on the wrong side */
+      for(let q=0;q<14;q++){let worst=0;const was=W.map(v=>v&&v.slice());for(let i=2;i<N;i++){const t=i*KN;along(t);w.at(l.far(t),o);const f=free(t,add(o.at,aside(t))),lack=need(t)-f.d;if(lack>1){worst=max(worst,lack);const v=W[i]||(W[i]=[0,0,0]);for(let j=0;j<3;j++)v[j]+=f.n[j]*lack;}if(i%14===13)yield;}yield;if(worst<best){best=worst;kept=was;}if(worst<4)break;}
+      if(kept)for(let i=0;i<W.length;i++)W[i]=kept[i]||null;}
     let g0=go(0),e0=end(T),fresh=true;const o={at:[0,0,0],to:[0,0,1],bend:[0,0,0]};
     return {T,L:w.L,V:l.V,law:l,way:w,P,at(t,now=t){
       const g=go(now),e=end(now);if(fresh||abs(g-g0)>1e-6||abs(e-e0)>1e-6){fresh=false;g0=g;e0=e;const A=first(now),B=last(now),n=P.length;P[0]=A[0];P[1]=A[1];P[n-2]=B[0];P[n-1]=B[1];w.set(P,A[2],B[2]);}
@@ -213,7 +217,7 @@ const bigBirdRules=(()=>{
       if(S.rider){const l=S.rider;l.r=own(l.r);l.v=own(l.v);if(l.lift){const c=l.lift,z=[];for(let j=0;j<6;j++)z.push(own([c[0][j],c[1][j],c[2][j]]));l.lift=[0,1,2].map(i=>z.map(v=>v[i]));}}
     }
     const pose=()=>({phase:S.phase,A:S.A,fold:0,flare:S.flare*.8,warp:S.warp,tail:S.tail,tailUp:-.10*S.flare,tailTurn:S.bank*.35,look:S.look,jaw:S.jaw,legs:S.legs,ring:S.ring,load:S.rider?1:0});
-    return {S,rs,step,hit,take,drop,letGo,reset,turn,pose,where,get ring(){return ringMid;},cry(s=.9){S.cry=s;},get carries(){return !!S.rider;}};
+    return {S,rs,add(r){o.routes.push(r);rs.push({r,K0:round(r.from),K1:round(r.to)});}/* FRAME: a way that opens later */,step,hit,take,drop,letGo,reset,turn,pose,where,get ring(){return ringMid;},cry(s=.9){S.cry=s;},get carries(){return !!S.rider;}};
   }
   // ---------- on the giant (?level=journey&bird=1) ----------
   // The two long ways of the wind (journey-fly.js: WAYS), with its own rounds at their ends. walls: level.walls, JR: journeyRock.
@@ -228,7 +232,7 @@ const bigBirdRules=(()=>{
   const POINTS={hop:{part:'shinR',long:34,slow:[[20,2.2,22]],from:{wall:'foot',ledge:-1,side:0,out:8,turn:1},to:{wall:'knee',ledge:0,side:0,out:5.5,turn:1},P:[[-830,-2715,330],[-985,-2400,560],[-985,-1780,830],[-890,-1130,970],[-740,-560,960],[-560,-110,800]],things:[{kind:'gift',t:19.8,side:-2.4,up:.5}]}};
   function byPoints(name,k,walls,JR){
     const end=(q,how,up)=>{let o={s:q.n?[q.n[1],-q.n[0]]:null};if(q.wall){const w=walls.find(o=>o.id===q.wall),l=w.ledges.at(q.ledge),c=JR.at(w).base(l.u,l.v);o={part:w.part,at:[w.n[0]*c+w.s[0]*l.u,l.v,w.n[1]*c+w.s[1]*l.u],n:w.n,s:w.s,ledge:{side:[-l.w+.7,l.w-.7],out:[-2.3,-1]}};}return {ledge:{side:[-2.5,2.5],out:[-2.5,-.6]},side:0,turn:1,out:how==='pass'?8:5.5,...o,how,up,...q};};
-    return {name,frame:k.part,long:k.long,slow:k.slow,things:k.things||[],P:k.P,tell:k.tell||null,free:k.free||null,others:k.others||null,from:end(k.from,'pass',4.1+HAND+KEEL),to:end(k.to,'stay',ROPE+HAND+KEEL+1.9)};
+    return {name,frame:k.part,long:k.long,slow:k.slow,things:k.things||[],P:k.P,...k.by?{by:k.by}:{}/* FRAME: points that go along with more than one part of him */,tell:k.tell||null,free:k.free||null,others:k.others||null,from:end(k.from,'pass',4.1+HAND+KEEL),to:end(k.to,'stay',ROPE+HAND+KEEL+1.9)};
   }
   // Others of its kind that circle: the i-th, t s on: {at: from the middle of the circle, axes, q: its pose}. Told by the time alone.
   function circling(i,t,wide=34){

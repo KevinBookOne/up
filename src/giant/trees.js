@@ -236,5 +236,5 @@ const giantTrees=(world,o)=>{
     yield;sets.forEach((s,i)=>{s.now=s.n;s.closeNow=s.close;s.outNow=s.out;s.lotsNow=s===cards||s===heaps?null:s.lots;s.lots=null;s.last=null;let id=s.g.attributes.id;if(id.array.length<s.n){id=new THREE.InstancedBufferAttribute(new Float32Array(s.ids.length),1);id.setUsage(THREE.DynamicDrawUsage);s.g.setAttribute('id',id);s.g._maxInstanceCount=undefined;/* FAST: as in meadow.js */}id.array.set(s.ids.subarray(0,s.n));id.clearUpdateRanges();id.addUpdateRange(0,s.n);id.needsUpdate=s.n>0;pairs[i][0].visible=s.n>0&&(s.out||typeof giantFast==='undefined'||!giantFast.on);pairs[i][0].userData.close=s.close>0;});
     S.fine=fineSets.reduce((a,s)=>a+s.n,0);S.coarse=coarseSets.reduce((a,s)=>a+s.n,0);S.cards=cards.n+heaps.n;
   }
-  return {view,S,pairs,sheet,snaps,own,GROWN,table,small,kit:{still,LIT,LIGHT,AIR,TREE,leafV,leafF,cardV,cardF,FINESETS,own}};
+  return {view,S,pairs,sheet,snaps,own,GROWN,table,list/* RIDE: veteran-ride-look.js */,small,kit:{still,LIT,LIGHT,AIR,TREE,leafV,leafF,cardV,cardF,FINESETS,own}};
 };

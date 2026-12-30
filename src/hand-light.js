@@ -47,7 +47,7 @@ const handLight=(()=>{
   }
   function view(dt,level,camera){
     const c=camera.position,H=level.world&&level.world.world,far=!H&&level.night&&level.night.U,E=level.outside&&level.outside.U&&level.outside.U.sunAt&&level.outside.U.lampAt?level.outside.U:null,q=H||far?null:room(level,c),L=q&&q.look,U=L&&L.U,look=(wait-=dt)<=0,cut=was!==level||dt>.5;if(look||cut)wait=.2;
-    if(H&&H.night){if(look||cut)core=sees(level,H,camera);const b=H.night.uniforms.coreBeat.value.x;his(H.night.now,H.cam.position,core*(.17+(b<.13?ease(0,.13,b):max(0,1-(b-.13)/.87)**2.2)),e);}
+    if(H&&H.night){if(look||cut)core=sees(level,H,camera);const b=H.night.uniforms.coreBeat.value.x;his(H.night.now,H.cam.position,core*(.17+(b<.13?ease(0,.13,b):max(0,1-(b-.13)/.87)**2.2)),e);if(H.night.falls)H.night.falls(e,level,camera);/* HAND: the light of his eye (veteran-hand-light.js) */}
     else if(far)plain(level.night.U.DIM.value,c,level.lamps_,e);
     else if(E){
       const F=level.F||level.rock;if((look||cut)&&F){const s=E.sunAt.value;let n=0;for(const w of WAYS)n+=clear(F,c,...w,14)/14/WAYS.length;open[0]=n*(level.room&&level.room.inside!==undefined?.4:1);open[2]=clear(F,c,s.x,s.y,s.z,50)>=50?1:0;}

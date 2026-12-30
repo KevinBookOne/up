@@ -187,10 +187,11 @@ tornArmour.look=(scene,level,A,o)=>{
   // (One small piece at once: so its shader is made with all the others, behind the bar.)
   {const b={P:[0,0,0,0,0,0,0,0,0],N:[0,0,1,0,0,1,0,0,1],Q:new Array(12).fill(0),T:new Array(12).fill(0),I:[0,1,2],tris:1};put(b,O,true);}
   // What it left on his rock.
-  {const h=giant.uniforms.home.value[part];if(U.wHome)U.wHome.value.set(h.x,h.y,h.z,-1);if(U.wOut)U.wOut.value.set(nx,nz);}
+  const own1=o.marks||U;/* FRAME: marks: each part's own; the frame tells his rock those of the part one is on */{const h=giant.uniforms.home.value[part];if(own1.wHome)own1.wHome.value.set(h.x,h.y,h.z,-1);if(own1.wOut)own1.wOut.value.set(nx,nz);}
   const swings=[];
   const work=(function*(){
-    const m=yield* tornArmour.mark(A),d=new Uint16Array(m.D.length),half=T.DataUtils.toHalfFloat;for(let i=0;i<d.length;i++){d[i]=half(m.D[i]);if(i%80000===79999)yield;}const t=new T.DataTexture(d,m.W,m.H,T.RGBAFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;U.wMap.value=t;U.wBox.value.set(...m.box);U.wHome.value.w=part;yield;
+    if(A.fill)yield* A.fill();// FRAME
+    const m=yield* tornArmour.mark(A),d=new Uint16Array(m.D.length),half=T.DataUtils.toHalfFloat;for(let i=0;i<d.length;i++){d[i]=half(m.D[i]);if(i%80000===79999)yield;}const t=new T.DataTexture(d,m.W,m.H,T.RGBAFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;own1.wMap.value=t;own1.wBox.value.set(...m.box);own1.wHome.value.w=part;yield;
     const all=yield* tornArmour.build(A);yield;for(const b of all.pieces){put(b,O,b.kind!=='rivet');yield;}
     for(const f of all.free){const e=put(f.bag,f.pin,true);if(f.kind==='hang')swings.push({f,e,a:.03,v:0,b:0,w:0,own:swings.length*1.7,base:e.o.quaternion.clone(),rest:0});yield;}
   })();

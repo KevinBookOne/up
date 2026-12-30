@@ -157,9 +157,9 @@ function bigBird(level,routes,o){
   // As ringPlay's (journey.js, journey-clear.js, journey-auto.js, birds.js ask it).
   // The others: round the first place with some that is not far.
   function flock(){for(const r of routes){const q=r.others,f=r.from;if(!q||r.open&&!r.open()&&!S.rider)continue;const m=frame(f.part),c=[0,1,2].map(i=>f.at[i]+(i===1?q.at[1]:f.s[i/2]*q.at[0]+f.n[i/2]*q.at[2])),d=put(m,c);if(hypot(d[0]-p.x,d[1]-p.y,d[2]-p.z)<900)return {n:q.n,wide:q.wide,at:v=>put(m,[c[0]+v[0],c[1]+v[1],c[2]+v[2]]),way:v=>[0,1,2].map(i=>m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2])};}return null;}
-  const list=routes.map((r,i)=>({i,q:{name:r.name,step:r.step,frame:r.frame,goal:r.goal,at:()=>put(frame(r.from.part),r.from.at),to(){const a=put(frame(r.to.part),r.to.at);return {x:a[0],y:a[1],z:a[2]};}}}));
+  const told1=(r,i)=>({i,q:{name:r.name,step:r.step,frame:r.frame,goal:r.goal,at:()=>put(frame(r.from.part),r.from.at),to(){const a=put(frame(r.to.part),r.to.at);return {x:a[0],y:a[1],z:a[2]};}}}),list=routes.map(told1),add=r=>{B.add(r);list.push(told1(r,list.length));};/* FRAME: add: a way that opens later */
   const state={get st(){return S.rider?'fly':U.drop>=0?'fly':'none';},get t(){return !S.rider?0:S.st==='land'?S.plan.T-.01:max(0,min(S.plan.T-.01,out()-2.2));},get fly(){return S.plan;},get now(){return S.rider||U.drop>=0?list[S.route]:null;},get rides(){return U.rides;}};
-  const bird={B,S,U,up,line:()=>U.line||S.rider||U.watch?slot:0/* (the rope stick's own words say Space: not up here) */,list,state,tow,art,sound,reset,turn,back,get flies(){return flies();}};
+  const bird={add/* FRAME */,B,S,U,up,line:()=>U.line||S.rider||U.watch?slot:0/* (the rope stick's own words say Space: not up here) */,list,state,tow,art,sound,reset,turn,back,get flies(){return flies();}};
   return Object.assign(Object.create(room),{bird,body,hold,update,key,mouse,look,view,halt(){room.halt();if(sound)sound.halt();}});
 }
 
@@ -182,9 +182,11 @@ function birdOnHim(scene,p,fight,level,room,w){
   const mats=[m=>m,m=>new THREE.ShaderMaterial({uniforms:m.uniforms,side:m.side,vertexShader:giantCubes.eyes(m.vertexShader).replace('R>=ball.w','R<ball.w').replace('mat3(viewMatrix)*mat3(here)*r','mat3(viewMatrix)*r'),fragmentShader:giantCubes.eyes(m.fragmentShader)})];
   const ringed=on=>{if(typeof document!=='undefined')document.body.classList.toggle('ringed',on);};
   const out=bigBird(level,routes,{scene,p,fight,room,open:true,frame:n=>w.from(w.part(n)),tellAt,freeAt:(r,t)=>r.tell?r.free:w.clear.shape?R.freeOf(journeyClear,w.clear.shape,W.walk,r.frame,BS.walk.u+F.PACE*(R.JOIN-t),F.PACE):null,paint,scenes:[world.scene,scene],mats,near:by,calm:()=>BS.wait||w.S.to!==null||w.S.done,ready:()=>body.near.ready(8,0)&&body.near.ready(30,1),
-    see:(r,t)=>{const l=journeyFly.WAYS[r.name],e=F.spot(w.from(w.part(l.look[0])),l.look.slice(1));return {at:e,w:l.gaze*R.ease(5,10,t)*(1-R.ease(r.long-11,r.long-7,t))};},
+    see:(r,t)=>{const l=journeyFly.WAYS[r.name];if(!l)return null;/* FRAME: a way told by points looks ahead */const e=F.spot(w.from(w.part(l.look[0])),l.look.slice(1));return {at:e,w:l.gaze*R.ease(5,10,t)*(1-R.ease(r.long-11,r.long-7,t))};},
     fell:(r,q)=>q===r.to/* (from there on he is on the next climb: journey.js knows) */,
     back(c){w.S.falls++;room.climb.reset();body.put(w.part(c.part),c.at,c.yaw,.1);},
     on(e,d){if(e==='take')ringed(true);if(e==='back')ringed(false);if(e==='off')ringed(false);if(e==='land'&&d&&d.r)w.arrive(d.r.goal.id);}});
+  // FRAME: a way that opens later: {name: in bigBirdRules.POINTS, step, goal, open()}.
+  out.bird.opens=q=>out.bird.add(Object.assign(R.onHim(q.name,level.walls,journeyRock),{step:q.step,goal:q.goal,open:q.open}));
   out.ring=out.bird;return out;
 }

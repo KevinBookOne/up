@@ -49,5 +49,7 @@ const giantMiddle=(world,o)=>{
     S.left=wanted.length;const i=near.left?wanted.findIndex(w=>!w[1].i&&w[0]<FIRST):0;if(wanted.length&&S.waiting<6&&i>=0){const c=wanted.splice(i,1)[0][1];c.first=!!near.left;if(!c.state)ask(c);}
   }
   const M=new M4();
-  return {S,list,view,mat,get idle(){return !S.left&&!S.waiting;}};
+  // FRAME: the wall of another part has come, or gone: these cubes of that part of him are made anew.
+  const anew=(n,touch)=>{const q=list.find(q=>q.n===n);if(!q)return;for(const m of q.cubes)for(const c of m.values())if(c.state&&touch([c.x,c.y,c.z],c.w)){hide(c);c.late=0;}look=0;};
+  return {S,list,view,mat,anew/* FRAME */,get idle(){return !S.left&&!S.waiting;}};
 };

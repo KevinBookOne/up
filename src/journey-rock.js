@@ -95,8 +95,9 @@ const journeyRock=(()=>{const all=()=>{
   // A small level place on him (q.flat: [x, y, z, r]): air over it, rock under it, his own rock round it. ring: a ring's low stone in its middle.
   function flat(q){const [X,Y,Z,r]=q.flat;return {q,door:null,at(x,y,z,own){const a=x-X,b=z-Z,d=hypot(a,b),h=y-Y;if(d>r+7||h>13||h<-9)return own();let k=1-ease(r,r+7,d);k*=h>0?1-ease(8,13,h):1-ease(4,9,-h);if(k<=0)return own();let f=max(-8,min(8,h*.97));if(q.ring&&d<4&&abs(h)<2)f=min(f,stone(d,h,-9));return k>=1?f:f*k+max(-8,min(8,own()))*(1-k);},far:()=>-1,off:()=>0};}
   // (Made once for each wall.) near: is any of it within r of a box of a part (its corner, its width)?
-  const made=new Map(),of=q=>{let m=made.get(q.id);if(!m)made.set(q.id,m=q.flat?flat(q):q.outline?veteranRock.shape(q)/* VET */:shape(q));return m;};
-  const near=(q,part,[x,y,z],w,r=0)=>{if(q.part!==part)return false;if(q.flat){const [X,Y,Z,R]=q.flat;return x<X+R+7+r&&x+w>X-R-7-r&&z<Z+R+7+r&&z+w>Z-R-7-r&&y<Y+13+r&&y+w>Y-9-r;}const h=w/2,R=h*1.42+r,X=x+h,Z=z+h,u=X*q.s[0]+Z*q.s[1],o=X*q.n[0]+Z*q.n[1],M=of(q);return y<M.HI+r&&y+w>M.LO-r&&u>M.ends.u[0]-M.R-R&&u<M.ends.u[1]+M.R+R&&abs(o-M.base(u,y+h))<24+R;};
-  return {shape,at:of,near,forms,SOFT,DOOR,IRON,ease};
+  const made=new Map(),of=q=>{let m=made.get(q.id);if(!m)made.set(q.id,m=q.form&&typeof rockForms!=='undefined'&&rockForms[q.form]?rockForms[q.form].shape(q)/* FRAME: a part with rock of its own kind */:q.flat?flat(q):q.outline?veteranRock.shape(q)/* VET */:shape(q));return m;};
+  const near=(q,part,[x,y,z],w,r=0)=>{if(q.part!==part)return false;if(q.box){const b=q.box;return x<b[3]+r&&x+w>b[0]-r&&y<b[4]+r&&y+w>b[1]-r&&z<b[5]+r&&z+w>b[2]-r;}/* FRAME */if(q.flat){const [X,Y,Z,R]=q.flat;return x<X+R+7+r&&x+w>X-R-7-r&&z<Z+R+7+r&&z+w>Z-R-7-r&&y<Y+13+r&&y+w>Y-9-r;}const h=w/2,R=h*1.42+r,X=x+h,Z=z+h,u=X*q.s[0]+Z*q.s[1],o=X*q.n[0]+Z*q.n[1],M=of(q);return y<M.HI+r&&y+w>M.LO-r&&u>M.ends.u[0]-M.R-R&&u<M.ends.u[1]+M.R+R&&abs(o-M.base(u,y+h))<24+R;};
+  const forget=q=>{made.delete(q.id);};/* FRAME: a part one has left */
+  return {shape,at:of,near,forms,forget,SOFT,DOOR,IRON,ease};
 };return {...all(),source:all.toString()};})();
 if(typeof module!=='undefined')module.exports={journeyRock};

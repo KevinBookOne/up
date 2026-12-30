@@ -20,7 +20,7 @@ const giantNear=o=>{
   const add=n=>{let q=parts.get(n);if(!q)parts.set(n,q={part:n,at:new M4(),back:new M4(),e:null,cubes:[new Map(),new Map(),new Map()],seen:0,last:[null,null],far:[0,0,0],fast:0,rush:false,was:null,told:0/* EACH PART */});return q;};
   // Metres to this part's rock, seen from its own joint. Level 0, else 1.
   // (LISTENER: S.less(part, x, y, z, metres to the rock as it was made) -> as it is with a hole taken out of it.)
-  function own(q,x,y,z){const d=made0(q,x,y,z);return S.less?S.less(q.part,x,y,z,d):d;}
+  function own(q,x,y,z){if(q.real){const e=q.turn;return own(q.real,e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]);}/* HAND: the same rock, told by its second name */const d=made0(q,x,y,z);return S.less?S.less(q.part,x,y,z,d):d;}
   function made0(q,x,y,z){// LISTENER (this was own)
     for(let l=0;l<2;l++){
       const C=CELL[l],w=CELLS*C,i=floor(x/w),j=floor(y/w),k=floor(z/w);let c=q.last[l];
@@ -36,15 +36,15 @@ const giantNear=o=>{
   function F(x,y,z){
     let d=FAR*2;which=-1;if(S.ground){d=S.ground(x,y,z);}
     for(const q of parts.values()){const e=q.e;if(!e)continue;const f=own(q,e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]);if(f<d){d=f;which=q.part;}}
-    if(S.also)for(const m of S.also){const q=parts.get(m.part),e=q&&q.e;if(e){const f=m.F(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14],d);if(f<d){d=f;which=m.part;}}}// CRAB: and what walks on him: any number, on any part (crab.js)
-    for(let m=S.more;m;m=m.next/* STICKS: things on several parts of him at once: level-solid.js, kit-on-him.js */){const q=parts.get(m.part),e=q&&q.e;if(e){const f=m.F(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14],d);if(f<d){d=f;which=m.part;}}}// VET: what sticks in him: the giant bolts (veteran-bolts.js)
+    if(S.also)for(const m of S.also){const q=parts.get(m.part)||S.names&&S.names.get(m.part)/* HAND */,e=q&&q.e;if(e){const f=m.F(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14],d);if(f<d){d=f;which=m.part;}}}// CRAB: and what walks on him: any number, on any part (crab.js)
+    for(let m=S.more;m;m=m.next/* STICKS: things on several parts of him at once: level-solid.js, kit-on-him.js */){const q=parts.get(m.part)||S.names&&S.names.get(m.part)/* HAND */,e=q&&q.e;if(e){const f=m.F(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14],d);if(f<d){d=f;which=m.part;}}}// VET: what sticks in him: the giant bolts (veteran-bolts.js)
     return d;
   }
   // The frame has moved: list: [[part, frame -> part (Matrix4)], ..] of the parts near you.
   function place(list){for(const q of parts.values())q.e=null;for(const [n,m] of list){const q=add(n);q.at.copy(m);q.back.copy(m).invert();q.e=q.at.elements;}}
   // Which parts have rock within r of a place p (part metres)?
   // (FAST: far from all of its boxes: no need to go through them.)
-  const rooms=new Map(),far=(n,p,r)=>{let b=rooms.get(n);if(!b){b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const k of I.cells[n].keys())[floor(k/8192)-32,floor(k/64)%128-64,k%64-32].forEach((v,i)=>{b[i]=min(b[i],v*I.BOX);b[i+3]=max(b[i+3],(v+1)*I.BOX);});rooms.set(n,b);}return p.x+r<b[0]||p.x-r>b[3]||p.y+r<b[1]||p.y-r>b[4]||p.z+r<b[2]||p.z-r>b[5];};
+  const rooms=new Map(),far=(n,p,r)=>{let b=rooms.get(n);if(!b||b[6]!==I.cells[n].size/* FRAME: rock may come to a part later: the ring round his core */){b=[1e9,1e9,1e9,-1e9,-1e9,-1e9,I.cells[n].size];for(const k of I.cells[n].keys())[floor(k/8192)-32,floor(k/64)%128-64,k%64-32].forEach((v,i)=>{b[i]=min(b[i],v*I.BOX);b[i+3]=max(b[i+3],(v+1)*I.BOX);});rooms.set(n,b);}return p.x+r<b[0]||p.x-r>b[3]||p.y+r<b[1]||p.y-r>b[4]||p.z+r<b[2]||p.z-r>b[5];};
   const close=(n,p,r)=>{if(o.root&&o.root(n,p,r))return true;if(far(n,p,r))return false;const B=I.BOX,C=I.cells[n];for(let x=floor((p.x-r)/B);x<=floor((p.x+r)/B);x++)for(let y=floor((p.y-r)/B);y<=floor((p.y+r)/B);y++)for(let z=floor((p.z-r)/B);z<=floor((p.z+r)/B);z++)if(x>-33&&x<32&&z>-33&&z<32&&y>-65&&y<64&&C.has(((x+32)*128+y+64)*64+z+32))return true;return false;};
   const gap=(c,p,w)=>hypot(max(0,c.x-p.x,p.x-c.x-w),max(0,c.y-p.y,p.y-c.y-w),max(0,c.z-p.z,p.z-c.z-w));
   // What is missing round you (at: your middle, in the frame) is asked for, nearest first; what lies behind is dropped. most: so many at once under way.
@@ -87,29 +87,35 @@ const giantNear=o=>{
   const there=(q,l,time)=>q.far[l]-(q.fast<1.5?0:q.fast*min(1,(time-q.told)/1e3));
   // Is all the rock there within r of you, at level l? (S.far: how far it is from you to the nearest cube that is missing.)
   const ready=(r,l=0)=>S.far[l]>=min(r,OUT[l]);
+  // FRAME: the wall of another part has come, or gone: what of this part of him lies in it (touch: corner, width) is made anew.
+  const anew=(n,touch)=>{const q=parts.get(n);if(q)q.cubes.forEach((m,l)=>{for(const [k,c] of m)if(touch([c.x,c.y,c.z],CELLS*CELL[l])){drop(c);m.delete(k);if(q.last[l]===c)q.last[l]=null;}});};
   const clear=()=>{for(const q of parts.values())for(const m of q.cubes){for(const c of m.values())drop(c);m.clear();}parts.clear();};
-  return {S,F,get which(){return which;},parts,place,update,feed,hold,made,there,still,get left(){return missing.length;},close,ready,clear,own,OUT};
+  return {S,F,get which(){return which;},parts,place,update,feed,hold,made,there,still,get left(){return missing.length;},close,ready,clear,own,OUT,anew/* FRAME */};
 };
 
 // ---------- the workers ----------
 // They get the source of skin.js itself. Without workers (or if they fail) it is made here, one after another.
 const giantBuilders=(G,n=3)=>{
-  const src=(typeof journeyRock!=='undefined'?'const journeyRock=('+journeyRock.source+')();':'')/* JOURNEY */+(typeof veteranRock!=='undefined'?'const veteranRock=('+veteranRock.source+')();':'')/* VET */+'const giantSkin=('+giantSkin.source+')();let S;onmessage=e=>{const m=e.data;if(m.G){S=giantSkin.make(m.G);return;}const r=S.cube(m.job),l=[];for(const k in r)if(r[k]&&r[k].buffer)l.push(r[k].buffer);postMessage({id:m.id,r},l);};';
+  const src=(typeof journeyRock!=='undefined'?'const journeyRock=('+journeyRock.source+')();':'')/* JOURNEY */+(typeof veteranRock!=='undefined'?'const veteranRock=('+veteranRock.source+')();':'')/* VET */+(typeof rockForms!=='undefined'?'const rockForms={};'+Object.entries(rockForms).map(([k,f])=>'rockForms['+JSON.stringify(k)+']=('+f.source+')();').join(''):'')/* FRAME */+'const giantSkin=('+giantSkin.source+')();let S;onmessage=e=>{const m=e.data;if(m.G){S=giantSkin.make(m.G);return;}'+(typeof journeyRock!=='undefined'?'if(m.wall){journeyRock.forget(m.wall);journeyRock.at(m.wall);return;}if(m.shape){const M=journeyRock.at(m.shape).made||{};postMessage({id:m.id,r:{D:M.D&&M.D.slice(),Z:M.Z&&M.Z.slice()}});return;}if(m.forget){journeyRock.forget({id:m.forget});return;}':'')/* FRAME */+'const r=S.cube(m.job),l=[];for(const k in r)if(r[k]&&r[k].buffer)l.push(r[k].buffer);postMessage({id:m.id,r},l);};';
   let own=null;const jobs=new Map(),line=[],crew=[];let id=0,url=null;
   const S={ms:0,failed:false,deep:2};
   function hire(){
     url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
-    for(let i=0;i<n;i++){const w=new Worker(url);w.postMessage({G});const q={w,busy:0};
+    for(let i=0;i<n;i++){const w=new Worker(url);w.postMessage({G});const q={w,busy:0,knows:new Map()/* FRAME */};
       w.onmessage=e=>{const j=jobs.get(e.data.id);jobs.delete(e.data.id);q.busy--;next();if(j)done.push([j.done,e.data.r]);};w.onerror=e=>{console.warn('giant: no worker: '+(e.message||e.type));S.failed=true;for(const j of jobs.values())line.push(j);jobs.clear();crew.length=0;};crew.push(q);}
   }
   const done=[];
+  // FRAME: a wall is told to each worker once, then only by its name (it went along with every single cube, all its numbers); what a worker cannot be sent, or does not need, is left out.
+  const bare=q=>{const r={};for(const k in q)if(typeof q[k]!=='function'&&!/^(armour|spots|origin|fly|walls)$/.test(k))r[k]=q[k];return r;},tell=(c,q)=>{if(c.knows.get(q.id)!==q){c.knows.set(q.id,q);c.w.postMessage({wall:bare(q)});}return {id:q.id};};
   // (deep: so many jobs each gets at a time: 2; at the start more: then they go on while the page stands still.)
-  function next(){while(line.length&&crew.length){let q=crew[0];for(const c of crew)if(c.busy<q.busy)q=c;if(q.busy>=S.deep)break;const j=line.shift();if(j.gone&&j.gone()){jobs.delete(j.id);continue;}/* (JOURNEY: nobody needs it any more: you are somewhere else) */j.id=++id;jobs.set(j.id,j);q.busy++;q.w.postMessage({id:j.id,job:j.job},j.job.T?[j.job.T.buffer]:[]);}}
+  function next(){while(line.length&&crew.length){let q=crew[0];for(const c of crew)if(c.busy<q.busy)q=c;if(q.busy>=S.deep)break;const j=line.shift();if(j.gone&&j.gone()){jobs.delete(j.id);continue;}/* (JOURNEY: nobody needs it any more: you are somewhere else) */j.id=++id;jobs.set(j.id,j);q.busy++;if(j.shape){q.knows.set(j.shape.id,j.shape);q.w.postMessage({id:j.id,shape:bare(j.shape)});continue;}/* FRAME */q.w.postMessage({id:j.id,job:j.job.wall&&j.job.wall.id!==undefined?{...j.job,wall:tell(q,j.job.wall)}/* FRAME */:j.job},j.job.T?[j.job.T.buffer]:[]);}}
   try{hire();}catch(e){console.warn('giant: no workers: '+e.message);S.failed=true;}
   return {S,build(job,then,urgent,gone){const j={job,done:then,gone};if(urgent)line.unshift(j);else line.push(j);if(crew.length)next();},
     // Once a picture: hands over what has come, a few at a time (each has to go to the graphics card). ms: at most so long.
-    work(ms=2){const t=performance.now();if(!crew.length&&line.length){own=own||giantSkin.make(G);const j=line.shift();done.push([j.done,own.cube(j.job)]);}
+    work(ms=2){const t=performance.now();if(!crew.length&&line.length){own=own||giantSkin.make(G);const j=line.shift();done.push([j.done,j.shape?journeyRock.at(j.shape).made/* FRAME */:own.cube(j.job)]);}
       while(done.length){const [f,r]=done.shift();f(r);if(performance.now()-t>ms)break;}S.ms=performance.now()-t;},
+    // FRAME: the long sums of a wall's shape (veteran-rock.js: made), worked out by one of them; then({D, Z}). forget: one has left that part.
+    shape(q,then){line.unshift({shape:q,done:then});if(crew.length)next();},forget(q){for(const c of crew)if(c.knows.delete(q.id))c.w.postMessage({forget:q.id});},
     get idle(){return !line.length&&!jobs.size&&!done.length;},stop(){for(const q of crew)q.w.terminate();}};
 };
 if(typeof module!=='undefined')module.exports={giantNear};

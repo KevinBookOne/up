@@ -3,6 +3,7 @@
 // the small ones on the finer cubes, seen only so far as one could tell them apart (reach), the large ones on the coarse, seen from everywhere. Always the same at the same place.
 // giantMeadow(world, {pure, home, parts, trees}) -> {sow(cube, its face), mow(cube), view(), pairs: before and behind the edge of the near rock, as in trees.js}.
 const giantMeadow=(world,o)=>{
+  const kept9=[],none9=[];for(const q of o.keep||[])(kept9[q[0]]=kept9[q[0]]||[]).push(q);// FRAME: by part: with all his parts in one level there are many
   const {sin,cos,PI,min,max,floor,hypot,round}=Math,{giant}=world,{kit,own}=o.trees,J=giant.uniforms.joints.value.length,g=o.pure.grain,TAU=6.2831853;
   // KINDS: for each level: [what, how many on a square metre of meadow, from how high to how high (m), how far one sees it (m)].
   const SOW={1:[['grass',.95,.22,.48,46],['fern',.035,.25,.5,46],['stone',.020,.12,.40,46]],2:[['grass',.34,.42,.85,78],['bush',.012,.6,1.4,78],['stone',.006,.4,1.1,78]],3:[['grass',.055,.8,1.5,190],['bush',.008,1.3,3.4,190],['stone',.0024,.9,2.8,190]]};
@@ -48,7 +49,7 @@ const giantMeadow=(world,o)=>{
   function sow(c,r,part=c.part,job=null){
     const list=SOW[c.level];if(!list||!r.pos)return true;if(job===true){const j={i:0,out:{},until:0};giantFast.later(until=>{j.until=until;return sow(c,r,part,j);},c,!!c.late);return;}const name=o.parts[part],H=o.home[part],{pos,nor,info}=r,n=pos.length/3,out=job?job.out:{},C=giantSkin.CELL[c.level],area=C*C*1.15;
     for(let i=job?job.i:0;i<n;i++){if(job&&!(i&63)&&performance.now()>job.until){job.i=i;return false;}const ny=nor[i*3+1];if(ny<.52||info&&info[i*4+3]>.5)continue;const x=pos[i*3]+c.x,y=pos[i*3+1]+c.y,z=pos[i*3+2]+c.z,X=round(x*4),Y=round(y*4),Z=round(z*4);let d=die(X,Y,Z,part+c.level*7),k=0;
-      for(;k<list.length;k++){const m=list[k][1]*area*1.25;if(d<m)break;d-=m;}if(k===list.length)continue;const [what,,lo,hi,reach]=list[k];if(what!=='grass'&&o.keep.some(q=>q[0]===part&&hypot(x-q[1]*10,y-q[2]*10,z-q[3]*10)<(what==='stone'?11:7)))continue;
+      for(;k<list.length;k++){const m=list[k][1]*area*1.25;if(d<m)break;d-=m;}if(k===list.length)continue;const [what,,lo,hi,reach]=list[k];if(what!=='grass'&&(kept9[part]||none9).some(q=>hypot(x-q[1]*10,y-q[2]*10,z-q[3]*10)<(what==='stone'?11:7)))continue;
       const a=H[0]+x*.1,b=H[1]+y*.1,e=H[2]+z*.1,A=g(a/90,b/90,e/90),B=g(a/26+3,b/38+3,e/26+3),D=g(a/7+5,b/7+5,e/7+5),nz=nor[i*3+2],up=(ny*.958+nz*.287)*1.04,grow=up+.42*(A-.5)+.42*(B-.5)+.30*(D-.5);
       const patchy=what==='grass'?.13*(1-2*g(x/9.7+3,y/9.7,z/9.7+5)):0;if(what!=='stone'?grow+patchy<.60:grow<.35||ny>.97&&d%.01>.004)continue;if(typeof giantGap!=='undefined'&&giantGap.bare(name,x/10,y/10,z/10))continue;
       const t=die(X,Y,Z,3),h=(lo+(hi-lo)*t*t)*(what==='grass'?.75+.7*D:1),dry=g(x/23+9,y/23,z/23)*.6+D*.4;(out[what]=out[what]||[]).push(x/10,y/10-(what==='stone'?h*.02:0),z/10,h/10, part,die(X,Y,Z,5),dry>.56&&what==='grass'?1+die(X,Y,Z,6)*.98:min(.98,.15+.8*g(x/14,y/14,z/14+7)*(.6+.8*t)),reach, nor[i*3],ny,nz);}

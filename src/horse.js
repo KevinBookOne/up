@@ -98,12 +98,12 @@ const horseGrain=()=>{
 };
 
 // look: the level's stone look (level.look: U, common with haze(colour, place), lightsGLSL with lamps(place, normal)). ground(x, z): what its hoofs come down on.
-function windHorse({look,ground,seed=1}={}){
+function windHorse({look,ground,seed=1,quick=.92}={}){
   const {abs,max,min,hypot,sqrt,exp,sin,cos,PI,floor,round}=Math,TAU=2*PI,cl=(x,a=0,b=1)=>max(a,min(b,x)),ease=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k);},mix=(a,b,k)=>a+(b-a)*k,G=horseGait,A=G.AT,H=horseBody,V3=THREE.Vector3,V4=THREE.Vector4;
   let sd=seed*991+7;const rnd=(a=0,b=1)=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const group=new THREE.Group(),BONES=G.NAMES.length+2,EYE=H.hd(.148,.004),NOSE=H.hd(.530,.006),at2=q=>q.map(v=>v.toFixed(4)).join();
   // (The wind hardly touches the ground.)
-  const life=G.make({quick:.92,heavy:.35,float:1.75,stiff:.8,nod:1.15,alive:1.2,seed}),S=life.S;if(ground)S.ground=ground;life.settle();
+  const life=G.make({quick,heavy:.35,float:1.75,stiff:.8,nod:1.15,alive:1.2,seed}),S=life.S;if(ground)S.ground=ground;life.settle();
   const U={...look.U,grainMap:{value:horseGrain()},joints:{value:Array.from({length:BONES},()=>new THREE.Matrix4())},born:{value:1},pace:{value:0},clock:{value:0},near:{value:0}};
   // born: how much of it is there (0..1). pace: 1 at a gallop. near: you sit on it: what is before your eyes is thinner.
   const SKIN=`attribute vec4 bone,share,info;uniform mat4 joints[${BONES}];uniform float born,pace,clock;mat4 bent(){return joints[int(bone.x+.5)]*share.x+joints[int(bone.y+.5)]*share.y+joints[int(bone.z+.5)]*share.z+joints[int(bone.w+.5)]*share.w;}\n`;

@@ -75,10 +75,13 @@ Object.assign(tornArmour,(()=>{
     // ---------- as a solid ----------
     // Told once, each G m, wherever one can come to it: how far out it stands, over each step a little softer than one sees it; NONE: no plate.
     const G=.5,NONE=-1e9,RIM=WIDE+7,X0=floor(q.mid-q.half-RIM),Y0=floor(S.LOW-RIM),NX=ceil((q.half+RIM)*2/G)+2,NY=ceil((S.TOP-S.LOW+RIM*2)/G)+2,T=new Float32Array(NX*NY).fill(NONE);
-    {const F=T.slice();for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const u=X0+i*G,v=Y0+j*G,b=S.shut(u,v);if(b>-1.6&&b<RIM)F[j*NX+i]=most(u,v)[0];}
-      const M=F.slice();for(let j=1;j<NY-1;j++)for(let i=1;i<NX-1;i++){let m=NONE;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)m=max(m,F[(j+b)*NX+i+a]);M[j*NX+i]=m;}
-      for(let j=1;j<NY-1;j++)for(let i=1;i<NX-1;i++){let s=0,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const m=M[(j+b)*NX+i+a];if(m>NONE){s+=m;n++;}}const f=F[j*NX+i];T[j*NX+i]=n?max(s/n-.12,f):NONE;}}
-    const top=(u,v)=>{const a=(u-X0)/G,b=(v-Y0)/G,i=a|0,j=b|0;if(a<0||b<0||i>=NX-1||j>=NY-1)return NONE;const x=a-i,y=b-j,k=j*NX+i,p=T[k],r=T[k+1],s=T[k+NX],t=T[k+NX+1];return p>NONE&&r>NONE&&s>NONE&&t>NONE?(p*(1-x)+r*x)*(1-y)+(s*(1-x)+t*x)*y:max(p,r,s,t);};
+    // FRAME: not all at once (.4 s): square by square, each as it is asked for, or as there is time (fill: a generator).
+    const SQ=32,QX=ceil(NX/SQ),told=new Uint8Array(QX*ceil(NY/SQ)),F=new Float32Array(NX*NY).fill(NaN),M=new Float32Array(NX*NY).fill(NaN),
+      one=(i,j)=>{const k=j*NX+i;let f=F[k];if(f!==f){const u=X0+i*G,v=Y0+j*G,b=S.shut(u,v);F[k]=f=b>-1.6&&b<RIM?most(u,v)[0]:NONE;f=F[k];}return f;},
+      wide=(i,j)=>{const k=j*NX+i;let m=M[k];if(m!==m){m=one(i,j);if(j&&i&&j<NY-1&&i<NX-1){m=NONE;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)m=max(m,one(i+a,j+b));}M[k]=m;m=M[k];}return m;};
+    function square(q){told[q]=1;const x=q%QX*SQ,y=floor(q/QX)*SQ;for(let j=max(1,y);j<min(NY-1,y+SQ);j++)for(let i=max(1,x);i<min(NX-1,x+SQ);i++){let s=0,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const m=wide(i+a,j+b);if(m>NONE){s+=m;n++;}}const f=one(i,j);T[j*NX+i]=n?max(s/n-.12,f):NONE;}}
+    function* fill(){for(let q=0;q<told.length;q++)if(!told[q]){square(q);yield;}}
+    const top=(u,v)=>{const a=(u-X0)/G,b=(v-Y0)/G,i=a|0,j=b|0;if(a<0||b<0||i>=NX-1||j>=NY-1)return NONE;for(let c=0;c<4;c++){const q=((j+(c>>1))>>5)*QX+((i+(c&1))>>5);if(!told[q])square(q);}const x=a-i,y=b-j,k=j*NX+i,p=T[k],r=T[k+1],s=T[k+NX],t=T[k+NX+1];return p>NONE&&r>NONE&&s>NONE&&t>NONE?(p*(1-x)+r*x)*(1-y)+(s*(1-x)+t*x)*y:max(p,r,s,t);};
     // Plates that hang free: {at: its middle, x, y, z: its axes (aside, up, out of its face), W, H, T: half of each}, told in u, v, w.
     const slab1=(s,kind)=>{const [u,v]=[s.u,s.v],a=s.turn||0,r=s.roll||0,z=unit([sin(a),s.lean||0,cos(a)]),x0=unit(cross([0,1,0],z)),y0=cross(z,x0),x=[0,1,2].map(k=>x0[k]*cos(r)+y0[k]*sin(r));return {...s,kind,at:[u,v,S.base(u,v)+s.off],x,y:cross(z,x),z,W:s.w/2,H:s.h/2,T:THICK*.4,skin:.1};},slabs=(o.loose||[]).map(s=>slab1(s,'loose')),hangs=(o.hang||[]).map(s=>slab1(s,'hang'));
     const slab=(u,v,w,most=9)=>{let d=most;for(const s of slabs){const a=u-s.at[0],b=v-s.at[1],c=w-s.at[2];if(abs(a)>s.W+s.H+d||abs(b)>s.W+s.H+d)continue;const x=abs(a*s.x[0]+b*s.x[1]+c*s.x[2])-s.W,y=abs(a*s.y[0]+b*s.y[1]+c*s.y[2])-s.H,z=abs(a*s.z[0]+b*s.z[1]+c*s.z[2])-s.T-s.skin;/* (skin: a little thicker than one sees it: thin as it is, the eye would come through) */const e=x<=0&&y<=0&&z<=0?max(x,y,z):hypot(max(0,x),max(0,y),max(0,z));if(e<d)d=e;}return d;};
@@ -95,7 +98,7 @@ Object.assign(tornArmour,(()=>{
     const clear=()=>{const l=[];for(let u=area[0]-area[2]*1.4;u<=area[0]+area[2]*1.4;u+=9)for(let v=area[1]-area[3]*1.25;v<=area[1]+area[3]*1.15;v+=9){if(S.shut(u,v)<-1||!(most(u,v)[0]>rock(u,v)-1))continue;const w=rock(u,v);for(const e of [-14,0,14])l.push([u,v,w+e]);}return l;};
     // Under the edge of his foot, at the sides, there is no rock it could go down into: there it ends with him.
     const ends=(u,v,far)=>v<-549+(area[1]+492)&&(far||abs(u-area[0])>area[2]*.9);
-    return {q,S,o,L,lie,rock,past,ends,most,top,far,slab,slabs,hangs,over,clear,THICK,WIDE,area,mid};
+    return {q,S,o,L,lie,rock,past,ends,most,top,far,slab,slabs,hangs,over,clear,fill/* FRAME */,THICK,WIDE,area,mid};
   }
   return {shape,LOOKS,maths:{mix,ease,hash,noise,dice,add,sub,dot,cross,unit}};
 })());

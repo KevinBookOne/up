@@ -21,8 +21,8 @@ const veteranRock=(()=>{const all=()=>{
     },base=sheet(H,u0,v0,g,nu,nv);
     // ---------- the edge ----------
     // Metres to the outline, less than 0 inside it: worked out once, each .5 m.
-    const P=q.outline,v1=min(...P.map(p=>p[1])),v2=max(...P.map(p=>p[1])),LOW=v1,TOP=v2,LO=LOW-WIDE-SOFT-1,HI=TOP+WIDE+SOFT+1,G=.5,E0=mid-half-WIDE-SOFT-2,NU=Math.ceil((half+WIDE+SOFT+2)*2/G)+2,NV=Math.ceil((HI-LO+2)/G)+2,D=new Float32Array(NU*NV);
-    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const u0=E0+i*G,v0=LO-1+j*G,u=u0+.55*lump(u0/2.3,v0/2.3,31)+.3*lump(u0/.9,v0/.9,32),v=v0+.55*lump(u0/2.3,v0/2.3,33)+.3*lump(u0/.9,v0/.9,34);let d=1e9,odd=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const [x,y]=P[a],[X,Y]=P[b],e=X-x,f=Y-y,p=u-x,r=v-y,k=max(0,min(1,(p*e+r*f)/(e*e+f*f)));d=min(d,(p-e*k)**2+(r-f*k)**2);if(y>v!==Y>v&&u<e*r/f+x)odd=!odd;}
+    const P=q.outline,v1=min(...P.map(p=>p[1])),v2=max(...P.map(p=>p[1])),LOW=v1,TOP=v2,LO=LOW-WIDE-SOFT-1,HI=TOP+WIDE+SOFT+1,G=.5,E0=mid-half-WIDE-SOFT-2,NU=Math.ceil((half+WIDE+SOFT+2)*2/G)+2,NV=Math.ceil((HI-LO+2)/G)+2,had=q.made&&q.made.D.length===NU*NV?q.made:null/* FRAME: these numbers are made once (by a worker: near.js), and handed on */,D=had?had.D:new Float32Array(NU*NV);
+    if(!had)for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const u0=E0+i*G,v0=LO-1+j*G,u=u0+.55*lump(u0/2.3,v0/2.3,31)+.3*lump(u0/.9,v0/.9,32),v=v0+.55*lump(u0/2.3,v0/2.3,33)+.3*lump(u0/.9,v0/.9,34);let d=1e9,odd=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const [x,y]=P[a],[X,Y]=P[b],e=X-x,f=Y-y,p=u-x,r=v-y,k=max(0,min(1,(p*e+r*f)/(e*e+f*f)));d=min(d,(p-e*k)**2+(r-f*k)**2);if(y>v!==Y>v&&u<e*r/f+x)odd=!odd;}
       d=sqrt(d);if(odd){D[j*NU+i]=-d;continue;}
       // (Outside: armour as far as a round-cornered field about it; only beyond that bare rock again.)
       const c=18,a=max(0,abs(u-mid)-half-WIDE+.6+c),b=max(0,abs(v-(v1+v2)/2)-(v2-v1)/2-WIDE+.6+c);D[j*NU+i]=min(d,WIDE-.6)+max(0,hypot(a,b)-c);}
@@ -50,8 +50,8 @@ const veteranRock=(()=>{const all=()=>{
       return h;
     }
     // All that once, each .5 m, and then: nowhere does it hang over more than `over` metres a metre up (its left end, its right end): else no pick would hold.
-    const FU=mid-half-5,FV=LOW-5,MU=Math.ceil((half*2+10)/G)+1,MV=Math.ceil((TOP-LOW+10)/G)+1,Z=new Float64Array(MU*MV),[o1,o2,x1,x2]=q.over||[.3,.3,0,1];
-    for(let j=0;j<MV;j++)for(let i=0;i<MU;i++){const u=FU+i*G,v=FV+j*G;let h=drawn(u,v);if(j&&shut(u,v)<-.8)h=min(h,Z[(j-1)*MU+i]+G*(o1+(o2-o1)*ease(x1,x2,u)));Z[j*MU+i]=h;}
+    const FU=mid-half-5,FV=LOW-5,MU=Math.ceil((half*2+10)/G)+1,MV=Math.ceil((TOP-LOW+10)/G)+1,Z=had?had.Z:new Float64Array(MU*MV),[o1,o2,x1,x2]=q.over||[.3,.3,0,1];
+    if(!had)for(let j=0;j<MV;j++)for(let i=0;i<MU;i++){const u=FU+i*G,v=FV+j*G;let h=drawn(u,v);if(j&&shut(u,v)<-.8)h=min(h,Z[(j-1)*MU+i]+G*(o1+(o2-o1)*ease(x1,x2,u)));Z[j*MU+i]=h;}
     // (The holes round the giant bolts come after that: they are to stay rugged.)
     const pits=q.pits||[],pit=(u,v)=>{let h=0;for(const [a,b,ru,rv,o] of pits){const x=(u-a)/ru,y=(v-b)/rv,e=x*x+y*y;if(e<7)h+=o*exp(-e);}return h;};
     const face=sheet(Z,FU,FV,G,MU,MV),plain=(u,v)=>shut(u,v)>1.6?base(u,v):face(u,v)+pit(u,v);
@@ -96,7 +96,7 @@ const veteranRock=(()=>{const all=()=>{
     const metal=(u,v,w)=>{const b=shut(u,v);return b>-.03&&b<WIDE+.4&&w>plain(u,v)-.55;};
     // Where it grows: thick in the garden (q.garden: its line: [u, v, how wide]), elsewhere here a patch and there one.
     const green=(u,v)=>{let k=0;if(q.garden){along(q.garden,u,v,3);k=1-ease(.5,1.5,L[0]/L[1]);}return lump(u/3.2,v/4.1,21)*.5+.5<.13+.75*k;};
-    return {q,at,green,shut,far:shut,side:shut,belted:()=>-9,rim,inward,metal,at0:()=>mid,LOW,TOP,LO,HI,WIDE,R,ends:{u:[mid,mid],v:[LOW,TOP]},base,plain,high:far,iron:far,place,belts:[],OVER:20,ribs:null,door:null,uv:(x,y,z)=>[x*sx+z*sz,y,x*nx+z*nz]};
+    return {q,made:{D,Z}/* FRAME */,at,green,shut,far:shut,side:shut,belted:()=>-9,rim,inward,metal,at0:()=>mid,LOW,TOP,LO,HI,WIDE,R,ends:{u:[mid,mid],v:[LOW,TOP]},base,plain,high:far,iron:far,place,belts:[],OVER:20,ribs:null,door:null,uv:(x,y,z)=>[x*sx+z*sz,y,x*nx+z*nz]};
   }
   return {shape,WIDE,SOFT};
 };return {...all(),source:all.toString()};})();

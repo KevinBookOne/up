@@ -115,7 +115,7 @@ const boltLook=(scene,level,all)=>{
     const far=d=>{let k=9;for(const [n,h] of cuts){const e=R.dot(d,n);if(e>.02)k=min(k,h/e);}return k;},pts=ball.map(d=>{const k=far(d);return [d[0]*k,d[1]*k,d[2]*k];});
     for(let i=0;i<pts.length;i+=3){const l=[pts[i],pts[i+1],pts[i+2]],n0=R.cross(R.plus(l[1],l[0],-1),R.plus(l[2],l[0],-1));if(hypot(...n0)<1e-7)continue;const n1=R.unit(n0),n=[0,1,2].map(i=>s.x[i]*n1[0]+s.y[i]*n1[1]+s.z[i]*n1[2]);
       for(const q of l){const W=[0,1,2].map(i=>s.P[i]+s.x[i]*q[0]+s.y[i]*q[1]+s.z[i]*q[2]);st.position.push(...W.map((v,i)=>v-O[i]));st.normal.push(...n);st.gap.push(0);const y=R.ease(-.45,.40,q[1]/s.l),out=b.over?(.6+.4*y)*R.ease(-.05,.30,b.over(...W)):y;st.info.push(.15+.75*out,.3+.4*s.id,.12+.6*out,0);st.I.push(st.P++);}}}
-  const h=giant.uniforms.home.value[part],stone=new g3.ShaderMaterial({uniforms:{...U,ring:{value:new g3.Vector4(-1,110,0,0)},lie:{value:220},spot:{value:new V3(h.x+O[0]/10,h.y+O[1]/10,h.z+O[2]/10)},bone:{value:part}},vertexShader:cubes.vertex,fragmentShader:giantCubes.eyes(cubes.text(false).replace('rock=rock*1.30*',()=>'rock=rock*1.30*mix(.30,.94,smoothstep(.18,.80,vI.y))*'))});if(!stone.fragmentShader.includes('mix(.30,.94,'))console.error('bolts: his rock shader has changed (rock.js)');st.base=st.normal;stone.name='bolt slabs';
+  const twin=level.world.twin,real=twin&&twin[0]===part?twin[1]:part,O1=real===part?O:handRock.toHand(...O)/* HAND */,h=giant.uniforms.home.value[real],stone=new g3.ShaderMaterial({uniforms:{...U,ring:{value:new g3.Vector4(-1,110,0,0)},lie:{value:220},spot:{value:new V3(h.x+O1[0]/10,h.y+O1[1]/10,h.z+O1[2]/10)},bone:{value:real}},vertexShader:cubes.vertex,fragmentShader:giantCubes.eyes(cubes.text(false).replace('rock=rock*1.30*',()=>'rock=rock*1.30*mix(.30,.94,smoothstep(.18,.80,vI.y))*'))});if(!stone.fragmentShader.includes('mix(.30,.94,'))console.error('bolts: his rock shader has changed (rock.js)');st.base=st.normal;stone.name='bolt slabs';
   const slabs=mesh(buffer(st,[['position',3],['normal',3],['base',3],['gap',1],['info',4]]),stone,'bolt slabs'),slabShade=cast(slabs);
   // ---------- the cracks in the wall ----------
   // A picture of them, drawn once: four holes, each with its own: red: how dark, green: rust that ran down.
@@ -161,7 +161,7 @@ const boltLook=(scene,level,all)=>{
   // ---------- once a picture ----------
   const A=new M4(),T=new M4(),B=new M4(),put=(o,s,m)=>{o.visible=true;o.matrix.copy(m);o.matrixWorldNeedsUpdate=true;if(s){s.visible=true;s.matrix.copy(m);s.matrixWorldNeedsUpdate=true;}},X=new V3(),Y=new V3(),Z=new V3(),meshes=[body,bodyShade,slabs,slabShade,cracks,cuts,...loose.flatMap(l=>[l.m,l.s])].filter(Boolean);
   function view(who,n){
-    const q=who.near.parts.get(n),bare=who.S.here!==n||level.trip&&level.trip.bare;if(!q||!q.e||bare){for(const m of meshes)m.visible=false;return;}
+    const q=who.near.parts.get(n)||who.near.S.names&&who.near.S.names.get(n)/* HAND */,bare=who.S.here!==n||level.trip&&level.trip.bare;if(!q||!q.e||bare){for(const m of meshes)m.visible=false;return;}
     A.copy(q.back).multiply(T.makeTranslation(O[0],O[1],O[2]));if(body)put(body,bodyShade,A);put(slabs,slabShade,A);put(cuts,null,A);if(draped<all.length){for(const [i,b] of all.entries()){if(b.draped)continue;if(drape(b,i,who.near,q)){b.draped=true;draped++;for(const k in de)dg.attributes[k].needsUpdate=true;break;}}}if(draped)put(cracks,null,A);
     for(const {b,m,s} of loose){B.makeBasis(X.set(...b.x),Y.set(...b.y),Z.set(...b.z)).setPosition(...b.at);put(m,s,B.premultiply(q.back));}
   }

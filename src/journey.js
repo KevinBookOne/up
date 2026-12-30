@@ -50,7 +50,7 @@ function tripLevel(){
   const VINES=1e-6,R=typeof veteranTrip!=='undefined'?veteranTrip:tripRules/* VET */,level=fullLevel(),walls=[...R.walls||journeyWalls,...R.STEPS.filter(s=>s.place).map(s=>({id:s.id,part:s.place.part,flat:s.place.flat,ring:true}))];
   const bolts=typeof giantBolts!=='undefined'&&typeof location!=='undefined'&&/[?&]bolts=1/.test(location.search)?giantBolts.TRY:null;if(bolts)walls[0].bumps=giantBolts.bumps(bolts);// VET: to try the giant bolts at his foot (veteran-bolts.js)
   const falls=typeof waterfall!=='undefined'?waterfall.asked(walls):null;// FALL: to try it out on him (waterfall.js)
-  const starts=R.STEPS.map(c=>{const q=c.climb?R.wall(walls,c.id):null,s=q?R.start(q):c.place;return {id:c.id,title:c.name,name:c.name.toLowerCase(),part:s.part,at:s.at,yaw:s.yaw,pitch:s.pitch,high:0,wall:q};});
+  const starts=R.STEPS.map(c=>{const q=c.climb?R.wall(walls,c.id):null,s=q?R.start(q):c.place||c.spot/* FRAME: a part that is not there yet: about here */;return {id:c.id,title:c.name,name:c.name.toLowerCase(),part:s.part,at:s.at,yaw:s.yaw,pitch:s.pitch,high:0,wall:q};});
   // Nothing grows where one climbs, nor in the stretch under it (trees.js, meadow.js): places all along each way.
   const keep=[];for(const q of walls){if(q.flat)continue;const S=journeyRock.at(q);for(let v=S.LOW-4;v<=S.TOP+2;v+=5)for(const a of [-9,0,9])for(const o of [0,12,24])keep.push({part:q.part,at:S.place(S.at0(v)+a,v,o),own:!!(a||o)});}/* (own: only what stands on this part of him) */
   // (Where one glides back to, under each start, and up the climb: what stands on other parts of him does not reach in there either, all through his step: his thigh comes up under his hip.)
@@ -80,9 +80,9 @@ function tripPlay(scene,p,fight,level){
   const R=typeof veteranTrip!=='undefined'?veteranTrip:tripRules/* VET */,{max,min,exp}=Math,starts=level.PLACES,say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
   // step: which climb; t: s played, falls; said: s the small line still stands; to: where one goes when it is dark: a step, dark: s of that; done: the end.
   const S=level.trip={step:0,wall:starts[0].wall,t:0,falls:0,said:R.SAID,to:null,dark:0,done:false,times:[]};
-  const full=fullPlay(scene,p,fight,level),body=level.body,B=body.S,climb=full.climb,doors=journeyDoors(scene,level.walls.filter(q=>q.door),level.world),iron=journeyIron(scene,level.walls,level.world.world,level.world.cubes),vines=level.vines=journeyVines.draw(scene,level.walls,level.world)/* VINES (journey-vines.js) */,gale=journeyStorm(scene,level.walls,level.world.world,level.world.cubes),F=fullRules,V4=THREE.Matrix4,part=n=>body.part(n);
+  const full=fullPlay(scene,p,fight,level),body=level.body,B=body.S,climb=full.climb,doors=journeyDoors(scene,level.walls.filter(q=>q.door),level.world),iron=journeyIron(scene,level.walls,level.world.world,level.world.cubes),vines=level.vines=journeyVines.draw(scene,level.walls.filter(q=>!q.hand)/* HAND: none on rock that turns over */,level.world)/* VINES (journey-vines.js) */,gale=journeyStorm(scene,level.walls,level.world.world,level.world.cubes),F=fullRules,V4=THREE.Matrix4,part=n=>body.part(n);
   const clear=clearPlay(p,level,{walls:level.walls,ring:()=>ring,climb,chute:full.chute,lost:()=>B.lost()});// CLEAR: never through him
-  const flocks=typeof birdsOnHim==='undefined'?null:birdsOnHim(scene,p,level,{clear,wall:()=>S.to===null?starts[S.step].wall||level.walls.find(q=>q.id===starts[S.step].id):null,calm:()=>S.done||ring.flies});// BIRDS (birds.js)
+  const flocks=typeof birdsOnHim==='undefined'?null:birdsOnHim(scene,p,level,{clear,wall:()=>S.to===null?starts[S.step].wall||level.walls.find(q=>q.id===starts[S.step].id&&!q.box/* FRAME */)||null:null,calm:()=>S.done||ring.flies});// BIRDS (birds.js)
   // ---------- the rings (ring-play.js) ----------
   // Told in the frame one is in now; the way itself in that of the part it goes round (journey-fly.js).
   // (The same for all who ask in one moment.)
@@ -96,13 +96,13 @@ function tripPlay(scene,p,fight,level){
   // ---------- the borders: iron (journey-iron.js), and past it, where the bare rock goes on, a storm (edge.js): the farther the harder, and in the end it carries one back ----------
   // (tripRules.storm. BORDER: so far to each side of the way it is calm, m. A fall is told by this file: low.) over: the belts one has been above in this try.
   const EC=new Map(),over=new Set(),picks=q=>climb.active?climb.state.hands.filter(h=>h.st==='stuck').map(h=>journeyRock.at(q).uv(h.at.x+B.at.x,h.at.y+B.at.y,h.at.z+B.at.z)):[];
-  const storm=q=>{let c=EC.get(q.id);if(!c)EC.set(q.id,c=R.storm(q,starts.find(o=>o.wall===q).at,{hands:()=>S.wall===q&&B.here===part(q.part)?picks(q):[],passed:b=>over.has(b)}));return c;};
+  const storm=q=>{let c=EC.get(q.id);if(!c)EC.set(q.id,c=R.storm(q,(starts.find(o=>o.wall===q)||starts.find(o=>o.part===q.part)/* FRAME: a place without a wall comes first */).at,{hands:()=>S.wall===q&&B.here===part(q.part)?picks(q):[],passed:b=>over.has(b)}));return c;};
   const dust={value:0},look=level.look,art=look&&typeof edgeArt!=='undefined'?edgeArt(scene,{climb:storm(level.walls[0]),U:{t:look.U.t,tiles:look.U.tiles,murk:dust},common:look.common,sun:null,dust:[.86,.78,.66]}):null;
   const onWall=(x,y,z)=>{const q=S.wall;return q&&B.here===part(q.part)&&!B.wait&&!ring?.flies?[x+B.at.x,y+B.at.y,z+B.at.z]:null;};let ring=null;
   // (Within one step you may come into another frame, or a ring takes you: then the storm knows no place of yours until it looks again.)
   const inner=Object.assign(Object.create(full),{update(dt){full.update(dt);if(!onWall(p.x,p.y,p.z))edges.edge.here=null;}}),edges=edgePlay(scene,p,fight,level,inner,{climb:storm(level.walls[0]),art,put(){},frame:{to:onWall,way:v=>v}});
   if(typeof window!=='undefined')window.GRAINS=()=>art&&art.count;if(art)body.moves.push(m=>art.move((v,w)=>w?F.spot(m,v):F.way(m,v)));
-  const BIRD=typeof bigBird!=='undefined'&&typeof location!=='undefined'&&/[?&]bird=1/.test(location.search);// BIRD: the big old bird in place of the rings (to try it: &bird=1)
+  const BIRD=typeof bigBird!=='undefined'&&typeof location!=='undefined'&&/[?&]bird=1/.test(location.search)||typeof bigBird!=='undefined'&&!!level.birdWays/* FRAME */;// BIRD: the big old bird in place of the rings (to try it: &bird=1)
   const base=BIRD?birdOnHim(scene,p,fight,level,edges,{S,rings,starts,clear,from,part,arrive}):ringPlay(scene,p,fight,level,edges,{rings,F:body.F,guard:clear.guard/* CLEAR */,ready:()=>body.near.ready(8,0)&&body.near.ready(30,1),night:()=>level.world.world.night?level.world.world.night.k:0,on:(e,n)=>{if(e==='down')arrive(n.q.goal.id);}});ring=base.ring;const Q=ring.state;
   body.moves.push(m=>ring.turn(m));
   // While it has you: your place comes from the ring; he walks on, and the rock where you come down is made before you are there.
@@ -120,13 +120,14 @@ function tripPlay(scene,p,fight,level){
   function under(){const q=S.wall;if(S.flew||!q||!q.belts||B.wait||S.to!==null||B.here!==part(q.part))return false;const [u,v]=journeyRock.at(q).uv(p.x+B.at.x,p.y+B.at.y,p.z+B.at.z);return q.belts.some(b=>!over.has(b)&&v>b.from-1&&v<b.v0+.6&&q.ledges.some(l=>l.v===b.from&&Math.abs(u-l.u)<l.w+1.5));}
   level.part=()=>base.bird&&base.bird.line()/* BIRD */||(base.chute.open?3:full.ropePart(p)/* SWING */||(under()?JUMP:0));level.hints[3]='<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · at the wall: click to catch it';
   // He walks all the time. As one comes to a place his foot has just come down there: so one has some seconds before the first pull.
-  B.always=true;B.want=true;const rules=()=>{const c=R.STEPS[S.step];S.wall=starts[S.step].wall;B.calm=!S.wall;S.done=false;S.said=R.SAID;S.from=S.t;over.clear();if(S.wall)edges.edge.use(storm(S.wall));};
+  B.always=true;B.want=true;const rules=()=>{const c=R.STEPS[S.step];S.wall=starts[S.step].wall;B.calm=!S.wall&&!c.moves/* FRAME: a place where one fights: he moves there, too */;S.done=false;S.said=R.SAID;S.from=S.t;over.clear();if(S.wall)edges.edge.use(storm(S.wall));};
   // The rock of the climb you are on is all there before it begins, and stays; that of the next one is made while you climb: so it is never dark in the middle of one.
-  const rock=starts.map(a=>{const q=level.walls.find(w=>w.id===a.id);const w=giantSkin.wide(0),l=q?R.cubes(q,w):[];/* first: all below the start and what one can reach in the first half minute; the rest comes while you climb */return {id:a.id,part:part(a.part),cubes:l,first:q&&!q.flat?l.filter(c=>c[1]*w<a.at[1]+R.AHEAD):l};}),holds=()=>body.near.hold([rock[S.step],...rock[S.step+1]?[rock[S.step+1]]:[]]);
+  const rock=starts.map(a=>{const q=level.walls.find(w=>w.id===a.id);const w=giantSkin.wide(0),l=q?R.cubes(q,w):[];/* first: all below the start and what one can reach in the first half minute; the rest comes while you climb */return {id:a.id,part:body.bone(part(a.part))/* HAND */,cubes:l,first:q&&!q.flat?l.filter(c=>c[1]*w<a.at[1]+R.AHEAD):l};}),holds=()=>body.near.hold([rock[S.step],...rock[S.step+1]?[rock[S.step+1]]:[]]);
+  S.rock=(i,l=rock[i].cubes)=>{const a=starts[i],w=giantSkin.wide(0);rock[i]={id:a.id,part:body.bone(part(a.part)),cubes:l,first:l.filter(c=>c[1]*w<a.at[1]+R.AHEAD)};if(i===S.step||i===S.step+1)holds();};// FRAME: the rock of a part that has come, or gone
   B.whole=()=>body.near.made({part:rock[S.step].part,cubes:rock[S.step].first});B.lost=()=>{if(S.to===null&&!ring.flies)fall();};
   function put(i){S.bare=true;ring.reset();S.step=max(0,min(starts.length-1,i));holds();full.go(S.step);Object.assign(B.walk,{rate:1,go:true,to:null});rules();if(BIRD){const r=rings.find(r=>r.step===S.step);if(r)iron.make(r.goal.wall);}/* BIRD: while it is dark: the iron where it will set you down (else all at once as you come in) */}
   // Set down by a ring: there one goes on, with all one's energy.
-  function arrive(id){S.step=starts.findIndex(q=>q.id===id);holds();body.near.S.on=B.here;climb.state.stam=climbRules.FULL;rules();}
+  function arrive(id){S.step=starts.findIndex(q=>q.id===id);if(level.frame)level.frame.arrived(S.step);/* FRAME */holds();body.near.S.on=body.bone(B.here)/* HAND */;climb.state.stam=climbRules.FULL;rules();}
   // Through the dark to a step of the chain.
   function pass(to){if(S.to!==null)return;S.to=to;S.dark=0;say('climbTick');}
   function fall(){if(S.to!==null)return;S.falls++;pass(S.step);}
@@ -158,14 +159,14 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
   }
 
   // ---------- each step, each picture ----------
-  const play=()=>!B.wait&&S.to===null&&!S.done&&!ring.flies;
+  const play=()=>!B.wait&&!B.own/* HAND */&&S.to===null&&!S.done&&!ring.flies;
   function update(dt){
     base.update(dt);clear.step(dt);// CLEAR
     if(flocks)flocks.step(dt);// BIRDS
-    if(S.to!==null){S.dark+=dt;if(S.dark>=R.DARK){const to=S.to;S.to=null;put(to);}return;}
+    if(S.to!==null){S.dark+=dt;if(S.dark>=R.DARK&&(!level.frame||level.frame.ready(S.to))/* FRAME: another part: when it is there */){const to=S.to;S.to=null;put(to);}return;}
     if(ring.flies){S.t+=dt;S.said=max(0,S.said-dt);return;}if(!play())return;
     S.t+=dt;S.said=max(0,S.said-dt);const q=S.wall,o=B.at,x=p.x+o.x,y=p.y+o.y,z=p.z+o.z;
-    if(!q){const a=starts[S.step];if(B.here!==part(a.part)||y<a.at[1]-R.LOW)fall();return;}
+    if(!q){const a=starts[S.step];if(B.here!==part(a.part)||y<a.at[1]-(a.low??R.LOW)/* FRAME */)fall();return;}
     if(B.here===body.part(q.part)){
       if(R.inside(q,x,y,z))return through();
       if(q.belts&&over.size<q.belts.length){const K=journeyRock.at(q),[a,h]=K.uv(x,y,z),l=picks(q);for(const z of q.belts)if(!over.has(z)&&R.above(K,z,a,h,p.ground,l)){over.add(z);S.flew=true;}}
@@ -175,7 +176,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
     }else if(!climb.active&&p.ground)return fall();
   }
   let seen=0,before=performance.now();
-  const nexts=starts.map((a,i)=>(starts.slice(i+1).find(b=>b.wall)||{}).wall||null);/* VINES: the climb after each */
+  const nexts=new Proxy([],{get:(_,i)=>(starts.slice(+i+1).find(b=>b.wall)||{}).wall||null})/* FRAME: asked each time: parts come and go */;/* VINES: the climb after each */
   // Behind the dark at the very start: a few pictures of what comes only later, by day and by night, he as a whole, from in front, from the side, from behind: so nothing has to be made ready (shaders, his far trees ..) when one flies or when night falls.
   const night=level.world.world.night,nightAt=night&&night.at,PRIME=[[2600,1500,900,0],[-2400,2600,-600,0],[2600,1500,900,.45],[1800,4200,1500,1],[-2600,2600,0,1]];let primed=0;
   function prime(camera){
@@ -193,6 +194,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
   // Iron, vines, storm and door of the climb one has just come to by the dark (put) wait until his rock is drawn under them: he is cut open round you at once, the coarse cubes stand there only some pictures later (middle.js looks every .3 s).
   // Drawn: at some places up the middle of the wall a coarse cube or a fine one. (He as a whole is no wall yet: at his foot the iron hung metres in front of him.)
   function drawn(q,eye){
+    if(q.hand==='raised')return true;// HAND: the same rock as before, only the other way up
     const n=part(q.part),K=journeyRock.at(q),{cubes,middle}=level.world,of=cubes.S.of(n),has=(m,P,w,yes)=>{for(const c of m.values())if(yes(c)&&P.every((v,i)=>{const a=v-[c.x,c.y,c.z][i];return a>=0&&a<=(w||c.w);}))return true;return false;},M=middle.list.find(m=>m.n===n),N=body.near.parts.get(n);
     for(const up of [-17,-10,-3,5,14,24,36]){const v=q.ledges[0].v+up;if(v<K.LOW+1||v>K.TOP-1)continue;const P=K.place(K.at0(v),v,0),d=Math.hypot(P[0]-eye.x-B.at.x,P[1]-eye.y-B.at.y,P[2]-eye.z-B.at.z);
       if(M&&M.cubes.some((m,i)=>M.shown[i]>d&&has(m,P,0,c=>c.state===2&&c.mesh))||N&&N.cubes.some((m,l)=>of[l]>d&&has(m,P,giantSkin.wide(l),c=>c.done&&c.mesh)))continue;return false;}
@@ -202,13 +204,13 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
     if(art){const n=level.world.world.night?level.world.world.night.k:0,k=1-.78*n;art.mesh.material.uniforms.dust.value.set(.86*k,.78*k*(1-.06*n),.66*k*(1+.12*n));}
     base.view(camera);clear.view(camera);/* CLEAR */const now=performance.now(),dt=min(.1,max(0,now-before)/1000);before=now;if(S.bare&&(!S.wall||ring.flies||!B.wait&&!out||drawn(S.wall,camera.position)))S.bare=false;doors.view(camera,ring.flies||S.bare?null:S.wall,body,dt);const at=ring.flies?(Q.now&&Q.st!=='wait'&&Q.st!=='set'&&(Q.st!=='fly'||Q.t>Q.fly.T-3)?starts.find(a=>a.id===Q.now.q.goal.id).wall:S.wall):S.wall;iron.view(at,body);vines.view(at,body,nexts[at?starts.findIndex(a=>a.wall===at):S.step]);/* VINES */gale.view(at,body,camera.position,dt);if(art)art.mesh.visible=!S.bare;if(S.bare)for(const l of [iron,vines,gale]){const g=l.sets.get(at.id);if(g)(g.mesh||g).visible=false;}outside(camera,dt);prime(camera);if(flocks)flocks.view(camera);/* BIRDS */
     seen=S.to!==null?min(1,S.dark/R.DARK):B.wait&&!out?1:max(0,seen-dt*2.6);const o=seen.toFixed(2);if(veil.style.opacity!==o)veil.style.opacity=o;
-    const l=(B.wait?0:min(1,S.said*1.2,(R.SAID-S.said)*2)).toFixed(2),c=R.STEPS[S.step],t=`${c.climb?c.climb+' of '+R.ALL+': ':''}${c.name}${c.more?`<br><small>${c.more}</small>`:''}`;if(line.style.opacity!==l)line.style.opacity=l;if(t!==told)line.innerHTML=told=t;
+    const l=(B.wait?0:min(1,S.said*1.2,(R.SAID-S.said)*2)).toFixed(2),c=R.STEPS[S.step],t=`${c.climb&&!R.names/* FRAME: by name, not by number */?c.climb+' of '+R.ALL+': ':''}${c.name}${c.more?`<br><small>${c.more}</small>`:''}`;if(line.style.opacity!==l)line.style.opacity=l;if(t!==told)line.innerHTML=told=t;
     const s=`${R.time(S.t)} · ${S.falls} ${S.falls===1?'fall':'falls'}`;if(s!==shown)clock.textContent=shown=s;
   }
   // (AUTOPLAY: P: journey-auto.js finds the way.)
   if(typeof journeyAuto!=='undefined')level.auto=journeyAuto(level,{p,S,body,climb,ring});
   // (&climb=knee: it begins there: to look at one that has just been changed: docs/how-to-change-the-climbs.md.)
-  {const q=typeof location!=='undefined'&&/[?&]climb=(\w+)/.exec(location.search);put(q?max(0,starts.findIndex(a=>a.id===q[1])):0);if(level.world.cubes.fast)body.rest(0,true);/* START: all the rock of this climb is asked for now: it is made while the first picture is */}
-  return Object.assign(Object.create(base),{clear,flocks/* BIRDS */,journey:Object.assign(S,{go:put,pass,fall,through,drawn,over}),key,update,view,body(dt){if(S.done||S.to!==null){fight.trigger(false);if(S.done)return true;}return base.body(dt);},hold(dt){if(S.done){p.vx=p.vy=p.vz=0;return;}base.hold(dt);}});
+  {const q=typeof location!=='undefined'&&/[?&]climb=(\w+)/.exec(location.search);put(R.begin!==undefined?R.begin/* FRAME */:q?max(0,starts.findIndex(a=>a.id===q[1])):0);if(level.world.cubes.fast)body.rest(0,true);/* START: all the rock of this climb is asked for now: it is made while the first picture is */}
+  return Object.assign(Object.create(base),{clear,flocks/* BIRDS */,journey:Object.assign(S,{go:put,arrive/* HAND */,pass,fall,through,drawn,over}),key,update,view,body(dt){if(S.done||S.to!==null){fight.trigger(false);if(S.done)return true;}return base.body(dt);},hold(dt){if(S.done){p.vx=p.vy=p.vz=0;return;}base.hold(dt);}});
 }
 if(typeof module!=='undefined')module.exports={tripRules};

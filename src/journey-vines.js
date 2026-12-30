@@ -123,7 +123,9 @@ const journeyVines=(()=>{
     // Bit by bit: at most so many ms and so many bits a picture; the last bit of all, its way to the card, has a picture for itself.
     function make(s,[ms,most]){if(!s||s.done)return;if(s.ready)return finish(s,s.ready);s.work=s.work||lay(s.q);const until=performance.now()+ms;for(let i=0;i<most;i++){const r=s.work.next();if(r.done){s.work=null;s.ready=r.value;return;}if(performance.now()>=until)return;}}
     let last=null;
-    return {sets,mat,make(q){const s=sets.get(q&&q.id);while(s&&!s.done)make(s,[1e9,1e9]);},
+    // FRAME: a wall that comes later, one that goes.
+    const more=q=>{if(!q.flat&&!sets.has(q.id))sets.set(q.id,{q,mesh:mesh(q),work:null,done:null});},less=q=>{const s=sets.get(q.id);if(!s)return;sets.delete(q.id);if(last===s)last=null;s.mesh.visible=false;scene.remove(s.mesh);s.mesh.geometry.dispose();if(s.map)s.map.dispose();};
+    return {sets,mat,more,less,make(q){const s=sets.get(q&&q.id);while(s&&!s.done)make(s,[1e9,1e9]);},
       // q: the climb one is on or flies to; next: the one after it, made meanwhile. (In the dark there is time.)
       view(q,body,next){
         const s=q&&sets.get(q.id)||null,n=next&&sets.get(next.id),dark=body.S.wait;if(s&&!s.done)make(s,dark?[9,90]:budget);else if(n&&!n.done)make(n,dark?[4,40]:budget);
