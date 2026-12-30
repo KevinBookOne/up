@@ -105,6 +105,7 @@ const creatureMade=(()=>{
 })();
 // Original synthesized effects, including a low, slowly breathing cavern rumble.
 const audio = (() => {
+  let out=null, ears=null;// (what goes to the loudspeaker; record.js: the same as a stream)
   let ctx, bus, cavern, noise, muted=false, playing=false, loud=1, roar=null, taut=null, grind=null, gust=null;
   function start(){
     if(!window.AudioContext)return;
@@ -115,7 +116,7 @@ const audio = (() => {
     // Whatever sounds together never clips: up to .8 of full scale untouched, above that rounded off.
     const soft=ctx.createWaveShaper(),low=ctx.createGain(),n=4097;low.gain.value=.25;
     soft.curve=Float32Array.from({length:n},(_,i)=>{const x=8*i/(n-1)-4,a=Math.abs(x);return a<.8?x:Math.sign(x)*(.8+.19*Math.tanh((a-.8)/.19));});
-    bus.connect(low).connect(soft).connect(ctx.destination);
+    bus.connect(low).connect(soft).connect(ctx.destination);out=soft;
     noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
     const data=noise.getChannelData(0);
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
@@ -455,7 +456,9 @@ const audio = (() => {
   // waits: started, but the browser holds the sound back until a key or a click.
   // NIGHTSOUND: where a long sound that mixes itself goes in (night-sound.js); null while nothing is to be heard.
   const tap=()=>ctx&&playing&&!muted?{ctx,bus,cavern}:null;
-  return {start,enabled,soften,toggle,tap,get waits(){return !!ctx&&ctx.state==='suspended';},sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
+  // All one hears, as a stream, for the recorder (record.js).
+  function ear(){if(!ctx)return null;if(!ears){ears=ctx.createMediaStreamDestination();out.connect(ears);}return ears.stream;}
+  return {start,enabled,soften,toggle,ear,tap,get waits(){return !!ctx&&ctx.state==='suspended';},sinkGrind,climbScrape,stageSea:wetFeet(),stageCrawl:wetFeet(),eat,creatureFeet,...drill,
     // For checks: how many eat you, steps sounding.
     creatures:()=>({eaters,steps:ctx?busy.filter(t=>t>ctx.currentTime).length:0}),
     // ---------- the worm in the rock (worm.js) ----------
