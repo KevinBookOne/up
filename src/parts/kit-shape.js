@@ -5,7 +5,7 @@ var partRooms=typeof partRooms==='undefined'?{}:partRooms;
 const partForms=(()=>{
   const {min,max,abs,hypot,atan2,round,cos,sin,PI,sqrt}=Math;
   // What holds, unless the form says it itself; and the number of its look (kit-looks.js).
-  const HOLDS={rust:true,wood:true,rope:true,moss:true,stone:true,leather:true,plate:false,steel:false,gold:false,lamp:false,hawser:true/* PENDULUM */},LOOK={rust:0,plate:1,wood:2,steel:3,gold:4,rope:5,lamp:6,moss:7,leather:8,stone:9,hawser:12};
+  const HOLDS={rust:true,wood:true,rope:true,moss:true,stone:true,leather:true,plate:false,steel:false,gold:false,lamp:false,hawser:true/* PENDULUM */,cloth:false/* CAROUSEL */},LOOK={rust:0,plate:1,wood:2,steel:3,gold:4,rope:5,lamp:6,moss:7,leather:8,stone:9,hawser:12,cloth:11};
   // Round the x axis, or along it: e: metres to the outline, w: metres past the end.
   const thick=(e,w)=>e>0||w>0?hypot(max(e,0),max(w,0)):max(e,w);
   function seg(x,y,ax,ay,bx,by){const u=bx-ax,v=by-ay,k=max(0,min(1,((x-ax)*u+(y-ay)*v)/(u*u+v*v||1)));return hypot(x-ax-u*k,y-ay-v*k);}
@@ -51,7 +51,7 @@ function partShape(room,say=()=>{}){
   // b: the bodies as the mechanism sets them; rope: points [x,y,z] of each rope, in the room's metres (not the body's); run: how far a rope has run through, from its first point to its last (m).
   const M={t:0,b:{},rope:{},run:{},any:{},push:null,walk:null,say,loose(){},knock(){},slack(){},toss(){},shake(){},dust(){},home(){}},B=[],by={},ROPES=[];
   for(const q of room.bodies||[]){
-    const forms=q.forms.map(partForms.form),solid=forms.filter(f=>!f.rope&&!f.ghost),b={id:q.id,i:B.length,drag:q.drag!==false,tows:!!q.tows/* PENDULUM */,forms,solid,reach:max(0,...solid.map(f=>hypot(...f.c)+f.reach)),T:[0,0,0],m:[1,0,0,0,1,0,0,0,1],T0:[0,0,0],m0:[1,0,0,0,1,0,0,0,1],p1:[0,0,0],q1:[0,0,0,1],p2:[0,0,0],q2:[0,0,0,1],gone:false,off:0,jumped:false,spin:0};
+    const forms=q.forms.map(partForms.form),solid=forms.filter(f=>!f.rope&&!f.ghost),b={id:q.id,i:B.length,drag:q.drag!==false,soft:q.soft||0/* CAROUSEL: so slowly the view takes up its turning (s) */,tows:!!q.tows/* PENDULUM */,forms,solid,reach:max(0,...solid.map(f=>hypot(...f.c)+f.reach)),T:[0,0,0],m:[1,0,0,0,1,0,0,0,1],T0:[0,0,0],m0:[1,0,0,0,1,0,0,0,1],p1:[0,0,0],q1:[0,0,0,1],p2:[0,0,0],q2:[0,0,0,1],gone:false,off:0,jumped:false,spin:0};
     if(by[q.id])throw new Error('two bodies are called '+q.id);B.push(b);by[q.id]=b;
     for(const f of forms)if(f.rope)ROPES.push({f,b,name:f.rope,r:f.r,P1:[],P2:[],P:[],P0:[],run1:0,run2:0,run:0,run0:0,mid:[0,0,0],reach:-1,i:0,k:0});
   }

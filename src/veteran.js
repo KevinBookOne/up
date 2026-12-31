@@ -56,6 +56,7 @@ function veteranFoot(level,q){
   {const m=typeof location!=='undefined'&&typeof sail!=='undefined'&&/[?&]sail=(\d)/.exec(location.search);if(m)sail.try(level,+m[1],q.id);}// SAIL: to try it out on him
   {const m=typeof location!=='undefined'&&typeof polishedIron!=='undefined'&&/[?&]bounce=(\d)/.exec(location.search);if(m)polishedIron.try(level,+m[1],q);}// BOUNCE: to try it out on him (bounce.js)
   {const m=typeof location!=='undefined'&&typeof nestMother!=='undefined'&&/[?&]mother=(\d)/.exec(location.search);if(m)nestMother.try(level,+m[1],q);}// MOTHER: to try her out on him (foe-mother.js)
+  if(typeof location!=='undefined'&&typeof carousel!=='undefined'&&/[?&]carousel=1/.test(location.search))carousel(level,carousel.TRY);// CAROUSEL: to try the lying wheel: over the first camp
   if(level.fallsAsked)waterfall(level,level.fallsAsked);// FALL: to try it out on him
   {const m=typeof location!=='undefined'&&typeof warBells!=='undefined'&&/[?&]bells=(\d)/.exec(location.search);if(m)warBells.try(level,+m[1]);}// BELL: to try them out on him (war-bell.js)
   if(typeof location!=='undefined'&&typeof pendulum!=='undefined'&&/[?&]pendulum=1/.test(location.search))pendulum(level,pendulum.TRY);// PENDULUM: to try it out on him

@@ -56,6 +56,9 @@ function partLooks(U,glsl){
           float ph=w.x*46.+w.y*18.85,f=sin(ph)*.5+.5,yn=w.y*36.-w.x*19.,yl=abs(fract(yn)-.5)*2.,yd=fract(sin(floor(yn)*12.98)*43758.5);
           float g=tex(vec2(w.x*2.3+h.w,w.y*5.)).r;col=mix(vec3(.082,.056,.034),vec3(.262,.188,.112),clamp(.15+.85*g+.25*(yd-.5)*near,0.,1.));col*=mix(1.,(.80+.34*yd)*(1.-.42*smoothstep(.55,1.,yl)),near);col*=.26+.74*smoothstep(.02,.50,f);col=mix(col,vec3(.040,.032,.023),smoothstep(.50,.72,a.r*.5+b.g*.5)*.62);rough=.95;met=0.;rel=.35;N=normalize(N+T*cos(ph)*.16+B*(yl-.5)*.30*close);
         }else if(kind==5){float f=sin(w.x*46.+w.y*18.85)*.5+.5,g=tex(vec2(w.x*1.7+w.y*2.,w.y*3.+h.w)).r;f=mix(.62,f,near);col=mix(vec3(.085,.056,.032),vec3(.245,.172,.098),smoothstep(.0,.85,f)*(.45+.8*g));rough=.93;met=0.;N=normalize(N+T*(f-.5)*.5);
+        }else if(kind==11){
+          // Old cloth, once red (CAROUSEL): bleached, darker where it hangs in folds, frayed threads.
+          float f=trit(vec3(s.x*.7,s.y*.16,s.z*.7),k).r,g=trit(s*vec3(3.1,9.,3.1),k).r;col=mix(vec3(.024,.004,.004),vec3(.094,.014,.012),smoothstep(.28,.66,f))*(.50+.70*g);col=mix(col,vec3(.12,.075,.055),.30*smoothstep(.50,.76,b.g*.6+c.r*.4));rough=.95;met=0.;rel=.3;
         }else{vec3 c6=vec3(5.2,2.05,.50)*h.w*(.90+.07*sin(t*6.1)+.03*sin(t*15.7));gl_FragColor=vec4(develop(c6*(1.-.45*c.g)),1.);return;}
         col*=tone;vec3 pit=(kind==0||kind==8||kind==1||kind==9)?pits(s*.62,k)*1.5*near+pits(s*2.1+.2,k)*1.5*close:vec3(0.);N=normalize(N+rel*(pit+(T*(b.r-.47)+B*(b.a-.42))*.34+(T*(c.g-.33)+B*(c.r-.47))*.42*near+(T*(d.r-.47)+B*(d.g-.33))*.36*close));
         if(green>0.){float g=trit(s*2.3,k).r;col=mix(col,mix(vec3(.030,.050,.012),vec3(.115,.135,.030),g),green*.94);rough=mix(rough,.95,green);met*=1.-green;}

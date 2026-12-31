@@ -53,6 +53,7 @@ function partLevel(name=LEVEL.slice(5)){
     buildScene:(scene,shared,renderer)=>buildPartScene(scene,shared,renderer,level),
   };
   // (Where one begins, before the play is there to say it.)
+  if(room.foes)level.foes=room.foes(X);// CAROUSEL: what one shoots at in it
   const q=(room.rests||[])[0];if(q){const [x,y,z]=q.on?X.world(q.on,[q.x,q.y,q.z]):[q.x,q.y,q.z],f=kit.floorAt(x,z,y+.5,.3);level.start={x,y:f>y-1.2?f:y,z,yaw:q.yaw||0,pitch:q.pitch||0};}level.LEDGES=[level.start];
   return level;
 }
@@ -133,6 +134,7 @@ function partRoom(scene,p,fight,level){
     const [x,y,z]=J.lean,c=cos(p.yaw),s=sin(p.yaw),over=x*c-z*s,ahead=-x*s-z*c,k=J.jolt,t=clock*31,m=G.shake*.012,a=ahead>0?.17:.32,e=camera.position;
     e.x+=(c*over*.19-s*ahead*a)+sin(t)*k*.020+sin(clock*61)*m;e.y+=y*(y<0?.24:.2)+sin(t*1.27+1)*k*.026+sin(clock*73+1)*m;e.z+=(-s*over*.19-c*ahead*a)+sin(t*.83+2)*k*.020;
     camera.rotation.z-=over*.095-sin(t*.71)*k*.007;camera.rotation.x+=y*(y<0?.12:.09)-ahead*.03+sin(t*.93+1)*k*.006;
+    {const f=X.M.far;if(f&&(f[0]||f[1])){e.x+=f[0]*.42;e.z+=f[1]*.42;camera.rotation.z-=(f[0]*c-f[1]*s)*.13;camera.rotation.x+=(f[0]*s+f[1]*c)*.05;}}// CAROUSEL: what turns draws him outwards: the arms grow long, the view leans
     {const d=level.F(e.x,e.y,e.z);if(d<.12){const g=level.normal(e.x,e.y,e.z,.08);e.x+=g[0]*(.12-d);e.y+=g[1]*(.12-d);e.z+=g[2]*(.12-d);}}
     room.arms.pose(S,camera);out.view(camera,dt,G);
     if(gauge){const q=G.M.tell(),l=S.hands.find(h=>h.st==='stuck'),n=S.n||l&&l.n||{x:0,z:1};gauge.draw(dt,{sign:{name:q?q.name:'',near:q?q.near:0,on:!!q&&q.on,to:q?q.to:null,left:1},word:carryCourse.WORD[q?q.name:'']||'',y:0,ahead:0,y2:0,lean:0,f:Math.atan2(n.x,-n.z)});}

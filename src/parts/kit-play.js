@@ -10,7 +10,7 @@ function partPlay(p,o){
   const M=room.walks&&C?carryMotion():null,rests=room.rests||[{x:0,y:0,z:1}],end=room.end;MX.walk=M;
   // LOW: whoever falls below this has fallen, however deep it was (m).
   const LOW=room.low??Math.min(...[...rests,...(room.ledges||[])].filter(q=>!q.on).map(q=>q.y),1e3)-8;
-  const S={t:0,M,rest:0,here:-1,part:'',dark:0,fade:'',held:p.y,falls:0,time:0,runs:false,done:false,tight:0,thrown:0,freed:0,pushed:0,torn:0,pull:1,stood:0,way:[0,0,0],drag:STILL,calm:0,shake:0,shakes:null,floor:null,glide:null,at:[null,null],bites:[null,null],wasOn:null,was:'ground',wasV:[0,0,0],hits:{},jumped:false,last:null};
+  const S={t:0,M,rest:0,here:-1,part:'',dark:0,fade:'',held:p.y,falls:0,time:0,runs:false,done:false,tight:0,thrown:0,freed:0,pushed:0,torn:0,pull:1,stood:0,way:[0,0,0],drag:STILL,calm:0,shake:0,shakes:null,floor:null,glide:null,at:[null,null],bites:[null,null],wasOn:null,was:'ground',wasV:[0,0,0],hits:{},jumped:false,last:null,veer:0/* CAROUSEL */};
   const hands=()=>o.climb().state.hands;
   // ---------- his walk ----------
   // (Each move is added so long before that one can tell: carryRules.WARN.)
@@ -76,7 +76,7 @@ function partPlay(p,o){
     }else if(!n)dx=dy=dz=turn=0;
     // (Climbing onto it: the edge goes on while one does.)
     const m=s.mode==='mantle'&&s.mantle;if(m&&m.w){const w=m.w;if(!w.b.jumped){q0.x=m.x;q0.y=m.y;q0.z=m.z;X.go(q0,w);dx=q0.x-m.x;dy=q0.y-m.y;dz=q0.z-m.z;m.x=q0.x;m.y=q0.y;m.z=q0.z;turn=w.b.spin;on=w;}}
-    S.part=on?on.b.id:floor?floor.b.id:'';if(turn)p.yaw+=turn;const x=p.x,y=p.y,z=p.z;
+    S.part=on?on.b.id:floor?floor.b.id:'';if(on&&on.b.soft&&!on.b.jumped){S.veer+=(turn/dt-S.veer)*(1-Math.exp(-dt/on.b.soft));turn=S.veer*dt;}else if(S.veer){S.veer*=Math.exp(-dt/.25);if(abs(S.veer)<.002)S.veer=0;turn+=S.veer*dt;}/* CAROUSEL: a wheel that lies takes the view round softly, and lets it go softly */if(turn)p.yaw+=turn;const x=p.x,y=p.y,z=p.z;
     if(dx||dy||dz){
       p.x+=dx;p.y+=dy;p.z+=dz;if(K.insideBody(p.x,p.y,p.z,H)&&!K.insideBody(x,y,z,H)){
         // No room for him there: a little aside, else he stays behind for a moment.
@@ -153,7 +153,7 @@ function partPlay(p,o){
   // (M.home: the mechanism itself sends him back there: a fall, as he counts it.)
   const back=()=>{S.fade=S.fade||'out';};MX.home=()=>{if(S.fade)return;S.falls++;back();};
   function lay(){
-    o.climb().reset();Object.assign(S,{wasOn:null,was:'ground',stood:0,torn:0,calm:0,tight:0,drag:STILL,hits:{},jumped:false,shakes:null,floor:null,glide:null});L.gliding=false;S.at[0]=S.at[1]=S.bites[0]=S.bites[1]=null;S.way=[0,0,0];S.wasV=[0,0,0];MX.push=null;X.focus(p.x,p.y+1,p.z);
+    o.climb().reset();Object.assign(S,{wasOn:null,was:'ground',stood:0,torn:0,calm:0,tight:0,drag:STILL,hits:{},jumped:false,shakes:null,floor:null,glide:null,veer:0});L.gliding=false;S.at[0]=S.at[1]=S.bites[0]=S.bites[1]=null;S.way=[0,0,0];S.wasV=[0,0,0];MX.push=null;X.focus(p.x,p.y+1,p.z);
     if(room.back){room.back(MX,S.rest);X.again();}
     // (Something stands there just now: beside it.)
     const q=place(S.rest);if(K.insideBody(q.x,q.y,q.z,H))K.free(q,H);o.put(q);S.held=p.y;
