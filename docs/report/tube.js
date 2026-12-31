@@ -50,7 +50,7 @@ const TUBE={
   'docs/concepts/revolver-moves/Rev-C.mp4':['pp2W8fN4TW0',532], 'docs/concepts/revolver-moves/Rev-final-sound.mp4':['pp2W8fN4TW0',540], 'docs/concepts/revolver-moves/Rev-final.mp4':['pp2W8fN4TW0',552],
 };
 // Films that stay on the owner's computer: publish.py writes them in, for the public page only. onlyHome(address of a film): it is one of them: there only its picture is shown.
-const HOME=['docs/concepts/giant-veteran/new/whole.mp4', 'docs/films/defend.mp4'];
+const HOME=['docs/concepts/giant-veteran/new/bounce.mp4', 'docs/concepts/giant-veteran/new/dark.mp4', 'docs/concepts/giant-veteran/new/mouth.mp4', 'docs/concepts/giant-veteran/new/tip.mp4', 'docs/concepts/giant-veteran/new/whole.mp4', 'docs/films/defend.mp4'];
 function onlyHome(src){if(!src||!HOME.length)return false;const p=decodeURI(new URL(src,document.baseURI).pathname);return HOME.some(f=>p.endsWith('/'+f));}
 // onTube(address of a film, seconds into it) -> its link, or '' (not in the list, or at home).
 function onTube(src,from=0){

@@ -580,7 +580,7 @@ function stickView(scene,layer,p,pouch,look){
     for(const s of S.sticks){
       let a=shown[n];if(!a){a=shown[n]={art:stickArt(),rope:strip(),s:null,st:'',t:0,off:new V(),still:false};scene.add(a.art);}
       n++;if(a.s!==s){a.s=s;a.st='';a.still=false;}if(a.st!==s.st){if(s.st==='fly')a.off.set(grip.x-s.tail.x,grip.y-s.tail.y,grip.z-s.tail.z);a.st=s.st;a.t=0;}else a.t+=dt;
-      a.art.visible=a.rope.mesh.visible=true;
+      a.art.visible=a.rope.mesh.visible=true;if(s.drawn)a.art.visible=false;// JAM: (jam-wheels-look.js draws it: bent, broken)
       // It leaves from the hand, and shakes a moment where it struck.
       const k=s.st==='fly'?max(0,1-a.t/.16)**2:0,c=s.d;w.set(c.x,c.y,c.z);
       if(s.st==='in'&&a.t<.6){const b=.09*exp(-a.t*8)*sin(a.t*75);w.x+=b*c.y;w.y-=b*(c.x+c.z)*.7;w.z+=b*c.y;w.normalize();v.set(s.at.x,s.at.y,s.at.z).addScaledVector(w,-R.OUT);}else v.set(s.tail.x,s.tail.y,s.tail.z).addScaledVector(a.off,k);

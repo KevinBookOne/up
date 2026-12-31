@@ -17,10 +17,12 @@ function giantRoom(scene,p,fight,level){
       else{J.jolt=max(J.jolt,1);if(e==='swept')along();}},
     // The picks plough through the stone.
     scratch(d){if(random()<.5){rock.fx.chips(d.to,d.n,2,{speed:1.8});if(random()<.4)rock.fx.dust(d.to,d.n,1);}if(random()<.12)out.crumble([d.to.x+d.n.x*.08,d.to.y,d.to.z+d.n.z*.08],1,{wide:.05});}};
+  if(level.jams)level.jams.holds(level.moves);// JAM: a firm pick in the oak of the great wheels holds (jam-wheels.js)
   if(level.banners)level.banners.holds(level.moves);// BANNER: whoever hangs by the cloth goes with it (war-banner.js)
   if(level.siege)level.siege.holds(level.moves);// SIEGEARM: a firm pick in its timber (siege-arm.js)
   if(level.clocks)level.clocks.holds(level.moves);// CLOCK: whoever hangs on a hand of his clock goes with it (his-clock.js)
   if(level.crabs)level.crabs.holds(level.moves);// CRAB: whoever hangs on it is safe from his moves (crab.js)
+  if(level.tips)level.tips.holds(level.moves);// TIP: a firm pick in the oak of a tipping plate (tip.js)
   if(level.snails)level.snails.holds(level.moves);// SNAIL: a firm pick in its shell
   // The walls that stab (spikes.js), on his walk only: these do take your health; without any you are back where you last rested, with all of it. A fall costs none.
   const health=level.health=bodyHealth({on(e){if(e==='dead')G.die();}}),thorns=new THREE.Group();scene.add(thorns);

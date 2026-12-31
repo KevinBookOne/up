@@ -19,7 +19,7 @@ function climbRoom(scene,p,fight,level){
     if(e!=='scratch'){events.push(e);if(events.length>400)events.shift();if(fx)fx.mark(e,d);}
     const q=d.tile>=0&&level.tiles[d.tile],out=q&&q.n||{x:0,z:1},mid=q&&spot(q,0);
     if(e==='bite'||e==='bounce'||e==='whiff')through(e==='whiff'?R.REACH:Infinity);
-    if(e==='bite'){shake.k=max(shake.k,d.deep?1:.7);if(d.kind==='cloth'){level.banners.play.struck(d);return;}/* BANNER */if(d.kind==='wood'&&(level.bolts||level.ladders/* LADDERS */||level.clocks/* CLOCK */))play('stickHit',d.deep?1:.7);else/* VET: the wood of a giant bolt */play('climbCrack',d.deep);fx&&(fx.chips(d.at,d.n,d.deep?16:10),fx.dust(d.at,d.n,4));}
+    if(e==='bite'){shake.k=max(shake.k,d.deep?1:.7);if(d.kind==='cloth'){level.banners.play.struck(d);return;}/* BANNER */if(d.kind==='wood'&&(level.bolts||level.ladders/* LADDERS */||level.tips/* TIP */||level.clocks/* CLOCK */||level.jams/* JAM */))play('stickHit',d.deep?1:.7);else/* VET: the wood of a giant bolt */play('climbCrack',d.deep);fx&&(fx.chips(d.at,d.n,d.deep?16:10),fx.dust(d.at,d.n,4));}
     else if(e==='attack'){
       // A jar in the way breaks; else chips fly off whatever is struck.
       const j=targets.rayHit(d.ray.origin.toArray(),d.ray.direction.toArray());
@@ -49,7 +49,7 @@ function climbRoom(scene,p,fight,level){
     else if(e==='mantle')play('ropeMantle');
     // (A wall that moves: carry.js. Set by the room that has it.)
     else if(e==='swept'||e==='bump'){if(level.moves)level.moves.on(e,d);}
-    else if(e==='shot'){shake.k=max(shake.k,gun.jolt||.35);if(!(gun.says&&gun.says(e,S().gun)))play('shot');if(level.banners)level.banners.play.shot(d.ray);/* BANNER */hits(d.ray);}
+    else if(e==='shot'){if(level.polished&&level.polished.play)d={...d,ray:level.polished.play.shot(d.ray)};/* BOUNCE: off polished iron it flies on (bounce.js) */shake.k=max(shake.k,gun.jolt||.35);if(!(gun.says&&gun.says(e,S().gun)))play('shot');if(level.banners)level.banners.play.shot(d.ray);/* BANNER */hits(d.ray);}
     else if(gun.says&&gun.says(e,S().gun));// (the revolver has its own sounds)
     else if(e==='draw'||e==='holster'||e==='load'||e==='loaded'||e==='dry')play('click');
   }

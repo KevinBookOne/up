@@ -110,6 +110,7 @@ function hisClock(level,list,o={}){
   const NO=[0,0,0],held=()=>!!B.play&&B.play.held();B.holds=m=>{const {drag,blow,heave,front,tires}=m;m.drag=()=>held()?NO:drag();m.blow=()=>held()?NO:blow();if(heave)m.heave=()=>held()?0:heave();m.front=()=>!!B.play&&B.play.all()||!!front&&front();
     // (There are bars for the feet on it: hanging there costs nothing, while it stands.)
     m.tires=c=>B.play&&B.play.rests()?0:tires?tires(c):carryRules.tires(c);};
+  (level.grips=level.grips||[]).push(m=>B.holds(m));// (full-room.js, veteran-layers.js; the small leg asks B.holds: giant-room.js)
   B.set=l=>{B.list=l.slice();if(B.play)B.play.make();};B.fits=e=>B.play?B.play.fits(e):'';return level;
 }
 // (To try it on him: ?level=veteran&clock=1; ?level=journey&climb=knee&clock=1, also hip, core, head: his shoulder.)

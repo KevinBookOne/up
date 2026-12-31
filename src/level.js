@@ -18,6 +18,7 @@ LEVELS.push('wind');// WIND WALL, a circle of wind one cannot walk out of (wind-
 LEVELS.push('giant');// GIANT, a leg of the walking giant: he moves, you slide (giant-leg.js, giant-room.js, giant-art.js, giant-sound.js, carry.js)
 LEVELS.push('bow');// SIEGE BOW, an old enemy bow that still sticks in him and still shoots (foe-bow-room.js, foe-bow.js, foe-bow-look.js, foe-bow-sound.js; its light: parts/kit-sky.js, kit-looks.js)
 LEVELS.push('crab');// ARMOUR CRAB, a huge kind crab that carries one up and down on him (crab*.js; on the small leg of 'giant')
+LEVELS.push('tip');// TIPPING PLATE, a loose armour plate on a hinge: it sinks where one stands (tip*.js; on the small leg of 'giant')
 LEVELS.push('stone');// THE FALSE STONE, a creature that looks like a good hold and walks off with a pickaxe (false-stone*.js; on the small leg of 'giant')
 LEVELS.push('listener');// THE LISTENER, a blind creature in a hole of the giant: it hears (foe-listener*.js, noise.js; on the small leg of 'giant')
 LEVELS.push('fall');// HIS WATERFALL, it presses one down and stops with each of his steps (waterfall*.js; on the small leg of 'giant')
@@ -29,6 +30,7 @@ LEVELS.push('edges');// BORDERS, one climb on the giant and what ends it: armour
 LEVELS.push('wheel');// HIS HIP, the climb on his machines: a chain, a rod, the great wheel (wheel-room.js, wheel-rules.js, wheel-play.js, wheel-rock.js, edge-rock.js, wheel-art.js, wheel-forms.js, wheel-scene.js, wheel-sky.js, wheel-life.js, wheel-sound.js)
 LEVELS.push('slide');// SLIDE ROPE, an old rope of the war over a gap in him: a pick over it, and down (slide-rope-room.js, slide-rope.js, slide-rope-look.js, slide-rope-sound.js; rope-ride.js, rope-legs.js, old-kit.js; its light: parts/kit-sky.js, kit-looks.js)
 LEVELS.push('harpoon');// HARPOON GUN, an old gun that shoots a rope over to where you want it (harpoon-room.js, harpoon.js, harpoon-look.js, harpoon-sound.js; its light: parts/kit-sky.js, kit-looks.js)
+LEVELS.push('mouth');// BRONZE MOUTH, old cannons that spit burning rock one way only, in a rhythm (bronze-mouth*.js; its light: parts/kit-sky.js, kit-looks.js)
 LEVELS.push('mine');// THE OLD MINE, left from the war: it ticks and blinks as one comes near, and goes off; shot from far it opens a way (old-mine*.js, brittle-rock.js; its rock and light: parts/kit*.js)
 // PART-NAME, one of his parts alone (src/parts/NAME.js, CONTRACT.md): any name, only the one that is asked for (src/parts/kit*.js)
 try{const v=new URLSearchParams(location.search).get('level')||localStorage.getItem('cinderfall.level')||'';if(/^part-[a-z0-9]+$/.test(v))LEVELS.push(v);}catch{}
@@ -41,12 +43,15 @@ LEVELS.push('snail');// SLIME SNAIL, as long as a cart, its wet slime holds no p
 LEVELS.push('ladders');// THE SIEGE LADDERS, old ladders from the war; pale steps break (ladders-room.js, siege-ladders*.js, ladder-sound.js, level-frame.js, level-solid.js; its rock and light: parts/kit*.js)
 LEVELS.push('rivet');// THE LAST RIVET, a plate of his armour that hangs on one rivet: shot off it falls, and behind it is a way (rivet-room.js, rivet-plates*.js, rivet-sound.js, shot-shine.js, level-frame.js; its rock and light: parts/kit*.js)
 LEVELS.push('beetle');// SHIELD BEETLE, a scale of the giant's armour that flies up and rams you (foe-beetle*.js; on the small leg of 'giant')
+LEVELS.push('dark');// DARK: THE DARK ONES, small, black, afraid of every light; they pull your picks out in the dark (dark-ones*.js; on the small leg of 'giant', by night)
 LEVELS.push('part3','part4','part5');// The tutorial's bombs, its safe room and its drill, each alone while it is being built (tutorial.js, SPANS)
 LEVELS.push('tutorial');// TUTORIAL, the Climbing Room with a waking up, cards and a showcase on Tab (tutorial.js)
 LEVELS.push('banner');// WAR BANNER, a rolled-up banner high on him: shoot its cord, and climb the cloth (war-banner-room.js, war-banner.js, war-banner-look.js, war-banner-sound.js; old-kit.js, level-frame.js, shot-shine.js; its light: parts/kit-sky.js, kit-looks.js)
 LEVELS.push('siegearm');// SIEGE ARM, the throwing arm of an old war machine on him: into its spoon, strike the rope, fly (siege-arm-room.js, siege-arm.js, siege-arm-look.js, siege-arm-sound.js, old-kit.js; its light: parts/kit-sky.js, kit-looks.js)
 LEVELS.push('clock');// HIS CLOCK, a great dial in his shoulder whose hands go only when one shoots its catch (his-clock*.js; old-kit.js, level-frame.js, shot-shine.js; its light: parts/kit-sky.js, kit-looks.js)
 LEVELS.push('moth');// THE MOTH, a great old moth that every shot throws back (foe-moth*.js, noise.js; on the small leg of 'giant')
+LEVELS.push('jam');// JAM THE WHEELS, great gear wheels in his armour that a rope stick stops for a while (jam-wheels*.js; old-kit.js, level-frame.js; its light: parts/kit-sky.js, kit-looks.js)
+LEVELS.push('bounce');// BOUNCING SHOT, shields of polished iron on him: a bullet flies on from them as light would, round the corner (bounce-room.js, bounce.js, bounce-look.js, bounce-sound.js; its light: parts/kit-sky.js, kit-looks.js)
 // The other test rooms are in backups/test-rooms-2026-12-23; Level 1, the Caldera and the Temple in backups/levels-2026-12-23;
 // Stage 1 in backups/stage-1-2026-12-23 (its files stay here too: the tutorial uses its safe room).
 const LEVEL = (() => {
@@ -57,7 +62,7 @@ const LEVEL = (() => {
 })();
 // In the test rooms nothing you carry runs out: bombs, sticks, the bubble, the rack's weapons. (Crystals for upgrades are
 // still mined and spent.) Not in the normal stages.
-const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='journey'||LEVEL==='veteran'/* VET */||LEVEL==='hand'||LEVEL==='edges'||LEVEL==='pistons'/* PISTONS */||LEVEL==='bow'/* BOW */||LEVEL==='slide'/* SLIDE */||LEVEL==='harpoon'/* HARPOON */||LEVEL==='mine'/* MINE */||LEVEL==='ladders'/* LADDERS */||LEVEL==='rivet'/* RIVET */||LEVEL==='vines'/* VINES */||LEVEL==='bird'||LEVEL==='wheel'||LEVEL==='tick'/* TICK */||LEVEL==='snail'/* SNAIL */||LEVEL==='crab'/* CRAB */||LEVEL==='clock'/* CLOCK */||LEVEL==='banner'/* BANNER */||LEVEL==='siegearm'/* SIEGEARM */||LEVEL==='stone'/* STONE */||LEVEL==='listener'/* LISTENER */||LEVEL==='beetle'/* BEETLE */||LEVEL==='moth'/* MOTH */||LEVEL==='fall'/* FALL */||LEVEL==='bells'/* BELL */||/^part-/.test(LEVEL);
+const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='journey'||LEVEL==='veteran'/* VET */||LEVEL==='hand'||LEVEL==='edges'||LEVEL==='pistons'/* PISTONS */||LEVEL==='bow'/* BOW */||LEVEL==='slide'/* SLIDE */||LEVEL==='harpoon'/* HARPOON */||LEVEL==='mouth'/* MOUTH */||LEVEL==='mine'/* MINE */||LEVEL==='ladders'/* LADDERS */||LEVEL==='rivet'/* RIVET */||LEVEL==='vines'/* VINES */||LEVEL==='bird'||LEVEL==='wheel'||LEVEL==='tick'/* TICK */||LEVEL==='jam'/* JAM */||LEVEL==='snail'/* SNAIL */||LEVEL==='crab'/* CRAB */||LEVEL==='tip'/* TIP */||LEVEL==='clock'/* CLOCK */||LEVEL==='banner'/* BANNER */||LEVEL==='siegearm'/* SIEGEARM */||LEVEL==='stone'/* STONE */||LEVEL==='listener'/* LISTENER */||LEVEL==='beetle'/* BEETLE */||LEVEL==='moth'/* MOTH */||LEVEL==='dark'/* DARK */||LEVEL==='fall'/* FALL */||LEVEL==='bells'/* BELL */||LEVEL==='bounce'/* BOUNCE */||/^part-/.test(LEVEL);
 // Remembers the choice and reloads into it.
 function chooseLevel(name){
   if(!LEVELS.includes(name)&&!/^part-[a-z0-9]+$/.test(name))return;
