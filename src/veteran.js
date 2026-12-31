@@ -49,6 +49,8 @@ function veteranFoot(level,q){
   {const m=typeof location!=='undefined'&&typeof beetle!=='undefined'&&/[?&]beetle=(\d)/.exec(location.search);if(m)beetle.try(level,+m[1],q.id);}// BEETLE: to try it out on him
   if(level.fallsAsked)waterfall(level,level.fallsAsked);// FALL: to try it out on him
   {const m=typeof location!=='undefined'&&typeof warBells!=='undefined'&&/[?&]bells=(\d)/.exec(location.search);if(m)warBells.try(level,+m[1]);}// BELL: to try them out on him (war-bell.js)
+  if(typeof slideRope!=='undefined'&&typeof location!=='undefined'&&/[?&]slide=1/.test(location.search))slideRope(level,slideRope.TRY);// SLIDE: to try the slide rope on his foot (slide-rope.js)
+  if(typeof harpoon!=='undefined'&&typeof location!=='undefined'&&/[?&]harpoon=1/.test(location.search))harpoon(level,harpoon.TRY);// HARPOON: to try the harpoon gun on his foot (harpoon.js)
   return level;
 }
 

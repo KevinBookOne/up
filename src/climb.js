@@ -222,7 +222,7 @@ function climbSystem(p,o){
 
   // The view's ray, from the eye.
   function sight(){
-    eye.set(p.x,p.y+(p.eye||R.EYE)+sin(p.step||0)*(p.bob||0)*.004-(p.kick||0),p.z);
+    eye.set(p.x,p.y+(p.eye||R.EYE)+sin(p.step||0)*(p.bob||0)*.004-(p.kick||0),p.z);if(p.sees)eye.add(p.sees);/* SLIDE: on a tight rope your weight moves your eyes (rope-ride.js, eyes): a shot goes where you look */
     dir.set(0,0,-1).applyEuler(euler.set(p.pitch,p.yaw,0));
     ray.origin.copy(eye);ray.direction.copy(dir);
   }

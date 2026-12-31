@@ -42,7 +42,7 @@ const oldKit=(()=>{
   // Where a point is: skin(): P, N in its own metres. ra: a rope's beginning, how far along it somebody hangs; rb: its end, how much it is bent there (1) or hangs in a bow (0); rw: how far it hangs out of the straight line there, how it whips as it flies (less than 0: there is none).
   // (Never thinner than so much of the picture: px. Not in its shadow's.)
   const PLACE=`attribute vec4 q,tell;attribute vec2 bone;uniform mat4 bones[${count}];uniform vec4 ra[${N}],rb[${N}],rw[${N}];uniform float ce[${N}];varying vec4 vQ,vT;varying vec3 vP,vX;varying float vB;
-    vec3 ropeAt(vec4 A,vec4 B,vec4 W,float u){float t=u<A.w?u/max(1e-4,A.w):(1.-u)/max(1e-4,1.-A.w),m=mix(4.*u*(1.-u),t,B.w);return mix(A.xyz,B.xyz,u)+W.xyz*m;}
+    vec3 ropeAt(vec4 A,vec4 B,vec4 W,float u){float t=u<A.w?u/max(1e-4,A.w):(1.-u)/max(1e-4,1.-A.w),m=mix(4.*u*(1.-u),t,B.w);float l=distance(A.xyz,B.xyz);return mix(A.xyz,B.xyz,u)+W.xyz*m-vec3(0.,max(0.,W.w-1.)*exp(-abs(u-A.w)*l/.9)*min(1.,u*l*2.5)*min(1.,(1.-u)*l*2.5),0.);}
     void skin(out vec3 P,out vec3 N){int k=int(bone.x+.5);vec3 p=position,n=normal;vQ=q;vT=tell;vP=position;vB=bone.x;vX=vec3(0.,1.,0.);
       if(k>=${rope}){int j=k-${rope};vec4 A=ra[j],B=rb[j],W=rw[j];if(W.w<0.){P=vec3(0.);N=vec3(0.,1.,0.);return;}
         // (Its rings lie close together where one is near it, far apart where nobody sees them.)

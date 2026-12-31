@@ -318,7 +318,7 @@ function fullPlay(scene,p,fight,level){
   // ---------- every step, every picture ----------
   const bites=[];let vdt=0;
   function step(dt){
-    bites.length=0;if(climb.active)for(const h of C.hands)if(h.st==='stuck')bites.push(h.at);if(ropes.swinging)bites.push(ropes.state.rope.s.at);/* SWING: you hang on him by it */
+    bites.length=0;if(climb.active)for(const h of C.hands)if(h.st==='stuck')bites.push(h.at);if(ropes.swinging){const r=ropes.state.rope,q=r?r.s.at:ropes.hangs&&ropes.hangs();if(q)bites.push(q);}/* SWING: you hang on him by it (HARPOON, SLIDE: or by one of its ropes) */
     body.step(dt,climb.active||ropes.swinging,bites);feel(dt);
     // (He stands then; you go down beside him.)
     if(chute.open&&!p.ground&&!climb.active&&!S.wait&&!level.trip/* JOURNEY: there one glides back to the rock */){const f=level.floorAt(p.x,p.z,p.y,0);F.sink+=((body.near.ready(14,0)?R.sink(min(p.y-(f>-1e3?f:-99),60)):0)-F.sink)*(1-exp(-dt*(body.near.ready(14,0)?1.6:6)));const y=p.y-F.sink*dt;if(!level.insideBody(p.x,y,p.z,1.8))p.y=y;}else F.sink=0;
