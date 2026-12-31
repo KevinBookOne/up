@@ -84,7 +84,8 @@ const game = (() => {
   const loot=world.loot?lootSystem(scene,p,fight,{pick,rope,sack,chalk}):null;
   if(loot){pick.setLoot(loot);if(rope)rope.setLoot(loot);}
   // The crystal and its bubble, only in a level whose kit has it (crystal.js), with that level's swarm.
-  const crystal=has('crystal')&&typeof crystalSystem!=='undefined'?crystalSystem(scene,p,fight,pick):null;
+  // (crystalsCount: it stands in the rock there, and is nothing in one's hand: the giant, whose parts come and go.)
+  const crystal=(has('crystal')||world.crystalsCount)&&typeof crystalSystem!=='undefined'?crystalSystem(scene,p,fight,pick):null;
   if(crystal)fight.setCrystal(crystal);
   // A level's own demo (CLIMBING ROOM, SAFE ROOM, Level 1): updated each step, offered each key first.
   const demo=world.demo?world.demo(scene,p,fight):null;

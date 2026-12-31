@@ -51,6 +51,10 @@ function partLooks(U,glsl){
         }else if(kind==4){col=vec3(.86,.50,.14)*(.6+.6*c.r);col=mix(col,vec3(.10,.07,.04),smoothstep(.56,.72,b.r*.5+d.r*.5)*.8);rough=.36+.3*d.r;met=.9;rel=.3;
           // (Old bronze: brown where hands do not reach, green where the rain runs down.)
           col=mix(col,vec3(.36,.19,.075)*(.6+.7*c.r),smoothstep(.40,.60,a.r*.55+b.r*.45)*.62*(1.-.6*edge));float rain=smoothstep(.54,.72,trit(vec3(s.x*.8,s.y*.10,s.z*.8),k).r*.7+b.g*.35);col=mix(col,vec3(.055,.135,.100)*(.7+.6*d.r),rain*.55);met*=1.-.5*rain;rough=mix(rough,.8,rain*.6);
+        }else if(kind==12){
+          // PENDULUM: a thick old hawser: strands, the yarns in them, laid the other way; tar and dirt between.
+          float ph=w.x*46.+w.y*18.85,f=sin(ph)*.5+.5,yn=w.y*36.-w.x*19.,yl=abs(fract(yn)-.5)*2.,yd=fract(sin(floor(yn)*12.98)*43758.5);
+          float g=tex(vec2(w.x*2.3+h.w,w.y*5.)).r;col=mix(vec3(.082,.056,.034),vec3(.262,.188,.112),clamp(.15+.85*g+.25*(yd-.5)*near,0.,1.));col*=mix(1.,(.80+.34*yd)*(1.-.42*smoothstep(.55,1.,yl)),near);col*=.26+.74*smoothstep(.02,.50,f);col=mix(col,vec3(.040,.032,.023),smoothstep(.50,.72,a.r*.5+b.g*.5)*.62);rough=.95;met=0.;rel=.35;N=normalize(N+T*cos(ph)*.16+B*(yl-.5)*.30*close);
         }else if(kind==5){float f=sin(w.x*46.+w.y*18.85)*.5+.5,g=tex(vec2(w.x*1.7+w.y*2.,w.y*3.+h.w)).r;f=mix(.62,f,near);col=mix(vec3(.085,.056,.032),vec3(.245,.172,.098),smoothstep(.0,.85,f)*(.45+.8*g));rough=.93;met=0.;N=normalize(N+T*(f-.5)*.5);
         }else{vec3 c6=vec3(5.2,2.05,.50)*h.w*(.90+.07*sin(t*6.1)+.03*sin(t*15.7));gl_FragColor=vec4(develop(c6*(1.-.45*c.g)),1.);return;}
         col*=tone;vec3 pit=(kind==0||kind==8||kind==1||kind==9)?pits(s*.62,k)*1.5*near+pits(s*2.1+.2,k)*1.5*close:vec3(0.);N=normalize(N+rel*(pit+(T*(b.r-.47)+B*(b.a-.42))*.34+(T*(c.g-.33)+B*(c.r-.47))*.42*near+(T*(d.r-.47)+B*(d.g-.33))*.36*close));

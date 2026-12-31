@@ -36,7 +36,7 @@ const veteranFrame=(()=>{
       // (Armour only where it is: not in the way behind it.)
       surface(at,n){const B=level.body.S,lean=n.y<-.3;for(const q of level.walls)if(!q.flat&&!q.box&&level.body.part(q.part)===B.here){const K=journeyRock.at(q);if(K.metal&&K.metal(...K.uv(at.x+B.at.x,at.y+B.at.y,at.z+B.at.z)))return {kind:'bronze',tile:-1,lean,rim:true};}return {kind:'stone',tile:-1,lean};}});
     delete level.mayEdge;
-    Object.assign(level,{name:'veteran',revolver:true,sun:R.LIGHT.foot.sun,title:'THE VETERAN',goal:'Climb him',note:'From his foot to his shoulder, while he walks. Three ways up each part; one may leave each of them anywhere. Light the camp fires (E): at the last one you lit you start again. On top a big bird comes for you.',birdWays:[],fresh:[],
+    Object.assign(level,{name:'veteran',revolver:true,crystalsCount:true/* (known before the first part hangs its crystals in: game.js asks once) */,sun:R.LIGHT.foot.sun,title:'THE VETERAN',goal:'Climb him',note:'From his foot to his shoulder, while he walks. Three ways up each part; one may leave each of them anywhere. Light the camp fires (E): at the last one you lit you start again. On top a big bird comes for you.',birdWays:[],fresh:[],
       dusk,frame:api(level)});
     // (What wants to be known before anything of him is drawn, a shader of his rock for one.)
     for(const id of S.chain)for(const q of M.get(id).walls)if(typeof q.early==='function')q.early(level);
@@ -116,7 +116,7 @@ const veteranFrame=(()=>{
     function anew(){
       if(performance.now()-sure>4e3){sure=performance.now();say('From the very beginning?','Press <kbd>-</kbd> once more');return 'eat';}
       sure=0;if(!trial)S.keep.clear();S.done.clear();for(const l of S.lit.values())l.clear();if(M.has('ride')&&!trial&&typeof location!=='undefined'){if(typeof game!=='undefined'&&game)game.pause();/* (else the browser asks whether one really wants to leave) */location.reload();return 'eat';}
-      J.t=J.falls=0;from.t=from.falls=0;for(const l of layers.values()){const V=l.play.veteran;if(V&&V.met){V.met.clear();V.done=false;}}go('foot',0);return 'eat';
+      J.t=J.falls=0;from.t=from.falls=0;for(const l of layers.values()){const V=l.play.veteran;if(V&&V.met){V.met.clear();V.done=false;}if(l.play.crystals)l.play.crystals.anew();}go('foot',0);return 'eat';
     }
 
     // ---------- the end of a part ----------
@@ -259,7 +259,7 @@ const veteranFrame=(()=>{
       make(dt);
     }
     // ---------- it begins ----------
-    L.begin({base:T,scene,p,fight});scene.add(l0.group);l0.i=here();L.within(l0,()=>{l0.play=l0.demo(l0.group,p,fight);});L.ready(l0);l0.lit=true;l0.camp=S.begin.camp;L.use(l0);
+    L.begin({base:T,scene,p,fight});scene.add(l0.group);l0.i=here();l0.group.userData.bubble=scene.userData.bubble;L.within(l0,()=>{l0.play=l0.demo(l0.group,p,fight);});L.ready(l0);if(level.warm)level.warm.push(...l0.warm);/* (its shaders, the bubble's too, with all the others: giant-crystals.js) */l0.lit=true;l0.camp=S.begin.camp;L.use(l0);
     S.play={T,blaze,go,done,arrived,ready,light,dawn,flying,layers,get cur(){return cur;},get job(){return job;},open,finish,show,make,count,bird,chain,change};
     face=Object.create(l0.play);Object.assign(face,{update,view,frame:level.frame,render(renderer,camera){const o=cur.play;if(o.render)o.render(renderer,camera);blaze.draw(renderer,camera);}});
     // Where one begins: at the camp the address says, or the last fire; or just there.

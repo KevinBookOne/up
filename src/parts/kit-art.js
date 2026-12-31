@@ -41,7 +41,7 @@ const partArt=(()=>{
     if(q.what==='lamp'){const r=f.lamp,o=[];for(let i=0;i<=10;i++){const a=PI*i/10;o.push([r*sin(a),r*cos(a),0]);}K.lathe(m,o,6,{n:16,dice:.42});for(const y of [-.55,.55])K.lathe(m,[[r*1.02,r*y+.018,1],[r*1.14,r*y,1],[r*1.02,r*y-.018,1]],0,{n:18});for(let i=0;i<4;i++){const a=i*PI/2+.4,p=[];for(let j=0;j<=8;j++){const e=PI*j/8;p.push([r*1.12*cos(e),r*1.12*sin(e)*sin(a),r*1.12*sin(e)*cos(a)]);}K.pipe(m,p,.016,0,{n:6});}return;}
     if(q.what==='own'){
       const g=f.own.skin(),P=g.pos,I=g.idx,n=P.length/3,N=new Float32Array(P.length);for(let i=0;i<I.length;i+=3){const [a,b,c]=[I[i]*3,I[i+1]*3,I[i+2]*3],x=P[b]-P[a],y=P[b+1]-P[a+1],z=P[b+2]-P[a+2],u=P[c]-P[a],v=P[c+1]-P[a+1],w=P[c+2]-P[a+2],X=y*w-z*v,Y=z*u-x*w,Z=x*v-y*u;for(const j of [a,b,c]){N[j]+=X;N[j+1]+=Y;N[j+2]+=Z;}}
-      const dice=K.rnd(),o=[];for(let i=0;i<n;i++){const j=i*3;o.push(K.at(m,[P[j],P[j+1],P[j+2]],[N[j],N[j+1],N[j+2]],[k,(g.edge&&g.edge[i])||0,1,dice],[P[j]+P[j+1],P[j+2]]));}for(const i of I)K.F.push(o[i]);
+      const dice=K.rnd(),o=[];for(let i=0;i<n;i++){const j=i*3;o.push(K.at(m,[P[j],P[j+1],P[j+2]],[N[j],N[j+1],N[j+2]],[k,(g.edge&&g.edge[i])||0,1,dice],g.uv?[g.uv[i*2],g.uv[i*2+1]]/* PENDULUM */:[P[j]+P[j+1],P[j+2]]));}for(const i of I)K.F.push(o[i]);
     }
   }
   function body(b){
@@ -106,7 +106,7 @@ function buildPartScene(scene,shared,renderer,level){
   {const row=(a,b,lo,hi,s)=>{const l=[];for(let v=lo;v<a;v+=s)l.push(v);l.push(a);const n=Math.round((b-a)/2);for(let i=1;i<n;i++)l.push(a+(b-a)*i/n);l.push(b);for(let v=b+s;v<=hi;v+=s)l.push(v);return l;},e=.3,x0=B.x0+e,x1=B.x1-e,y0=B.y0+e,y1=B.y1-e,xs=row(x0,x1,x0-90,x1+90,2),ys=row(y0,y1,y0-120,y1+110,2),pos=[],idx=[],away=(v,a,b)=>max(0,a-v,v-b),z=(x,y)=>R.face(x,y)*1.6-.05-.012*away(x,x0-4,x1+4)**2-.0035*away(y,y0-20,y1+20)**2;
     for(const y of ys)for(const x of xs)pos.push(x,y,z(x,y));const W=xs.length;for(let j=1;j<ys.length;j++)for(let i=1;i<W;i++){if(xs[i]>x0+.01&&xs[i-1]<x1-.01&&ys[j]>y0+.01&&ys[j-1]<y1-.01)continue;const a=(j-1)*W+i-1;idx.push(a,a+1,a+W+1,a,a+W+1,a+W);}put(rock({pos,idx},(x,y,q)=>q-z(x,y),false),looks.stone);}
 
-  const grow=part.grows===false?null:partGrow(scene,level,sky),mine=part.look?part.look(scene,X.M,level):null;
+  const grow=part.grows===false?null:partGrow(scene,level,sky),mine=part.look?part.look(scene,X.M,level,sky):null/* PENDULUM: its light, for what the room itself lays there */;
   level.outside={U,glsl,sky,looks,view(camera,dt,play){place();sky.view(camera,dt,play&&play.M);if(grow)grow.view(camera);const v=typeof mine==='function'?mine:mine&&mine.view;if(v)v.call(mine,camera,dt);}};
   level.paint=(renderer,scene,camera,frame)=>{sky.shadow();renderer.setRenderTarget(frame);renderer.render(scene,camera);};
   place();

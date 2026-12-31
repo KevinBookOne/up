@@ -159,7 +159,8 @@ function crystalsPlay(scene,p,fight,level,list,o,room){
   // In it: as if you had just arrived there (carry.js: placed): when it bursts in the middle of a move of his, that one does not throw you off a floor any more.
   function calm(){carryRules.placed(J,J.M.S);J.torn=0;if(p.load===J.load)p.load=null;p.borne=p.leapt=false;}
   addEventListener('crystal-shock',e=>{for(const H of room.herds||[])if(H.on)H.pack.shock(spot(H.to,e.detail.c));});
-  body.moves.push(m=>{const c=crystal();if(c)c.turn(q=>spot(m,q));});
+  // (Two parts of him may be there at once, each with its crystals; there is one bubble: only the first of them takes it along.)
+  const along=m=>{const c=crystal();if(c&&body.moves.find(f=>f.bubble)===along)c.turn(q=>spot(m,q));};along.bubble=true;body.moves.push(along);
   // Its shaders, made with all the others (full-room.js: warm), so that nothing stops at the first Q.
   if(level.warm&&scene.userData.bubble){const w=new THREE.Scene();for(const q of scene.userData.bubble){const e=q.clone();e.visible=true;w.add(e);}level.warm.push([w,fight.camera]);}
   // ---------- each step, each picture ----------
@@ -180,7 +181,7 @@ function crystalsPlay(scene,p,fight,level,list,o,room){
         for(let j=0;j<3;j++)c.eye[j]=q[j]+n[j]*.12*c.size;c.m.multiplyMatrices(m0.fromArray(G.fro),c.own);if(c.flash>0)c.m.scale(E1.setScalar(1+.08*c.flash*sin(t*60)));c.glow=1+.4*sin(t*2+c.no)+2*c.flash;c.glint=R.glint(t,c.no);}
       G.look.draw(G.list,on?G.fro:null,{day,time:t,ready:waits});}
   }
-  function key(code){if(code==='KeyQ'){bubble();return 'eat';}if(code==='Minus')anew();return room.key(code);}
+  function key(code){if(code==='KeyQ'){bubble();return 'eat';}if(code==='Minus'&&!level.frame/* (there `-` asks first: veteran-frame-play.js: anew) */)anew();return room.key(code);}
   return Object.assign(Object.create(room),{update,key,crystals:{groups,stats,bubble,anew},drag(dt){if(level.safe())return calm();if(room.drag)room.drag(dt);},view(camera){room.view(camera);draw(camera);}});
 }
 if(typeof module!=='undefined')module.exports={giantCrystalRules,giantCrystals};

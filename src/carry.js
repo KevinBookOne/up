@@ -131,14 +131,16 @@ const carryRules=(()=>{
   // edge(x,z): the ground ends there, low: he may throw you here, drag, air: his pull if it is more than S says, glides(): a parachute has you, thrown(): told.}) p.load (game.js): how much is left of your walking and jumping.
   // up: HEAVY of your steps and WEIGHED of your jump are gone. forward: without a hold you are thrown, and as often as you touch the ground, again, as long as he goes (SKIM: how fast, m/s, SKIP: how high, m/s); where the rock stands in the way you are pressed to it (PINNED: of your steps are gone).
   // (Thrown so is only who had stood there for BALANCE s before it began; a jump in between does not count as leaving (up to HOPS s in the air), nor does a pick in the wall beside you; a climb does.) down: you fly up (above): p.leapt: you have just jumped (game.js, climb.js), p.jumpWait: Space pressed in the air.
-  const HEAVY=.94,WEIGHED=.82,PINNED=.8,SKIM=8,SKIP=3.4,HOPS=1.2,SWUNG=.5/* SWING: off a rope (p.swung) he moves you only so much */,afoot=()=>({torn:0,pull:1,been:0,air:0,at:-1,x:NaN,y:0,z:0,ripe:false,swept:false,thrown:0,load:{walk:1,jump:1},fly:null,had:null,space:-9,wait:0,base:0});
+  const HEAVY=.94,WEIGHED=.82,PINNED=.8,SKIM=8,SKIP=3.4,HOPS=1.2,SWUNG=.5/* SWING: off a rope (p.swung) he moves you only so much */,afoot=()=>({torn:0,pull:1,been:0,air:0,at:-1,x:NaN,y:0,z:0,far:0/* ARRIVE: so far from there since */,who:null,ripe:false,swept:false,thrown:0,load:{walk:1,jump:1},fly:null,had:null,space:-9,wait:0,base:0});
   // Just put here: he does not throw you off in the middle of a move.
   const down=S=>S.moves.find(m=>m.m.heave>0&&m.t0<=S.t&&S.t-m.t0<m.m.lands)||null,placed=(q,S)=>{q.been=0;q.ripe=q.swept=false;q.x=NaN;q.fly=null;q.space=-9;q.had=down(S);};
   const up0={sprint:false,skid:false,sliding:false,ground:false,grace:0,fling:true,ropeFling:true};
   function feet(p,S,q,o,dt){
     const {hypot,max,min,exp}=Math,H=S.heave,b=S.blow,w=hypot(b[0],b[2]),k=q.torn>0?q.pull:p.swung?SWUNG:1,away=S.t-q.at;q.torn-=dt;
     // (Back from the wall: who only held on where he stood has stood there all the while; who comes from elsewhere has just arrived.)
-    if(S.t-q.at>.1)q.been=hypot(p.x-q.x,p.y-q.y,p.z-q.z)<1.2?q.been+S.t-q.at:0;q.at=S.t;if(p.ground){q.been+=dt;q.air=0;q.x=p.x;q.y=p.y;q.z=p.z;}else if((q.air+=dt)>HOPS)q.been=0;
+    // (ARRIVE: elsewhere is also who climbed away and comes back to the same place (far); and he brings nothing along from where he stood before: neither how long, nor that he was ripe to be thrown.)
+    if(S.t-q.at>.1){if(max(q.far,hypot(p.x-q.x,p.y-q.y,p.z-q.z))<1.2)q.been+=S.t-q.at;else{q.been=0;q.ripe=q.swept=false;}}
+    q.at=S.t;if(p.ground){q.been+=dt;q.air=0;q.x=p.x;q.y=p.y;q.z=p.z;q.far=0;q.who=p;S.left=q;}else if((q.air+=dt)>HOPS)q.been=0;
     if(p.fresh){placed(q,S);q.been=-p.fresh;p.fresh=0;}// BANNER: up from the cloth: he has just arrived, whatever he stood on before; fresh: so many s more to take hold (war-banner.js: reach)
     if(H<=.3&&w<=.3){q.ripe=q.been>BALANCE;q.swept=false;}
     // Where the flight counts from: where you stood, or left the wall; when Space was pressed.
@@ -177,7 +179,7 @@ const carryRules=(()=>{
 // S.at: how far he has come [x,y,z] (m), v: how fast, landed: how often his foot has come down, drag: what acts on you: the opposite of his acceleration, over the last step.
 function carryMotion(){
   // blow: the wind of his way forward, 0..1, the way it takes you [x,y,z]; air: what acts on you in the air: as drag, but as he brakes at the end of it nothing draws you back.
-  const R=carryRules,S={t:0,at:[0,0,0],v:[0,0,0],drag:[0,0,0],blow:[0,0,0],air:[0,0,0],heave:0,moves:[],base:[0,0,0],landed:0},T={name:'',to:[0,0,0],near:0,on:false,t:0,v:0,q:null},o=[0,0,0];
+  const R=carryRules,S={t:0,at:[0,0,0],v:[0,0,0],drag:[0,0,0],blow:[0,0,0],air:[0,0,0],heave:0,moves:[],base:[0,0,0],landed:0,left:null/* ARRIVE: what the one who stood on him remembers (carryRules.afoot) */},T={name:'',to:[0,0,0],near:0,on:false,t:0,v:0,q:null},o=[0,0,0];
   const sum=(q,f,o,t=S.t-q.t0)=>{for(const c of q.m.changes){const k=f(c,(t-c.at)/c.T);for(let i=0;i<3;i++)o[i]+=c.dv[i]*k;}},speed=(c,u)=>R.speed(u,c.w),way=(c,u)=>R.way(u,c.w)*c.T;
   function step(dt){
     const v=[0,0,0],at=[...S.base];S.t+=dt;
@@ -186,6 +188,7 @@ function carryMotion(){
     for(const q of S.moves)if(q.m.blow){const t=S.t-q.t0,c=q.m.changes[1],a=c.dv,u=(t-c.at)/c.T,g=R.grow(u,c.w)/c.T,k=R.blown(t,q.m.end),d=q.m.changes[0].dv,l=Math.hypot(...d)||1;for(let i=0;i<3;i++){S.air[i]+=a[i]*g;S.blow[i]-=d[i]/l*k;}}
     {const l=Math.hypot(...S.blow);if(l>1)for(let i=0;i<3;i++)S.blow[i]/=l;S.heave=Math.max(-1,Math.min(1,S.heave));}// (Several at once are never more than one.)
     for(const q of S.moves)if(q.m.lands&&S.t-q.t0>=q.m.lands&&S.t-q.t0-dt<q.m.lands)S.landed++;
+    if(S.left){const q=S.left,p=q.who;q.far=Math.max(q.far,Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z));}// ARRIVE
     // Done: what it has brought stays.
     S.moves=S.moves.filter(q=>S.t-q.t0<q.m.end||(sum(q,way,S.base),false));
   }

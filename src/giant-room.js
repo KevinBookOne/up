@@ -24,6 +24,7 @@ function giantRoom(scene,p,fight,level){
   if(level.crabs)level.crabs.holds(level.moves);// CRAB: whoever hangs on it is safe from his moves (crab.js)
   if(level.tips)level.tips.holds(level.moves);// TIP: a firm pick in the oak of a tipping plate (tip.js)
   if(level.snails)level.snails.holds(level.moves);// SNAIL: a firm pick in its shell
+  if(level.shelter)level.shelter(level.moves);// THIEF: a room with a bubble: in it he does nothing to you (as full-room.js)
   // The walls that stab (spikes.js), on his walk only: these do take your health; without any you are back where you last rested, with all of it. A fall costs none.
   const health=level.health=bodyHealth({on(e){if(e==='dead')G.die();}}),thorns=new THREE.Group();scene.add(thorns);
   // Bombs (bombRoom): here they blow no rock away.

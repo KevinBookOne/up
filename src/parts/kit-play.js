@@ -81,6 +81,7 @@ function partPlay(p,o){
       p.x+=dx;p.y+=dy;p.z+=dz;if(K.insideBody(p.x,p.y,p.z,H)&&!K.insideBody(x,y,z,H)){
         // No room for him there: a little aside, else he stays behind for a moment.
         if(!(K.pushOut(p.x,p.z,p.y+K.STEP,p.y+H,K.R)<.5&&!K.insideBody(K.pos[0],p.y,K.pos[1],H))){p.x=x;p.y=y;p.z=z;}
+        if(p.x===x&&p.y===y&&p.z===z&&on.b.tows&&n&&!floor)tow(dt,x+dx,y,z+dz);// PENDULUM: his feet still on a ledge: the pick pulls him over its edge
       }}
     if(holds){
       const f=K.floorAt(p.x,p.z,p.y);if(f>p.y&&!K.insideBody(p.x,f,p.z,H))p.y=f;
@@ -91,6 +92,8 @@ function partPlay(p,o){
     if(s.mode!=='free'&&s.mode!=='mantle')s.hands.forEach((h,i)=>{if(h.st==='stuck'&&hypot(h.at.x-p.x,h.at.y-p.y-1.68,h.at.z-p.z)>2.15){told('loose',h,i);c.loosen(q=>q===h);}});
     if(on){S.way[0]=(p.x-x)/dt;S.way[1]=(p.y-y)/dt;S.way[2]=(p.z-z)/dt;}else S.way[0]=S.way[1]=S.way[2]=0;S.wasOn=on;
   }
+  // (PENDULUM. A body that says tows: along with it on the level, and by the arm over the edge.)
+  function tow(dt,x,y,z){const h=hands().find((q,i)=>q.st==='stuck'&&S.at[i]);if(!h)return;const a=h.at.x-x,b=h.at.z-z,l=hypot(a,b),k=l>.35?min(l-.35,SOFT*dt)/l:0;for(const [u,v] of [[x+a*k,z+b*k],[x,z],[p.x+a*k,p.z+b*k]])if(!K.insideBody(u,y,v,H)){p.x=u;p.z=v;return;}}
   // Before it moves: what the feet stand on, what a new pick is in, which edge he climbs onto: as they lie now.
   function before(){
     const s=o.climb().state;S.floor=p.ground&&(s.mode==='free'||s.footed)?under():null;
