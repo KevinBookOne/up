@@ -196,7 +196,7 @@ function harpoon(level,list,o={}){
   // ---------- the play ----------
 const demo=level.demo;level.demo=(sc,q,fight)=>{
     base=room=demo(sc,q,fight);p=q;body=level.body||null;
-    if(body){near=body.near;for(const b of all)b.mine=body.part(b.part);was=near.S.more||null;near.S.more={get part(){return all.some(here_)||!was?mine():was.part;},F:(x,y,z,most=1e9)=>{const i=all.some(here_),d=was&&(!i||was.part===mine())?min(most,was.F(x,y,z,most)):most;return i?min(d,F(x,y,z,d)):d;}};}
+    if(body){near=body.near;for(const b of all)b.mine=body.part(b.part);was=near.S.more||null;let end=null;near.S.more={get part(){return mine();},get next(){return !was?end:was.part===mine()?was.next:was;},set next(m){if(was)was.next=m;else end=m;}/* (what was there before stays, and more may be hung on behind) */,F:(x,y,z,most=1e9)=>{const d=was&&was.part===mine()?min(most,was.F(x,y,z,most)):most;return all.some(here_)?min(d,F(x,y,z,d)):d;}};}
     const v3=typeof THREE!=='undefined'?new THREE.Vector3():null;sparks=fight&&fight.spark&&v3?a=>{for(let i=0;i<3;i++)fight.spark(v3.set(a.x,a.y,a.z),'rock',16);}:null;
     if(typeof harpoonLook!=='undefined'&&(level.world||level.outside)){for(const b of all)b.look=harpoonLook(sc,level,b,S,fight&&fight.layer);}
     const fx=S.fx=fxOf(base);if(fx&&fx.mark){const {chips,dust,mark}=fx,wood=(a,e=.25)=>{const w=a&&a.x!==undefined&&whose(a,e);return !!w&&w.what==='wood';};fx.chips=(a,n,c,e)=>e&&e.tint||!wood(a)?chips(a,n,c,e):chips(a,n,c,{size:.03,...e,tint:WOOD()});fx.dust=(a,n,c,e)=>wood(a)?undefined:dust(a,n,c,e);fx.mark=(e,d)=>{if(d&&d.at&&wood(d.at))return;return mark(e,d);};}

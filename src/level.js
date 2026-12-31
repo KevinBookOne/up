@@ -9,6 +9,7 @@ LEVELS.push('rope');// ROPE STICK, a stick with a rope to swing on (rope-stick-r
 LEVELS.push('worm');// WORM ROOM, a worm that digs in the rock (worm-room.js, worm.js, worm-art.js)
 LEVELS.push('vines');// GRABBING VINES, living vines that get whoever climbs there, and the oil lamp that burns them away (vines-room.js, grab-vines*.js, oil-lamps*.js, vines-sound.js, shot-shine.js, level-frame.js; its rock and light: parts/kit*.js)
 LEVELS.push('turret');// TURRET, it stands and shoots (turret-room.js, turret.js, turret-art.js)
+LEVELS.push('tick');// IRON TICK, a war machine that walks on him and shoots three arrows (foe-tick-room.js, foe-tick.js, foe-tick-look.js, foe-tick-sound.js; its light: parts/kit-sky.js, kit-looks.js)
 LEVELS.push('spikes');// SPIKE ROOM, walls that stab whoever climbs on them (spike-room.js, spikes.js, spikes-art.js)
 LEVELS.push('flower');// FLOWER ROOM, the man-eating flower (flower-room.js, flower.js, flower-art.js, flower-sound.js)
 LEVELS.push('diamond');// DIAMOND ROOM, the big diamond that plugs a hole (diamond-room.js, diamond.js, diamond-art.js, diamond-foes.js, diamond-sound.js)
@@ -43,7 +44,9 @@ LEVELS.push('beetle');// SHIELD BEETLE, a scale of the giant's armour that flies
 LEVELS.push('part3','part4','part5');// The tutorial's bombs, its safe room and its drill, each alone while it is being built (tutorial.js, SPANS)
 LEVELS.push('tutorial');// TUTORIAL, the Climbing Room with a waking up, cards and a showcase on Tab (tutorial.js)
 LEVELS.push('banner');// WAR BANNER, a rolled-up banner high on him: shoot its cord, and climb the cloth (war-banner-room.js, war-banner.js, war-banner-look.js, war-banner-sound.js; old-kit.js, level-frame.js, shot-shine.js; its light: parts/kit-sky.js, kit-looks.js)
+LEVELS.push('siegearm');// SIEGE ARM, the throwing arm of an old war machine on him: into its spoon, strike the rope, fly (siege-arm-room.js, siege-arm.js, siege-arm-look.js, siege-arm-sound.js, old-kit.js; its light: parts/kit-sky.js, kit-looks.js)
 LEVELS.push('clock');// HIS CLOCK, a great dial in his shoulder whose hands go only when one shoots its catch (his-clock*.js; old-kit.js, level-frame.js, shot-shine.js; its light: parts/kit-sky.js, kit-looks.js)
+LEVELS.push('moth');// THE MOTH, a great old moth that every shot throws back (foe-moth*.js, noise.js; on the small leg of 'giant')
 // The other test rooms are in backups/test-rooms-2026-12-23; Level 1, the Caldera and the Temple in backups/levels-2026-12-23;
 // Stage 1 in backups/stage-1-2026-12-23 (its files stay here too: the tutorial uses its safe room).
 const LEVEL = (() => {
@@ -54,7 +57,7 @@ const LEVEL = (() => {
 })();
 // In the test rooms nothing you carry runs out: bombs, sticks, the bubble, the rack's weapons. (Crystals for upgrades are
 // still mined and spent.) Not in the normal stages.
-const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='journey'||LEVEL==='veteran'/* VET */||LEVEL==='hand'||LEVEL==='edges'||LEVEL==='pistons'/* PISTONS */||LEVEL==='bow'/* BOW */||LEVEL==='slide'/* SLIDE */||LEVEL==='harpoon'/* HARPOON */||LEVEL==='mine'/* MINE */||LEVEL==='ladders'/* LADDERS */||LEVEL==='rivet'/* RIVET */||LEVEL==='vines'/* VINES */||LEVEL==='bird'||LEVEL==='wheel'||LEVEL==='snail'/* SNAIL */||LEVEL==='crab'/* CRAB */||LEVEL==='clock'/* CLOCK */||LEVEL==='banner'/* BANNER */||LEVEL==='stone'/* STONE */||LEVEL==='listener'/* LISTENER */||LEVEL==='beetle'/* BEETLE */||LEVEL==='fall'/* FALL */||LEVEL==='bells'/* BELL */||/^part-/.test(LEVEL);
+const ENDLESS=['climb','bomb','safe','rope','worm','turret','spikes','flower','diamond','chute','wind','giant','horse','ring'].includes(LEVEL)||LEVEL==='full'||LEVEL==='journey'||LEVEL==='veteran'/* VET */||LEVEL==='hand'||LEVEL==='edges'||LEVEL==='pistons'/* PISTONS */||LEVEL==='bow'/* BOW */||LEVEL==='slide'/* SLIDE */||LEVEL==='harpoon'/* HARPOON */||LEVEL==='mine'/* MINE */||LEVEL==='ladders'/* LADDERS */||LEVEL==='rivet'/* RIVET */||LEVEL==='vines'/* VINES */||LEVEL==='bird'||LEVEL==='wheel'||LEVEL==='tick'/* TICK */||LEVEL==='snail'/* SNAIL */||LEVEL==='crab'/* CRAB */||LEVEL==='clock'/* CLOCK */||LEVEL==='banner'/* BANNER */||LEVEL==='siegearm'/* SIEGEARM */||LEVEL==='stone'/* STONE */||LEVEL==='listener'/* LISTENER */||LEVEL==='beetle'/* BEETLE */||LEVEL==='moth'/* MOTH */||LEVEL==='fall'/* FALL */||LEVEL==='bells'/* BELL */||/^part-/.test(LEVEL);
 // Remembers the choice and reloads into it.
 function chooseLevel(name){
   if(!LEVELS.includes(name)&&!/^part-[a-z0-9]+$/.test(name))return;
