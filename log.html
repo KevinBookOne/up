@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Up: the log</title>
+<style>
+  /* The page is the cave's rock; pictures are openings in it. Colours are taken from the game's own frames. */
+  :root { color-scheme: dark;
+    --rock: #1f1a13; --deep: #15110b; --edge: #4a3c27; --line: #362c1f; --lit: #6d5838;
+    --bone: #efe6d0; --dim: #c0b296; --faint: #9c8e74;
+    --ember: #ffb271; --fire: #e07b2c; --ice: #6cc8f2; --moss: #a5c85f;
+    --climbing: #e07b2c; --weapons: #e0524a; --gadgets: #3f9fd6; --creatures: #9a86dc; --rooms: #1fa08c; --tutorial: #b0a01c; --aside: #9c8e74; --game: #9c8e74;
+    --quote: #f3d3a0; --font: "Segoe UI", "SF Pro Text", Ubuntu, "Noto Sans", "Helvetica Neue", system-ui, sans-serif;
+    --cut: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin: 0; overflow-x: clip; background: var(--rock); color: var(--bone); font: 17px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+  .wrap { width: min(1320px, 100% - 80px); margin: 0 auto; }
+  h2, h3, h4, p, ul, ol, figure, blockquote { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  h2 { font-size: clamp(44px, 6.4vw, 88px); line-height: .98; font-weight: 800; letter-spacing: -.035em; }
+  h3 { font-size: clamp(24px, 2.3vw, 32px); line-height: 1.15; font-weight: 750; letter-spacing: -.018em; }
+  a { color: var(--ember); text-decoration: underline; text-decoration-color: #ffb27155; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-color: currentColor; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+  :focus-visible { outline: 2px solid var(--ember); outline-offset: 4px; }
+  kbd { font: 600 .82em/1 var(--font); padding: .18em .42em; border: 1px solid var(--lit); border-bottom-width: 2px; border-radius: 3px; color: var(--bone); white-space: nowrap; }
+  canvas.px { display: block; image-rendering: pixelated; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  q { quotes: "“" "”"; }
+  svg.ico { width: 18px; height: 18px; flex: none; shape-rendering: crispEdges; fill: currentColor; }
+
+  /* ---------- the bar ---------- */
+  nav.bar { position: sticky; top: 0; z-index: 20; background: var(--rock); }
+  nav.bar .wrap { display: flex; align-items: center; gap: 28px; height: 56px; }
+  nav.bar .home { display: block; margin-right: auto; }
+  nav.bar .home svg { display: block; height: 21px; width: auto; }
+  nav.bar a:not(.home):not(.btn) { color: var(--dim); text-decoration: none; font-weight: 600; font-size: 16px; padding: 14px 0; box-shadow: inset 0 0 0 transparent; white-space: nowrap; }
+  nav.bar a:not(.home):not(.btn):hover, nav.bar a.on:not(.btn) { color: var(--bone); }
+  nav.bar a.on:not(.btn) { box-shadow: inset 0 -3px 0 var(--fire); }
+  .btn { display: inline-block; text-decoration: none; font-weight: 700; color: var(--bone); padding: 12px 22px; clip-path: var(--cut); background: var(--edge); transition: background .15s; }
+  .btn:hover { background: var(--lit); }
+  .btn.main { background: var(--ember); color: #241607; }
+  .btn.main:hover { background: #ffc592; }
+  .btn:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #241607, inset 0 0 0 6px var(--bone); }
+  nav.bar .btn { padding: 7px 16px; font-size: 15px; }
+
+  h1 { margin: 0; }
+
+  /* ---------- parts ---------- */
+  section.part { padding-top: clamp(96px, 13vh, 150px); }
+  .lead { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 16px 64px; margin-bottom: 36px; }
+  .say { font-size: clamp(19px, 1.7vw, 24px); line-height: 1.35; color: var(--quote); max-width: 27em; text-wrap: balance; }
+  .lead .say { justify-self: end; }
+
+
+  .block { margin-top: clamp(72px, 10vh, 112px); }
+  .hint { color: var(--dim); font-size: 16px; margin-top: 6px; }
+
+  details.table { margin-top: 22px; }
+  summary { cursor: pointer; color: var(--ember); font-weight: 600; width: fit-content; }
+  details.table table { border-collapse: collapse; margin-top: 14px; width: 100%; font-size: 15px; }
+  details.table th, details.table td { text-align: left; padding: 8px 18px 8px 0; border-top: 1px solid var(--line); vertical-align: top; font-weight: 400; color: var(--dim); }
+  details.table th[scope=row] { color: var(--bone); font-weight: 600; }
+  details.table .scroll { overflow-x: auto; }
+
+  .chip { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--dim); white-space: nowrap; }
+  .chip::before { content: ""; width: 8px; height: 8px; background: currentColor; }
+  .chip.game::before, .chip.done::before { background: var(--moss); } .chip.test::before { background: var(--ice); } .chip.build::before { background: var(--fire); } .chip.later::before, .chip.backup::before { background: none; box-shadow: inset 0 0 0 2px var(--faint); }
+
+  .choices li { border-top: 1px solid var(--line); padding: 18px 0 30px; margin-top: 18px; }
+  .choices h4 { font-size: 19px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+  .choices ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; margin: 14px 0 12px; }
+  .choices ol li { border: 0; padding: 0; margin: 0; color: var(--dim); font-size: 16px; }
+  .choices ol.words { display: flex; flex-wrap: wrap; gap: 8px 36px; }
+  .choices ol.clips { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+  .choices ol :is(img, video) { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; clip-path: var(--cut); margin-bottom: 8px; }
+  .choices ol b { color: var(--ember); font-size: 20px; margin-right: 8px; }
+  .choices .made ol li:not(.pick) :is(img, video) { opacity: .45; }
+  .choices .pick { color: var(--bone); font-weight: 700; }
+  .ideas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(40px, 6vw, 96px); margin-top: 22px; }
+  details .ideas { list-style: none; padding: 0; }
+  .ideas li { border-top: 1px solid var(--line); padding: 18px 0 22px; }
+  .ideas h4 { font-size: 19px; font-weight: 700; }
+  .ideas p { color: var(--dim); font-size: 16px; margin-top: 4px; }
+  p.quote, .ideas p.quote, dialog .info p.quote { color: var(--quote); }
+  .ideas .quote { font-size: 17px; }
+  .ideas img { display: block; width: 100%; max-width: 420px; margin-top: 12px; border-radius: 4px; }
+
+  /* ---------- videos ---------- */
+  .filter { display: flex; flex-wrap: wrap; gap: 8px 8px; margin: 0 0 8px; }
+  .filter button { display: flex; align-items: center; gap: 9px; padding: 9px 15px; font-weight: 650; font-size: 16px; color: var(--dim); background: #2a2319; clip-path: var(--cut); }
+  .filter button:hover { color: var(--bone); background: var(--line); }
+  .filter button[aria-pressed=true] { background: var(--bone); color: #1f1a13; }
+  .filter button[aria-pressed=true] .ico { color: #1f1a13 !important; }
+  /* one row, one video: the film left, the words right */
+  .wide { width: min(1760px, 100% - 80px); }
+  .dayline { display: flex; align-items: center; gap: 20px; margin: 52px 0 6px; font-size: 20px; letter-spacing: 0; }
+  .dayline::after { content: ""; flex: 1; height: 1px; background: var(--edge); }
+  .row { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); gap: 0 clamp(32px, 3.4vw, 64px); padding: 28px 0 40px; align-items: start; }
+  .reel { display: block; width: 100%; position: relative; clip-path: var(--cut); background: var(--deep); overflow: hidden; }
+  .reel img, .reel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .reel video { opacity: 0; } .reel.live video { opacity: 1; }
+  .reel .go { position: absolute; right: 14px; bottom: 14px; width: 52px; height: 52px; background: #15110bc4; clip-path: var(--cut); display: grid; place-items: center; transition: background .15s, color .15s; }
+  .reel .go svg { width: 22px; height: 22px; fill: currentColor; shape-rendering: crispEdges; }
+  .reel.live .go { visibility: hidden; }
+  :is(a, button).reel:hover .go { background: var(--ember); color: #241607; }
+  :is(a, button).reel:focus-visible { outline: none; }
+  :is(a, button).reel:focus-visible::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--ember); clip-path: var(--cut); }
+  .reel.pend { background: repeating-conic-gradient(#2a2319 0 25%, #241e15 0 50%) 0 0/18px 18px; display: grid; place-items: center; color: var(--dim); font-size: 16px; font-weight: 600; }
+  .reel.pend span { background: var(--rock); padding: 6px 12px; }
+  .row .what { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 16px; font-weight: 600; line-height: 1.2; }
+  .row .what time { margin-left: auto; font-weight: 400; color: var(--faint); }
+  .row h4 { font-size: clamp(23px, 1.9vw, 31px); line-height: 1.15; font-weight: 750; letter-spacing: -.02em; margin-top: 12px; }
+  .row p { max-width: 44em; font-size: 16px; line-height: 1.45; margin-top: 8px; color: var(--dim); }
+  .row p.line { font-size: 18px; color: var(--bone); }
+  .row p.quote { font-size: 17px; color: var(--quote); } .row q { margin-right: .5em; }
+  .row .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 14px; font-size: 16px; }
+  .shot { display: block; width: 100%; position: relative; clip-path: var(--cut); background: var(--deep); aspect-ratio: 16/9; overflow: hidden; }
+  .shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s cubic-bezier(.2,.7,.2,1), filter .2s; }
+  :is(a, button).shot:hover img, button.shot:hover video { transform: scale(1.035); filter: brightness(1.12); }
+  :is(a, button).shot:focus-visible { outline: none; }
+  :is(a, button).shot:focus-visible::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--ember); clip-path: var(--cut); }
+  .shot .go { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; background: #15110bc4; clip-path: var(--cut); display: grid; place-items: center; transition: background .15s, color .15s; }
+  .shot .go svg { width: 18px; height: 18px; fill: currentColor; shape-rendering: crispEdges; }
+  :is(a, button).shot:hover .go { background: var(--ember); color: #241607; }
+  .shot.pend { background: repeating-conic-gradient(#2a2319 0 25%, #241e15 0 50%) 0 0/18px 18px; display: grid; place-items: center; color: var(--dim); font-size: 15px; font-weight: 600; cursor: default; }
+  .shot.pend span { background: var(--rock); padding: 6px 12px; }
+  /* a film that is on YouTube: a link in place of the button */
+  a:is(.reel, .shot, .away) { color: inherit; text-decoration: none; } .day li a.shot { margin-left: 0; } .choices ol .shot { margin-bottom: 8px; }
+  dialog .film .away { display: block; position: relative; } dialog .film .away .go { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; background: #15110bc4; clip-path: var(--cut); display: grid; place-items: center; } .away .go svg { width: 34px; height: 34px; fill: currentColor; shape-rendering: crispEdges; } .away:hover .go { color: var(--ember); }
+  .strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .strip > div { width: 92px; font-size: 14px; line-height: 1.25; color: var(--dim); }
+  .strip .shot { margin-bottom: 5px; } .strip > div:hover { color: var(--bone); }
+  .strip img[data-draw] { background: #b9b7b4; object-fit: contain; }
+  .row .strip { margin-top: 16px; } .row .strip > div { width: 118px; }
+  .row .late { color: var(--faint); font-size: 14px; }
+  .plain { margin-top: 28px; }
+  .plain li { border-top: 1px solid var(--line); padding: 14px 0; display: grid; grid-template-columns: 17em 1fr; gap: 6px 30px; font-size: 16px; }
+  .plain b { font-weight: 700; } .plain span { color: var(--dim); } .plain a { margin-right: 14px; white-space: nowrap; }
+
+  /* ---------- the log ---------- */
+  .day { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0 40px; padding-top: 44px; }
+  .day header { position: sticky; top: 76px; align-self: start; }
+  .day header b { display: block; font-size: 92px; line-height: .86; font-weight: 800; letter-spacing: -.05em; }
+  .day header span { display: block; color: var(--dim); margin-top: 12px; }
+  .day ol { position: relative; }
+  .day ol::before { content: ""; position: absolute; left: 11px; top: 22px; bottom: 22px; width: 2px; background: var(--line); }
+  .day li { display: grid; grid-template-columns: 24px minmax(0, 1fr) 108px; gap: 0 20px; align-items: center; min-height: 72px; padding: 6px 0; position: relative; }
+  .day li > .ico { width: 24px; height: 24px; padding: 3px; background: var(--rock); position: relative; }
+  .day li p { font-size: 18px; line-height: 1.4; max-width: 44em; }
+  .day li small { display: block; font-size: 14px; color: var(--faint); }
+  .day li a { font-size: 16px; margin-left: 8px; white-space: nowrap; }
+  .day li .shot { width: 108px; }
+  .day li .shot .go, .strip .shot .go { width: 22px; height: 22px; right: 5px; bottom: 5px; clip-path: none; }
+  .day li .shot .go svg, .strip .shot .go svg { width: 10px; height: 10px; }
+  .day li .shot.pend, .strip .shot.pend { font-size: 12px; line-height: 1.15; text-align: center; }
+  .day li .shot.pend span, .strip .shot.pend span { padding: 3px 6px; }
+  .day .more { margin: 14px 0 0 44px; }
+
+  footer { margin-top: 110px; position: relative; overflow: hidden; }
+  footer .wrap { padding-bottom: 26px; color: var(--dim); font-size: 16px; display: flex; flex-wrap: wrap; gap: 6px 26px; }
+
+  /* ---------- the viewer ---------- */
+  dialog { border: 0; padding: 0; margin: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; background: #120e09f7; color: var(--bone); overflow: auto; }
+  dialog::backdrop { background: #120e09; }
+  dialog .box { width: min(1500px, 100% - 48px); min-height: 100%; margin: 0 auto; padding: 18px 0 28px; display: flex; flex-direction: column; }
+  dialog .head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  dialog .head h3 { margin-right: auto; }
+  dialog .head button { padding: 9px 15px; background: #2a2319; clip-path: var(--cut); font-weight: 650; font-size: 15px; }
+  dialog .head button:hover { background: var(--edge); }
+  dialog .film { position: relative; display: grid; place-items: center; }
+  dialog .film video, dialog .film img { display: block; max-width: 100%; max-height: min(66dvh, 844px); width: auto; height: auto; }
+  dialog .film video { width: 100%; }
+  dialog .film .pend { width: min(100%, 700px); }
+  dialog .info { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 14px 56px; margin-top: 18px; }
+  dialog .info p { font-size: 17px; color: var(--dim); } dialog .info .quote { font-size: 18px; }
+  dialog .info p + p { margin-top: 8px; }
+  dialog .strip { margin: 14px 0 0; } dialog .strip > div { width: 118px; } dialog .strip .on { color: var(--bone); }
+  dialog .strip .on .shot::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--ember); clip-path: var(--cut); }
+  dialog .foot { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 16px; }
+
+  /* ---------- smaller screens ---------- */
+
+  @media (max-width: 860px) {
+    .wrap { width: calc(100% - 40px); }
+    .row { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px 0 36px; }
+    .lead { grid-template-columns: 1fr; } .lead .say { justify-self: start; }
+    .ideas { grid-template-columns: 1fr; }
+    .day { grid-template-columns: 1fr; } .day header { position: static; margin-bottom: 14px; } .day header b { font-size: 72px; }
+    .plain li { grid-template-columns: 1fr; }
+    dialog .info { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 16px; } .wrap { width: calc(100% - 32px); }
+    nav.bar .wrap { gap: 18px; } nav.bar .home, nav.bar .btn { display: none; } nav.bar .wrap { justify-content: space-between; }
+    .day li { grid-template-columns: 24px minmax(0, 1fr) 76px; gap: 0 12px; } .day li .shot { width: 76px; } .day li p { font-size: 16px; }
+    dialog .box { width: calc(100% - 24px); padding-top: 10px; } dialog .head { flex-wrap: wrap; } dialog .head h3 { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Parts"><div class="wrap">
+  <a class="home" href="report.html" aria-label="Up: the report"></a>
+  <a href="#videos">Videos</a><a href="#log">Update log</a><a href="#choices">Choices</a>
+  <a class="btn main" href="report.html">The report</a>
+</div></nav>
+
+<main>
+<!-- ============================ 2 ============================ -->
+<section class="part" id="videos"><div class="wrap wide">
+  <div class="lead"><h2>Videos</h2></div>
+  <style>#byHand video{display:block;width:100%;aspect-ratio:16/9;background:#171310;border-radius:12px}#byHand .play{display:inline-block;padding:8px 0;font-weight:700}</style>
+  <div id="byHand" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin:0 0 44px"></div>
+  <div class="filter" role="group" aria-label="Show"></div>
+  <div id="shelf"></div>
+</div></section>
+
+<!-- ============================ 3 ============================ -->
+<section class="part" id="log"><div class="wrap">
+  <div class="lead"><h2>Update log</h2></div>
+  <div id="days"></div>
+</div></section>
+
+<!-- ============================ 4 ============================ -->
+<section class="part" id="choices"><div class="wrap">
+  <div class="lead"><h2>Choices</h2></div>
+  <ul class="choices"></ul>
+  <details class="table" id="built"><summary>Ideas that are built now</summary><ul class="ideas"></ul></details>
+</div></section>
+</main>
+
+<footer><div class="wrap"><a href="recordings/">All video files</a><a href="README.md">README</a><a href="CHANGELOG.md">Changelog</a><a href="backups/report-2026-12-23/index.html">The old report</a></div><canvas class="px" aria-hidden="true"></canvas></footer>
+
+<dialog aria-label="Viewer"><div class="box">
+  <div class="head"><h3></h3><button class="prev" type="button">Previous</button><button class="next" type="button">Next</button><button class="shut" type="button">Close</button></div>
+  <div class="film"></div><div class="strip"></div><div class="info"></div>
+</div></dialog>
+<script src="docs/report/dates.js"></script><script src="docs/report/tube.js"></script><script src="docs/films/list.js"></script>
+</script>
+<script>
+'use strict';
+// ======================================================================================================
+//  CONTENT. Everything the page shows is in these lists; the code further down only draws it.
+//  1. A CHANGE: copy one line to the top of LOG: ['2026-12-24','weapons','What changed.','before-after/file.mp4'].
+//  2. A VIDEO: put its file name into the `media` of its card in CARDS (or copy a card). Paths start in recordings/.
+//  3. After every new or changed video run  sh docs/report/posters.sh . It makes the pictures and docs/report/dates.js, the date and
+//     time of each file: the newest video is on top. A video that no card names gets a row of its own, with its words from LOG.
+//  4. A video that is not there yet shows "video pending" and appears by itself later. An idea: PLANNED (img: its drawing; done: 1 once it is built). A choice for the owner: CHOICES.
+//  5. Kinds: climbing weapons gadgets creatures rooms tutorial aside (LOG also: game). Quotes (q): the owner's own words.
+// ======================================================================================================
+
+const KINDS = {climbing: 'Climbing', weapons: 'Weapons', gadgets: 'Gadgets', creatures: 'Creatures', rooms: 'Rooms and stages', tutorial: 'Tutorial', aside: 'Set aside', game: 'Game'};
+const CHIPS = {game: 'In the game', test: 'Test room', build: 'Being built', later: 'Set aside for now', backup: 'Backup'};
+
+// The backups that play.
+const ROOMS = 'backups/test-rooms-2026-12-23/index.html', OLD = 'backups/levels-2026-12-23/index.html';
+
+// Choices put to the owner. page: where to look at them full size (or listen). pick: the letters chosen, '' while open.
+const CHOICES = [
+  {name: 'Sliding on a rope', pick: '1', page: 'docs/concepts/slide-ride/index.html', dir: 'docs/concepts/slide-ride/',
+    options: [['1', 'Both hands'], ['2', 'One hand']]},
+  {name: 'The new shield beetle', pick: '2', page: 'docs/concepts/beetle-looks/index.html', dir: 'docs/concepts/beetle-looks/',
+    options: [['1', 'The ram', '1.jpg'], ['2', 'The bomb', '2.jpg'], ['3', 'The blade', '3.jpg']]},
+  {name: 'The sound of the shield beetle', pick: '1', page: 'docs/concepts/beetle-sounds/index.html', dir: 'docs/concepts/beetle-sounds/',
+    options: [['1', 'Deep and slow'], ['2', 'Rough and angry'], ['3', 'Fast and sharp']]},
+  {name: 'Six modern pickaxes', pick: '3', page: 'docs/concepts/pickaxe-looks-2/index.html', dir: 'docs/concepts/pickaxe-looks-2/',
+    options: [['1', 'The ice tool', '1.jpg'], ['2', 'The twin of revolver K', '2.jpg'], ['3', 'The black one', '3.jpg'], ['4', 'The light one', '4.jpg'], ['5', 'The rescue tool', '5.jpg'], ['6', 'The heavy breaker', '6.jpg']]},
+  {name: 'Four big modern revolvers', pick: 'K, 1.7 times', page: 'docs/concepts/revolver-looks-3/index.html', dir: 'docs/concepts/revolver-looks-3/',
+    options: [['K', 'Long and heavy', 'K.jpg'], ['L', 'The black block', 'L.jpg'], ['M', 'The hand cannon', 'M.jpg'], ['N', 'The fine one', 'N.jpg']]},
+  {name: 'New enemies and objects for the giant', pick: 'all', page: 'docs/concepts/giant-veteran/ideas/index.html', dir: 'docs/concepts/giant-veteran/ideas/',
+    options: [['1', 'The listener', '1.jpg'], ['3', 'The slime snail', '3.jpg'], ['4', 'The dark ones', '4.jpg'], ['5', 'The old mine', '5.jpg'], ['6', 'The nest mother', '6.jpg'], ['7', 'The armour crab', '7.jpg'], ['8', 'The slide rope', '8.jpg'], ['9', 'The siege arm', '9.jpg'], ['10', 'The harpoon', '10.jpg'], ['11', 'Jam the wheels', '11.jpg'], ['12', 'His waterfall', '12.jpg'], ['13', 'The false stone', '13.jpg'], ['14', 'The watch lamp', '14.jpg'], ['15', 'The thief bird', '15.jpg'], ['16', 'Siege ladders', '16.jpg'], ['17', 'The tipping plate', '17.jpg'], ['18', 'The war banner', '18.jpg']]},
+  {name: 'The big bird: "the bird is good"', pick: '1', page: 'docs/concepts/big-bird/index.html', dir: 'docs/concepts/big-bird/',
+    options: [['1', 'From near', 'still-1-near.jpg'], ['2', 'From below', 'still-2-below.jpg'], ['3', 'It carries you', 'still-3-carries.jpg']]},
+  {name: 'How the revolver K moves: "it\'s good!"', pick: 'B, loading: C', page: 'docs/concepts/revolver-moves/index.html', dir: 'docs/concepts/revolver-moves/',
+    options: [['A', 'The old soldier', 'Rev-A.jpg', 'Rev-A.mp4'], ['B', 'The practised hand', 'Rev-B.jpg', 'Rev-B.mp4'], ['C', 'The hard way', 'Rev-C.jpg', 'Rev-C.mp4']]},
+  {name: 'The sound of the revolver', pick: '4c', page: 'docs/concepts/revolver-sounds-3/index.html', dir: 'docs/concepts/revolver-sounds-3/',
+    options: [['1', 'Heavy punch'], ['2', 'Magnum'], ['3', 'Sharp crack'], ['4', 'Crack and body'], ['4b', 'Bigger'], ['4c', 'A cannon'], ['5', 'Old iron'], ['6', 'Short and dry']]},
+  {name: 'The old gun in his hip', pick: 'all three: A, B, C', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
+    options: [['A', 'The siege bow', 'Gun-A-still.jpg', 'Gun-A.mp4'], ['B', 'The bronze mouth', 'Gun-B-still.jpg', 'Gun-B.mp4'], ['C', 'The iron tick', 'Gun-C-still.jpg', 'Gun-C.mp4']]},
+  {name: 'The flying ones at his head', pick: 'all three: A, B, C', page: 'docs/concepts/giant-veteran/enemies/index.html', dir: 'docs/concepts/giant-veteran/enemies/',
+    options: [['A', 'The helmet moth', 'Flyer-A-still.jpg', 'Flyer-A.mp4'], ['B', 'The shield beetle', 'Flyer-B-still.jpg', 'Flyer-B.mp4'], ['C', 'The sail', 'Flyer-C-still.jpg', 'Flyer-C.mp4']]},
+  {name: 'Where his armour is torn off', pick: 'all three: C at foot and knee, B at the hip, A at core and head', page: 'docs/concepts/giant-veteran/armour/index.html', dir: 'docs/concepts/giant-veteran/armour/',
+    options: [['A', 'Torn scales', 'A1.jpg'], ['B', 'Burst plate', 'B1.jpg'], ['C', 'Grown over', 'C1.jpg']]},
+  {name: 'The sound of the slide', pick: '4', page: 'docs/concepts/slide-sounds/index.html', dir: 'docs/concepts/slide-sounds/',
+    options: [['1', 'Steel on stone', 'slide.jpg', 'L1.mp4'], ['2', 'Deep groove', 'slide.jpg', 'L2.mp4'], ['3', 'Jumps and catches', 'slide.jpg', 'L3.mp4'], ['4', 'Running grit', 'slide.jpg', 'L4.mp4'], ['5', 'Hot metal', 'slide.jpg', 'L5.mp4'], ['6', 'Through the handle', 'slide.jpg', 'L6.mp4']]},
+  {name: 'The marks of your pickaxe', pick: 'D', page: 'docs/concepts/pick-marks/index.html', dir: 'docs/concepts/pick-marks/',
+    options: [['A', 'Carved', 'all.jpg'], ['B', 'Torn', 'all.jpg'], ['C', 'Claw', 'all.jpg'], ['D', 'Hot', 'all.jpg']]},
+  {name: 'The giant\'s armour', pick: 'C and B, mixed', page: 'docs/concepts/giant-armour/index.html', dir: 'docs/concepts/giant-armour/',
+    options: [['A', 'Hull', 'all.jpg'], ['B', 'Fortress', 'all.jpg'], ['C', 'Scales', 'all.jpg'], ['Mix', 'Scales and fortress', 'M-near.jpg']]},
+  {name: 'The giant\'s footstep, quiet', pick: '8', page: 'docs/concepts/giant-roar/index.html', dir: 'docs/concepts/giant-roar/',
+    options: [['5', 'Sack of sand', 'land.jpg', '5.mp4'], ['6', 'Tree trunk on moss', 'land.jpg', '6.mp4'], ['7', 'Far cannon', 'land.jpg', '7.mp4'], ['8', 'Dull earth', 'land.jpg', '8.mp4'], ['9', 'Only a tremble', 'land.jpg', '9.mp4']]},
+  {name: 'The giant\'s roar', pick: 'F, and now and then C', page: 'docs/concepts/giant-roar/index.html', dir: 'docs/concepts/giant-roar/',
+    options: [['A', 'Old iron ship', 'step.jpg', 'A.mp4'], ['B', 'War horn', 'step.jpg', 'B.mp4'], ['C', 'Lonely whale', 'step.jpg', 'C.mp4'], ['D', 'Old beast', 'step.jpg', 'D.mp4'], ['E', 'Waking machine', 'step.jpg', 'E.mp4'], ['F', 'Moving mountain', 'step.jpg', 'F.mp4'], ['G', 'Today\'s voice, louder', 'step.jpg', 'G.mp4']]},
+  {name: 'Your horse', pick: 'C', page: 'docs/concepts/horse/index.html', dir: 'docs/concepts/horse/',
+    options: [['A', 'Stone', 'horse-A.jpg', 'horse-A.mp4'], ['B', 'Old machine', 'horse-B.jpg', 'horse-B.mp4'], ['C', 'Wind', 'horse-C.jpg', 'horse-C.mp4'], ['D', 'Living', 'horse-D.jpg', 'horse-D.mp4']]},
+  {name: 'Old machines on the giant', pick: 'D, with the shoulder of C', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
+    options: [['A', 'Shield bearer', 'tech-A.jpg'], ['B', 'Watchman', 'tech-B.jpg'], ['C', 'Fighter', 'tech-C.jpg'], ['D', 'Veteran', 'tech-D.jpg']]},
+  {name: 'The giant\'s eye', pick: 'B', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
+    options: [['A', 'With a lid', 'eyelid-A.jpg'], ['B', 'Fully open', 'eyelid-B.jpg']]},
+  {name: 'The core of the stone giant', pick: 'E, with the rocks of C', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
+    options: [['A', 'As drawn', 'core-A.jpg'], ['B', 'Rings', 'core-B.jpg'], ['C', 'Shards', 'core-C.jpg'], ['D', 'Crystal', 'core-D.jpg'], ['E', 'Old machine', 'core-E.jpg']]},
+  {name: 'The face of the stone giant', pick: 'D', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
+    options: [['A', 'Dome', 'head-A.jpg'], ['B', 'Star disc', 'head-B.jpg'], ['C', 'Beacon', 'head-C.jpg'], ['D', 'Open shell', 'head-D.jpg']]},
+  {name: 'The stone giant', pick: 'D, the thin one', page: 'docs/concepts/stone-giant/index.html', dir: 'docs/concepts/stone-giant/',
+    options: [['A', 'Old mountain', 'old-mountain.jpg'], ['B', 'Standing stones', 'old-stones.jpg'], ['C', 'Old ruin', 'old-ruin.jpg'], ['D', 'The thin one', 'thin.jpg']]},
+  {name: 'The sound of the handgun', pick: 'E', page: 'docs/concepts/gun-sounds/index.html', dir: 'docs/concepts/gun-sounds/',
+    options: [['A', 'Little hammer'], ['B', 'Magnum'], ['C', 'Whip'], ['D', 'Old iron'], ['E', 'Dry punch']]},
+  {name: 'The sound of the assault rifle', pick: 'G', page: 'docs/concepts/gun-sounds/index.html#rifle', dir: 'docs/concepts/gun-sounds/',
+    options: [['F', 'Hammer'], ['G', 'Heavy'], ['H', 'Whip'], ['I', 'Old rattler'], ['J', 'Dry punches']]},
+  {name: "The turret's sound", pick: 'D', page: 'docs/concepts/turret-sounds/index.html', dir: 'docs/concepts/turret-sounds/',
+    options: [['A', 'Heavy machine gun'], ['B', 'Cannon'], ['C', 'Sentry gun'], ['D', 'Iron hammer'], ['E', 'Three at once']]},
+  {name: 'The big diamond that plugs a hole', pick: 'all five', page: 'docs/concepts/diamond/index.html', dir: 'docs/concepts/diamond/',
+    options: [['A', 'Clear diamond', 'ice.jpg', 'ice.mp4'], ['B', 'Raw stone', 'raw.jpg', 'raw.mp4'], ['C', 'Beating stone', 'heart.jpg', 'heart.mp4'], ['D', 'The seal', 'seal.jpg', 'seal.mp4'], ['E', 'The eye', 'eye.jpg', 'eye.mp4']]},
+  {name: 'The sound of the pop', pick: 'N', page: 'docs/concepts/pop-sounds/index.html', dir: 'docs/concepts/pop-sounds/',
+    options: [['A', 'Dry balloon'], ['B', 'Ripe fruit'], ['C', 'Hollow cork'], ['D', 'Soft puff'], ['E', 'Dry shell'], ['F', 'Water balloon'], ['G', 'Melon'], ['H', 'Skin sac'], ['I', 'Rubber balloon'], ['J', 'Seed pod'], ['K', 'Leather bag'], ['L', 'Ripe tomato'], ['M', 'Slime'], ['N', 'Wet mud']]},
+  {name: 'How enemies explode', pick: 'A', page: 'docs/concepts/burst/index.html', dir: 'docs/concepts/burst/',
+    options: [['A', 'Pop', 'pop.jpg', 'pop.mp4'], ['B', 'Slime', 'splat.jpg', 'splat.mp4'], ['C', 'Little bomb', 'fire.jpg', 'fire.mp4'], ['D', 'Blocks', 'blocks.jpg', 'blocks.mp4'], ['E', 'Spores', 'spores.jpg', 'spores.mp4']]},
+  {name: 'The man-eating flower', pick: 'A, B and C', page: 'docs/concepts/flower/index.html', dir: 'docs/concepts/flower/',
+    options: [['A', 'Lidded jug', 'jug-sees.jpg', 'jug.mp4'], ['B', 'Lash trap', 'lashes-sees.jpg', 'lashes.mp4'], ['C', 'Toothed bloom', 'bloom-sees.jpg', 'bloom.mp4'], ['D', 'Fat turnip', 'turnip-sees.jpg', 'turnip.mp4'], ['E', 'Hooded neck', 'hood-sees.jpg', 'hood.mp4']]},
+  {name: 'The parachute', pick: 'A', page: 'docs/concepts/parachute/index.html', dir: 'docs/concepts/parachute/',
+    options: [['A', 'Old cloth', 'cloth.jpg', 'cloth.mp4'], ['B', 'Big leaf', 'leaf.jpg', 'leaf.mp4'], ['C', 'Dandelion', 'seed.jpg', 'seed.mp4'], ['D', 'Wing', 'wing.jpg', 'wing.mp4'], ['E', 'Mushroom', 'cap.jpg', 'cap.mp4']]},
+  {name: 'The wall that stabs you', pick: 'A, B, D and E, one a patch', page: 'docs/concepts/spike-wall/index.html', dir: 'docs/concepts/spike-wall/',
+    options: [['A', 'Old trap', 'trap-out.jpg'], ['B', 'Thorn creeper', 'vines-out.jpg'], ['C', 'Fangs', 'fangs-out.jpg'], ['D', 'Burrs', 'burrs-out.jpg'], ['E', 'Bamboo', 'canes-out.jpg']]},
+  {name: 'The new turret', pick: 'D', page: 'docs/concepts/turret/index.html', dir: 'docs/concepts/turret/',
+    options: [['A', 'Iron stove', 'stove.jpg'], ['B', 'Two fists', 'fists.jpg'], ['C', 'Crab', 'crab.jpg'], ['D', 'Big drum', 'drum.jpg'], ['E', 'Little drill', 'borer.jpg']]},
+  {name: 'The worm that digs in the wall', pick: 'A, D and E, at random', page: 'docs/concepts/worm/index.html', dir: 'docs/concepts/worm/',
+    options: [['A', 'Pale one', 'family.jpg'], ['B', 'Stone back', 'stone.jpg'], ['C', 'Horn drill', 'drill.jpg'], ['D', 'Hundred legs', 'legs.jpg'], ['E', 'Round mouth', 'mouth.jpg'], ['F', 'Crystal back', 'crystal.jpg']]},
+  {name: 'Quiet creature sounds: one, a swarm, one that holds you', pick: 'Q2 for one, the swarm as it was, Q3 when it holds you', page: 'docs/concepts/creature-sounds/quiet.html', dir: 'docs/concepts/creature-sounds/',
+    options: [['Q1', 'Soft pads'], ['Q2', 'Dry skin'], ['Q3', 'Small stones'], ['Q4', 'Air and breath'], ['Q5', 'Small clicks']]},
+  {name: 'The screen: health, energy and what you carry', pick: 'B + C', page: 'docs/concepts/hud/index.html', dir: 'docs/concepts/hud/',
+    options: [['A', 'One corner', 'corner.jpg'], ['B', 'Belt', 'belt.jpg'], ['C', 'Ten blocks', 'blocks.jpg'], ['D', 'Climber\'s gear', 'gear.jpg'], ['E', 'Two tubes', 'tubes.jpg'], ['F', 'Quiet', 'quiet.jpg']]},
+  {name: 'The tutorial\'s lettering', pick: 'A', page: 'docs/concepts/word-style/index.html', dir: 'docs/concepts/word-style/pictures/',
+    options: [['A', 'Thin and calm', 'choice-a.jpg'], ['B', 'Tall and narrow', 'choice-b.jpg'], ['C', 'Cut in stone', 'choice-c.jpg'], ['D', 'Fine and clear', 'choice-d.jpg'], ['E', 'Hacked', 'choice-e.jpg'], ['F', 'Round and chunky', 'choice-f.jpg']]},
+  {name: 'How a creature sounds when it walks', pick: 'W2 for one, W6 for the swarm', page: 'docs/concepts/creature-sounds/index.html', dir: 'docs/concepts/creature-sounds/',
+    options: [['W1', 'Wet slap'], ['W2', 'Claw ticks'], ['W3', 'Sticky peel'], ['W4', 'Bone clicks'], ['W5', 'Skin drag'], ['W6', 'Wet feet, new'], ['W7', 'Claws, new'], ['W8', 'Thump and flap, new']]},
+  {name: 'How it sounds when it eats you', pick: 'E5', page: 'docs/concepts/creature-sounds/index.html', dir: 'docs/concepts/creature-sounds/',
+    options: [['E1', 'Wet chewing'], ['E2', 'Long slurp'], ['E3', 'Crunchy gnaw'], ['E4', 'Throat gurgle'], ['E5', 'Purr and bites'], ['E6', 'Suck and gulp, new'], ['E7', 'Gnaw and growl, new'], ['E8', 'Deep and muffled, new']]},
+  {name: 'The mark for a ledge', pick: 'C', page: 'docs/concepts/ledge-mark/index.html', dir: 'docs/concepts/ledge-mark/',
+    options: [['A', 'Ember arrow', 'arrow.jpg'], ['B', 'Only the key', 'key.jpg'], ['C', 'Glowing edge', 'edge.jpg'], ['D', 'Chalk arrow', 'chalk.jpg'], ['E', 'Embers', 'sparks.jpg'], ['F', 'Climber sign', 'hand.jpg']]},
+];
+
+// Ideas that are built now. (What is still to come stands on the report: docs/report/.)
+const PLANNED = [
+  {name: 'The stone giant, end of stage two', q: 'it needs to be very very big, walking on an endless grassland', q2: 'like climbing an actual mountain', note: 'No face, no toenails, moss all over, tall and long. From the ground you see only his leg; the rest is in the clouds. In 3D now, with his walk; now in the game as a room of its own.', img: 'docs/concepts/stone-giant/walk.jpg', open: ['His walk and the pictures', 'docs/concepts/stone-giant/index.html']},
+  {done: 1, name: 'Places only his momentum gets you past', q: 'there should be some parts that we can only pass by using the giant\'s momentum to fly up', note: 'A belt of smooth iron that no pickaxe holds in, too high to jump. When his foot comes down you let go, he throws you up, and you catch the rock above it. Finished: one on every climb, two at his hip.', open: [['Practise it', 'index.html?level=giant'], ['On the giant', 'index.html?level=journey']]},
+  {done: 1, name: 'Swinging on the rope while the giant moves', q: 'let me feel the flow of the giant moving when I am on the rope', note: 'His moves swing you: he goes forward, you trail behind and come back; he lifts, you get heavy; he comes down, you float. Finished, in the small giant room and on the whole giant.', open: [['Try it', 'index.html?level=giant']]},
+  {name: 'Parts of the giant to climb: a wheel, a clock, a weight system', q: 'a wheel that when I climb on it, it will turn; a clock that will move by itself, and I can hang on it', q2: 'go up only if the wheel spins', note: 'Your drawing: two toothed rails, a wheel between them, a rope over it with a weight on each end. All eight can be played now, each in its own test room. Next: you say which ones go onto the giant.', open: [['Wheel', 'index.html?level=part-wheel'], ['Clock', 'index.html?level=part-clock'], ['Weights', 'index.html?level=part-weights'], ['Bell', 'index.html?level=part-bell'], ['Buckets', 'index.html?level=part-buckets'], ['Tendons', 'index.html?level=part-tendon'], ['Screw', 'index.html?level=part-screw'], ['Lung', 'index.html?level=part-bellows']], img: 'docs/concepts/giant-parts/drawing-weights.png'},
+  {done: 1, name: 'Climbing the giant while he moves', q: 'if it moves up, you will slide down; if it moves left, you will slide right', note: 'His movement drags at your pickaxes. You feel it coming and set both picks in time. Trees and bulging rocks on him are places to rest. Its test room is ready.', open: [['Open its test room', 'index.html?level=giant']]},
+  {name: 'The wind wall round the giant', q: 'a big circle around the giant, you can\'t walk out of it, kind of like a wind shield', q2: 'you can see the wall only if you get close to it', note: 'It moves with him. Near it you hear the wind, then you see it, and it pushes you back. Its test room is ready; next it goes round the giant.', open: [['Open its test room', 'index.html?level=wind']]},
+  {done: 1, name: 'The game plays by itself', q: '自動遊玩模式', note: 'One key, and your climber climbs alone: holds on as he moves, rests, climbs on. Look around, watch it faster, or take over at any moment. In the giant\'s leg room and on the whole giant.', open: [['Open, then press P', 'index.html?level=giant']]},
+  {done: 1, name: 'A horse to catch up with the giant', q: 'gives a player a horse that he can summon when pressing 3 or 4, it\'s an item, and it\'s used to catch up onto the giant', note: 'He is far too fast to chase. So his foot throws a shadow where it will come down: you ride there, get out of the way, it lands, and while he stands on it you gallop up and jump from the saddle onto him. You chose the wind horse. Its test room is ready; next it comes to the whole giant.', img: 'docs/concepts/horse/all.jpg', open: [['Open its test room', 'index.html?level=horse'], ['The four horses', 'docs/concepts/horse/index.html']]},
+  {done: 1, name: 'See which way his foot goes', q: 'I must be able to know that the foot is going up down or going sideway', q2: 'you must hold onto the giant even when you are resting, or else you will fly off', note: 'Trees bend and vines swing with him. Before and while he moves you see, hear and feel which way: up, ahead, down, then he stands and you climb. No leaning to the sides. You slide twice as far, and without a hold he throws you off. Done.', open: [['Open its test room', 'index.html?level=giant']]},
+  {name: 'Climb his machines at the hip', q: 'for one part, I want the player to climb it\'s component, not itself', q2: 'make it look better, also make it more climbable', note: 'Up a chain, over a rod that slides with his steps, onto the great wheel: each step turns it and carries you up. Its test room is ready.'},
+  {name: 'Where you can go on the giant', q: 'the parts that the players aren\'t supposed to go to, how do we deal with that?', note: 'You climb only five small places. Armour and storm close the rest, a hole or a ring of wind takes you on. You said yes. The test room is ready: one climb with all of it.', img: 'docs/concepts/giant-armour/M-near.jpg', open: [['See it', 'docs/concepts/giant-limits/index.html']]},
+  {done: 1, name: 'The giant: a journey of 30 minutes', q: 'it will have a place that I can enter, and playing inside it will get us further up', q2: 'something that I can just fly up and view the giant', note: 'Five climbs outside, three rooms inside him, two flights round him. You said yes. First the whole way to play, with doors that only teleport you. The five climbs and the two flights are finished; the rooms inside him come later.', img: 'docs/concepts/giant-journey/giant.jpg', open: [['Play it', 'index.html?level=journey'], ['See the map', 'docs/concepts/giant-journey/index.html']]},
+  {done: 1, name: 'The Veteran: the giant\'s level, second version', q: 'I want the whole level redo, but as a fork', q2: 'where we can climb are where the armors are torn off because he is a veteran', note: 'Each climb is an old wound in his armour, wide, with three ways up: a long safe one, a quick one over his machines, a hidden one. In the game since 31 December: the ride, foot, shin, knee, hip, back, hand and shoulder are one level, all outside on him. The fight at his core waits for your choice; his iron head is only a plan. The first giant stays as it is.', img: 'docs/concepts/giant-veteran/maps.png', open: [['Play it', 'index.html?level=veteran'], ['The plan', 'docs/concepts/giant-veteran/book.html']]},
+  {name: 'The giant\'s level, the real one', q: 'build the level that I can really climb only after these are done', q2: 'the player will need to experience all four sides of a leg: some parts can\'t be climbed, so the player will need to move around it', note: 'His old armour and his running machines close the straight way: pickaxes bounce off, so the way winds round his leg: front, side, back, side. First the pieces: the giant at full size, the night, the wind horse. You climb him at full size and choose how long the climb takes. Then the level: ride to his foot, jump on, climb while he walks, the core at nightfall, his lights up to his head. An idea for the end: you tell him that he can rest.'},
+  {done: 1, name: 'Climb the giant at full size', q: 'just let me climb him with original size first, then I\'ll decide', note: 'All 9,871 metres of him, his real rock. Ready to try. After that you decide how long the climb in the game should be.', open: [['Open', 'index.html?level=full']]},
+  {name: 'Who the giant is', q: 'an old ancient battle rock giant that is still on it\'s duty even if the war is over', note: 'He walks his round and keeps watch, but the enemy is long gone. Everything on him tells this: scars of war under moss and trees, machines still at work, his wind wall still up.'},
+  {done: 1, name: 'Night at the top of the giant', q: 'when you climb him to a certain altitude, it will slowly turn to night, there will be stars and moon on the sky', q2: 'the ancient robot has lights itself, so you can still see', note: 'Night begins around his waist, so that you see the core glow. His core, his eyes and his machines light your way.', open: [['See the night', 'docs/concepts/stone-giant/index.html']]},
+  {name: 'More old machine parts on the giant', q: 'more old machine parts for details, on its shoulders, on random parts, to make it look more balanced and ancient tech', q2: 'like its head, but with different style, purpose and usage', note: 'You chose the veteran (D), but with the fighter\'s working wheel in his left shoulder, and more such wheels on legs and hands. Done.', open: [['Before and after', 'docs/concepts/stone-giant/index.html'], ['See him walk', 'docs/concepts/stone-giant/walk.html?view=turn']]},
+  {done: 1, name: 'Better pickaxe marks on the wall', q: 'for the trace that the pickaxe leaves on the wall, I want it rebuilt better, give me some options', note: 'You chose Hot (D): the line glows as you slide, then stays dark.', open: [['See them', 'docs/concepts/pick-marks/index.html']]},
+  {done: 1, name: 'Old armour on the giant', q: 'armour, it also makes the giant look better', note: 'Pickaxes bounce off it, so you have to climb round it. You chose a mix: mostly scales (C), with fortress plates (B) as strong points. He wears it now. His left leg is closed all round, the way goes up his right leg.', open: [['See them', 'docs/concepts/giant-armour/index.html']]},
+  {done: 1, name: 'The giant leaves footprints', q: 'everytime it walks, it leaves behind a big footprint', note: 'A kilometre and a half long. The old ones turn into lakes. Done.', open: [['See them', 'docs/concepts/stone-giant/index.html']]},
+  {name: 'Traps on the giant', q: 'there will be traps that sticks you and deal damage to you', note: 'The spike walls we have. His movement drags you into them if you do not hold on with both picks. In the last part of the giant\'s test room.'},
+  {done: 1, name: 'The core of the stone giant', q: 'I want it to have a core in the middle', q2: 'ancient high tech magic style', note: 'The waist is open, a red cracked core floats in it. A face with old technology, and new hands. Chosen: the old machine (E) with the floating stones of C, and the burst rock (D) as his face. His body curves in around it.', img: 'docs/concepts/stone-giant/drawing-core.png'},
+  {name: 'More kinds of enemies', q: 'we kind of need more reasonable enemy types', note: 'Each with one job and its own place. There are three: the swarm (floor, walls, roof), the big one (blocks the way), the worm (inside the rock). Missing: one that waits on the roof and drops, one that flies and knocks you off the wall, one that stays put and grabs, one that shoots from afar. You will get pictures to choose from.'},
+];
+
+// The rows. media: videos (in recordings/) or pictures; the newest video is the row's own, the others are small under its words;
+// {src, from, to}: only these seconds of a video. more: what it can do. The order of this list does not matter.
+const DRAW = 'docs/concepts/ideas-2026-12-21/', BA = 'recordings/before-after/';
+const drawing = (f, label = 'Drawing') => ({img: DRAW + f, label}), still = (f, label = 'Stills') => ({img: BA + f, label});
+const part = (from, to, pic) => ({src: 'before-after/tutorial.mp4', from, to, pic, label: 'In use'});
+const CARDS = [
+  // ---------- climbing ----------
+  {kind: 'climbing', name: 'Climbing Room', chip: 'test', line: 'A winding cave, 30 m up, two pickaxes, one per mouse button.',
+    q: ['more curvy', 'more natural', 'maybe even bridges', 'if you do a quick click, it\'s an attack'],
+    media: ['before-after/winding-cave.mp4', 'winding-cave.mp4'],
+    open: [['Open', 'index.html?level=climb'], ['The first, flat room', ROOMS + '?level=climb-flat']],
+    more: ['The way up: north wall, broken arch, south wall, round to the east, rope bridge, brow, last wall, top at 30 m. Harder: straight up from the first ledge to the bridge.',
+      'Hold ½ s: firm grip. Quick click: attack; in the air it catches the wall and slides. Click a stuck pick: let go.',
+      'Bronze bounces. Cracked stone breaks in 2 s. Leaning rock tires twice as fast. No energy: only a scrape.',
+      '<kbd>-</kbd> starts over.']},
+  {kind: 'climbing', name: 'The wall that stabs you', chip: 'test', line: 'Grip it: it rattles, then the spikes come out. Get off in time, or it throws you off.',
+    q: ['Add a new type of wall that when you climb on it, spikes will come out and stab you', 'A B D E are good'],
+    media: ['spikes.mp4', 'tutorial/spikes.mp4'], open: [['Open', 'index.html?level=spikes'], ['The looks', 'docs/concepts/spike-wall/index.html']],
+    more: ['A stab takes a quarter of your health; in the test room it costs nothing.', 'Creatures die on it too. A shot sets it off from afar.']},
+  {kind: 'climbing', name: 'Ledges', chip: 'game', line: 'The edge of a ledge in reach glows. <kbd>Space</kbd> climbs onto it.',
+    media: ['before-after/ledge-climb.mp4'], open: [['Open', 'index.html?level=climb']]},
+  {kind: 'climbing', name: 'Jump off the wall', chip: 'game', line: '35 of 100 energy by two picks, 60 by one. Too tired: a small jump takes all.',
+    q: ['if I am too tired and I press space, I perform a small jump and drain all the energy', 'you can jump with just one, but it drains even more', 'when you are fixed and not sliding', 'more like let go'],
+    media: ['before-after/tired-jump.mp4'], open: [['Open', 'index.html?level=climb']],
+    more: ['From a sliding grip: a small free hop.']},
+  {kind: 'climbing', name: 'Move on the wall', chip: 'game', line: '<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move you as far as your arms reach.',
+    q: ['I press wasd to move around when one pickaxe is stuck on the wall; and press the click again to let go'],
+    media: ['before-after/climb-wasd.mp4', 'climbing-room.mp4'], open: [['Open backup', ROOMS + '?level=climb-flat']]},
+  {kind: 'climbing', name: 'The pick stays in the wall', chip: 'game', line: 'Look away and it stays put. It used to follow the view.',
+    media: ['before-after/pickaxe-stays-in-wall.mp4'], open: [['Open backup', ROOMS + '?level=climb-flat']]},
+  {kind: 'climbing', name: 'The first two-pick room', chip: 'backup', line: 'Flat walls: pull and launch, energy, bronze and cracked stone.',
+    media: ['before-after/climbing-room.mp4', {src: 'climbing-room-old-controls.mp4', label: 'Old controls'}, still('climbing-room-stills.png')], open: [['Open backup', ROOMS + '?level=climb-flat']]},
+  {kind: 'climbing', name: 'One pickaxe', chip: 'backup', line: 'The first: bite the wall, hang 10 s, hop up.',
+    media: ['pickaxe.mp4'], open: [['Open backup', ROOMS + '?level=shaft']]},
+
+  // ---------- weapons ----------
+  {kind: 'weapons', name: 'Bomb', chip: 'game', line: 'Light it, throw it, 3 s. It bounces, blows the rock away and kills all within 6 m.',
+    q: ['take out, light it, and it will start flashing; after 3 secs of ticking … it explodes'],
+    media: ['bomb-room.mp4', 'before-after/bomb-bounce.mp4'], open: [['Open', 'index.html?level=bomb']],
+    more: ['<kbd>B</kbd> bomb out or away. Click its hand\'s button: light; again: throw. It ticks ever quicker and knocks other bombs away.',
+      'Metal bounces picks; the bare stone behind it holds, and you can stand in the hole.', '<kbd>G</kbd> next wave. <kbd>-</kbd> puts the room back.']},
+  {kind: 'weapons', name: 'Handgun', chip: 'game', line: '<kbd>F</kbd> shoots, anywhere. <kbd>2</kbd> takes it in hand, <kbd>1</kbd> brings the pickaxe back.',
+    q: ['if you press f, you just shoot the gun, it doesn\'t needs to be while grabbing', 'press 2 to switch to a gun', 'when I am hanging and press f … switch to hand gun for the pickaxe that is lower … shoot with f', 'press R to reload for the handgun, press - to reset'],
+    media: ['before-after/gun-anywhere.mp4', 'before-after/hang-handgun.mp4', 'hang-handgun.mp4'], open: [['Open', 'index.html?level=climb']],
+    more: ['12 rounds. <kbd>R</kbd> reloads; empty, it reloads by itself.']},
+  {kind: 'weapons', name: 'Assault rifle', chip: 'test', line: 'Hold to fire on: 10 a second, 30 rounds. For the battle.',
+    q: ['gives the player a assault rifle in the safe room, so he can use it in the battle'], media: ['rifle.mp4', 'tutorial/rifle.mp4'], open: [['Open', 'index.html?level=safe']],
+    more: ['<kbd>E</kbd> takes it off the rack, <kbd>R</kbd> reloads, <kbd>1</kbd> pickaxes back, <kbd>2</kbd> or <kbd>3</kbd> rifle again. <kbd>F</kbd> fires it too.']},
+  {kind: 'weapons', name: 'Flamethrower', chip: 'test', line: 'Burns whole groups of the swarm.', media: [part(62.6, 66.8, 'flamethrower')], open: [['Open', 'index.html?level=safe']]},
+  {kind: 'weapons', name: 'Rocket launcher', chip: 'test', line: 'One rocket, one group gone.', media: [part(67, 71.9, 'rocket')], open: [['Open', 'index.html?level=safe']]},
+  {kind: 'weapons', name: 'Freeze grenade', chip: 'test', line: 'Holds them for 4 s.', media: [part(72.4, 76, 'freeze-grenade')], open: [['Open', 'index.html?level=safe']]},
+  {kind: 'weapons', name: 'Turret', chip: 'game', line: '<kbd>2</kbd> or <kbd>3</kbd> takes it in hand, a click puts it down. It unfolds and shoots by itself. <kbd>E</kbd> takes it back.',
+    q: ['you should get the turret in stage 4, and a tutorial too', 'the turrent looks really bad now, make it look better', 'the placement and animation of the turrents both needs to be renew', 'for turret, I like D'],
+    media: ['turret.mp4', 'before-after/turret-sound.mp4', 'before-after/turret.mp4', 'tutorial/turret.mp4', {img: 'docs/concepts/turret/drum.jpg', label: 'The look you chose'}], open: [['Open', 'index.html?level=turret'], ['The looks', 'docs/concepts/turret/index.html']],
+    more: ['36 shots, 13 m far. Pale shape: it fits there; red: it does not. Empty: its eye goes red and it folds up; it fills again in your bag in 14 s. You find it in the safe room, beside the rifle. It cannot stand on the bridge. In its test room it never runs out.']},
+
+  // ---------- gadgets ----------
+  {kind: 'gadgets', name: 'Crystal and bubble', chip: 'game', line: 'Three hits mine one. Three buy an upgrade; one makes a bubble (<kbd>Q</kbd>) for 5 s, which heals you.',
+    q: ['the main usage of crystal is for upgrade, defense is only the side usage', 'the crystal that forms a bubble can be mined from the wall', 'so you feel like you are swarmed'],
+    media: ['before-after/bubble-heals.mp4', 'before-after/bubble-stays.mp4', 'before-after/crystal-bubble.mp4', 'crystal.mp4', drawing('crystal.jpg'), drawing('crystal-bubble.jpg', 'Full page')],
+    open: [['Open', 'index.html?level=climb'], ['Open backup', ROOMS + '?level=bubble']],
+    more: ['Light blue, turning, symmetric. The bubble stays where you put it; the small ones climb onto it; when time is up it bursts and throws them off.']},
+  {kind: 'gadgets', name: 'Rope Stick', chip: 'test', line: 'Throw it, it sticks; climb the rope or swing. Key <kbd>X</kbd>, 3 carried.',
+    q: ['a stick with rope on that I can throw … it sticks on the wall, and I can climb onto the rope, or swing on it to gain momentum and go to the next platform', 'The stick holds forever, and it can be of any degree … if you throw it from the bottom, it will look tilt', 'It can also deal damage if it\'s thrown onto a creature'],
+    media: ['rope-stick.mp4', 'before-after/rope-control.mp4', 'before-after/swinging-room.mp4', {img: 'docs/concepts/ideas-2026-12-24/swinging-place.png', label: 'Drawing of the room'}], open: [['Open', 'index.html?level=rope']],
+    more: ['<kbd>W</kbd> <kbd>S</kbd> swing higher, <kbd>Shift</kbd> up, <kbd>C</kbd> down, <kbd>Space</kbd> lets go, <kbd>E</kbd> takes the next rope.', 'Gold throws it back.']},
+  {kind: 'climbing', name: 'The giant moves', chip: 'test', line: 'His foot goes up, forward, down. Grass, vines and a small picture show you which way. Hold on, and climb while he stands.',
+    q: ['if the giant moves, and you are sticking your pickaxe on it, you will carry its momentum', 'make sure I can feel all of the situations'],
+    media: ['moving-giant.mp4', 'autoplay.mp4', 'tutorial/giant.mp4'], open: [['Open', 'index.html?level=giant']],
+    more: ['Twelve situations, one by one: <kbd>E</kbd> next, <kbd>Q</kbd> back, <kbd>3</kbd> he moves at once. The last one is his walk: up to the top, with places to rest and walls that stab.']},
+  {kind: 'climbing', name: 'One climb on the giant', chip: 'test', line: 'A piece of his leg, made to be climbed. Armour and storm close the wrong ways, a warm light shows the way out.',
+    q: ['the parts that the players aren\'t supposed to go to, how do we deal with that?', 'for the climbable parts, they need to be designed to be climbed'],
+    media: ['edges.mp4', 'tutorial/edges.mp4'], open: [['Open', 'index.html?level=edges']],
+    more: ['About 100 m of way round all four sides, with wide places to rest. It shows your time and your falls.', '<kbd>T</kbd>: start again. <kbd>P</kbd>: it climbs by itself.']},
+  {kind: 'gadgets', name: 'Ring of wind', chip: 'test', line: 'Walk in. It spins faster and faster, throws you up, and you fly once round everything.',
+    q: ['there will be something that I can just fly up and view the giant, kind of like mario galaxy\'s star that send you flying'],
+    media: ['ring.mp4', 'tutorial/ring.mp4'], open: [['Open', 'index.html?level=ring']],
+    more: ['Look round with the mouse while you fly, drift with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. A second ring catches you. Later it carries you twice round the giant.']},
+  {kind: 'gadgets', name: 'Wind horse', chip: 'test', line: 'Call it with <kbd>4</kbd> and ride to the giant. When his foot comes down, jump from the saddle onto him.',
+    q: ['gives a player a horse that he can summon when pressing 3 or 4, it\'s an item, and it\'s used to catch up onto the giant', 'I like the wind one'],
+    media: ['horse.mp4', 'tutorial/horse.mp4'], open: [['Open', 'index.html?level=horse']],
+    more: ['<kbd>E</kbd>: on and off. <kbd>Shift</kbd>: a burst of wind. <kbd>Space</kbd>: jump. His shadow shows where the foot will land: wait beside it. Under it you are dead.']},
+  {kind: 'rooms', name: 'Wind Wall', chip: 'test', line: 'A ring of wind you cannot walk out of. You see it only when you are near.',
+    q: ['there should be a big circle around the giant, you can\'t walk out of it, kind of like a wind shield', 'you can see the wall only if you get close to it'],
+    media: ['wind.mp4'], open: [['Open', 'index.html?level=wind']],
+    more: ['<kbd>G</kbd>: the circle walks and takes you along. <kbd>E</kbd> at the red heart: the wind stops and starts. Throw a bomb or a rope stick at it: it comes back.']},
+  {kind: 'gadgets', name: 'Parachute', chip: 'later', line: 'Taken out of the whole game on 28 December, as you asked. Only its old test room still has one.',
+    q: ['Add a parashoot that when falling, it will open by itself', 'for parashoot, use A'],
+    media: ['chute.mp4', 'tutorial/chute.mp4', {img: 'docs/concepts/parachute/cloth.jpg', label: 'The look you chose'}], open: [['Open', 'index.html?level=chute'], ['The looks', 'docs/concepts/parachute/index.html']],
+    more: ['<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> steer. A click at a wall catches it and the cloth folds away; <kbd>Space</kbd> folds it too, if you want to drop. In its test room <kbd>T</kbd> takes you back up.']},
+  {kind: 'gadgets', name: 'Shock wave', chip: 'game', line: 'The bubble\'s burst stuns all within 8 m, legs up, for 4 s.',
+    q: ['after the crystal explodes, it will also send a shock wave that paralyze nearby enemies, paralyzed enemies will have their legs faced up like a dead insect'],
+    media: ['before-after/shock-wave.mp4', still('shock-wave-paralysed.png', 'Close-up'), still('shock-wave-paralysed-big.png', 'The big one')], open: [['Open backup', ROOMS + '?level=bubble']]},
+  {kind: 'gadgets', name: 'Rope and pegs', chip: 'backup', line: 'Whirl the lasso, catch a peg, climb, swing.', media: ['rope.mp4'], open: [['Open backup', ROOMS + '?level=pegs']]},
+  {kind: 'gadgets', name: 'Swing', chip: 'backup', line: 'A real rope swing, platform to platform.', media: ['swing.mp4'], open: [['Open backup', ROOMS + '?level=swing']]},
+  {kind: 'gadgets', name: 'Glider cloth', chip: 'backup', line: 'Open it in the air: a slow sink.', media: ['glider.mp4'], open: [['Open backup', ROOMS + '?level=pegs']]},
+  {kind: 'gadgets', name: 'Counterweight sack', chip: 'backup', line: 'Drop it off a peg and ride up.', media: ['sack.mp4'], open: [['Open backup', ROOMS + '?level=pegs']]},
+  {kind: 'gadgets', name: 'Chalk bag', chip: 'backup', line: 'The next 5 bites hold 20 s.', media: ['chalk.mp4'], open: [['Open backup', ROOMS + '?level=shaft']]},
+  {kind: 'gadgets', name: 'Bottles and skeletons', chip: 'backup', line: 'The loot is inside: smash them.', media: ['bottles-skeletons.mp4'], open: [['Open backup', ROOMS + '?level=pegs']]},
+  {kind: 'gadgets', name: 'Grapple', chip: 'backup', line: 'Hooks rock and pulls you to it. More uses: not decided.',
+    q: ['The environment needs to be highly interactive with the grapple. There are two uses for the grapple: the normal grapple we already have (hook rock and get pulled to it); pull objects toward you.', 'the grapple can also be used as a trap.'],
+    media: [part(79, 81.9, 'grapple')], open: [['Open backup', OLD + '?level=caldera']],
+    more: ['Things to pull (suggestions, 2026-12-20): hanging lanterns and braziers, down onto creatures; loose blocks and column drums off the gallery edges; levers, gates and bridge sections; loose statue parts, as cover or a falling trap.']},
+
+  // ---------- creatures ----------
+  {kind: 'creatures', name: 'The guardian of the ledge', chip: 'test', line: 'It wants to push you off the ledge. Push it off first, with your revolver.',
+    q: ['add a type of enemy that you must use your revolver to push it out of the ledge', 'it should hide in the wall, and when you approach it, it comes out and pushes you', 'it uses a shield instead of a stick', 'shoot the shield until the enemy is visible, each hit only pushes it back a little', 'it slowly moves toward you with its shield facing you', 'if you are grabbed by it, it throws you off immediately'],
+    media: ['before-after/ledge-keeper.mp4', {img: 'docs/concepts/ledge-keeper/drawing-shield.jpg', label: 'Your drawing'}], open: [['Play the first one', 'index.html?level=ledge']],
+    more: ['The one with the shield is being built.']},
+  {kind: 'creatures', name: 'The big diamond', chip: 'test', line: 'It plugs a hole. Pull it out and carry it, and two waves come after you.',
+    q: ['There should be big diamonds on the ground that holds a hole', 'if the player choose to unplug it and carries it, the hole will generate challenging waves of enemies, about 2 waves', 'I want all of them, let me test all'],
+    media: ['diamond.mp4', 'tutorial/diamond.mp4'], open: [['Open', 'index.html?level=diamond'], ['The looks', 'docs/concepts/diamond/index.html']],
+    more: ['Hold <kbd>E</kbd> 1.6 s: it comes out. In both hands: slower, no pickaxe, no gun. <kbd>E</kbd> puts it down, <kbd>E</kbd> lifts it again.', 'First 12 creatures, then 18 and a big one. Then the hole is empty.', 'On the white plate it is worth 5 blue crystals; later that will be a safe room.', 'Five looks, one hole each: pull several at once if you dare.']},
+  {kind: 'creatures', name: 'The man-eating flower', chip: 'test', line: 'It looks at you first. Too close, and it eats you: one bite.',
+    q: ['If you enter it\'s range, it will look at you first', 'if you are too close, it will come near you, and eat you, it\'s one shot', 'The flower will also eat other creatures if it comes close to it, and it will rest for a while after eating'],
+    media: ['flower.mp4', 'tutorial/flower.mp4'], open: [['Open', 'index.html?level=flower'], ['The looks', 'docs/concepts/flower/index.html']],
+    more: ['Three looks: jug, lashes, bloom. It wakes at 7 m and strikes at 3 m.', 'Get past: run, or press <kbd>G</kbd>. A creature comes, the flower eats it and rests 6 s: walk by.', 'It leaves the worm and the big one alone. Nothing kills it yet.']},
+  {kind: 'creatures', name: 'Sleeping creatures', chip: 'game', line: 'Within 6 m one wakes, warns 1 s, jumps on you and drains your energy.',
+    q: ['after you enter within its range', 'some should guard the crystals, but not all of them should be guarded'],
+    media: ['climb-creatures.mp4', 'before-after/climb-creatures.mp4'], open: [['Open', 'index.html?level=climb']],
+    more: ['Climbing Room: 6 crystals, 3 guarded; 6 creatures. Each on you drains 12 energy a second.', 'Shake the mouse or tap <kbd>Space</kbd>: off, back after 3 s. One pick hit or shot kills. 12 m away it gives up.']},
+  {kind: 'creatures', name: 'The look', chip: 'game', line: 'Pale skin, webs between the legs, low like a spider.',
+    q: ['currently, the creature looks like rubber, I want it to look more creature like', 'I want webbing between two legs, no ball, remove it', 'it needs to stand lower like a spider'],
+    media: ['before-after/webbed-creature.mp4', still('webbed-creature-frames.png', '6 key frames')],
+    open: [['Open backup', ROOMS + '?level=walk'], ['Leg range', ROOMS + '?level=legs'], ['All looks', 'docs/concepts/creature/index.html'], ['Earlier rounds', 'docs/concepts/creature/index.html#round1']],
+    more: ['Built: 10A, three webs, no ball. The kill spot is where it was, unseen.']},
+  {kind: 'creatures', name: 'The walk', chip: 'game', line: 'The rear leg vaults over the top and lands in front.',
+    media: ['before-after/creature-walk.mp4', drawing('creature-walk.jpg'), still('creature-walk-frames.png', '6 key frames'), drawing('wall-alien-creature-walk.jpg', 'Full page')], open: [['Open backup', ROOMS + '?level=walk']],
+    more: ['Exactly the six-frame drawing: legs 1 2 3, red is the leg in the air.']},
+  {kind: 'creatures', name: 'The swarm', chip: 'game', line: '600 small, quick, pale ones heap up on the bubble.',
+    media: ['before-after/small-black-swarm.mp4'], open: [['Open backup', ROOMS + '?level=bubble']], more: ['<kbd>[</kbd> <kbd>]</kbd>: 150 to 1500 of them.']},
+  {kind: 'creatures', name: 'They climb onto you', chip: 'game', line: 'They cover your view, one on top of another. Shake them off.',
+    q: ['add one room that enemies will climb onto you and cover up the camera, and kind of like tickles you', 'wiggle the mouse to shake it off', 'tapping space also works', 'one must be on top of another', 'it is also applied to the weird walk enemies'],
+    media: ['before-after/crawled-on.mp4', still('crawled-on-stills.png')], open: [['Open backup', ROOMS + '?level=latch']],
+    more: ['8 cover about 87 % of the view, 10 at most. No damage. <kbd>B</kbd>: small, big, mixed.']},
+  {kind: 'creatures', name: 'Shoot it apart', chip: 'game', line: 'Legs come off one by one; a hit in the core kills.',
+    q: ['if you shoot off one leg, it will craw like a earthworm', 'if you shoot off two, it will still try and crawl with one leg', 'if you shoot the core, it\'s dead', 'only creatures with full legs can climb onto the bubble'],
+    media: ['tutorial/legs.mp4', 'before-after/leg-shooting.mp4', still('leg-shooting-crawls.png', 'The two crawls')], open: [['Open backup', ROOMS + '?level=legs']]},
+  {kind: 'creatures', name: 'The Pillar', chip: 'backup', line: 'You stand on top, they climb at you. A bar sets their speed.',
+    q: ['the creatures needs to be able to climb wall, and I am on top … I want to see swarm of enemies climbing toward me, add a bar for me to adjust their speed', 'give me infinite crystals in that room'],
+    media: ['before-after/pillar-swarm.mp4', drawing('climb-swarm-pillar.png'), still('pillar-from-pit.png', 'From the pit'), still('pillar-top-crowd.png', 'On top')], open: [['Open backup', ROOMS + '?level=pillar']],
+    more: ['600 creatures (<kbd>[</kbd> <kbd>]</kbd> 150 to 1500) climb the pillar, upside down round its cap; a third climb the pit\'s walls. Speed × 0.25 to × 3 (<kbd>,</kbd> <kbd>.</kbd>).']},
+  {kind: 'creatures', name: 'The rising mass', chip: 'backup', line: 'The first ocean: touch it and you are swarmed.',
+    q: ['there needs to be a rising platform, it\'s not real enemy, but an illusion of enemies … if we touch it an animation of swarmed by the creatures triggers immediatly'],
+    media: ['before-after/rising-mass.mp4', still('rising-mass-from-top.png', 'From the top'), still('rising-mass-swarmed.png', 'Swarmed')], open: [['Open backup', ROOMS + '?level=pillar']],
+    more: ['It rises 0.5 m/s. A bubble holds it off, its burst drops it 2 m.']},
+  {kind: 'creatures', name: 'Gliding alien', chip: 'backup', line: 'Dives at you from the sky. Lasso it and it carries you for 5 s.',
+    q: ['gliding alien that will attack you from the sky', 'you are able to lasso the flying alien, it will take you on a random glide, than fly away after 5 secs'],
+    media: ['before-after/alien-lasso.mp4', 'before-after/gliding-alien.mp4', drawing('gliding-alien.jpg'), still('alien-lasso-ride.png', 'The ride')], open: [['Open backup', ROOMS + '?level=sky']],
+    more: ['Rope: key <kbd>2</kbd>. <kbd>Space</kbd> lets go. A new one comes 10 s later.']},
+
+  {kind: 'creatures', name: 'The worm', chip: 'game', line: 'It digs in the wall. Any hit kills it as it jumps out; a bomb, in the wall too.',
+    q: ['a warm that dig in wall, you can see the trail, and hear the digging', 'if you bomb the worm, it will kill it immediately', 'as long as you attack the worm, it doesn\'t matter if it\'s timed or not, it dies'],
+    media: ['worm-room.mp4', 'tutorial/worm.mp4', {img: 'docs/concepts/worm/story3.jpg', label: 'The rock swells'}], open: [['Open', 'index.html?level=worm'], ['The looks', 'docs/concepts/worm/index.html']],
+    more: ['Three looks, at random: pale, a hundred legs, a round mouth. Too late: it bites. <kbd>G</kbd> calls one more, <kbd>B</kbd> takes out a bomb.']},
+
+  // ---------- rooms and stages ----------
+  {kind: 'rooms', name: 'The last stage', chip: 'game', line: 'A shaft, a bridge, the drill\'s tunnel. They come over the bridge.',
+    q: ['I need a lot more enemies, and each won\'t die to just one hit', 'they only come from the start of the stage, and there will be a lot more but a lot slower', 'if the user is smart enough to break the bridge, the creatures will try and form a bridge by itself, the creature that forms a bridge can\'t be killed', 'one drill is drilling the tunnel, so you needs to wait for it while fighting the swarm'],
+    media: ['drill-tunnel.mp4', 'living-bridge.mp4', 'before-after/harder-last-stage.mp4', 'before-after/last-stage.mp4', {img: 'docs/concepts/ideas-2026-12-24/bridge-shaft.png', label: 'Your drawing'}, {img: 'docs/concepts/ideas-2026-12-24/shaft-side-as-drawn.jpg', label: 'The same in the game'}, {img: 'docs/concepts/ideas-2026-12-23/drill-tunnel.png', label: 'The first drawing'}], open: [['Open', 'index.html?level=part5']],
+    more: ['Nothing comes until the drill\'s first restart. Then the swarm, 7 s later the big ones, from the second restart the worm.', 'Up to 95 small ones at once, two hits each; up to three big ones, six hits in the middle.', 'More than half of the swarm comes along the walls and the roof.', 'Two knots hold the bridge at the tunnel: 5 shots or 2 pickaxe hits each.']},
+  {kind: 'rooms', name: 'Safe Room', chip: 'test', line: 'A shield for 60 s, weapons on the rack, three offers on the screens.',
+    q: ['you can only buy one'],
+    media: ['safe-room.mp4', 'before-after/safe-room-new.mp4', 'before-after/safe-room-picks.mp4', 'before-after/safe-crystals.mp4'], open: [['Open', 'index.html?level=safe']],
+    more: ['12 × 12 × 5 m, one or two random weapons. A 6 m wall of screens with live views of the shaft. One upgrade a visit, 3 crystals, put in by hand (<kbd>E</kbd>). You start with 9.',
+      'Shield 60 s, then it breaks and all are stunned for 20 s. Still inside: eaten.', '<kbd>K</kbd> skips the shield, <kbd>-</kbd> starts over.']},
+  {kind: 'rooms', name: 'Stage 1', chip: 'later', line: 'Safe room, 40 m of cave, safe room. 3 minutes, then the ocean.',
+    media: [{img: 'docs/report/stage-1.jpg', label: 'The way out'}], open: [['Open backup', 'backups/stage-1-2026-12-23/index.html?level=stage']], more: ['7 crystals, 8 sleepers, one bomb and one to find. Out of the game until the tutorial is finished.']},
+  {kind: 'rooms', name: 'Sliding wall', chip: 'backup', line: 'Bite it and it carries you down.', q: ['a part of wall that will keep sliding downward'],
+    media: ['before-after/sliding-wall.mp4', drawing('sliding-wall.jpg')], open: [['Open backup', ROOMS + '?level=sinkwall']]},
+  {kind: 'rooms', name: 'The first safe room', chip: 'backup', line: 'Small, of stone, with an upgrade table.',
+    media: ['before-after/safe-room.mp4', {src: 'before-after/safe-room-old.mp4', label: 'Alone'}, still('safe-room-upgrade.png', 'Three crystals'), still('safe-room-shield.png', 'The shield')], open: [['Open backup', ROOMS + '?level=safe']]},
+
+  // ---------- tutorial: the clips that Tab shows ----------
+  {kind: 'tutorial', name: 'Climbing', line: 'Hold half a second: grip the wall.', media: ['tutorial/grip.mp4']},
+  {kind: 'tutorial', name: 'Ledges', line: 'Glowing edge: <kbd>Space</kbd> climbs up.', media: ['tutorial/ledge.mp4']},
+  {kind: 'tutorial', name: 'The gap', line: 'Run and jump.', media: ['tutorial/jump.mp4']},
+  {kind: 'tutorial', name: 'Energy', line: 'Stand on a ledge to fill it.', media: ['tutorial/energy.mp4']},
+  {kind: 'tutorial', name: 'Gold rock', line: 'Pickaxes bounce off.', media: ['tutorial/gold.mp4']},
+  {kind: 'tutorial', name: 'Cracked rock', line: 'Breaks after 2 seconds.', media: ['tutorial/crack.mp4']},
+  {kind: 'tutorial', name: 'Jars', line: '<kbd>F</kbd> or a pickaxe breaks them.', media: ['tutorial/jar.mp4']},
+  {kind: 'tutorial', name: 'Blue crystal', line: 'Three quick clicks mine it.', media: ['tutorial/crystal.mp4']},
+  {kind: 'tutorial', name: 'The bubble', line: '<kbd>Q</kbd> keeps creatures out and you in; it fills your health. Rest in it, also on a wall.', media: ['tutorial/bubble.mp4']},
+  {kind: 'tutorial', name: 'Creatures', line: 'Strike it, or shoot it with <kbd>F</kbd>.', media: ['tutorial/creature.mp4']},
+  // soon: the card comes when its video is there.
+  {kind: 'tutorial', soon: true, name: 'Running', line: 'Tap <kbd>Shift</kbd>: run.', media: ['tutorial/run.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Old bones', line: 'Some climbers carried crystals. Hit them.', media: ['tutorial/bones.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Rope Stick', line: 'Throw it at a wall, it holds.', media: ['tutorial/stick.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Swinging', line: 'Swing to the next platform.', media: ['tutorial/swing.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Run, jump, climb', line: 'Run, jump the gap, catch the wall with a click.', media: ['tutorial/runjump.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Bombs', line: 'Light it, throw it, get away.', media: ['tutorial/bomb.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Metal bars', line: 'Only a bomb breaks them.', media: ['tutorial/bars.mp4']},
+  {kind: 'tutorial', soon: true, name: 'The shield', line: 'It keeps the safe room safe.', media: ['tutorial/shield.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Upgrades', line: 'Three crystals, one upgrade.', media: ['tutorial/upgrade.mp4']},
+  {kind: 'tutorial', soon: true, name: 'Assault rifle', line: 'Take it in the safe room.', media: ['tutorial/rifle.mp4']},
+  {kind: 'tutorial', soon: true, name: 'The battle', line: 'The swarm comes to you.', media: ['tutorial/battle.mp4']},
+
+  // ---------- set aside ----------
+  {kind: 'aside', name: 'The Temple', chip: 'backup', line: 'A jungle temple to walk around in. Five styles; the first was chosen.',
+    media: temple(), open: [['Open backup', OLD + '?level=temple']],
+    more: ['The same hall in every style: 56 m wide, 32 m high; galleries at 8, 16 and 24 m; four giant pillars in the hazard; a bridge at 8 m, a broken one at 16 m with a 6 m gap to swing across; the egg on an island; creature doors on three levels; grass, moss and vines on old stone.']},
+  {kind: 'aside', name: 'Level 1 · The Throat', chip: 'backup', line: 'About 5 minutes, safe room to safe room, real death.',
+    media: ['before-after/level-1-throat.mp4', {src: 'level-1-throat-full-run.mp4', label: 'Full run'}, still('level-1-throat-map.png', 'Map')], open: [['Open backup', OLD + '?level=throat']],
+    more: ['The Well (pick, rope) · Broken Hall (swings, glide, the alien) · the Gate (hold out 60 s) · the Chute (slide, hook) · the Chimney (sinking walls, the sack).']},
+  {kind: 'aside', name: 'The first tutorial', chip: 'backup', line: '20 stations up a tower, one thing each.',
+    media: ['before-after/tutorial.mp4', still('tutorial-stations.png', 'The stations')], open: [['Open backup', 'backups/tutorial-2026-12-23/index.html?level=tutorial']],
+    more: ['Move and slide · pickaxe · chalk · bottles and bones · rope · swing · counterweight · glider · safe room · sinking wall · dodge the alien · ride it · handgun, legs · flamethrower · rocket · freeze grenade · turret · grapple · safe room · crystal · crawled on · rising swarm.', '<kbd>R</kbd> restarts, <kbd>N</kbd> <kbd>P</kbd> skip.']},
+  {kind: 'aside', name: 'The Caldera', chip: 'backup', line: 'The first game: a lava cave, an egg to destroy, every weapon.',
+    media: [{img: 'docs/report/posters/big/caldera.jpg', label: 'The Caldera'}], open: [['Open backup', OLD + '?level=caldera'], ['With all weapons (12-21)', 'backups/all-weapons-2026-12-21/index.html'], ['As it was (12-20)', 'backups/caldera-2026-12-20/index.html']],
+    more: ['Handgun, flamethrower, rocket launcher, freeze grenade, turret, grapple, slide.']},
+];
+// The five temple pictures: look, danger, play.
+function temple() {
+  const D = 'docs/concepts/temple/';
+  return [
+    ['1-jungle-pyramid', '1 Jungle pyramid (chosen)', 'Mossy grey-green stone, one sunbeam through a broken roof. Dark, still water. Swing between pillar tiers and lantern chains.'],
+    ['2-desert-hall', '2 Desert hall', 'Warm sandstone, painted columns, two seated giants. A deep pit of spikes. Swing between columns and the giants\' shoulders.'],
+    ['3-marble-ruin', '3 Marble ruin', 'Pale columns, half the roof gone, moonlight. A black chasm. Hook the broken roof to cross the middle.'],
+    ['4-root-temple', '4 Root temple', 'Dark red stone, giant pale roots, dusk light. Black mirror water. The roots are ramps and swing points.'],
+    ['5-crystal-sanctum', '5 Crystal sanctum', 'Underground, lit only by teal and violet crystals. Deep glowing water. Hook the crystals; shots light the way.'],
+  ].flatMap(([f, label, text]) => [{img: D + f + '-fp.png', label, text}, {img: D + f + '-overview.png', label: label.slice(0, 1) + ' From above', text}]);
+}
+// Set aside without a picture: [name, words, links].
+const ASIDE = [
+  ['Stages from chunks', 'Three small levels, then a small boss; the first stage ends on the wall tree, the second on the giant. Replaced on 1 Jan 2027 by the half open world.', [['How chunks work', 'docs/spelunky-chunks.html']]],
+  ['The eleven test rooms', 'Each still plays.', [['List', 'backups/test-rooms-2026-12-23/BACKUP.txt'], ['All', ROOMS], ['Test Shaft', ROOMS + '?level=shaft'], ['Rope Room', ROOMS + '?level=pegs'], ['Swing Room', ROOMS + '?level=swing'], ['Sinking Wall', ROOMS + '?level=sinkwall'], ['Walk', ROOMS + '?level=walk'], ['Leg Range', ROOMS + '?level=legs'], ['Bubble Room', ROOMS + '?level=bubble'], ['The Pillar', ROOMS + '?level=pillar'], ['Crawled On', ROOMS + '?level=latch'], ['Open Sky', ROOMS + '?level=sky'], ['Flat Climbing Room', ROOMS + '?level=climb-flat']]],
+  ['Swing and slide', 'Both with a rest between, then hold out against the swarm. An earlier idea.', []],
+  ['A temple of eight chambers', 'Started, then cancelled.', []],
+];
+
+// The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
+const LOG = [
+  ['2027-01-01', 'game', 'The report is new: the plan of the whole game, and one page for each level with everything that can be in it. This log is a page of its own now.', '', ['The plan', 'report.html']],
+  ['2027-01-01', 'game', 'The giant has his own page: his ten parts, where he drags you (only below his waist) and where not, what stands in each part, and the eight rules of a good level.', '', ['His page', 'report.html#giant']],
+  ['2027-01-01', 'game', 'The big buildings have a look (four pictures) and a map: from house to house, over the fallen one, up the great tower in the middle. Nothing of it is built yet.', '', ['The map', 'docs/concepts/city/map.html']],
+  ['2027-01-01', 'game', 'Eighteen kinds of places on the giant have a picture: green gully, hidden door, anvil, gallery and more.', '', ['Look', 'report.html#giant-bible/environment']],
+  ['2027-01-01', 'game', 'The maps of six parts of the giant on one page, with the three ways up each and how you get into every hidden way.', '', ['The maps', 'docs/concepts/giant-veteran/maps/index.html']],
+  ['2027-01-01', 'game', 'In his shoulder the hidden way inside the slit is open now: the last floor blocked the climb, its inner edge is cut back and you come up and out.', 'before-after/shoulder-gap.mp4', ['Play it', 'index.html?level=veteran&part=shoulder']],
+  ['2027-01-01', 'game', 'The ride to his foot is clean: it takes one and a half to two minutes, something happens all the way, and there is no tree any more, neither on the plain nor on him while you leap. The long jerk on the way is gone, too.', 'before-after/ride-clean.mp4', ['Play it', 'index.html?level=veteran&part=ride']],
+  ['2027-01-01', 'creatures', 'A new enemy: the ledge keeper. Each of your bullets pushes him one step; push him over the edge before he pushes you. If he gets you, click at once: a pickaxe catches the rock.', 'before-after/ledge-keeper.mp4', ['Play it', 'index.html?level=ledge']],
+  ['2027-01-01', 'creatures', 'On the giant the slime snail shows its scales and fine shell lines now when you are close (before, it stayed blurred there), and the thief bird its frayed feathers.', 'before-after/snail-detail-on-him.mp4', ['Play it', 'index.html?level=veteran&part=foot']],
+  ['2027-01-01', 'creatures', 'The iron tick is a fair fight now: after its third arrow it lies there spent and its hooks glow: that is your moment. Shoot one of its arrows out of the air and it stops for a while. It is rusty and dirty now, too.', 'before-after/iron-tick-fair.mp4', ['Play it', 'index.html?level=tick']],
+  ['2027-01-01', 'creatures', 'The slime snail no longer throws you: whoever fell close to its shell stood on air for a moment and was then moved almost a metre at once. Now you simply fall past it.', 'before-after/slime-snail-no-jerk.mp4', ['Play it', 'index.html?level=snail']],
+  ['2027-01-01', 'creatures', 'The siege bow is really beaten now: cut its rope and it falls over in two hard blows, loses its shields and hangs there for good, and a line of words says so. Before, it stood there as if it could still shoot.', 'before-after/siege-bow-beaten.mp4', ['Play it', 'index.html?level=bow']],
+  ['2026-12-31', 'game', 'The lying wheel is in the game, in its own test room: shoot it from outside, it spins and brings its platform; get on, hold the mast, get off on the other side. Shot from on top it does not move.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'game', 'Four more to play, each in its own test room: the chain, one shot brings its bridge or its plate down; the sail, which stops before you and shows its red middle before it leaps; the nest mother, too big to kill: a bell draws her off; and the floating pieces, where each of his steps throws you to the next one.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'game', 'Four more to play, each in its own test room: the watch lamp with its machine gun, the thief bird, which steals a blue crystal, the sandbag lift, which climbs when you shoot its bag, and the pendulum over a gap. And the blue crystals and the bubble work on the Veteran.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'game', 'Five more to play, each in its own test room: the tipping plate, the great gear wheels a rope stick stops, the bouncing shot off polished iron, the bronze mouth, and the dark ones, who fear all light.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'game', 'Three more to play, each in its own test room: the siege arm, which throws you up to the next ledge, the iron tick, which shoots three arrows at where you were, and the great moth, which every shot throws back.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'game', 'The slide rope and the harpoon gun are in the game, each in its own test room, with the new way of sliding: both hands on the pick across the rope.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'aside', 'The plan and this report are up to date again: what is in the game says "ready", and built ideas have a list of their own.', '', ['The plan', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'game', 'Two more things to play, each in its own test room: his clock, which goes only when you shoot it and takes you up on its hand, and the war bells, which lure the listener away.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'game', 'The Veteran is one level now: the ride, then foot, shin, knee, hip, back, hand and shoulder, with the big bird from part to part. The fight at his core and his head are still to come.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'game', 'Camp fires on the giant: light one with E and you start again there. And four more things to play, each in its own test room: his waterfall, the false stone, the listener, the shield beetle.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-31', 'game', 'The ride to his foot takes about two minutes on a much faster horse, over bare grass without a tree.', 'before-after/ride-two-minutes.mp4'],
+  ['2026-12-31', 'game', 'For the talk: the film of the end of the tutorial, holding the bridge, and the three-legged creature version by version. Every film on the slides has a bar to jump in it.', ''],
+  ['2026-12-30', 'game', 'Under each of the fourteen films: a link to play that level yourself.', '', ['Only the films', 'docs/films/index.html']],
+  ['2026-12-30', 'game', 'Fourteen films, played and recorded by hand, stand first under Videos: climbing, shooting, the giant, the ride to his foot, his four moves, the big bird, the false stone, the snail, the banner, the harpoon, the clock.', '', ['Only the films', 'docs/films/index.html']],
+  ['2026-12-30', 'game', 'The revolver is the gun of every level now, in the tutorial too: hold F, five bullets, loaded one by one. The rifle and the turret stay.', 'before-after/revolver-everywhere.mp4'],
+  ['2026-12-30', 'game', 'Seven films, played and recorded by hand: the climbing, the giant, his foot, the false stone, the war banner, the harpoon, the clock.', '', ['The films', 'docs/films/index.html']],
+  ['2026-12-30', 'game', 'A record button: F9, or the button on the start and pause page, films what you play, with sound. F9 again saves it in your Downloads.', 'before-after/recorder.mp4'],
+  ['2026-12-30', 'game', 'The first ride: at night after the giant on your horse, till morning, and the leap onto his foot. Films of his back and his shoulder too, each under its map in the plan.', '', ['The plan', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-30', 'game', 'Ten new things can be played, each in its own test room: siege ladders, the last rivet, grabbing vines, the big bird, slime snail, armour crab, old mine, war banner, siege bow, great pistons. Their films are on the page of the plan.', '', ['The page', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-30', 'game', 'The plan shows the first climbs: the ways up his shin, his knee and his hand, each with a film under its map.', '', ['The plan', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-30', 'game', 'The 108 old films (cut ideas, old sounds and looks) are on YouTube now. On the public page a press on one opens YouTube at the right second; on your computer all plays from the disk as before.', '', ['Film 1', 'https://youtu.be/bgZsd7NSCqQ']],
+  ['2026-12-29', 'climbing', 'Repaired: edges that threw you down again are not offered any more, and under a roof you duck and climb on.', 'before-after/climb-repair.mp4', ['Open', 'index.html?level=veteran&part=foot']],
+  ['2026-12-29', 'climbing', 'Ten blue crystals on his foot. Each gives you one bubble (Q): five seconds of rest, whatever he does.', '', ['Open', 'index.html?level=veteran&part=foot']],
+  ['2026-12-29', 'game', 'Repaired: at the start of the giant\'s levels the old handgun stood in the picture for some seconds.', '', ['Open', 'index.html?level=veteran&part=foot']],
+  ['2026-12-29', 'game', 'One page for the plan, all creatures and all mechanisms, with a map of the three ways for each part. It is here on the report and in the level editor.', '', ['Open', 'docs/concepts/giant-veteran/book.html']],
+  ['2026-12-29', 'game', 'No dark ring round the picture any more under the open sky.', '', ['Open', 'index.html?level=veteran&part=foot']],
+  ['2026-12-29', 'weapons', 'The revolver, big and modern: five bullets, hold F, the shot of a cannon. On all the giant\'s levels in place of the handgun.', 'revolver-k.mp4', ['Open', 'index.html?level=veteran&part=foot']],
+  ['2026-12-29', 'climbing', 'The black pickaxe with the red bandage. It sticks about 10 cm deep in the rock, by a light grip 5.', 'before-after/black-pickaxe.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-28', 'creatures', 'The man-eating flower: five shots put it to sleep for 15 seconds. Then it wakes again.', 'before-after/flower-sleeps.mp4', ['Open', 'index.html?level=flower']],
+  ['2026-12-28', 'gadgets', 'No parachutes any more. Fall off the giant, and you stand at your last camp again after 2 to 4 seconds.', 'before-after/no-parachutes.mp4', ['Open', 'index.html?level=veteran&part=foot']],
+  ['2026-12-28', 'rooms', 'The pistons inside his shin: they go with his steps. Ride one up, change before it sinks. Left the slow lifts.', 'pistons.mp4', ['Open', 'index.html?level=part-pistons']],
+  ['2026-12-28', 'rooms', 'The Veteran, part 1: his foot. A wide old wound, three ways up, giant bolts, sleeping creatures. The first giant stays as it is.', 'giant-bolts.mp4', ['Open', 'index.html?level=veteran&part=foot']],
+  ['2026-12-28', 'creatures', 'Small creatures asleep on his foot. Who comes too near wakes them.', 'sleeping-creatures.mp4', ['Open', 'index.html?level=veteran&part=foot']],
+  ['2026-12-28', 'weapons', 'Repaired: after <kbd>F</kbd> on the giant the right pickaxe stayed there. The belt shows the handgun now.', 'before-after/handgun-on-him.mp4', ['Open', 'index.html?level=veteran&part=foot']],
+  ['2026-12-28', 'climbing', 'Repaired: at some edges <kbd>Space</kbd> held you for 1.4 seconds, and then you fell. Now you stand on the ledge at once.', 'before-after/stuck-on-edges.mp4', ['Open', 'index.html?level=journey&climb=foot']],
+  ['2026-12-28', 'rooms', 'Birds live on the giant: they pass you, sit on his ledges and fly up as you come near. At night an owl.', 'before-after/birds.mp4', ['Open', 'index.html?level=journey&climb=knee']],
+  ['2026-12-28', 'rooms', 'A video of the whole climb: foot, knee (with the flight past the iron), hip, core and head, by autoplay.', 'climb.mp4', ['Open', 'index.html?level=journey&climb=foot']],
+  ['2026-12-28', 'rooms', 'The giant\'s journey has a beginning: a film round him at night, out of your drill\'s hole, the ride into the morning, his foot.', 'giant-start.mp4', ['Open', 'index.html?level=journey']],
+  ['2026-12-28', 'climbing', 'He goes down: you always fly up. Jump with him (<kbd>Space</kbd>) at the right moment, and you fly past the iron.', 'before-after/fly-with-him.mp4', ['Open', 'index.html?level=journey&climb=foot']],
+  ['2026-12-28', 'rooms', 'At the end of the tutorial it is night outside, and Enter leads on to the giant.', 'before-after/tutorial-end-night.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-28', 'game', 'Repaired: your view was thrown aside now and then. The browser told false mouse movements.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-27', 'climbing', 'A calm view on the giant: it no longer jumps when you hang under slanting rock, and you fly round the iron softly.', 'before-after/calm-view.mp4', ['Open', 'index.html?level=journey']],
+  ['2026-12-27', 'game', 'Repaired: the game froze when you changed from the controller to the mouse and back.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-27', 'rooms', 'The complete giant: climb him from his foot to his eye while he walks. Autoplay (<kbd>P</kbd>) shows the whole way.', '', ['Open', 'index.html?level=journey']],
+  ['2026-12-27', 'climbing', 'You never see through the giant any more: before, his wall was gone for a moment while he walked.', 'before-after/giant-whole.mp4', ['Open', 'index.html?level=journey']],
+  ['2026-12-27', 'climbing', 'Vines with leaves and flowers on the giant, and streaks that show which way he goes.', 'before-after/giant-air-and-vines.mp4', ['Open', 'index.html?level=journey']],
+  ['2026-12-27', 'climbing', 'When his foot comes down, you really fly: 11.6 m up, before 6 m at most.', 'before-after/giant-foot-down.mp4', ['Open', 'index.html?level=journey']],
+  ['2026-12-27', 'climbing', 'From one pickaxe to two while he drags you: you slide clearly slower. Before, it changed only a little.', 'before-after/slide-one-or-two-picks.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-27', 'climbing', 'Fly-up places on every climb of the giant: only his foot coming down throws you past the iron.', 'before-after/fly-up-climbs.mp4', ['Open', 'index.html?level=journey']],
+  ['2026-12-27', 'climbing', 'Exercise 13: practise flying up over the iron.', 'before-after/fly-up.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-27', 'gadgets', 'The rope swings with the giant: he leaves you behind, lifts you, lets you float.', 'before-after/swing-with-him.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-27', 'game', 'Repaired: in the room Borders the game could stop with an error near a ledge.', '', ['Open', 'index.html?level=edges']],
+  ['2026-12-27', 'rooms', 'A wheel that turns under your weight. Climb faster than it turns, or swing yourself up.', 'his-parts/wheel.mp4', ['Open', 'index.html?level=part-wheel']],
+  ['2026-12-27', 'rooms', 'A giant clock that moves by itself. Hang on its hands and let them carry you up.', 'his-parts/clock.mp4', ['Open', 'index.html?level=part-clock']],
+  ['2026-12-27', 'rooms', 'The weight system from your drawing: it goes up only while the wheel spins. Ride one weight down, then the other.', 'his-parts/weights.mp4', ['Open', 'index.html?level=part-weights']],
+  ['2026-12-27', 'rooms', 'His alarm bell: swing it with your own weight, let go, and fly.', 'his-parts/bell.mp4', ['Open', 'index.html?level=part-bell']],
+  ['2026-12-27', 'rooms', 'An endless chain of buckets, up on one side, down on the other. A beam tips them on the way.', 'his-parts/buckets.mp4', ['Open', 'index.html?level=part-buckets']],
+  ['2026-12-27', 'rooms', 'His tendons snap tight as he walks and shoot you up from rope to rope.', 'his-parts/tendon.mp4', ['Open', 'index.html?level=part-tendon']],
+  ['2026-12-27', 'rooms', 'A great screw in his spine that winds you upwards.', 'his-parts/screw.mp4', ['Open', 'index.html?level=part-screw']],
+  ['2026-12-27', 'rooms', 'His lung breathes in and out: it lifts you, and its air blows you up.', 'his-parts/bellows.mp4', ['Open', 'index.html?level=part-bellows']],
+  ['2026-12-25', 'creatures', 'The pop sounds like wet mud. Your pick; made by an AI.', 'before-after/pop-sound.mp4', ['Open', 'index.html?level=bomb']],
+  ['2026-12-25', 'game', 'Play with a controller, best with a PS5 one. L2 and R2 are your two pickaxes.', ''],
+  ['2026-12-26', 'climbing', 'Autoplay shows three bots: one plays well, one plays badly, one tries to break it (P, then the left and right arrow).', '', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'climbing', 'You can climb while the giant drags you: W A S D go on working, about a third as fast. No sound any more as he throws you off.', 'before-after/climb-while-dragged.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'climbing', 'The giant\'s walk feels like a roller coaster: you slide as long as he goes forward, you get heavy when he lifts, and you fly off without a hold. Standing on a platform too; at his front you are pressed to the wall; the arm no longer stretches.', 'before-after/roller-coaster.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'climbing', 'One climb on the giant to try: rock made for climbing, armour, a storm that blows you back, and a warm light as the way out.', 'edges.mp4', ['Open', 'index.html?level=edges']],
+  ['2026-12-26', 'rooms', 'The view into the distance on the giant: real trees, rock and meadows. And it is faster.', '', ['Before and after', 'docs/concepts/giant-distance/index.html']],
+  ['2026-12-26', 'gadgets', 'The ring of wind: walk in, and it throws you up and once round everything.', 'ring.mp4', ['Open', 'index.html?level=ring']],
+  ['2026-12-26', 'climbing', 'Your pickaxe leaves a glowing line in the rock, and slides with a sound of running grit.', 'pick-marks.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'rooms', 'The giant wears his old armour, starts at night, and is lighter for your computer.', '', ['See him', 'docs/concepts/stone-giant/walk.html']],
+  ['2026-12-26', 'rooms', 'Fly freely round the giant and look at him from everywhere.', '', ['Fly', 'docs/concepts/stone-giant/walk.html?view=fly']],
+  ['2026-12-26', 'rooms', 'The whole giant at full size, to climb: from the grass to his head, with the night. A test, to feel how big he is.', '', ['Open', 'index.html?level=full']],
+  ['2026-12-26', 'rooms', 'If the giant steps on you, you are dead. Get out of his shadow in time.', '', ['Open', 'index.html?level=horse']],
+  ['2026-12-26', 'rooms', 'Your wind horse: call it with <kbd>4</kbd>, ride to the shadow of his foot, jump from the saddle onto him.', 'horse.mp4', ['Open', 'index.html?level=horse']],
+  ['2026-12-26', 'rooms', 'Night on the giant: sunset at his hips, the core glows at his waist, stars, moon and lamps above.', '', ['See it', 'docs/concepts/stone-giant/index.html']],
+  ['2026-12-26', 'game', 'The giant has a real voice: a moving mountain, and now and then a lonely whale. His footstep is short and dull.', '', ['Listen', 'docs/concepts/giant-roar/index.html']],
+  ['2026-12-26', 'climbing', 'The giant\'s legs take turns now. Before, his right leg sometimes stepped twice.', '', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'climbing', 'The arrow and the rings on the giant are gone: you find out yourself. The picture of his leg stays.', 'moving-giant.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'rooms', 'Fixed: the walls of the tutorial are back. They were gone since noon.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-26', 'climbing', 'Autoplay: press <kbd>P</kbd> on the giant and it climbs by itself, also at 2x and 4x. Any key of yours takes over.', 'autoplay.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'climbing', 'You see which way the giant\'s foot goes: grass, vines, trees and a small picture of his leg. Up, forward, down, stand.', 'moving-giant.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'rooms', 'The giant on duty: the wheel in his shoulder works, new ones in knee, hand, hip, elbow, wrist and ankle.', '', ['Before and after', 'docs/concepts/stone-giant/index.html']],
+  ['2026-12-26', 'rooms', 'Four horses to choose from: stone, old machine, wind, living.', '', ['See them', 'docs/concepts/horse/index.html']],
+  ['2026-12-26', 'climbing', 'The giant drags you twice as far, and at rest you must hold on, or he throws you off.', '', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'climbing', 'Jump with the giant as he drops: he throws you, and it costs only a little energy.', '', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'rooms', 'The giant leaves footprints, and wears old machines: four options to choose from.', '', ['See them', 'docs/concepts/stone-giant/index.html']],
+  ['2026-12-26', 'climbing', 'The giant moves while you climb him: you slide, are pressed on, or torn off. Fifteen situations to feel.', 'moving-giant.mp4', ['Open', 'index.html?level=giant']],
+  ['2026-12-26', 'rooms', 'The wind wall: a ring of wind you cannot leave, seen only from near.', 'wind.mp4', ['Open', 'index.html?level=wind']],
+  ['2026-12-26', 'tutorial', 'The drill fight: a hint says when a bubble helps.', '', ['Picture', 'recordings/before-after/bubble-hint.jpg']],
+  ['2026-12-26', 'rooms', 'The stone giant in detail: broken rock, scars of an old war, woods and ancient trees on him. A new core, and arms that swing like a person\'s.', '', ['See him', 'docs/concepts/stone-giant/index.html']],
+  ['2026-12-26', 'rooms', 'The stone giant keeps watch: his head looks around like a sentry. Slimmer arms.', '', ['See him', 'docs/concepts/stone-giant/index.html']],
+  ['2026-12-26', 'rooms', 'The stone giant: his body curves in around the core. Chosen: core C, face D.', '', ['Before and after', 'docs/concepts/stone-giant/index.html']],
+  ['2026-12-25', 'rooms', 'The stone giant, ten kilometres high: new hands, a red core in his open waist, a face with old technology. To choose: core and face.', '', ['See him', 'docs/concepts/stone-giant/index.html']],
+  ['2026-12-25', 'rooms', 'The stone giant in 3D: he walks, heavy and slow. Not in the game yet.', '', ['His walk', 'docs/concepts/stone-giant/index.html']],
+  ['2026-12-25', 'rooms', 'The stone giant in three pictures: the leg, the torso, the full body.', '', ['Pictures', 'docs/concepts/stone-giant/index.html']],
+  ['2026-12-25', 'creatures', 'Every enemy that dies pops: it swells like a balloon and bursts. Your pick.', 'before-after/pop.mp4', ['Open', 'index.html?level=bomb']],
+  ['2026-12-25', 'gadgets', 'The bubble (<kbd>Q</kbd>) heals you: half of your health in one bubble.', 'before-after/bubble-heals.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'creatures', 'The big diamond, all five looks: pull it out, carry it, and two waves come out of the hole.', 'diamond.mp4', ['Open', 'index.html?level=diamond']],
+  ['2026-12-24', 'game', 'One key, one thing: <kbd>1</kbd> pickaxes, <kbd>2</kbd> <kbd>3</kbd> your two items, <kbd>X</kbd> rope, <kbd>B</kbd> bombs. The belt shows them, always at the same place.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'weapons', 'New shots: the handgun is a dry punch, the rifle heavy. Your picks.', 'before-after/gun-sounds.mp4'],
+  ['2026-12-24', 'game', 'Sharper: from 5 m on, every pixel is one of your screen\'s own. Big pixels only up close and on your hands.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'creatures', 'The man-eating flower, in your three looks. It eats you, and creatures too; then it rests.', 'flower.mp4', ['Open', 'index.html?level=flower']],
+  ['2026-12-24', 'tutorial', 'Your bag holds two: handgun, rifle, turret. Bombs and rope sticks need no place in it.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'gadgets', 'The parachute, your pick. Fall more than 3 m and it opens by itself; steer, land, or catch a wall.', 'chute.mp4', ['Open', 'index.html?level=chute']],
+  ['2026-12-24', 'tutorial', 'The climb: no creatures, 24 more bottles. The way to the drill opens only after the safe room.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'game', 'On the web, a loading bar shows how much of the game is here.', '', ['Play online', 'https://kevinbookone.github.io/up/']],
+  ['2026-12-24', 'weapons', 'The turret sounds like a gun now: iron hammer, your pick.', 'before-after/turret-sound.mp4', ['Open', 'index.html?level=turret']],
+  ['2026-12-24', 'climbing', 'A new wall that stabs you, in four looks. It rattles, then the spikes come out and throw you off.', 'spikes.mp4', ['Open', 'index.html?level=spikes']],
+  ['2026-12-24', 'creatures', 'The swarm climbs the walls and the roof of the last stage, packed closer.', '', ['Open', 'index.html?level=part5']],
+  ['2026-12-24', 'tutorial', 'The last stage is harder: twice as many creatures, two hits each. More big ones, six hits in the middle.', 'before-after/harder-last-stage.mp4', ['Open', 'index.html?level=part5']],
+  ['2026-12-24', 'weapons', 'The new turret, the big drum. You throw it down, it unfolds and shoots by itself.', 'before-after/turret.mp4', ['Open', 'index.html?level=turret']],
+  ['2026-12-24', 'tutorial', 'The safe room gives your bag a second place: take the rifle and the turret into the last stage.', 'before-after/bag-two.mp4', ['Open', 'index.html?level=part4']],
+  ['2026-12-24', 'game', 'Far things are sharp now. The pixels stay big up close and get finer with distance.', 'before-after/sharp-far.mp4', ['Open', 'index.html?level=part5']],
+  ['2026-12-24', 'creatures', 'Any hit kills the worm once it is out. A bomb kills it in the rock too.', 'before-after/worm-dies.mp4', ['Open', 'index.html?level=worm']],
+  ['2026-12-24', 'rooms', 'The test rooms teach like the tutorial: cards, and <kbd>Tab</kbd> for the videos.', 'before-after/rooms-teach.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'climbing', 'One hold moves a hand: the pickaxe comes out as you press and grips again as you let go. No click first.', 'before-after/one-hold.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'tutorial', 'The last stage, as you drew it: a shaft, a bridge, the drill\'s tunnel. Slow and many, they come over the bridge. Break it, and they make one of their own bodies.', 'drill-tunnel.mp4', ['Open', 'index.html?level=part5']],
+  ['2026-12-24', 'creatures', 'A new enemy: the worm that digs in the wall. Hit it as it jumps out.', 'worm-room.mp4', ['Open', 'index.html?level=worm']],
+  ['2026-12-24', 'tutorial', 'Your bag holds one thing. <kbd>E</kbd> takes the sticks, the bombs or the rifle and leaves the old one on the ground.', 'before-after/one-item.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'Health is real: bites, deep falls and your own bombs cost health. At zero the part starts over; a safe room heals you.', 'before-after/health.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'All five parts are one walk: climb, swing, bombs, safe room, drill tunnel.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'On a rope its keys are on the screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swing, <kbd>Shift</kbd> up, <kbd>Ctrl</kbd> down, <kbd>Space</kbd> off.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'creatures', 'Quieter creatures: dry skin over rock, grit on your clothes when one holds you. The swarm is as it was.', 'before-after/quiet-creatures.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'game', 'The game is called Up.'],
+  ['2026-12-24', 'game', 'Play it online, with just a link.', '', ['Play', 'https://kevinbookone.github.io/up/']],
+  ['2026-12-24', 'game', 'The new screen: health and energy on a leather strap, your item in a buckle, two places still locked.', 'before-after/new-screen.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'Parts 1, 2 and 3 are one walk now. Each room opens its own video the first time.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'gadgets', 'The rope obeys <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>: over three times the push, it stops twice as fast, and it swings where you point.', 'before-after/rope-control.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-24', 'climbing', 'Fixed: in the Safe Room the glowing edge sits on the ledge, not in the air before it.', 'before-after/safe-room-picks.mp4', ['Open', 'index.html?level=safe']],
+  ['2026-12-24', 'gadgets', 'The rope stick in use: throw, swing, climb the rope, hit a creature. The empty hint box is gone.', 'rope-stick.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-24', 'gadgets', 'Fixed: swinging back, <kbd>Space</kbd> no longer grabs the edge behind you.', 'before-after/swing-behind.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-24', 'tutorial', 'Part 2 has its clips: throw the stick, swing, run and jump.', 'tutorial/runjump.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'creatures', 'Hear it, with sound: pickaxe and creature, before and after.', 'before-after/sounds.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'tutorial', 'Part 4 is finished: the safe room, with the shield, the upgrade and the rifle.', 'tutorial/shield.mp4', ['Open part 4', 'index.html?level=part4']],
+  ['2026-12-24', 'rooms', 'At the desk your hands go down, so you can read the screens.', 'before-after/safe-desk-hands.mp4', ['Open', 'index.html?level=safe']],
+  ['2026-12-24', 'tutorial', 'Parts 1 and 2 are one walk now: the climb, then the new swinging room.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'rooms', 'The swinging room is new, after your drawing: empty, only platforms and hanging rock. A fall puts you back at its start.', 'before-after/swinging-room.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-24', 'tutorial', 'Part 3 is finished: only a bomb breaks the iron bars.', 'tutorial/bars.mp4', ['Open part 3', 'index.html?level=part3']],
+  ['2026-12-24', 'tutorial', 'New video: light a bomb, throw it, it bounces.', 'tutorial/bomb.mp4', ['Open part 3', 'index.html?level=part3']],
+  ['2026-12-24', 'game', 'Two short freezes near the swinging room are gone.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'gadgets', 'Q now throws off the creatures that are on you.', 'before-after/bubble-throw.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'climbing', 'Fixed: the pickaxe had almost no sound on floors, ceilings, crystals and when pulled out.', '', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'tutorial', 'Parts 3 and 4 can be played alone while they are being finished.', '', ['Open part 3', 'index.html?level=part3']],
+  ['2026-12-24', 'tutorial', 'New video: Shift to run.', 'tutorial/run.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'New video: run and jump over the gap.', 'tutorial/jump.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'tutorial', 'New pixel letters, thin and calm: your choice A.', 'before-after/pixel-words.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-24', 'creatures', 'Creatures have sounds now: claw ticks, wet feet for the swarm, purr and bites when one is on you.', '', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'gadgets', 'The bubble holds you until it bursts, also on a wall: let go and rest in it.', 'tutorial/bubble.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-24', 'weapons', 'No more red or grey flash over the view at the first hits.'],
+  ['2026-12-24', 'creatures', 'The creature videos show how to shake one off.', 'climb-creatures.mp4'],
+  ['2026-12-23', 'game', 'This report shows one video per row, newest on top, its words on the right.'],
+  ['2026-12-23', 'gadgets', 'Rope Stick: throw it, it sticks, swing on it. With its own test room.', 'rope-stick.mp4', ['Open', 'index.html?level=rope']],
+  ['2026-12-23', 'weapons', 'Assault rifle on the Safe Room\'s rack.', 'rifle.mp4', ['Open', 'index.html?level=safe']],
+  ['2026-12-23', 'tutorial', 'Jars and three skeletons lie on the ground; some hold a crystal.', 'tutorial/bones.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-23', 'weapons', 'On the ground the handgun comes from the right hand.'],
+  ['2026-12-23', 'climbing', 'The green arrow is gone: the edge of a ledge in reach glows.', 'before-after/ledge-climb.mp4', ['Open', 'index.html?level=climb']],
+  ['2026-12-23', 'game', 'The game is called "Name Still Pending" for now.'],
+  ['2026-12-23', 'game', 'The film at the top of this report shows the whole picture.'],
+  ['2026-12-23', 'tutorial', 'A card shows Shift to run; the one at the gap says it too.', 'tutorial/run.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-23', 'game', 'This report is new: the game, the videos by kind, the log.', '', ['The old one', 'backups/report-2026-12-23/index.html']],
+  ['2026-12-23', 'game', 'Opened in a browser tab, the first click now catches the mouse; the browser could refuse it before.'],
+  ['2026-12-23', 'weapons', 'Jars break by a held pickaxe strike too; a quick click already did it.', 'before-after/jar-pickaxe.mp4'],
+  ['2026-12-23', 'tutorial', 'Cards and explanations in pixel letters, short, the important line lit.', '', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-23', 'rooms', 'Stage 1 is out for now, to finish the tutorial first.'],
+  ['2026-12-23', 'tutorial', 'New tutorial: you wake up in the cave, a card comes with each new thing, <kbd>Tab</kbd> shows its video.', 'tutorial/grip.mp4', ['Open', 'index.html?level=tutorial']],
+  ['2026-12-23', 'gadgets', 'Gadgets never run out in the test rooms.'],
+  ['2026-12-23', 'weapons', 'Handgun: <kbd>F</kbd> shoots at once, anywhere; <kbd>2</kbd> takes it in hand.', 'before-after/gun-anywhere.mp4'],
+  ['2026-12-23', 'weapons', 'Safe Room: every weapon now works on the swarm.', 'safe-room.mp4'],
+  ['2026-12-23', 'climbing', 'Too tired to jump: a small jump that takes all your energy.', 'before-after/tired-jump.mp4'],
+  ['2026-12-23', 'aside', 'Level 1, the Caldera and the Temple moved to the backups.', '', ['Open backup', OLD]],
+  ['2026-12-23', 'rooms', 'Stage 1: safe room, cave, safe room. 3 minutes, then the ocean of creatures rises.', '', ['Open backup', 'backups/stage-1-2026-12-23/index.html?level=stage']],
+  ['2026-12-23', 'rooms', 'Safe Room with two pickaxes, three-click crystals and the bubble that stays put.', 'before-after/safe-room-picks.mp4'],
+  ['2026-12-23', 'gadgets', 'The bubble stays where you put it; it used to move along with you.', 'before-after/bubble-stays.mp4'],
+  ['2026-12-23', 'rooms', 'Safe Room: you put the crystals in yourself, one by one.', 'before-after/safe-crystals.mp4'],
+  ['2026-12-23', 'climbing', 'A green arrow marks a ledge in reach; <kbd>Space</kbd> climbs onto it.'],
+  ['2026-12-23', 'weapons', 'Bombs bounce, knock each other away, and never run out in the Bomb Room.', 'before-after/bomb-bounce.mp4'],
+  ['2026-12-23', 'game', 'Start menu: stages in the middle, test rooms faint at the left edge.'],
+  ['2026-12-23', 'creatures', 'Blue crystals to mine, and sleeping creatures that wake, jump on you and drain your energy.', 'before-after/climb-creatures.mp4'],
+  ['2026-12-23', 'weapons', 'Bomb Room: light it, throw it, 3 s; everything breaks.', 'bomb-room.mp4'],
+  ['2026-12-23', 'rooms', 'All ten item upgrades work, 3 levels each.'],
+  ['2026-12-23', 'rooms', 'Safe Room rebuilt: big, bright, a wall of screens, one upgrade a visit.', 'before-after/safe-room-new.mp4'],
+  ['2026-12-23', 'aside', 'Eleven test rooms moved to the backups.', '', ['Open backup', ROOMS]],
+  ['2026-12-23', 'climbing', 'You can jump by one pick, for 60 energy; from a sliding grip only a small free hop.', 'climb-creatures.mp4'],
+  ['2026-12-23', 'climbing', 'The Climbing Room is a winding cave now: 414 small bronze and breaking stones, an arch, a rope bridge.', 'before-after/winding-cave.mp4'],
+  ['2026-12-23', 'climbing', 'New rules: hold ½ s to grip, a quick click attacks, <kbd>Space</kbd> jumps off the wall.', 'winding-cave.mp4'],
+  ['2026-12-23', 'game', 'Keys: <kbd>R</kbd> reloads, <kbd>-</kbd> starts over. The Pillar\'s speed: <kbd>,</kbd> and <kbd>.</kbd>'],
+  ['2026-12-23', 'tutorial', 'The first tutorial is out.', 'before-after/tutorial.mp4', ['Open backup', 'backups/tutorial-2026-12-23/index.html?level=tutorial']],
+  ['2026-12-23', 'rooms', 'How Spelunky builds its levels from chunks, and that it fits here.', '', ['Read', 'docs/spelunky-chunks.html']],
+  ['2026-12-23', 'weapons', 'Shoot while hanging: the lower hand draws the handgun. Six clay jars to hit.', 'before-after/hang-handgun.mp4'],
+  ['2026-12-23', 'climbing', '<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move you on the wall; a click lets go.', 'before-after/climb-wasd.mp4'],
+  ['2026-12-23', 'climbing', 'A stuck pickaxe stays in the wall when you look away.', 'before-after/pickaxe-stays-in-wall.mp4'],
+  ['2026-12-23', 'climbing', 'Two pickaxes, one per mouse button, with energy and kinds of wall.', 'before-after/climbing-room.mp4'],
+
+  ['2026-12-22', 'rooms', 'Level 1 · The Throat: five sections between three safe rooms, real death.', 'before-after/level-1-throat.mp4'],
+
+  ['2026-12-21', 'tutorial', 'The first tutorial: 20 stations up a tower.', 'before-after/tutorial.mp4'],
+  ['2026-12-21', 'rooms', 'Safe Room: shield 60 s, swarm stunned 20 s, stay and they eat you.', 'before-after/safe-room.mp4'],
+  ['2026-12-21', 'creatures', 'Lasso the gliding alien and it carries you for 5 s.', 'before-after/alien-lasso.mp4'],
+  ['2026-12-21', 'creatures', 'Creatures climb onto you and cover the view.', 'before-after/crawled-on.mp4'],
+  ['2026-12-21', 'creatures', 'The rising mass: a swarm that fills the pit from below.', 'before-after/rising-mass.mp4'],
+  ['2026-12-21', 'gadgets', 'The crystal\'s burst stuns all within 8 m.', 'before-after/shock-wave.mp4'],
+  ['2026-12-21', 'creatures', 'The Pillar: the swarm climbs at you, a bar sets its speed.', 'before-after/pillar-swarm.mp4'],
+  ['2026-12-21', 'creatures', 'The creature is pale, webbed and low; no ball.', 'before-after/webbed-creature.mp4'],
+  ['2026-12-21', 'creatures', 'A flood of 600 small ones that heap up on the bubble.', 'before-after/small-black-swarm.mp4'],
+  ['2026-12-21', 'game', 'All usage videos made again, smoother: 60 frames a second.', '', ['All files', 'recordings/']],
+  ['2026-12-21', 'gadgets', 'Swinging made new, with a room for it.', 'swing.mp4'],
+  ['2026-12-21', 'gadgets', 'Bottles and skeletons hold the loot.', 'bottles-skeletons.mp4'],
+  ['2026-12-21', 'gadgets', 'Chalk bag: 5 bites hold 20 s.', 'chalk.mp4'],
+  ['2026-12-21', 'gadgets', 'Counterweight sack: drop it, ride up.', 'sack.mp4'],
+  ['2026-12-21', 'gadgets', 'Glider cloth.', 'glider.mp4'],
+  ['2026-12-21', 'gadgets', 'Rope, lasso and pegs.', 'rope.mp4'],
+  ['2026-12-21', 'climbing', 'The pickaxe.', 'pickaxe.mp4'],
+  ['2026-12-21', 'creatures', 'Its legs shoot off one at a time; a core shot kills.', 'before-after/leg-shooting.mp4'],
+  ['2026-12-21', 'rooms', 'A part of the wall that keeps sliding down.', 'before-after/sliding-wall.mp4'],
+  ['2026-12-21', 'gadgets', 'The crystal: mine it, make a bubble.', 'before-after/crystal-bubble.mp4'],
+  ['2026-12-21', 'creatures', 'A gliding alien attacks from the sky.', 'before-after/gliding-alien.mp4'],
+  ['2026-12-21', 'creatures', 'The creature walks as drawn.', 'before-after/creature-walk.mp4'],
+];
+
+// ------------------------------------------------------------------------------------------------------
+// PIXEL PICTURES: a small painter on a pixel buffer, used for the cave mouth, the side view, the path, the ocean.
+// ------------------------------------------------------------------------------------------------------
+const {min, max, abs, sin, cos, floor, ceil, round, hypot, PI, sqrt} = Math;
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const col = h => { const n = parseInt(h.slice(1), 16); return (0xff000000 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
+const hash = (x, y) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+const ease = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k, span = (t, a, b) => max(0, min(1, (t - a) / (b - a)));
+function noise(x, y) { const i = floor(x), j = floor(y), u = ease(x - i), v = ease(y - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v); }
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16), bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+const ROCK = col('#1f1a13'), WALL = ['#120e09', '#1f180e', '#352a19', '#4f3e25', '#6d5533', '#947548', '#c49e64'].map(col), RIM = ['#30271a', '#4a3c27', '#6d5838', '#94794c', '#c9a468'].map(col);
+const MOSS = ['#2f3d17', '#4a6122', '#6d8a30', '#93b544'].map(col);
+
+// A picture w x h: buf, what is drawn; air: 1 cave, 2 room, 0 rock; dist: metres (pixels) to the rock's face.
+function picture(w, h) {
+  const img = new ImageData(w, h), buf = new Uint32Array(img.data.buffer), air = new Uint8Array(w * h), dist = new Float32Array(w * h);
+  const P = {w, h, img, buf, air, dist, lamps: [],
+    dot(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < w && y < h) buf[y * w + x] = c; },
+    rect(x, y, a, b, c) { x = round(x); y = round(y); for (let j = max(0, y); j < min(h, y + b); j++) for (let i = max(0, x); i < min(w, x + a); i++) buf[j * w + i] = c; },
+    line(x0, y0, x1, y1, c, fat) { const n = max(1, ceil(max(abs(x1 - x0), abs(y1 - y0)))); for (let i = 0; i <= n; i++) { const x = round(mix(x0, x1, i / n)), y = round(mix(y0, y1, i / n)); P.dot(x, y, c); if (fat) P.dot(x + 1, y, c); } },
+    sprite(x, y, rows, map, flip) { x = round(x); y = round(y); for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const c = map[rows[j][flip ? rows[j].length - 1 - i : i]]; if (c) P.dot(x + i, y + j, c); } },
+    // Light of colour (r,g,b) round a point, in steps.
+    glow(x, y, r, R, G, B, k, on) { for (let j = max(0, floor(y - r)); j < min(h, y + r); j++) for (let i = max(0, floor(x - r)); i < min(w, x + r); i++) { const d = hypot(i - x, j - y) / r; if (d >= 1 || on && !air[j * w + i]) continue; const a = floor((1 - d) * (1 - d) * k * 6 + bay(i, j) * .9) / 6; if (a <= 0) continue; const c = buf[j * w + i]; buf[j * w + i] = (0xff000000 | min(255, (c >> 16 & 255) + B * a) << 16 | min(255, (c >> 8 & 255) + G * a) << 8 | min(255, (c & 255) + R * a)) >>> 0; } },
+  };
+  return P;
+}
+// A creature: three legs, webs, pale; in four attitudes. shade 0 light .. 3 dark.
+const FOE = [['d...w...d', '.p..w..p.', '..pwwwp..', '...pwp...', '....p....', '....d....'], ['....d....', '....p....', '...wwp...', '.pwwwwpp.', 'dp.....pd'], ['.d.......', '..ww...pd', '..pwwwp..', '...pw....', '...p.....', '...d.....'], ['.......d.', 'dp...ww..', '..pwwwp..', '....wp...', '.....p...', '.....d...']];
+const FOES = [['#efe8e2', '#c3bab6', '#5b524e'], ['#c9c1bc', '#9b928e', '#443c39'], ['#968d88', '#6f6763', '#332d2a'], ['#625a55', '#4a433f', '#29231f']].map(([w, p, d]) => ({w: col(w), p: col(p), d: col(d)}));
+const foe = (P, x, y, k, shade = 0, flip) => P.sprite(x - 4, y - 3, FOE[k & 3], FOES[shade], flip);
+
+// The ocean of creatures: fills the cave from below up to level.
+function ocean(P, level, t, x0 = 0, x1 = P.w, rough = 1) {
+  const {w, h, buf, air, dist} = P, top = x => level + rough * (2.4 * sin(x * .09 + t * 2.1) + 1.7 * sin(x * .21 - t * 3.3));
+  if (level > h + 6) return;
+  const base = col('#17120d');
+  for (let x = x0; x < x1; x++) { const a = max(0, floor(top(x) + 2)); for (let y = a; y < h; y++) if (air[y * w + x] === 1) buf[y * w + x] = base; }
+  const put = (x, y, rows, map, flip) => { for (let j = 0; j < rows.length; j++) for (let i = 0; i < 9; i++) { const c = map[rows[j][flip ? 8 - i : i]]; if (!c) continue; const a = x + i, b = y + j; if (a >= x0 && b >= 0 && a < x1 && b < h && air[b * w + a] === 1) buf[b * w + a] = c; } };
+  for (let r = ceil((h - level) / 4.4); r >= 0; r--) {
+    const deep = r < 2 ? 0 : r < 4 ? 1 : r < 7 ? 2 : 3;
+    for (let n = floor(x0 / 7) - 1; n * 7 < x1; n++) {
+      const s = hash(n, r + 71), x = n * 7 + (r & 1) * 3 + (s * 4 | 0), y = round(top(x) + r * 4.4 + 1.6 * sin(t * (3 + 3 * s) + s * 40));
+      if (y > h + 4) continue;
+      put(x - 4, y - 3, FOE[(floor(t * (2 + 3 * s) + s * 9)) & 3], FOES[deep], s > .5);
+    }
+  }
+}
+// ------------------------------------------------------------------------------------------------------
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+// el('p.quote', {title: ''}, child, 'text'): an element; {html} for the few words with <kbd> in them.
+function el(tag, props, ...kids) {
+  const [name, ...cls] = tag.split('.'), e = document.createElement(name); if (cls.length) e.className = cls.join(' ');
+  for (const k in props || {}) { const v = props[k]; if (v === undefined || v === false) continue; if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); }
+  e.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false && k !== '')); return e;
+}
+const NS = 'http://www.w3.org/2000/svg';
+function svg(tag, props, ...kids) { const e = document.createElementNS(NS, tag); for (const k in props) e.setAttribute(k, props[k]); e.append(...kids.flat().filter(k => k || k === 0)); return e; }
+// Pictures made of squares: rows of text, # is a square.
+function squares(rows, w = rows[0].length) { let d = ''; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '#') { let n = 1; while (r[x + n] === '#') n++; d += `M${x} ${y}h${n}v1h-${n}z`; x += n; } }); return svg('svg', {viewBox: `0 0 ${w} ${rows.length}`, 'aria-hidden': 'true', class: 'ico'}, svg('path', {d})); }
+const ICONS = {
+  climbing: ['..#####..', '.##...##.', '#...#...#', '....#....', '....#....', '....#....', '....#....', '....#....', '....#....'],
+  weapons: ['.........', '.........', '########.', '########.', '..##.#...', '.###.....', '.##......', '###......', '.........'],
+  gadgets: ['....#....', '...##....', '..##.#...', '.##..##..', '##...###.', '.##..##..', '..##.#...', '...##....', '....#....'],
+  creatures: ['.#.....#.', '.##...##.', '..#####..', '...###...', '...###...', '..#.#.#..', '....#....', '....#....', '...#.....'],
+  rooms: ['.#######.', '.#.....#.', '.#.....#.', '.#.....#.', '.#...#.#.', '.#.....#.', '.#.....#.', '.#.....#.', '#########'],
+  tutorial: ['..#####..', '.##...##.', '......##.', '.....##..', '....##...', '....##...', '.........', '....##...', '....##...'],
+  aside: ['#########', '#########', '.........', '.#######.', '.##...##.', '.#######.', '.#######.', '.#######.', '.........'],
+  game: ['.........', '...###...', '..#####..', '.#######.', '.#######.', '.#######.', '..#####..', '...###...', '.........'],
+  bomb: ['......#.#', '.....#.#.', '...##....', '..####...', '.######..', '########.', '########.', '.######..', '..####...'],
+  up: ['....#....', '...###...', '..#####..', '.#######.', '...###...', '...###...', '...###...', '...###...', '.........'],
+  play: ['#....', '##...', '###..', '####.', '#####', '####.', '###..', '##...', '#....'],
+};
+const icon = (k, c) => { const s = squares(ICONS[k]); if (c !== undefined) s.style.color = c || `var(--${k})`; return s; };
+// Online (tools/publish.py) the backups and the text files are not there: no links to them.
+const gone = href => /^https?:/.test(location.protocol) && /^(backups\/|README|CHANGELOG|recordings\/$)/.test(href);
+const link = ([name, href]) => gone(href) ? null : el('a', {href}, name);
+// Old films are on YouTube, for the public page only (docs/report/tube.js); at home onTube() says '' and all plays from the disk.
+const out = (href, name) => ({href, target: '_blank', rel: 'noopener', 'aria-label': `Play ${name}, on YouTube`});
+for (const a of document.querySelectorAll('footer a')) if (gone(a.getAttribute('href'))) a.remove();
+
+// ---------- the name, in squares ----------
+const NAME = 'UP', LETTERS = {U: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '.####.'], ' ': Array(7).fill('..'), S: ['.#####', '##....', '##....', '.####.', '....##', '....##', '#####.'], T: ['######', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..'], P: ['#####.', '##..##', '##..##', '#####.', '##....', '##....', '##....'], G: ['.####.', '##..##', '##....', '##.###', '##..##', '##..##', '.#####'], M: ['##...##', '###.###', '#######', '##.#.##', '##...##', '##...##', '##...##'], C: ['.####.', '##..##', '##....', '##....', '##....', '##..##', '.####.'], I: ['##', '##', '##', '##', '##', '##', '##'], N: ['##..##', '###.##', '######', '######', '##.###', '##..##', '##..##'], D: ['#####.', '##..##', '##..##', '##..##', '##..##', '##..##', '#####.'], E: ['######', '##....', '##....', '#####.', '##....', '##....', '######'], R: ['#####.', '##..##', '##..##', '#####.', '####..', '##.##.', '##..##'], F: ['######', '##....', '##....', '#####.', '##....', '##....', '##....'], A: ['.####.', '##..##', '##..##', '######', '##..##', '##..##', '##..##'], L: ['##....', '##....', '##....', '##....', '##....', '##....', '######']};
+function wordmark(hot) {
+  const rows = Array.from({length: 7}, (_, y) => [...NAME].map(c => LETTERS[c][y]).join('.')), s = squares(rows), p = $('path', s); s.removeAttribute('class'); s.setAttribute('shape-rendering', 'crispEdges');
+  if (!hot) { p.setAttribute('fill', '#efe6d0'); return s; }
+  p.remove(); ['#fff6e2', '#f8ead0', '#f4ddb6', '#f8cd92', '#ffb871', '#f0913f', '#d86f22'].forEach((c, y) => { const q = $('path', squares([rows[y]])); q.setAttribute('transform', `translate(0 ${y})`); q.setAttribute('fill', c); s.append(q); }); return s;
+}
+$('nav.bar .home').append(wordmark());
+
+// ---------- running pictures only while they are seen ----------
+function run(node, frame, fps = 30) {
+  let seen = false, id = 0, last = 0;
+  const tick = now => { id = 0; if (!seen || document.hidden) return; if (now - last >= 1000 / fps - 2) { frame(min(.1, (now - last) / 1000) || 0, now / 1000); last = now; } id = requestAnimationFrame(tick); };
+  const wake = () => { if (seen && !id && !document.hidden) { last = performance.now(); id = requestAnimationFrame(tick); } };
+  new IntersectionObserver(l => { seen = l[l.length - 1].isIntersecting; wake(); }, {rootMargin: '60px'}).observe(node); document.addEventListener('visibilitychange', wake);
+  return wake;
+}
+// Fits a pixel canvas to a width: whole screen pixels per square. Returns squares across.
+function fit(canvas, css, h, size) { const r = devicePixelRatio || 1, k = max(1, round(size * r)), w = ceil(css * r / k); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } canvas.style.width = w * k / r + 'px'; canvas.style.height = h * k / r + 'px'; return w; }
+const size = () => innerWidth + 'x' + innerHeight; let lastSize = size(); const resizers = []; addEventListener('resize', () => { if (size() !== lastSize) { lastSize = size(); resizers.forEach(f => f()); } });
+const onsize = f => { resizers.push(f); f(); };
+
+$('.choices').append(...CHOICES.map(c => el('li' + (c.pick ? '.made' : ''), {}, el('h4', {}, c.name, el('span.chip.' + (c.pick ? 'done' : 'build'), {}, c.pick ? 'You chose ' + c.pick : 'Your turn')),
+  el('ol' + (c.options.some(o => o[3]) ? '.clips' : c.options.some(o => o[2]) ? '' : '.words'), {}, c.options.map(([k, n, src, clip]) => el('li' + ((c.pick || '').includes(k) ? '.pick' : ''), {}, clip && onTube(c.dir + clip) ? el('a.shot', out(onTube(c.dir + clip), c.name + ', ' + n), el('img', {src: c.dir + src, alt: '', loading: 'lazy'}), el('span.go', {}, squares(ICONS.play)), tubeTag(15)) : clip ? el('video', {'data-src': c.dir + clip, poster: c.dir + src, muted: true, loop: true, playsInline: true, preload: 'none', 'aria-label': n}) : src && el('img', {src: c.dir + src, alt: '', loading: 'lazy'}), el('b', {}, k), n))), link([c.pick ? 'See them again' : c.page.includes('sounds') ? 'Listen and choose' : 'Look and choose', c.page]))));
+// The clips of a choice play only while you see them.
+const plays = new IntersectionObserver(l => l.forEach(({target: v, isIntersecting: on}) => { if (!on) return v.pause(); v.muted = true; if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); }), {rootMargin: '80px'});
+if (!STILL) $$('.choices video').forEach(v => plays.observe(v));
+const idea = p => el('li', {}, el('h4', {}, p.name), [p.q, p.q2].filter(Boolean).map(q => el('p.quote', {}, el('q', {}, q))), p.note && el('p', {}, p.note), p.img && el('img', {src: p.img, alt: 'Drawing: ' + p.name, loading: 'lazy'}), p.open && el('p', {}, (Array.isArray(p.open[0]) ? p.open : [p.open]).flatMap((o, i) => i ? [' · ', link(o)] : [link(o)])));
+$('#built .ideas').append(...PLANNED.map(idea));
+
+// ---------- pictures and videos ----------
+const FILES = 'recordings/', POSTERS = 'docs/report/posters/', asMedia = m => typeof m === 'string' ? {src: m} : m;
+const labelOf = m => m.label || (m.src.startsWith('before-after/') ? 'Before / after' : 'In use');
+const away = m => m.src ? onTube(FILES + m.src, m.from) : '';
+const nameOf = m => m.pic || m.src.replace(/\.mp4$/, '').replace(/\//g, '_');
+// What posters.sh wrote down of a video: [date and time, width, height]; nothing: not there, or the script has not run since.
+const known = m => m.src && typeof DATES === 'object' && DATES[m.src] || null;
+// Its picture. A video the script does not know: its own first frame if it is there after all, else nothing yet.
+const seen = {}, glance = m => m.img ? {img: m.img} : known(m) ? {img: POSTERS + nameOf(m) + '.jpg'} : null;
+const look = m => seen[m.src] = seen[m.src] || new Promise(done => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadeddata = () => done({video: v.src}); v.onerror = () => done(null); v.src = FILES + m.src + '#t=1'; });
+const SOUND = ['pistons.mp4', 'climb.mp4', 'giant-start.mp4', 'edges.mp4', 'ring.mp4', 'pick-marks.mp4', 'horse.mp4', 'autoplay.mp4', 'moving-giant.mp4', 'wind.mp4', 'diamond.mp4', 'before-after/gun-sounds.mp4', 'flower.mp4', 'chute.mp4', 'before-after/turret-sound.mp4', 'turret.mp4', 'before-after/sounds.mp4', 'before-after/quiet-creatures.mp4'];  // the videos that have sound: they open unmuted
+const sight = (see, m) => see.video ? el('video', {src: see.video, muted: true, preload: 'metadata', tabindex: -1}) : el('img', {src: see.img, alt: '', loading: 'lazy', 'data-draw': !!m.img && m.img.includes('/ideas-')});
+// A video that plays: silent, for ever, or only its seconds from .. to.
+function clip(m, props) {
+  const v = el('video', {playsinline: true, loop: !m.from, ...props}); v.muted = true; v.src = FILES + m.src;
+  if (m.from) { v.currentTime = m.from; v.addEventListener('timeupdate', () => { if (v.currentTime >= m.to && v.currentTime < m.to + 1) v.currentTime = m.from; }); }
+  return v;
+}
+// The small picture of a video as a button; pending: a tile that says so.
+function shot(m, see, open, name) {
+  if (!see) return el('span.shot.pend', {}, el('span', {}, 'video pending'));
+  if (away(m)) return el('a.shot', out(away(m), `${name}: ${labelOf(m)}`), sight(see, m), el('span.go', {}, squares(ICONS.play)), tubeTag(11));
+  return el('button.shot', {type: 'button', 'aria-label': `${m.img ? 'Show' : 'Play'} ${name}: ${labelOf(m)}`, onclick: open}, sight(see, m), !m.img && el('span.go', {}, squares(ICONS.play)));
+}
+const strip = (list, name, open) => el('div.strip', {}, list.map(({m, see, i}) => el('div', {'data-i': i}, shot(m, see, () => open(i), name), el('span', {}, labelOf(m)))));
+
+// Only one film of the rows plays: the one nearest to the middle of the window, or the one under the mouse.
+const films = [], preview = (() => {
+  let live = null, timer = 0;
+  const inView = n => { const r = n.getBoundingClientRect(), h = min(r.bottom, innerHeight) - max(r.top, 56); return r.height && h / r.height; };
+  function stop() { if (!live) return; const v = $('video', live.node); live.node.classList.remove('live'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } live = null; }
+  function start(f) {
+    if (live === f) return; stop(); if (!f || $('dialog').open || document.hidden) return;
+    live = f; const v = clip(f.m, {tabindex: -1, 'aria-hidden': 'true'}); v.addEventListener('playing', () => f.node.classList.add('live')); v.addEventListener('error', () => { if (live === f && v.getAttribute('src')) stop(); });
+    $('img', f.node).after(v); v.play().catch(() => {});
+  }
+  const middle = () => { let best = null, near = 1e9; for (const f of films) { if (!(inView(f.node) > .6)) continue; const r = f.node.getBoundingClientRect(), d = abs((r.top + r.bottom) / 2 - innerHeight / 2); if (d < near) { near = d; best = f; } } return best; };
+  const soon = (f, ms) => { clearTimeout(timer); timer = setTimeout(() => start(f ? f : middle()), ms); };
+  const settle = () => { if (STILL) return; if (live && !(inView(live.node) > .3)) stop(); soon(null, 300); };
+  addEventListener('scroll', settle, {passive: true}); addEventListener('resize', settle); document.addEventListener('visibilitychange', () => document.hidden ? stop() : settle());
+  return {stop, settle, hover: f => { if (!STILL) soon(f, 150); }};
+})();
+
+// ---------- the rows: one video each, the newest on top ----------
+// A video that no card names: a row with the words of its line in LOG.
+{
+  const named = new Set(CARDS.flatMap(c => c.media.map(m => asMedia(m).src)));
+  for (const f of typeof DATES === 'object' ? Object.keys(DATES) : []) if (!named.has(f)) { const l = LOG.find(l => l[3] === f), n = f.replace(/^.*\/|\.mp4$/g, '').replace(/-/g, ' '); CARDS.push({kind: f.startsWith('tutorial/') ? 'tutorial' : l ? l[1] : 'game', name: n[0].toUpperCase() + n.slice(1), line: l ? l[2] : '', media: [f]}); }
+}
+const ROWS = CARDS.map(card => {
+  const when = m => (known(m) || [''])[0], rank = m => known(m) ? 0 : m.src ? 1 : 2;
+  card.media = card.media.map(asMedia).sort((a, b) => rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0));
+  const time = when(card.media[0]), line = !time && LOG.find(l => l[3] && card.media.some(m => m.src === l[3]));
+  return {card, time, day: time ? time.slice(0, 10) : line ? line[0] : '', film: !!card.media[0].src, node: el('article.row')};
+}).sort((a, b) => a.day !== b.day ? (a.day < b.day ? 1 : -1) : a.time !== b.time ? (a.time < b.time ? 1 : -1) : b.film - a.film);
+function fill(row, found) { // found: what look() saw of the videos the script does not know
+  const {card, node, time} = row, open = i => { preview.stop(); viewer.show(card, i); }, all = card.media.map((m, i) => ({m, i, see: glance(m) || found && found[i]})), have = all.filter(a => a.see), main = have[0] && (have[0].m.src || !row.film) ? have[0] : all[0], rest = have.filter(a => a !== main), late = all.filter(a => !a.see && a !== main).length, size = known(main.m);
+  row.off = !!card.soon && !main.see; node.hidden = row.off; node.dataset.kind = card.kind;
+  let film = el('span.reel.pend', {style: 'aspect-ratio:32/9'}, el('span', {}, 'video pending'));
+  if (main.see) {
+    const big = main.see.video || main.m.img ? main.see : {img: POSTERS + 'big/' + nameOf(main.m) + '.jpg'};
+    const style = `aspect-ratio:${size ? size[1] + '/' + size[2] : '16/9'}`, far = away(main.m);
+    film = far ? el('a.reel', {style, ...out(far, card.name)}, sight(big, main.m), el('span.go', {}, squares(ICONS.play)), tubeTag(17))
+      : el('button.reel', {type: 'button', style, 'aria-label': `${main.m.img ? 'Show' : 'Play'} ${card.name}, large`, onclick: () => open(main.i)}, sight(big, main.m), main.m.src && el('span.go', {}, squares(ICONS.play)));
+    if (big.img && main.m.src) $('img', film).onerror = e => { e.target.onerror = null; e.target.src = main.see.img; };
+    if (big.img && main.m.src && !far) { const f = {node: film, m: main.m}; films.push(f); film.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') preview.hover(f); }); }
+  }
+  node.replaceChildren(el('div', {}, film), el('div', {},
+    el('div.what', {}, icon(card.kind, ''), KINDS[card.kind], time && el('time', {datetime: time.replace(' ', 'T')}, time.slice(11, 16))),
+    el('h4', {}, card.name), card.line && el('p.line', {html: card.line}), card.q && el('p.quote', {}, card.q.flatMap(q => [el('q', {}, q), ' '])), (card.more || []).map(t => el('p', {html: t})),
+    rest.length ? strip(rest, card.name, open) : null, late > 0 && main.see && el('p.late', {}, late === 1 ? 'One more video pending' : late + ' more videos pending'),
+    card.chip || card.open ? el('div.foot', {}, card.chip && el('span.chip.' + card.chip, {}, CHIPS[card.chip]), (card.open || []).map(link)) : null));
+}
+handFilms($('#byHand'), 'docs/films/');// The owner's own films, before all others.
+{
+  const shelf = $('#shelf'), bar = $('.filter'), lines = [], plain = el('ul.plain', {}, ASIDE.filter(([, , l]) => !l.some(a => gone(a[1]))).map(([n, w, l]) => el('li', {}, el('b', {}, n), el('span', {}, w, l.flatMap(a => [' ', link(a)])))));
+  const kinds = ['all', 'climbing', 'weapons', 'gadgets', 'creatures', 'rooms', 'tutorial', 'aside', ...CARDS.some(c => c.kind === 'game') ? ['game'] : []];
+  for (const r of ROWS) {
+    if (!lines.length || lines[lines.length - 1].day !== r.day) { const d = r.day && new Date(r.day + 'T12:00'), node = el('h3.dayline', {}, d ? d.getDate() + ' ' + d.toLocaleDateString('en', {month: 'long'}) : 'Without a video'); lines.push({day: r.day, node, rows: []}); shelf.append(node); }
+    lines[lines.length - 1].rows.push(r); fill(r); shelf.append(r.node);
+  }
+  shelf.append(plain);
+  let on = 'all';
+  const show = () => { for (const r of ROWS) r.node.hidden = r.off || on !== 'all' && r.card.kind !== on; plain.hidden = on !== 'all' && on !== 'aside'; for (const l of lines) l.node.hidden = l.rows.every(r => r.node.hidden) && !(l.day === '' && !plain.hidden); $$('button', bar).forEach(b => b.setAttribute('aria-pressed', b.dataset.k === on)); preview.settle(); };
+  bar.append(...kinds.map(k => el('button', {type: 'button', 'data-k': k, onclick: () => { on = k; show(); }}, k !== 'all' && icon(k, ''), k === 'all' ? 'All' : KINDS[k]))); show();
+  // Videos that came after the last run of posters.sh.
+  for (const r of ROWS) if (r.card.media.some(m => !glance(m))) Promise.all(r.card.media.map(m => glance(m) ? null : look(m))).then(found => { if (found.some(Boolean)) { fill(r, found); show(); } });
+}
+
+// ---------- the viewer: one video at a time, Esc closes, arrows go on ----------
+const viewer = (() => {
+  const box = $('dialog'), film = $('.film', box), info = $('.info', box), name = $('h3', box); let card = null, at = 0, back = null;
+  const stop = () => { const v = $('video', film); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } film.replaceChildren(); };
+  function play(i) {
+    stop(); at = i; const m = asMedia(card.media[i]);
+    if (m.img) film.append(el('a', {href: m.img, target: '_blank', title: 'Full size'}, el('img', {src: m.img, alt: card.name + ', ' + labelOf(m)})));
+    else if (away(m)) film.append(el('a.away', out(away(m), card.name), el('img', {src: POSTERS + 'big/' + nameOf(m) + '.jpg', alt: ''}), el('span.go', {}, squares(ICONS.play)), tubeTag(20)));
+    else {
+      const v = clip(m, {controls: true}); v.muted = !SOUND.includes(m.src);
+      v.addEventListener('error', () => { if (v.getAttribute('src')) film.replaceChildren(el('span.shot.pend', {}, el('span', {}, 'video pending'))); }); film.append(v); v.play().catch(() => {});
+    }
+    words(m); mark();
+  }
+  const mark = () => $$('.strip > div', box).forEach(d => d.classList.toggle('on', +d.dataset.i === at));
+  function words(m) {
+    info.replaceChildren(el('div', {}, el('p', {html: card.line}), (card.q || []).map(q => el('p.quote', {}, el('q', {}, q))), el('div.foot', {}, card.chip && el('span.chip.' + card.chip, {}, CHIPS[card.chip]), (card.open || []).map(link))),
+      el('div', {}, m.text && el('p', {}, el('b', {style: 'color:var(--bone)'}, m.label + '. '), m.text), (card.more || []).map(t => el('p', {html: t}))));
+  }
+  async function show(c, i = 0) {
+    if (!box.open) { back = document.activeElement; box.showModal(); document.documentElement.style.overflow = 'hidden'; }
+    card = c; name.textContent = c.name; $('.strip', box).replaceChildren(); box.scrollTop = 0; play(i);
+    const media = c.media.map(asMedia); if (media.length < 2) return;
+    const sees = await Promise.all(media.map(m => glance(m) || look(m))); if (card !== c) return;
+    const s = strip(media.map((m, j) => ({m, see: sees[j], i: j})), c.name, play); $('.strip', box).replaceWith(s); mark();
+  }
+  // On to the next card of those shown.
+  const turn = d => { const list = ROWS.filter(r => !r.node.hidden).map(r => r.card), i = list.indexOf(card); show(list[(i + d + list.length) % list.length]); };
+  $('.prev', box).onclick = () => turn(-1); $('.next', box).onclick = () => turn(1); $('.shut', box).onclick = () => box.close();
+  box.addEventListener('keydown', e => { if (e.target.tagName === 'VIDEO') return; if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); });
+  box.addEventListener('close', () => { stop(); card = null; document.documentElement.style.overflow = ''; if (back) back.focus({preventScroll: true}); preview.settle(); });
+  box.addEventListener('click', e => { if (e.target === box || e.target.classList.contains('box')) box.close(); });
+  // A video of the log: in its own card, if it has one.
+  const file = f => { for (const c of CARDS) { const i = c.media.findIndex(m => asMedia(m).src === f && !m.from); if (i >= 0) return show(c, i); } show({name: 'Video', line: '', media: [f]}); };
+  return {show, file, get card() { return card; }};
+})();
+
+// ---------- the log ----------
+{
+  const host = $('#days'), FIRST = 10, days = [...new Set(LOG.map(l => l[0]))].sort().reverse();
+  for (const d of days) {
+    const list = LOG.filter(l => l[0] === d), date = new Date(d + 'T12:00'), ol = el('ol', {id: 'd' + d});
+    list.forEach(([, kind, text, v, a], i) => {
+      const spot = el('span'), li = el('li', {hidden: i >= FIRST}, icon(KINDS[kind] ? kind : 'game', ''), el('div', {}, el('p', {}, el('span', {html: text}), a && link(a)), el('small', {}, KINDS[kind] || KINDS.game)), spot); ol.append(li);
+      if (v) Promise.resolve(glance({src: v}) || look({src: v})).then(see => spot.replaceWith(shot({src: v}, see, () => viewer.file(v), text.replace(/<[^>]+>/g, ''))));
+    });
+    const more = list.length > FIRST && el('button.btn.more', {type: 'button', 'aria-expanded': 'false', onclick: e => { const open = more.getAttribute('aria-expanded') === 'true'; $$('li', ol).forEach((l, i) => l.hidden = open && i >= FIRST); more.setAttribute('aria-expanded', !open); more.textContent = open ? `Show all ${list.length}` : 'Show fewer'; if (open) ol.closest('.day').scrollIntoView(); }}, `Show all ${list.length}`);
+    host.append(el('section.day', {}, el('header', {}, el('b', {}, String(date.getDate())), el('span', {}, date.toLocaleDateString('en', {month: 'long', year: 'numeric'}), el('br'), list.length + (list.length === 1 ? ' change' : ' changes'))), el('div', {}, ol, more)));
+  }
+}
+
+// ---------- the bottom: the ocean ----------
+{
+  const host = $('footer'), canvas = $('canvas', host), H = 46; let P, w;
+  const draw = t => { P.buf.fill(ROCK); ocean(P, 15, t, 0, w, 1.6); canvas.getContext('2d').putImageData(P.img, 0, 0); };
+  onsize(() => { w = fit(canvas, document.documentElement.clientWidth, H, 3); P = picture(w, H); P.air.fill(1); P.dist.fill(-99); draw(2); });
+  if (!STILL) { let t = 2; run(host, dt => draw(t += dt), 20); }
+}
+// The bar: where you are.
+{
+  const links = $$('nav.bar a[href^="#"]:not(.home)'), parts = links.map(a => $(a.getAttribute('href')));
+  const mark = () => { let n = -1; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * .4) n = i; }); links.forEach((a, i) => { a.classList.toggle('on', i === n); if (i === n) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); };
+  addEventListener('scroll', mark, {passive: true}); mark();
+}
+</script>
+</body>
+</html>

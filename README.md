@@ -2,7 +2,9 @@
 
 A first-person climbing game in the browser.
 
-**[Open the report](https://kevinbookone.github.io/up/report.html)**
+**[Open the report](https://kevinbookone.github.io/up/report.html)** · the plan of the game, and for each level a page of its own
+
+**[The log](https://kevinbookone.github.io/up/log.html)** · what was made and when, with films and drawings
 
 **[See the giant walk](https://kevinbookone.github.io/up/giant/)**
 
