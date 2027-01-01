@@ -39,7 +39,7 @@ const giantMiddle=(world,o)=>{
       // (While pieces of it are missing: how near they are is seen anew in every picture: he moves. Also those up to KEEP beyond OUT: until the next look nothing comes nearer by more.)
       if(q.near&&!again&&(q.miss[0].length||q.miss[1].length)){p.copy(eye).applyMatrix4(M.copy(q.at).invert());for(let i=0;i<2;i++){let d=OUT[i];for(const c of q.miss[i])if(c.state!==2)d=min(d,gap(c,p,c.w));q.far[i]=d;}}
       if(!q.near){q.shown[0]=q.shown[1]=0;U.cuts.value[q.n]=fast?near2:0;continue;}
-      for(let i=0;i<2;i++){let to=S.on?min(SHOWN[i],q.far[i]-4):0;if(to<near2+6)to=0;q.shown[i]=min(to,q.shown[i]+dt*(i?420:200));}
+      for(let i=0;i<2;i++){let to=S.on?min(SHOWN[i],S.rim||1e9/* VET: less far in the leap of the ride */,q.far[i]-4):0;if(to<near2+6)to=0;q.shown[i]=min(to,q.shown[i]+dt*(i?420:200));}
       U.cuts.value[q.n]=max(q.shown[0],q.shown[1],fast?near2:0);
       for(let i=0;i<2;i++){const on=q.shown[i]>(i?q.shown[0]:0);if(fast)break;/* FAST: told as they are drawn */for(const c of q.cubes[i].values())if(c.mesh){c.mesh.visible=on;if(on)c.mesh.matrix.copy(q.at).multiply(M.makeTranslation(c.x,c.y,c.z));}}
     }

@@ -10,7 +10,7 @@ const rideWay=(()=>{
   // SIZE: so large is one of his metres here: he stands 1200 m high over this plain, one step takes him 389 m in 14 s. (To the eye that is he from nearby: true size 10,000 m would need a horse as fast as sound. As one leaps onto him one is at once back at his true size: there is nothing left beside him to measure by.)
   // BEND, STRAIGHT: his way is a bend of this radius, then from z STRAIGHT on it goes on straight. FROM: so far before the straight he is as it begins (m of his way).
   // TOP: the hill where one begins (z).
-  const TOP=0,SIZE=.12,BEND=3400,STRAIGHT=5200,FROM=-2900,OWN=3,PACE=3/14,FIRST=.69;
+  const TOP=900,SIZE=.12,BEND=3400,STRAIGHT=5200,FROM=-2200,OWN=3,PACE=3/14,FIRST=.69;
   const way=s=>{if(s>=0)return [0,STRAIGHT+s,0];const a=s/BEND;return [BEND*(1-cos(a)),STRAIGHT+BEND*sin(a),a];};
   // How far a place is from his way.
   const aside=(x,z)=>z>STRAIGHT?abs(x):abs(hypot(x-BEND,z-STRAIGHT)-BEND);
@@ -23,9 +23,18 @@ const rideWay=(()=>{
   function step(j){const left=((j%2)+2)%2===0,[x,z,a]=way(START+j*LENGTH()+LEAD()),m=left?SIDE:-SIDE;return {j,left,x:x+cos(a)*m,z:z-sin(a)*m,a,u:j*OWN};}
   // His way in his own metres, for giantWalk.pose: so his feet stand still in the bend, too.
   const his=s=>{const [x,z,a]=way(START+s*SIZE);return [x/SIZE,z/SIZE,a];};
-  // RATE: how fast he may walk, of his own pace: slower the farther behind one is, never standing, never running. BESIDE: with a rider near him: while one can leap onto his right foot, and else: so it stands long, and one who waits for it does not wait long. lead(z): where on his way he should be while one is at z.
-  const RATE=[.60,1.12],BESIDE=[.42,1.12],lead=z=>FROM*(1-cl((z-TOP)/(4700-TOP))**.94)+max(0,z-4700)*1.02;
+  // RATE: how fast he may walk, of his own pace: slower the farther behind one is, never standing, never running. lead(z): where on his way he should be while one is at z.
+  const RATE=[.60,1.12],lead=z=>FROM*(1-cl((z-TOP)/(4550-TOP))**.94)+max(0,z-4550)*1.02;
   const pace=(s,z)=>cl(1-(s-lead(z))/900,RATE[0],RATE[1]);
+  // MEET: his right foot stands as one gets there (else one rides beside it for another whole step, half a minute): u: his time, p: where one is, v: how fast, want: the pace he would have. From farther off: the pace nearest to that at which one of his next right steps is down then. From NEAR m on: while that foot stands he leans on it until one is there; while it is in the air he brings it down. beside: where the small light of a foot standing at step q is, from above.
+  const beside=q=>{const s=sin(q.a),c=cos(q.a);return [q.x-c*76+s*38,q.z+s*76+c*38];},MEET={NEAR:750,LEANS:.2,LEAST:.45,MOST:1.25,GOES:34,UNTIL:2.3};
+  function meet(u,p,v,want){
+    let best=want,d=9;for(let j=2*floor((u/3-1)/2)+1,i=0;i<4;i++,j+=2){
+      const [x,z]=beside(step(j)),e=hypot(x-p.x,z-p.z),g=u-j*3;
+      if(i===0&&e<MEET.NEAR&&g<MEET.UNTIL)return min(want,max(MEET.LEANS,(MEET.UNTIL-g)/(PACE*(e/30+4))));
+      if(i===1&&e<MEET.NEAR)return MEET.MOST;
+      const t=max(2,e/max(MEET.GOES,v*.8)),a=max(MEET.LEAST,(.3-g)/(PACE*t)),b=min(MEET.MOST,(1.2-g)/(PACE*t));if(a>b)continue;const r=cl(want,a,b);if(abs(r-want)<d){d=abs(r-want);best=r;}}
+    return best;}
 
   // ---------- the waves of his steps ----------
   // QUICK: how fast one runs over the plain (m/s), FAR: how far it gets, WIDE: half its breadth (m), BLOW: s after his heel (his own) that the whole foot hits. high(r): how high it stands r m from the foot (m).
@@ -99,25 +108,25 @@ const rideWay=(()=>{
 
   // ---------- light ----------
   // Night at the beginning, the first sun as one is over the river, morning at his foot. z: how far one has come. (Never quite 0: then the plain would draw another sky.)
-  const NIGHT=[[TOP,1],[450,.90],[1100,.74],[1800,.58],[2650,.42],[3400,.28],[4200,.15],[5000,.07],[5700,.03]];
+  const NIGHT=[[TOP,1],[1000,.88],[1350,.74],[1800,.58],[2650,.42],[3400,.28],[4200,.15],[5000,.07],[5700,.03]];
   const night=z=>{let i=0;while(i<NIGHT.length-2&&z>NIGHT[i+1][0])i++;const [a,b]=NIGHT[i],[c,d]=NIGHT[i+1],k=cl((z-a)/(c-a));return b+(d-b)*k;};
   // The morning's sun: that of his foot (veteran.js), on his right and a little ahead.
   const SUN=[-.62,.50,.42];
 
   // ---------- where one begins, and again ----------
   // CAMPS: as far as one has come: there one begins again, on the horse, behind him.
-  const CAMPS=[TOP,900,1780,2560,3000,3900,4700],BEGIN={x:0,z:TOP,yaw:PI+atan2(way(FROM)[0],way(FROM)[1]-TOP)-.09,pitch:.06};
-  return {TOP,SIZE,BEND,STRAIGHT,FROM,OWN,PACE,FIRST,START,way,aside,along,own,LENGTH,gone,step,his,RATE,BESIDE,lead,pace,SIDE,QUICK,FAR,WIDE,BLOW,high,wave,WATER,HALF,BRIDGE,FORD,riverZ,SOLE,sole,OLD,FRESH,hills,land,ground,PRINTS,WAVES,GLSL,deckY,deck,bank,clear,stones,LAMP,SINKS,FLY,leapT,flight,REACH,may,NIGHT,night,SUN,BEGIN,CAMPS,cl,ease};
+  const CAMPS=[TOP,1200,1780,2560,3000,3900,4700],BEGIN={x:0,z:TOP,yaw:PI+atan2(way(FROM)[0],way(FROM)[1]-TOP)-.09,pitch:.06};
+  return {TOP,SIZE,BEND,STRAIGHT,FROM,OWN,PACE,FIRST,START,way,aside,along,own,LENGTH,gone,step,his,RATE,lead,pace,meet,beside,SIDE,QUICK,FAR,WIDE,BLOW,high,wave,WATER,HALF,BRIDGE,FORD,riverZ,SOLE,sole,OLD,FRESH,hills,land,ground,PRINTS,WAVES,GLSL,deckY,deck,bank,clear,stones,LAMP,SINKS,FLY,leapT,flight,REACH,may,NIGHT,night,SUN,BEGIN,CAMPS,cl,ease};
 })();
 
 // ---------- the horse, as it goes here (the wind horse of horse-ride.js, heavier) ----------
 // h: x, y, z, yaw (it looks along (sin yaw, cos yaw), its left is (cos yaw, -sin yaw)), v, rate, lean, vy, air: s in the air (0: on the ground), breath 0..1, blown: out of breath, trip: s of a stumble left, burst: s of a spurt left.
 const rideHorse=(()=>{
   const {min,max,abs,hypot,sin,cos,exp,sqrt,PI}=Math,cl=(x,a,b)=>max(a,min(b,x));
-  // m/s. BLOWN: out of breath it goes no faster. EASY: up to here it gets its breath back.
-  const WALK=2,TROT=8,CANTER=20,GALLOP=50,BURST=68,BLOWN=27,EASY=30;
+  // m/s. BLOWN: out of breath it goes no faster. SWIMS: in deep water (a print of his is 264 m long: slower, and one is in it for half a minute). EASY: up to here it gets its breath back.
+  const WALK=2,TROT=8,CANTER=20,GALLOP=50,BURST=68,BLOWN=27,EASY=30,SWIMS=18;
   // How hard it starts (m/s2) from a stand, from a trot, at a gallop's beginning; BRAKE: S; ROLLS: how it slows by itself (nearly not).
-  const START=8,PULL=15,BRAKE=24,SPURT=22;
+  const START=12,PULL=20,BRAKE=24,SPURT=22;
   // Breath: s of a gallop until it is out of it, s to have it back at a canter, at a trot; a spurt takes SPENT at once and lasts LASTS s. AGAIN: blown until it has so much.
   const LONG=38,BACK=9,REST=5,SPENT=.16,LASTS=3.2,AGAIN=.5;
   // TURN: the most it turns (rad/s), SIDE: sideways (m/s2): at a gallop a bend needs 95 m; TAKES: how soon it is in the bend (1/s). LEAN: at most.
@@ -142,7 +151,7 @@ const rideHorse=(()=>{
     else if(h.v>EASY+1.5)h.breath-=dt/LONG*(h.v/GALLOP);else h.breath+=dt/(h.v>TROT+2?BACK:REST);
     h.breath=cl(h.breath,0,1);if(h.breath<=0&&!h.blown){h.blown=true;h.burst=0;told='blown';}if(h.blown&&h.breath>=AGAIN){h.blown=false;told='fresh';}
     const g=W.ground(h.x,h.z),deep=max(0,W.water-g);h.wet=h.air>0?0:deep;
-    let top=(h.blown?BLOWN:h.burst>0?BURST:GALLOP)*most;if(!h.air&&deep>.15)top=min(top,deep>1.75?9:36-16*min(1,(deep-.15)/1.1));
+    let top=(h.blown?BLOWN:h.burst>0?BURST:GALLOP)*most;if(!h.air&&deep>.15)top=min(top,deep>1.75?SWIMS:36-14*min(1,(deep-.15)/1.1));
     let v=h.v;
     if(!h.air&&h.trip<=0){
       const pull=v<TROT?START:PULL*(1-.62*cl((v-CANTER)/(GALLOP-CANTER),0,1));

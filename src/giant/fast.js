@@ -132,9 +132,11 @@ const giantFast=(()=>{
   function middle(o){
     const G=pool(o.world.renderer,1024),all=[],slots=G.uniform,own={...o.uniforms,slots,here:{value:new THREE.Matrix4()},eyeAt:{value:new THREE.Vector3()}},mat=new THREE.ShaderMaterial({uniforms:own,vertexShader:told(o.vertex,'mat4(mat3(viewMatrix))'),fragmentShader:flat(o.frag)}),seen=[],sort=new Float64Array(1024),m=new Float64Array(16);
     G.kinds.push(g=>{const q=batch(g,mat,256);q.renderOrder=-1;q.onBeforeRender=(r,s,k)=>{
-      const e=k.matrixWorld.elements,X=e[12],Y=e[13],Z=e[14],page=G.pages.find(p=>p.g===g);look(k.projectionMatrix,k.matrixWorldInverse);seen.length=0;
+      const e=k.matrixWorld.elements,X=e[12],Y=e[13],Z=e[14],page=G.pages.find(p=>p.g===g);
+      // (VET: in the leap of the ride he is cut away round the first camp, not round you: the coarse cubes stand round the same place, else he had a hole there.)
+      const mid=o.uniforms.eyeAt.value,C=own.eyeAt.value.set(mid.x-X,mid.y-Y,mid.z-Z);if(C.lengthSq()<4)C.set(0,0,0);look(k.projectionMatrix,k.matrixWorldInverse);seen.length=0;
       for(const c of all){if(!c.fast.count||c.fast.page!==page)continue;const s=c.q.shown;if(!(s[c.i]>(c.i?s[0]:0)))continue;const n0=o.of(c.part)[2],r=c.ring;r[0]=c.i?max(n0,s[0]):n0;r[1]=s[c.i];r[2]=c.level;r[3]=c.i?14:9;c.lie=max(s[0],s[1],1);const a=c.q.at.elements,w=c.w,x=c.x+w/2,y=c.y+w/2,z=c.z+w/2,mx=a[0]*x+a[4]*y+a[8]*z+a[12],my=a[1]*x+a[5]*y+a[9]*z+a[13],mz=a[2]*x+a[6]*y+a[10]*z+a[14];if(!sees(mx,my,mz,w*.87+9))continue;
-        const d=hypot(mx-X,my-Y,mz-Z);if(d-w*.87-10>c.ring[1]||d+w*.87+10<c.ring[0]-c.ring[3])continue;sort[c.fast.slot]=d;seen.push(c);for(let i=0;i<12;i++)m[i]=a[i];m[12]=a[12]-X;m[13]=a[13]-Y;m[14]=a[14]-Z;m[15]=1;G.row(c.fast.slot,m,c.x,c.y,c.z,c.spot,c.part,c.ring[0],c.ring[1],c.ring[2],c.ring[3],c.lie);}
+        const d=hypot(mx-X,my-Y,mz-Z),off=C.x||C.y||C.z?hypot(mx-X-C.x,my-Y-C.y,mz-Z-C.z):d;if(off-w*.87-10>c.ring[1]||off+w*.87+10<c.ring[0]-c.ring[3])continue;sort[c.fast.slot]=d;seen.push(c);for(let i=0;i<12;i++)m[i]=a[i];m[12]=a[12]-X;m[13]=a[13]-Y;m[14]=a[14]-Z;m[15]=1;G.row(c.fast.slot,m,c.x,c.y,c.z,c.spot,c.part,c.ring[0],c.ring[1],c.ring[2],c.ring[3],c.lie);}
       own.here.value.makeTranslation(X,Y,Z);seen.sort((a,b)=>sort[a.fast.slot]-sort[b.fast.slot]);let n=0;room(q,seen.length);for(const c of seen){q._multiDrawStarts[n]=c.fast.at*4;q._multiDrawCounts[n++]=c.fast.count;}q._multiDrawCount=n;G.flush();};o.top.add(q);return q;});
     G.ready();
     return {pool:G,mat,all,add(c,r){const h=o.world.giant.uniforms.home.value[c.part];c.fast=G.add(r);c.spot=new THREE.Vector3(h.x+c.x/10,h.y+c.y/10,h.z+c.z/10);c.ring=[0,0,0,0];c.lie=1;all.push(c);},remove(c){const i=all.indexOf(c);if(i>=0)all.splice(i,1);G.remove(c.fast);c.fast=null;}};

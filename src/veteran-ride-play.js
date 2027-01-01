@@ -3,7 +3,7 @@
 // o (rideWorld): {sink(m, u): how deep his foot has pressed the ground down (his units), tell(what, d): 'step' {x, z, d, left}, 'heel', 'rock' (one breaks loose), 'hit' {x, z, size, d}}.
 function rideWorld(o){
   const R=rideWay,{sin,cos,min,max,abs,hypot,exp,floor,sqrt,PI}=Math,{cl,ease}=R,tell=o.tell||(()=>{}),W=giantWalk;let sd=o.seed||31;const rnd=()=>((sd=Math.imul(1664525,sd)+1013904223>>>0)/4294967296),A=(a,b)=>a+(b-a)*rnd();
-  const FALL=30,S={u:R.FIRST,s:0,rate:1,pose:null,prints:[],waves:[],rocks:[],clock:0,lamp:{x:0,y:0,z:0},lampOn:0,stands:0,feet:[],steps:0,near:9999,best:0,next:3,shade:1};
+  const FALL=30,S={u:R.FIRST,s:0,rate:1,pose:null,prints:[],waves:[],rocks:[],clock:0,lamp:{x:0,y:0,z:0},lampOn:0,stands:0,feet:[],steps:0,near:9999,best:0,next:3,shade:1,astray:0};
   const own=u=>W.pose(u,s=>{const [x,z,a]=R.his(s*10);return [x/10,z/10,a];}),sink=o.sink||((m,u)=>{const n=2*floor(u/6+(m>0?0:.5))-(m>0?0:1),k=(u-n*3)/6;return R.SINKS*ease(0,.27,k)*(1-ease(W.STANCE,W.STANCE+.055,k));});
   // A place on a part of him (his units, from its joint), over this plain.
   function on(part,q,deep=0){const p=S.pose.at[part],w=W.spin(p.slice(3),q),[x,z,a]=R.way(S.s),u=(p[0]+w[0])*R.own,e=(p[2]+w[2])*R.own;return {x:x+u*cos(a)+e*sin(a),y:(p[1]+w[1]-deep)*R.own,z:z-u*sin(a)+e*cos(a)};}
@@ -14,13 +14,17 @@ function rideWorld(o){
     const c=R.PACE*max(.2,S.rate);S.feet=[0,1].map(i=>{const j0=floor(S.u/3),j=(j0%2+2)%2===i?j0:j0-1,k=S.u-j*3,up=k>W.STANCE*6,q=R.step(up?j+2:j);return {...q,up,lands:up?(q.u-S.u)/c:-k/c,lifts:up?-1:(W.STANCE*6-k)/c,flat:!up&&k<W.LIFT*6};});S.stands=S.feet[1].up?0:max(0,(W.LIFT*6+.25-(S.u-S.feet[1].u))/c);
   }
   // From the beginning, or from where one begins again: he is at s of his way (the next whole step), with all he has trodden there.
-  function put(s){
+  function put(s,x=R.BEGIN.x,z=R.BEGIN.z){
     let u=R.FIRST;if(s>R.FROM+1)u=R.FIRST+3*max(0,Math.round((s-R.START)/R.LENGTH()-.23));S.u=u;S.rate=1;S.waves.length=S.rocks.length=0;S.prints=R.OLD.map(q=>({...q}));const j=floor(u/3);for(let i=max(-3,j-7);i<=j;i++){const q=R.step(i);S.prints.push({x:q.x,z:q.z,a:q.a,deep:R.FRESH,j:i});}stand();S.next=4;
+    // The waves of the steps he has just done are on their way already (not one that is upon you, at x, z, within 5 s): the first one comes some seconds after one has sat down, not after half a minute.
+    for(let i=j-2;i<=j;i++){const q=R.step(i),t=(u-q.u-R.BLOW)/R.PACE,r=40+R.QUICK*t;const X=q.x+sin(q.a)*R.SOLE.mid,Z=q.z+cos(q.a)*R.SOLE.mid,d=hypot(X-x,Z-z)-r;if(t>0&&r<R.FAR&&(d<0||d>R.QUICK*5))S.waves.push({x:X,z:Z,r,k:1,past:d<0});}
   }
   function step(dt,p){
     S.clock+=dt;const x=p.x,z=p.z,d=hypot(S.feet[0].x-x,S.feet[0].z-z),e=hypot(S.feet[1].x-x,S.feet[1].z-z);S.near=min(d,e);S.best=max(S.best,min(z,R.STRAIGHT+900));
     // His pace: he knows nothing of you: but the farther behind you are, the heavier he goes; and as you come up to him he treads slowly: at a gallop one gets past him.
-    const far=R.pace(S.s,z),by=R.BESIDE[+!S.stands],want=by+(far-by)*ease(620,1000,S.near);S.rate+=(want-S.rate)*(1-exp(-dt*.5));const was=S.u;S.u+=R.PACE*S.rate*dt;
+    // Who rides away from him: for how long (s): one is told (veteran-part-ride.js: line).
+    {const w=R.way(S.s),e=hypot(w[0]-x,w[1]-z)||1;S.astray=p.rides&&p.v>8&&S.near>600&&((w[0]-x)*sin(p.yaw)+(w[1]-z)*cos(p.yaw))/e<-.1?min(4,S.astray+dt):max(0,S.astray-dt*3);}
+    const far=R.pace(S.s,z),want=p.rides&&S.near<1600?R.meet(S.u,p,p.v,far):far;S.rate+=(want-S.rate)*(1-exp(-dt*.9));const was=S.u;S.u+=R.PACE*S.rate*dt;
     for(let j=floor(was/3)-1;j<=floor(S.u/3);j++){const at=j*3;
       if(was<at&&S.u>=at){const q=R.step(j);tell('heel',{...q,d:hypot(q.x-x,q.z-z)});S.prints.push({x:q.x,z:q.z,a:q.a,deep:.1,j});if(S.prints.length>R.OLD.length+14)S.prints.splice(R.OLD.length,1);}
       if(was<at+R.BLOW&&S.u>=at+R.BLOW){const q=R.step(j),s=sin(q.a),c=cos(q.a),X=q.x+s*R.SOLE.mid,Z=q.z+c*R.SOLE.mid;S.steps++;S.waves.push({x:X,z:Z,r:40,k:1,past:false});if(S.waves.length>R.WAVES)S.waves.shift();tell('step',{x:X,z:Z,left:q.left,a:q.a,d:hypot(X-x,Z-z)});}}

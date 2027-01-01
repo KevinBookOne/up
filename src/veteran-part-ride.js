@@ -37,7 +37,9 @@ function rideFace(giant){
   return Object.assign(face,{
     buildScene(scene,shared,renderer){
       const r=giant.buildScene(scene,shared,renderer);
-      try{plain=rideLevel();Object.assign(plain,{places:giant.places,scene:new THREE.Scene(),climbScene:scene});const own={...shared};for(const k of ['partBounce','partHaze'])own[k]={value:own[k].value.clone()};look=rideLook(plain,giant,own,renderer);renderer.compile(plain.scene,new THREE.PerspectiveCamera(70,1,.035,3400));}catch(e){console.error(e);plain=null;}
+      try{plain=rideLevel();Object.assign(plain,{places:giant.places,scene:new THREE.Scene(),climbScene:scene});const own={...shared};for(const k of ['partBounce','partHaze'])own[k]={value:own[k].value.clone()};look=rideLook(plain,giant,own,renderer);
+        // (For a picture that is not the screen's: three.js makes other shaders for that; the dust's, made as it first rose, stopped the page for .4 s.)
+        const was=renderer.getRenderTarget(),to=new THREE.WebGLRenderTarget(1,1);renderer.setRenderTarget(to);renderer.compile(plain.scene,new THREE.PerspectiveCamera(70,1,.035,3400));renderer.setRenderTarget(was);to.dispose();}catch(e){console.error(e);plain=null;}
       return r;
     },
     demo:(scene,p,fight)=>plain?ridePart(scene,p,fight,face,giant,plain,look):giant.demo(scene,p,fight)});
@@ -59,7 +61,7 @@ function ridePart(scene,p,fight,face,giant,plain,look){
 
   // ---------- the ride ----------
   const sound=rideSound(),night=typeof nightSound!=='undefined'?nightSound({}):{set(){},step(){},foot(){},stop(){}},hour=look.night;let level0='';
-  const S={at:'ride',t:0,camp:0,k:1,dust:0,veil:0,colour:[.75,.66,.52],edge:0,sway:1,near:0,wrong:0,off:0,shake:0,done:new Set(),line:'',falls:0,z:R.TOP};
+  const S={at:'ride',t:0,camp:0,k:1,dust:0,veil:0,colour:[.75,.66,.52],edge:0,sway:1,near:0,wrong:0,off:0,shake:0,done:new Set(),line:'',word:'',falls:0,z:R.TOP};
   const world=rideWorld({sink:him.earth&&him.earth.sink?(m,u)=>him.earth.sink(m,u/him.walk.slow):undefined,tell});plain.world_=world;
   const G={get ground(){return world.ground;}};let H=null;
   function tell(e,q){
@@ -102,16 +104,16 @@ function ridePart(scene,p,fight,face,giant,plain,look){
   }
   // One line, and only while it is new.
   function line(){
-    const D=S.done,h=H.h;if(H.state.leap||S.dust)return '';
-    if(!D.has('call'))return S.t>2.5?'<kbd>4</kbd>: call your horse':'';
+    const D=S.done,h=H.h;if(H.state.leap||S.dust||H.rides&&H.may())return '';/* (then the saddle's own line stands there: leap!) */
+    if(!D.has('call')&&!H.rides/* (who begins at a later camp sits already) */)return S.t>2.5?'<kbd>4</kbd>: call your horse':'';
     if(!H.rides)return H.state.st==='none'?'<kbd>4</kbd>: call your horse':'';
     if(S.shadow)return 'His foot! Out of its shadow';
+    if(world.astray>3)return 'He is behind you: turn round';
     if(!D.has('gallop'))return 'Hold <kbd>W</kbd>: walk, trot, gallop · <kbd>A</kbd><kbd>D</kbd> turn';
     const q=world.waves.find(q=>!q.past&&hypot(h.x-q.x,h.z-q.z)-q.r<330&&hypot(h.x-q.x,h.z-q.z)>q.r);if(q&&!D.has('cleared'))return 'The earth moves: <kbd>Space</kbd>: jump over the wave';
-    if(D.has('cleared')&&!D.has('burst')&&h.v>28)return '<kbd>Shift</kbd>: a burst of wind';
+    if(D.has('cleared')&&!D.has('burst')&&h.v>28&&world.near>700)return '<kbd>Shift</kbd>: a burst of wind';
     // (Said for some seconds; again only to one who rides wrong.)
-    if(!D.has('leap')&&(world.near<520&&S.near<4.5||S.wrong>0))return world.stands>0?'To the small light on his right foot':'Stay beside him, on his right: his foot comes down';
-    return '';
+    return S.word;
   }
 
   // ---------- where one begins again ----------
@@ -119,7 +121,7 @@ function ridePart(scene,p,fight,face,giant,plain,look){
   function again(from=S.camp){
     const z=R.CAMPS[from],last=S.z>5200;if(last){// Beside him already: behind his right foot, at a gallop.
       const f=world.feet[1],a=f.a,x=f.x-sin(a)*330-cos(a)*95,q=f.z-cos(a)*330+sin(a)*95;world.waves.length=world.rocks.length=0;H.sitAt(x,q,a,18);}
-    else{world.put(from?R.lead(z):R.FROM);const x=z===2560?R.BRIDGE.x-34:z===1780?0:-8,w=R.way(world.s);H.reset();if(from)H.sitAt(x,z,Math.atan2((w[0]-x)*.6,max(400,w[1]-z)),12);else Object.assign(p,{x:R.BEGIN.x,z:R.BEGIN.z,y:world.ground(R.BEGIN.x,R.BEGIN.z),yaw:R.BEGIN.yaw,pitch:R.BEGIN.pitch,vx:0,vy:0,vz:0,ground:true,fling:false,ropeFling:false});}
+    else{const x=z===2560?R.BRIDGE.x-34:z===1780?0:-8;world.put(from?R.lead(z):R.FROM,from?x:R.BEGIN.x,z);const w=R.way(world.s);H.reset();if(from)H.sitAt(x,z,Math.atan2((w[0]-x)*.6,max(400,w[1]-z)),12);else Object.assign(p,{x:R.BEGIN.x,z:R.BEGIN.z,y:world.ground(R.BEGIN.x,R.BEGIN.z),yaw:R.BEGIN.yaw,pitch:R.BEGIN.pitch,vx:0,vy:0,vz:0,ground:true,fling:false,ropeFling:false});}
     S.edge=S.dust=S.veil=0;look.puffs.clear();S.z=from?z:R.TOP;S.k=R.night(p.z);
   }
   // The foot over you: its air drives you out; who is still under it is dead.
@@ -136,16 +138,19 @@ function ridePart(scene,p,fight,face,giant,plain,look){
   let flat=null;const size=new THREE.PerspectiveCamera(70,1,.035,giant.sight||80);let first=true,peek=2;
   function before(on){if(flat===on)return;flat=on;Object.setPrototypeOf(face,on?plain:giant);const c=game.camera;c.near=on?.05:.035;c.far=on?3400:giant.sight||80;c.updateProjectionMatrix();}
   function there(f){const was={...p};Object.assign(p,from);try{return f();}finally{for(const k in p)if(!(k in was))delete p[k];Object.assign(p,was);}}
-  // His rock at the first camp is made meanwhile, a little for each picture; now and then that climb is drawn as it will be seen, under the picture of the ride.
+  // His rock at the first camp is made meanwhile, a little for each picture; once on the last stretch that climb is drawn as it will be seen, under the picture of the ride (each time costs a picture drawn twice).
   function build(){there(()=>{body.rest(1.2);W.builders.work(1);if(W.cubes.fast)giantFast.work(1);});if(near.left)near.feed(1);}
   function sees(renderer,frame,camera){size.aspect=camera.aspect;size.updateProjectionMatrix();size.rotation.set(from.pitch,from.yaw,0,'YXZ');size.position.set(from.x,from.y+from.eye,from.z);there(()=>giant.paint(renderer,scene,size,frame));}
-  plain.unready=(r,a)=>!!giant.unready&&giant.unready(r,a);
+  // (Meanwhile, and in the menu, the sounds: one for each picture; made as first heard, each was a picture of 20 to 75 ms.)
+  let mute=typeof audio!=='undefined';const tones=()=>{if(mute)mute=rideTones.more()||typeof horseSound!=='undefined'&&horseSound.more();};
+  plain.unready=(r,a)=>{const q=!!giant.unready&&giant.unready(r,a);if(q||!a)tones();return q;};
   let drawn=performance.now();
   plain.paint=(renderer,s,camera,frame)=>{
     const now=performance.now(),dt=min(.1,(now-drawn)/1e3);drawn=now;
-    if(first){first=false;const u=B.walk.u;sees(renderer,frame,camera);B.walk.u=u;}
-    else if((peek-=dt)<0&&world.near<900&&!H.state.leap&&world.near>330){peek=4;look.end(false);sees(renderer,frame,camera);}
+    if(first){first=false;const u=B.walk.u;sees(renderer,frame,camera);B.walk.u=u;renderer.setRenderTarget(frame);renderer.compile(plain.scene,camera);/* (what came into it since: the horse) */veil.ahead(renderer,camera);}
+    else if((peek-=dt)<0&&world.near<900&&!H.state.leap&&world.near>330){peek=1e9;look.end();sees(renderer,frame,camera);}
     // (The night of his world: a little lighter than the plain's: one has to see him from the first moment on.)
+    plain.crystals=plain.crystals||(c=>{const q=climb.room.crystals;if(q&&q.draw)q.draw(c);});plain.campEye=plain.campEye||new THREE.Vector3(from.x,from.y+from.eye,from.z);
     look.him(camera,frame,world,min(.93,S.k),H.state.leap?ease(.35,.95,H.state.leap.k):0);
     renderer.setRenderTarget(frame);renderer.render(plain.scene,camera);
   };
@@ -153,7 +158,7 @@ function ridePart(scene,p,fight,face,giant,plain,look){
   // ---------- up there ----------
   function toClimb(){
     S.at='climb';ride.room.halt();H.reset();night.stop();look.end();before(false);show(ride,false);show(climb,true);Object.setPrototypeOf(room,climb.room);const c=game.camera;c.fov=70;c.updateProjectionMatrix();if(climb.nav)for(const e of climb.nav.querySelectorAll('[data-begin]'))e.remove();
-    Object.assign(p,{run:false,runArmed:false,slideAmt:0,crouchAmt:0,lean:0,flash:0});B.walk.u=world.u;climb.room.toCamp(0);Object.assign(J,{t:0,falls:0,to:null,dark:0,done:false});if(giant.frame&&giant.frame.done)giant.frame.done('ride',{t:S.t,falls:S.falls});/* (the frame's: his time and falls go on) */shaders.uniforms.handLight.value.set(1,1,1);
+    Object.assign(p,{run:false,runArmed:false,slideAmt:0,crouchAmt:0,lean:0,flash:0});B.walk.u=world.u;climb.room.toCamp(0);Object.assign(J,{t:0,falls:0,to:null,dark:0,done:false,lit:true/* (no trial pictures of him from outside: they flashed up here) */});if(giant.frame&&giant.frame.done)giant.frame.done('ride',{t:S.t,falls:S.falls});/* (the frame's: his time and falls go on) */shaders.uniforms.handLight.value.set(1,1,1);
   }
   // (The climb begins out of the dark of its own: not after the leap.)
   const unseen=on=>{const e=climb.page.find(e=>e.id==='journeyVeil');if(e)e.style.visibility=on?'hidden':'';};
@@ -168,7 +173,7 @@ function ridePart(scene,p,fight,face,giant,plain,look){
       fragmentShader:`uniform float k,t,wide,edge;uniform vec3 colour,dim;uniform sampler2D tiles;varying vec2 v;float n(vec2 q){return texture2D(tiles,q).r;}void main(){vec2 q=v*vec2(wide,1.);q*=1.-.35*k;float a=n(q*.10+vec2(.02,-.11)*t)*.55+n(q*.23+vec2(-.05,-.17)*t+.3)*.30+n(q*.61+vec2(.04,-.21)*t+.7)*.15,b=n(q*.17+vec2(-.03,-.14)*t+.5);
           float o=smoothstep(0.,.55,k*2.1-.55-.42*length(v)*(k-1.)*-1.-(1.-a)*1.1);vec3 c=colour*(.62+.75*smoothstep(.25,.75,a*.6+b*.4)+.10*v.y);// (From the leap: only at the rim: one has to see the wall and the blow.)
           if(edge>0.)o=smoothstep(.62,1.42,length(v)+.45*(a-.5))*k*(.55+.45*a);gl_FragColor=vec4(c*dim*o,o);}`}));
-    m.frustumCulled=false;q.add(m);return {draw(renderer,camera){if(!(S.veil>.002))return;u.k.value=S.veil;u.edge.value=S.edge;u.wide.value=camera.aspect;u.dim.value.set(1,1,1).divide(shaders.uniforms.handLight.value);const was=renderer.autoClear;renderer.autoClear=false;renderer.render(q,camera);renderer.autoClear=was;}};
+    m.frustumCulled=false;q.add(m);return {ahead(renderer,camera){renderer.compile(q,camera);},draw(renderer,camera){if(!(S.veil>.002))return;u.k.value=S.veil;u.edge.value=S.edge;u.wide.value=camera.aspect;u.dim.value.set(1,1,1).divide(shaders.uniforms.handLight.value);const was=renderer.autoClear;renderer.autoClear=false;renderer.render(q,camera);renderer.autoClear=was;}};
   })();
 
   // ---------- each key, each step, each picture ----------
@@ -195,7 +200,8 @@ function ridePart(scene,p,fight,face,giant,plain,look){
       {const q=H.state.leap;if(q)S.veil=.85*ease(.86,1,q.k);}if(S.dust===1&&S.edge){S.dust=2;toClimb();unseen(true);strike();S.dust=3;S.u=-.1;}
       else if(S.dust===1){S.u+=dt;S.veil=ease(0,.34,S.u);if(S.u>.34){S.veil=1;S.dust=2;S.u=0;toClimb();S.dust=3;S.u=-.35;}}
       // Wrong: one has been told, is near him or falls behind, and for 3 s comes no nearer to the light: then the line stands there for 4 s. (Who waits on his right for the foot to come down does right; who falls behind on a tired horse, too.)
-      if(world.near<520&&on)S.near+=dt;S.wrong=max(0,S.wrong-dt);
+      // (Once begun it stands its time, and changes only to the good news: no line for a blink.)
+      if(S.near||world.near<520&&on)S.near+=dt;S.wrong=max(0,S.wrong-dt);if(!(on&&S.near>0&&S.near<4.5||S.wrong>0))S.word='';else if(!S.word||world.stands>.6)S.word=world.stands>.6?'To the small light on his right foot':'Stay beside him, on his right: his foot comes down';
       if(world.near<1000&&S.near>4.5&&on&&!H.state.leap){const f=world.feet[1],s=sin(f.a),c=cos(f.a),X=x-f.x,Z=z-f.z,out=Z*s-X*c,ahead=X*s+Z*c,d=hypot(x-world.lamp.x,z-world.lamp.z),waits=f.up&&out>0&&out<260&&abs(ahead)<330;const tired=world.near>520&&abs(horseRules.turn(Math.atan2(world.lamp.x-x,world.lamp.z-z)-h.yaw))<1;S.off=d>75&&!waits&&!tired&&d>S.was-dt*2?S.off+dt:max(0,S.off-dt*2);S.was=d;if(S.off>3){S.off=0;S.wrong=4;}}
       level0=line();plain.hints[0]=level0;
     },

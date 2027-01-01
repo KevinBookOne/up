@@ -36,7 +36,7 @@ const veteranFrame=(()=>{
       // (Armour only where it is: not in the way behind it.)
       surface(at,n){const B=level.body.S,lean=n.y<-.3;for(const q of level.walls)if(!q.flat&&!q.box&&level.body.part(q.part)===B.here){const K=journeyRock.at(q);if(K.metal&&K.metal(...K.uv(at.x+B.at.x,at.y+B.at.y,at.z+B.at.z)))return {kind:'bronze',tile:-1,lean,rim:true};}return {kind:'stone',tile:-1,lean};}});
     delete level.mayEdge;
-    Object.assign(level,{name:'veteran',revolver:true,crystalsCount:true/* (known before the first part hangs its crystals in: game.js asks once) */,sun:R.LIGHT.foot.sun,title:'THE VETERAN',goal:'Climb him',note:'From his foot to his shoulder, while he walks. Three ways up each part; one may leave each of them anywhere. Light the camp fires (E): at the last one you lit you start again. On top a big bird comes for you.',birdWays:[],fresh:[],
+    Object.assign(level,{name:'veteran',revolver:true,treeless:true,crystalsCount:true/* (known before the first part hangs its crystals in: game.js asks once) */,sun:R.LIGHT.foot.sun,title:'THE VETERAN',goal:'Climb him',note:'From his foot to his shoulder, while he walks. Three ways up each part; one may leave each of them anywhere. Light the camp fires (E): at the last one you lit you start again. On top a big bird comes for you.',birdWays:[],fresh:[],
       dusk,frame:api(level)});
     // (What wants to be known before anything of him is drawn, a shader of his rock for one.)
     for(const id of S.chain)for(const q of M.get(id).walls)if(typeof q.early==='function')q.early(level);
@@ -123,18 +123,18 @@ const veteranFrame=(()=>{
     function finish(l){const a=l.part,c=count(),n=chain[here()+1];S.done.add(a.id);save();calm=CALM;show({id:a.id,title:a.title,...c,end:n?'The bird comes for you':R.next(a.id)?'So far. The way on is still being built.':'So far. His iron head is still to come.'});}
     // The ride is over, or the fight is won.
     function done(id,q={}){
-      if(id==='ride'||S.riding){S.riding=false;S.done.add('ride');J.t+=+q.t||0;J.falls+=+q.falls||0;from.t=J.t;from.falls=J.falls;save();after=[1.5,{id:'ride',title:M.has('ride')?M.get('ride').title:R.NAMES.ride,t:+q.t||0,falls:+q.falls||0}];J.said=0;S.jump=true;/* (the ride has painted him in its own night: from here on it is the foot's light) */return;}
+      if(id==='ride'||S.riding){S.riding=false;S.done.add('ride');J.t+=+q.t||0;J.falls+=+q.falls||0;from.t=J.t;from.falls=J.falls;save();after=[1.5,{id:'ride',title:M.has('ride')?M.get('ride').title:R.NAMES.ride,t:+q.t||0,falls:+q.falls||0}];J.said=0;document.body.classList.add('part-card');/* (one thing at a time: first this card, then his gauge and the hands' hints) */S.jump=true;/* (the ride has painted him in its own night: from here on it is the foot's light) */return;}
       if((!id||id===cur.part.id)&&cur.play.win)cur.play.win();
     }
 
     // ---------- the cards ----------
-    const css=document.createElement('style');css.textContent=`#partCard{position:fixed;left:50%;top:15%;transform:translateX(-50%);display:flex;align-items:center;pointer-events:none;background:#0b0705c8;color:#f6ead6;font:400 calc(var(--u,2px)*17)/calc(var(--u,2px)*21) Thin,Arial,sans-serif;opacity:0;transition:opacity .5s}#partCard.on{opacity:1}
+    const css=document.createElement('style');css.textContent=`#partCard{position:fixed;left:50%;top:15%;width:max-content;transform:translateX(-50%);display:flex;align-items:center;pointer-events:none;background:#0b0705c8;color:#f6ead6;font:400 calc(var(--u,2px)*17)/calc(var(--u,2px)*21) Thin,Arial,sans-serif;opacity:0;transition:opacity .5s}#partCard.on{opacity:1}body.part-card #climbHint,body.part-card #giantGauge{opacity:0!important}
 #partCard .him{position:relative;width:calc(var(--u,2px)*84);flex:none}#partCard .him img{display:block;width:100%;opacity:.86}#partCard .him i{position:absolute;box-sizing:border-box;width:calc(var(--u,2px)*11);height:calc(var(--u,2px)*11);margin:calc(var(--u,2px)*-5.5);border:calc(var(--u,2px)*1.5) solid #ffcf7a;border-radius:50%;background:#ff9d3b70;box-shadow:0 0 calc(var(--u,2px)*6) #ffb04a}
 #partCard .tell{padding:calc(var(--u,2px)*8) calc(var(--u,2px)*18)}#partCard b{display:block;font-weight:400;font-size:calc(var(--u,2px)*34);line-height:calc(var(--u,2px)*40);color:#fff3e0}#partCard span{display:block}#partCard small{display:block;margin-top:calc(var(--u,2px)*5);font-size:calc(var(--u,2px)*13);line-height:calc(var(--u,2px)*16);color:#e6cfa6}
 #partSay{position:fixed;left:0;right:0;top:15%;text-align:center;pointer-events:none;font:400 calc(var(--u,2px)*21)/calc(var(--u,2px)*24) Thin,Arial,sans-serif;color:#fff3e0;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .3s}#partSay.on{opacity:1}#partSay small{display:block;font-size:calc(var(--u,2px)*14);color:#ecd9bb}
 #partWait{position:fixed;left:0;right:0;bottom:22%;text-align:center;pointer-events:none;font:400 calc(var(--u,2px)*17)/calc(var(--u,2px)*20) Thin,Arial,sans-serif;color:#d9c7ab;opacity:0}#partWait.on{opacity:1}`;document.head.appendChild(css);
     const div=id=>{const e=document.createElement('div');e.id=id;document.body.insertBefore(e,document.querySelector('main'));return e;},cardE=div('partCard'),sayE=div('partSay'),waitE=div('partWait'),STAYS=8,CALM=6;/* (s the card stays; so long one has for oneself, to look back down, before the bird may call) */let saying=0,calm=0,late=false,after=null;/* (after: [s, card]: the ride's comes only as one has a hold: before that it would hide the leap's end) */{const i=new Image();i.src='assets/veteran-him.jpg';/* (fetched now, not as the card comes) */}
-    function show(q){cardE.innerHTML=R.card(q);cardE.classList.add('on');shown=STAYS;J.said=min(J.said,.3);late=q.id!==cur.part.id;/* (the small line that says where one is goes: not two texts one over the other; after the ride it comes as the card has gone) */}
+    function show(q){cardE.innerHTML=R.card(q);cardE.classList.add('on');document.body.classList.add('part-card');shown=q.id==='ride'?4.5:STAYS;/* (after the ride one hangs on him and wants to go on) */J.said=min(J.said,.3);late=q.id!==cur.part.id;/* (the small line that says where one is goes: not two texts one over the other; after the ride it comes as the card has gone) */}
     function say(big,small=''){sayE.innerHTML=big+(small?`<small>${small}</small>`:'');sayE.classList.add('on');saying=3.5;}
 
     // ---------- the next part is made, bit by bit ----------
@@ -222,7 +222,7 @@ const veteranFrame=(()=>{
       // (What stands on the next part wakes as the bird comes near it.)
       if(n&&n.play&&n.group.visible)run(n,dt);
       if(pending!==null){const i=pending,l=layers.get(i);if(l){change(i);if(wants&&wants.i===i)stand(l,wants.camp);wants=null;}else pending=null;}
-      if(after&&(after[0]-=dt)<=0){show(after[1]);after=null;}if(calm>0)calm-=dt;if(shown>0&&(shown-=dt)<=0){cardE.classList.remove('on');if(late){late=false;J.said=tripRules.SAID;}}if(saying>0&&(saying-=dt)<=0)sayE.classList.remove('on');
+      if(after&&(after[0]-=dt)<=0){show(after[1]);after=null;}if(calm>0)calm-=dt;if(shown>0&&(shown-=dt)<=0){cardE.classList.remove('on');setTimeout(()=>{if(!cardE.classList.contains('on'))document.body.classList.remove('part-card');},550);/* (when it has faded) */if(late){late=false;J.said=tripRules.SAID;}}if(saying>0&&(saying-=dt)<=0)sayE.classList.remove('on');
     }
     // ---------- into his fire, and out of it ----------
     // His real core is 540 m wide; on the ring round it the same machine is there 17 m wide (veteran-core-look.js). The one takes the place of the other as the bird comes through the edge of the real one: behind its fire, which fills the picture for a moment; so, too, as one leaves. Who looks away from it sees no fire and no change.

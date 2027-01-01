@@ -107,7 +107,7 @@ const giantGround=(world,scene,cubes,shared,body)=>{
   let was=NaN;
   // Once a picture. p: where you are, in the frame.
   function view(p){
-    const S=body.S;group.visible=S.low;if(!S.low)return;if(was!==S.base+body.trodden){was=S.base+body.trodden;for(const t of tiles.values()){group.remove(t);t.geometry.dispose();}tiles.clear();}
+    const S=body.S;group.visible=S.low&&!S.rides;if(!group.visible)return;/* (VET: the ride has a plain of its own) */if(was!==S.base+body.trodden){was=S.base+body.trodden;for(const t of tiles.values()){group.remove(t);t.geometry.dispose();}tiles.clear();}
     // (Told from where you got onto the plain, so that it lies still while he goes on.)
     const f=M.makeTranslation(0,0,body.now().s-S.base).multiply(body.frame()),b=own.back.value.copy(f).invert(),q=new V3(p.x,p.y,p.z).applyMatrix4(f),R=84;own.from.value.copy(q);own.along.value=S.along+S.base-body.now().s;blades.visible=q.y<30;
     for(const t of tiles.values())t.visible=false;

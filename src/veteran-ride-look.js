@@ -35,13 +35,19 @@ function rideLook(level,giant,shared,renderer){
 
   // ==================== him ====================
   // The world of the climbs is drawn for itself, from where one's eyes are in it, without its sky and its land; that picture, with how far off each of its dots is, is laid into this one. So he is the same giant, stone for stone, and he stands behind and before what he should.
-  const W=giant.world,world=W.world,body=()=>giant.body,pic=new THREE.WebGLRenderTarget(8,8,{depthBuffer:true}),eye=new THREE.PerspectiveCamera(70,1,.035,giant.sight||80),M=new M4(),T=new M4(),P=new V3(),Q=new V3();eye.rotation.order='YXZ';
+  const W=giant.world,world=W.world,body=()=>giant.body,pic=new THREE.WebGLRenderTarget(8,8,{depthBuffer:true,depthTexture:new THREE.DepthTexture(8,8,THREE.UnsignedIntType)}),eye=new THREE.PerspectiveCamera(70,1,.035,giant.sight||80),M=new M4(),T=new M4(),P=new V3(),Q=new V3();eye.rotation.order='YXZ';
   const deepOf=()=>{for(const m of world.over.children){const u=m.material&&m.material.uniforms;if(u&&u.deep&&u.lens)return u;}return null;},hers=()=>world.over.children.find(m=>m.renderOrder===-1);
   const paste=(()=>{
-    const u={pic:{value:pic.texture},deep:{value:null},lens:{value:new V4(1,2,1,2)},fog:{value:1}},m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),shader({uniforms:u,depthTest:true,depthFunc:THREE.AlwaysDepth,depthWrite:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+    const u={pic:{value:pic.texture},deep:{value:null},own:{value:pic.depthTexture},near:{value:new THREE.Vector2(eye.near,eye.far)},px:{value:new THREE.Vector2(8,8)},lens:{value:new V4(1,2,1,2)},fog:{value:1}},m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),shader({uniforms:u,depthTest:true,depthFunc:THREE.AlwaysDepth,depthWrite:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
       vertexShader:'varying vec2 u;varying vec3 d;void main(){u=uv;d=transpose(mat3(viewMatrix))*vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);gl_Position=vec4(position.xy,0.,1.);}',
       // lens: nearest and farthest there, here.
-      fragmentShader:`uniform sampler2D pic,deep;uniform vec4 lens;uniform float fog;varying vec2 u;varying vec3 d;void main(){vec4 c=texture2D(pic,u);if(c.a<.004&&c.r+c.g+c.b<.01)discard;float e=texture2D(deep,u).r,z=lens.x*lens.y/(lens.y-e*(lens.y-lens.x))*${fix(R.SIZE)};
+      // own: how far off his fine rock is, his vines, the camp: they are not in the picture of him from afar (deep): without it the grass and the water behind them lay over them in flecks.
+      fragmentShader:`uniform sampler2D pic;uniform highp sampler2D deep,own;uniform vec2 near,px;uniform vec4 lens;uniform float fog;varying vec2 u;varying vec3 d;
+        float there(vec2 q){return min(texture2D(deep,q).r,texture2D(own,q).r)<.99999?1.:0.;}
+        void main(){vec4 c=texture2D(pic,u);if(c.a<.004&&c.r+c.g+c.b<.01)discard;
+        // (The rim of a creeper or a leaf is a little see-through in his picture also where rock lies behind it: this sky came through it, a pale line round each. Only at his own rim is he so.)
+        if(c.a<.996&&c.a>.004){vec2 q=2./px;if(there(u)*there(u+vec2(q.x,0.))*there(u-vec2(q.x,0.))*there(u+vec2(0.,q.y))*there(u-vec2(0.,q.y))>.5)c.a=1.;}
+        float e=texture2D(deep,u).r,f=texture2D(own,u).r,z=lens.x*lens.y/(lens.y-e*(lens.y-lens.x));if(f<1.){z=min(e>.99999?1e9:z,near.x*near.y/(near.y-f*(near.y-near.x)));e=min(e,.9);}z*=${fix(R.SIZE)};
         gl_FragDepth=e>.99999?.99998:clamp(.5+.5*((lens.w+lens.z)/(lens.w-lens.z)-2.*lens.w*lens.z/((lens.w-lens.z)*z)),0.,.99998);
         if(e<.99999&&c.a>0.){vec3 p=cameraPosition+d*z,v=normalize(d);float far=length(d)*z,a=pow(max(0.,dot(v,haloTo)),4.);vec3 k=c.rgb/c.a,sky=FARN+HALO*a;
           // Air of this plain: none of him is lost in it but what stands low; mist lies round his feet.
@@ -49,16 +55,25 @@ function rideLook(level,giant,shared,renderer){
           if(MIST.x>0.){float y=cameraPosition.y-p.y,e0=exp(-(cameraPosition.y-MIST.y)/MIST.z),e1=exp(-(p.y-MIST.y)/MIST.z),q=MIST.x*min(far,1500.)*(abs(y)>.001?(e1-e0)*MIST.z/y:e0);k=mix(k,FOG+HALO*a*1.3,(1.-exp(-min(q,4.)))*.72);}
           c.rgb=k*c.a;}
         gl_FragColor=c;}`}));m.frustumCulled=false;m.renderOrder=-8;m.visible=false;scene.add(m);return {m,u};})();
+  // How far off he is at a dot of the picture (m, along the view): what lies in the air before him fades where it touches him.
+  // (highp: a card may else read a texture with 10 bits only: his rock then lay in steps of 1.6 m, and the dust on it in stairs.)
+  const HIS=`uniform highp sampler2D deep,own;uniform vec2 near,px;uniform vec4 lens;float himAt(vec2 u){float e=texture2D(deep,u).r,f=texture2D(own,u).r,z=e>.99999?1e9:lens.x*lens.y/(lens.y-e*(lens.y-lens.x));if(f<1.)z=min(z,near.x*near.y/(near.y-f*(near.y-near.x)));return z*${fix(R.SIZE)};}`;
   let wide=0,high=0,hid=null,mine=null,was=null,near=null;const glows=[];
-  // The trees that stand on the plain of HIS world (giant/grove.js) show themselves in each picture anew, wherever one is: small, at the height of his ground, not of this one: in the air, up and away. None here: put(true) puts them away, put(false) gives them back as they were.
-  const grove=W.grove,woods={view:null,was:null,put(away){if(!grove||away===!!woods.view)return;if(away){woods.view=grove.view;woods.was=grove.pairs.map(([m])=>[m.visible,m.userData.close]);const none=()=>{for(const [m] of grove.pairs)m.visible=m.userData.close=false;};grove.view=none;none();}else{grove.view=woods.view;woods.view=null;grove.pairs.forEach(([m],i)=>{[m.visible,m.userData.close]=woods.was[i];});}}};
-  // And the woods round the soles of his feet: he sinks into the meadow, so they would stand in it. As long as one rides none is there that is rooted lower than LOW (his units) over the grass; bare(false): all again.
-  const LOW=14,rim=[];let away=false;if(W.trees&&W.trees.list)for(const q of W.trees.list){const n=W.parts[q.j],Z=giantWalk.SIZE,sole=/^foot/.test(n)?-Z.ankle:/^toes/.test(n)?-Z.ankle-Z.ball[1]:null,t=W.trees.table;if(sole===null)continue;
-    const few=q.ids.filter(i=>t[i*12+5]>7.5||t[i*12+1]>sole+R.SINKS+LOW);if(few.length<q.ids.length)rim.push([q,q.ids,q.all,few,Float32Array.from(few)]);}
-  const bare=on=>{if(on===away)return;away=on;for(const [q,ids,all,few,some] of rim){q.ids=on?few:ids;q.all=on?some:all;q.set=false;}};
+  // No trees: nor those that grow on him, as long as one rides and leaps. He has three lists: those of the climb (W.trees: near you, drawn as trees), his own (giant.plants: woods, old trees, bushes, their shadow; his creepers stay, but for those that hang from the boughs of the old trees), and the small pointed ones of giant.js and of his head (head.js; known by their spot and up). All go on being reckoned, only nothing of them is drawn: so on false all is there at once, as the climb has it.
+  // (His creepers without those of the trees: rest.y: how high the tree is they hang from, 0: from the rock.)
+  function rocky(m){const g=m.geometry,A=g.attributes;if(wood.all===g&&wood.as===A.how.version)return wood.some;if(g===wood.some)return g;wood.all=g;wood.as=A.how.version;const k=new THREE.InstancedBufferGeometry(),keep=[];for(let i=0;i<A.rest.count;i++)if(!(A.rest.array[i*4+1]>0))keep.push(i);
+    k.setAttribute('position',A.position);k.setIndex(g.index);for(const n of ['from','how','rest']){const a=new Float32Array(keep.length*4);keep.forEach((i,j)=>{for(let q=0;q<4;q++)a[j*4+q]=A[n].array[i*4+q];});k.setAttribute(n,new THREE.InstancedBufferAttribute(a,4));}k.instanceCount=keep.length;if(wood.some)wood.some.dispose();return wood.some=k;}
+  const wood={on:false,away(on){const T=W.trees,P=world.giant.plants;if(on===wood.on)return;wood.on=on;
+    if(!wood.old){wood.old=[];world.giant.group.traverse(m=>{const A=m.geometry&&m.geometry.attributes;if(A&&A.spot&&A.up)wood.old.push(m);});}
+    if(on){const [leaves,stems,trunks,hang]=P?P.meshes:[],shades=P?P.shades:[];wood.view=T&&T.view;wood.live=P&&P.live;
+      const none=()=>{for(const l of T.pairs)for(const m of l){m.visible=false;m.userData.close=false;}},
+        bare=()=>{wood.n=[leaves.geometry.instanceCount,stems.geometry.instanceCount,P.stats.close];leaves.geometry.instanceCount=stems.geometry.instanceCount=0;P.stats.close=[0,0];for(const m of [leaves,stems,trunks,...shades,...wood.old])m.visible=false;hang.geometry=rocky(hang);};
+      wood.back=()=>{[leaves.geometry.instanceCount,stems.geometry.instanceCount,P.stats.close]=wood.n;leaves.visible=wood.n[0]>0;stems.visible=wood.n[1]>0;trunks.visible=true;for(const m of [...shades,...wood.old])m.visible=true;hang.geometry=wood.all;};
+      if(T){T.view=(...a)=>{wood.view.apply(T,a);none();};none();}if(P){P.live=(...a)=>{wood.back();wood.live.apply(P,a);bare();};bare();}}
+    else{if(T)T.view=wood.view;if(P){P.live=wood.live;wood.back();}}}};
   // His world without sky, land, trees, clouds: only he, his lamps, his core, the beam of his eye. (And back: end().)
   function alone(on){
-    woods.put(on);
+    wood.away(on);
     if(on&&!hid){hid=[];const off=o=>{if(o.visible){hid.push(o);o.visible=false;}};for(const o of world.scene.children)if(o!==world.giant.group)off(o);
       const L=deepOf();for(const o of world.over.children){const u=o.material&&o.material.uniforms||{};if(u===L||u.thick||!Object.keys(u).length)off(o);}
       // What only adds light says nothing of how much of him is there: else his beam would be a black bar before this sky. The glare of the sun: this plain has its own.
@@ -73,8 +88,7 @@ function rideLook(level,giant,shared,renderer){
   // His rock, his steps: as they are now. S: {u: his time, s: how far on his way}. One picture of him.
   // up: how near one is to being up there (0..1): his light, his air become those of the climb.
   function him(camera,frame,S,k,up=0){
-    bare(true);
-    const B=body(),w=frame.width,h=frame.height;if(w!==wide||h!==high){wide=w;high=h;pic.setSize(w,h);}
+    const B=body(),w=frame.width,h=frame.height;if(w!==wide||h!==high){wide=w;high=h;pic.setSize(w,h);paste.u.px.value.set(w,h);world.size(w,h);/* (laid anew here and at the end: if the window had changed while it loaded, his clouds and this paste read an old depth: clouds before the mountains) */}
     B.S.walk.u=S.u;B.S.walk.rate=1;B.now();
     // From this plain into his: he stands at x 0, z 0 there, and looks along z.
     const [x,z,a]=R.way(S.s);T.makeRotationY(-a);T.elements[12]=0;P.set(camera.position.x-x,camera.position.y,camera.position.z-z).applyMatrix4(T).divideScalar(R.SIZE);
@@ -85,14 +99,19 @@ function rideLook(level,giant,shared,renderer){
     const to=PU.sun.value,s=sin(a),c=cos(a);lit.set(to.x*c-to.z*s,max(.12,to.y),to.x*s+to.z*c).normalize();if(!sun)sun=giant.sun;high_=up;if(up>0){lit.lerp(Q.set(...sun).normalize(),up).normalize();if(N)k+=(N.at(max(0,B.high()))-k)*up;}giant.sun=lit.toArray();late=k;
     // The shine of the lanterns at the camps (veteran-camps.js), as large as it is from here: only the climb's own view tells them else.
     if(!stars){stars=[];level.climbScene.traverse(o=>{const u=o.userData;if(u.size&&u.much)stars.push(o);});}for(const o of stars){const d=Q.setFromMatrixPosition(o.matrixWorld).distanceTo(eye.position);o.userData.size.value=1.5+d*.075;o.userData.much.value=(.6+min(1,d*.02))*.45;}
+    // His fine rock stands round the first camp from the time one is near, as one will find it: round the eye its rim ran over the wall in the middle of the leap, torn and bright on dark.
+    B.S.rides=true;B.S.ball=S.near<900&&level.campEye||null;
+    // (And behind it the coarse cubes, which lack a whole bulge over his toes: only so far that one sees him whole from here; else its creepers and shreds of it hung in the sky.)
+    if(W.middle)W.middle.S.rim=B.S.ball?200:0;
+    if(B.S.ball&&giant.vines&&giant.walls)giant.vines.view(giant.walls[0],B,null);/* (the vines on that wall, too: else they were all there at once as one struck) */
+    if(up>0&&level.crystals)level.crystals(eye);/* (the crystals on his rock: else they stood there only once one had struck) */
     alone(true);world.U.nearAir.value=near*up;giant.paint(renderer,level.climbScene,eye,pic);again();
     const L=deepOf();paste.u.deep.value=L.deep.value;paste.u.lens.value.set(L.lens.value.x,L.lens.value.y,camera.near,camera.far);paste.m.visible=true;
   }
   // A place and a turn in the climb's own measure (as his body tells them), over this plain, as he stands now.
   const here=new M4(),turn=new THREE.Quaternion();
   function out(q,yaw,pitch,S){const B=body(),[x,z,a]=R.way(S.s);B.S.walk.u=S.u;B.now();here.makeRotationY(a).multiply(B.frame());const v=new V3(q[0],q[1],q[2]).applyMatrix4(here).multiplyScalar(R.SIZE);here.decompose(P,turn,Q);return {x:v.x+x,y:v.y,z:v.z+z,q:turn.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch,yaw,0,'YXZ')))};}
-  // (last: one is up there: not only for one picture of the climb.)
-  function end(last=true){if(last)bare(false);alone(false);if(pose&&world.giant.pose===pose)world.giant.pose=pose.old;if(sun)giant.sun=sun;if(live)world.night.live=live;sun=live=pose=null;}
+  function end(){alone(false);body().S.rides=false;body().S.ball=null;if(W.middle)W.middle.S.rim=0;if(wide)world.size(wide,high);if(pose&&world.giant.pose===pose)world.giant.pose=pose.old;if(sun)giant.sun=sun;if(live)world.night.live=live;sun=live=pose=null;}
 
   // ==================== water ====================
   // One sheet at the height of all water, seen where the land lies under it: the river, the ponds in his prints. It gives back the sky as it is now, and him in it.
@@ -151,13 +170,13 @@ function rideLook(level,giant,shared,renderer){
   // puff({x, y, z, vx, vy, vz, size, grow, life, kind, k}): kind 0 dust, 1 water, 2 smoke-dark earth. The oldest goes for a new one.
   const puffs=(()=>{
     const N=340,g=new THREE.InstancedBufferGeometry(),l=Array.from({length:N},()=>({t:1,life:0})),a=new Float32Array(N*4),b=new Float32Array(N*4);g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3));g.setIndex([0,1,2,1,3,2]);const Aa=new THREE.InstancedBufferAttribute(a,4),Bb=new THREE.InstancedBufferAttribute(b,4);for(const q of [Aa,Bb])q.setUsage(THREE.DynamicDrawUsage);g.setAttribute('a',Aa);g.setAttribute('b',Bb);g.instanceCount=0;
-    const m=new THREE.Mesh(g,shader({transparent:true,depthWrite:false,vertexShader:`attribute vec4 a,b;varying vec2 u;varying vec3 p;varying vec4 q;void main(){u=position.xy;q=b;vec3 v=normalize(a.xyz-cameraPosition),x=normalize(vec3(-v.z,0.,v.x));p=a.xyz+(x*u.x*1.15+cross(x,v)*u.y)*a.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-      fragmentShader:`varying vec2 u;varying vec3 p;varying vec4 q;void main(){float r=dot(u,u);if(r>1.||q.x<.004)discard;float s=q.z,B=s*6.+t*.12*(s-.5);mat2 M=mat2(cos(B),sin(B),-sin(B),cos(B));vec2 w=M*u;float n=tex(w*.17+s*9.).r*.55+tex(w*.47+s*5.).r*.45,wetly=step(.5,q.y)*step(q.y,1.5),e=wetly>.5?smoothstep(.50,.72,tex(w*.62+s*3.).r*.6+n*.5+.12-.25*r)*(1.-r):smoothstep(.30,.62,n+.18-.34*r)*(1.-r);
-        float g=ground(p.xz);e*=q.x*smoothstep(0.,.35,p.y-g+.1)*smoothstep(1.,4.,distance(cameraPosition,p));if(e<.004)discard;vec3 c=q.y<.5?mix(vec3(.46,.39,.28),vec3(.86,.78,.62),clamp(.45+.5*u.y+.7*(n-.42),0.,1.)):q.y<1.5?vec3(.80,.86,.88):mix(vec3(.17,.14,.11),vec3(.42,.36,.28),clamp(.45+.5*u.y+.7*(n-.42),0.,1.));
+    const m=new THREE.Mesh(g,shader({transparent:true,depthWrite:false,uniforms:paste.u,vertexShader:`attribute vec4 a,b;varying vec2 u;varying vec3 p;varying vec4 q;void main(){u=position.xy;q=b;vec3 v=normalize(a.xyz-cameraPosition),x=normalize(vec3(-v.z,0.,v.x));p=a.xyz+(x*u.x*1.15+cross(x,v)*u.y)*a.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      fragmentShader:HIS+`varying vec2 u;varying vec3 p;varying vec4 q;void main(){float r=dot(u,u);if(r>1.||q.x<.004)discard;float s=q.z,B=s*6.+t*.12*(s-.5);mat2 M=mat2(cos(B),sin(B),-sin(B),cos(B));vec2 w=M*u;float n=tex(w*.17+s*9.).r*.55+tex(w*.47+s*5.).r*.45,wetly=step(.5,q.y)*step(q.y,1.5),e=wetly>.5?smoothstep(.50,.72,tex(w*.62+s*3.).r*.6+n*.5+.12-.25*r)*(1.-r):smoothstep(.30,.62,n+.18-.34*r)*(1.-r);
+        float g=ground(p.xz);e*=q.x*smoothstep(0.,.35,p.y-g+.1)*smoothstep(1.,4.,distance(cameraPosition,p))*smoothstep(0.,clamp(q.w*.6,.4,14.),himAt(gl_FragCoord.xy/px)-1./gl_FragCoord.w);if(e<.004)discard;vec3 c=q.y<.5?mix(vec3(.46,.39,.28),vec3(.86,.78,.62),clamp(.45+.5*u.y+.7*(n-.42),0.,1.)):q.y<1.5?vec3(.80,.86,.88):mix(vec3(.17,.14,.11),vec3(.42,.36,.28),clamp(.45+.5*u.y+.7*(n-.42),0.,1.));
         vec3 N=normalize(vec3(u.x*.5,.8+.4*u.y,0.));gl_FragColor=vec4(haze(c*(plainLight(p,N,1.,.45+.55*under(p.xz))*.72),p),e);}`}));
     m.frustumCulled=false;m.renderOrder=5;scene.add(m);let next=0;
     return {add(o){const q=l[next++%N];Object.assign(q,{t:0,seed:rnd(),vx:0,vy:0,vz:0,grow:1,drag:1.5,fall:0,kind:0,k:.8},o);},
-      step(dt){let n=0;for(const q of l){if(q.t>=q.life)continue;q.t+=dt;const f=exp(-q.drag*dt);q.vx*=f;q.vz*=f;q.vy=q.vy*f-q.fall*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.size+=q.grow*dt*exp(-q.t*1.2);const e=q.t/q.life;if(e>=1)continue;a.set([q.x,q.y,q.z,q.size],n*4);b.set([q.k*min(1,q.t/(.07*q.life+.02))*(1-e)**1.3,q.kind,q.seed,0],n*4);n++;}g.instanceCount=n;Aa.needsUpdate=Bb.needsUpdate=true;m.visible=n>0;},
+      step(dt){let n=0;for(const q of l){if(q.t>=q.life)continue;q.t+=dt;const f=exp(-q.drag*dt);q.vx*=f;q.vz*=f;q.vy=q.vy*f-q.fall*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.size+=q.grow*dt*exp(-q.t*1.2);const e=q.t/q.life;if(e>=1)continue;a.set([q.x,q.y,q.z,q.size],n*4);b.set([q.k*min(1,q.t/(.07*q.life+.02))*(1-e)**1.3,q.kind,q.seed,q.size],n*4);n++;}g.instanceCount=n;Aa.needsUpdate=Bb.needsUpdate=true;m.visible=n>0;},
       clear(){for(const q of l)q.t=q.life;}};
   })();
 

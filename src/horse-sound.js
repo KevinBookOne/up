@@ -43,5 +43,6 @@ const horseSound=(()=>{
   // One of them, never the same twice in a row; its samples stay the same array.
   function next(what){const l=made[what]||(made[what]=[]),n=KINDS[what][1],i=last[what]=((last[what]??-1)+1+(n>2?rnd()*(n-1)|0:0))%n;return l[i]||(l[i]=make(what));}
   const ready=()=>{for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++)(made[k]||(made[k]=[]))[i]||(made[k][i]=make(k));};
-  return {RATE,KINDS,next,ready,loud};
+  const more=()=>{for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++){const l=made[k]||(made[k]=[]);if(!l[i]){l[i]=make(k);return true;}}return false;};/* VET: one at a time; false: all are there */
+  return {RATE,KINDS,next,ready,more,loud};
 })();

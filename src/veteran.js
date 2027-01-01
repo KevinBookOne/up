@@ -30,7 +30,7 @@ const veteranTrip=(()=>{
 function veteranLevel(){
   if(typeof veteranFrame!=='undefined'&&veteranFrame.on)return veteranFrame.level();// FRAME
   const level=tripLevel(),q=level.walls[0],surface=level.surface;
-  Object.assign(level,{name:'veteran',revolver:true,sun:[-.62,.50,.42],/* a morning sun, on his right: it shines on the wound (scene.js, night.js) */title:'THE VETERAN',goal:'Climb him',note:'Part 1, the great scar on his foot. Three ways up; one may leave each of them anywhere. Light the camp fires (E): at the last one you lit you start again.',
+  Object.assign(level,{name:'veteran',revolver:true,treeless:true/* his plain is bare grass (scene.js); what grows on him stays */,sun:[-.62,.50,.42],/* a morning sun, on his right: it shines on the wound (scene.js, night.js) */title:'THE VETERAN',goal:'Climb him',note:'Part 1, the great scar on his foot. Three ways up; one may leave each of them anywhere. Light the camp fires (E): at the last one you lit you start again.',
     // (Armour only where it is: not in the way behind it.)
     surface(at,n){const B=level.body.S,S=journeyRock.at(q);if(level.body.part(q.part)===B.here&&S.metal(...S.uv(at.x+B.at.x,at.y+B.at.y,at.z+B.at.z)))return {kind:'bronze',tile:-1,lean:n.y<-.3,rim:true};return {kind:'stone',tile:-1,lean:n.y<-.3};},
     demo:(scene,p,fight)=>veteranPlay(tripPlay(scene,p,fight,level),p,level,q,scene)});
@@ -61,6 +61,7 @@ function veteranFoot(level,q){
   {const m=typeof location!=='undefined'&&typeof warBells!=='undefined'&&/[?&]bells=(\d)/.exec(location.search);if(m)warBells.try(level,+m[1]);}// BELL: to try them out on him (war-bell.js)
   if(typeof location!=='undefined'&&typeof pendulum!=='undefined'&&/[?&]pendulum=1/.test(location.search))pendulum(level,pendulum.TRY);// PENDULUM: to try it out on him
   if(typeof siegeArm!=='undefined'&&typeof location!=='undefined'&&/[?&]siegearm=1/.test(location.search))siegeArm(level,siegeArm.TRY);// SIEGEARM: to try it on his foot (siege-arm.js)
+  {const m=typeof location!=='undefined'&&typeof ledgeKeeper!=='undefined'&&/[?&]ledge=(\d)/.exec(location.search);if(m)ledgeKeeper.try(level,+m[1],q.id);}// LEDGE: to try him out on the giant (foe-keeper.js)
   {const m=typeof location!=='undefined'&&typeof moth!=='undefined'&&/[?&]moth=(\d)/.exec(location.search);if(m)moth.try(level,+m[1],q.id);}// MOTH: to try it out on him (foe-moth.js)
   if(typeof slideRope!=='undefined'&&typeof location!=='undefined'&&/[?&]slide=1/.test(location.search))slideRope(level,slideRope.TRY);// SLIDE: to try the slide rope on his foot (slide-rope.js)
   if(typeof harpoon!=='undefined'&&typeof location!=='undefined'&&/[?&]harpoon=1/.test(location.search))harpoon(level,harpoon.TRY);// HARPOON: to try the harpoon gun on his foot (harpoon.js)

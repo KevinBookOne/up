@@ -186,7 +186,7 @@ body.ringed #giantGauge{opacity:0}#giantGauge{transition:opacity .4s}
   // Behind the dark at the very start: a few pictures of what comes only later, by day and by night, he as a whole, from in front, from the side, from behind: so nothing has to be made ready (shaders, his far trees ..) when one flies or when night falls.
   const night=level.world.world.night,nightAt=night&&night.at,PRIME=[[2600,1500,900,0],[-2400,2600,-600,0],[2600,1500,900,.45],[1800,4200,1500,1],[-2600,2600,0,1]];let primed=0;
   function prime(camera){
-    if(primed>PRIME.length)return;if(!B.wait){if(night)night.at=nightAt;if(primed)primed=PRIME.length+1;return;}
+    if(primed>PRIME.length)return;if(!B.wait||S.lit/* VET: one comes by the leap of the ride, not out of the dark */){if(night)night.at=nightAt;if(primed)primed=PRIME.length+1;return;}
     const v=PRIME[primed++];if(!v){if(night)night.at=nightAt;return;}const q=level.walls[0],[o,up,side,k]=v;if(night)night.at=()=>k;
     camera.position.set(q.n[0]*o+q.s[0]*side,p.y+up,q.n[1]*o+q.s[1]*side);camera.up.set(0,1,0);camera.lookAt(p.x-q.n[0]*600,p.y+up+1500,p.z-q.n[1]*600);
   }

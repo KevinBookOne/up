@@ -182,6 +182,6 @@ function crystalsPlay(scene,p,fight,level,list,o,room){
       G.look.draw(G.list,on?G.fro:null,{day,time:t,ready:waits});}
   }
   function key(code){if(code==='KeyQ'){bubble();return 'eat';}if(code==='Minus'&&!level.frame/* (there `-` asks first: veteran-frame-play.js: anew) */)anew();return room.key(code);}
-  return Object.assign(Object.create(room),{update,key,crystals:{groups,stats,bubble,anew},drag(dt){if(level.safe())return calm();if(room.drag)room.drag(dt);},view(camera){room.view(camera);draw(camera);}});
+  return Object.assign(Object.create(room),{update,key,crystals:{groups,stats,bubble,anew,draw/* (the leap of the ride shows them, too) */},drag(dt){if(level.safe())return calm();if(room.drag)room.drag(dt);},view(camera){room.view(camera);draw(camera);}});
 }
 if(typeof module!=='undefined')module.exports={giantCrystalRules,giantCrystals};

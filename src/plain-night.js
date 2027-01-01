@@ -180,7 +180,8 @@ function plainNight(level){
   }
 
   // ---------- its hooks in wind-plain.js: the uniforms, then what is made, then each picture ----------
-  function lend(u,s){Object.assign(u,own);home=u.sun.value.clone();u.sun={value:home.clone()};U=u;shared=s;const t=new THREE.TextureLoader().load(far_moon);t.minFilter=THREE.LinearMipmapLinearFilter;own.moonFace.value=t;}
+  function lend(u,s){Object.assign(u,own);home=u.sun.value.clone();u.sun={value:home.clone()};U=u;shared=s;// (Its face comes a moment later than the first picture, and that one stays behind the start card: a pale disc so long, or the moon would be a black hole.)
+    const pale=new THREE.DataTexture(new Uint8Array([198,200,202,255]),1,1);pale.needsUpdate=true;own.moonFace.value=pale;const t=new THREE.TextureLoader().load(far_moon,()=>{own.moonFace.value=t;pale.dispose();});t.minFilter=THREE.LinearMipmapLinearFilter;}
   function build(scene,shader,N){day={bounce:shared.partBounce.value.clone(),haze:shared.partHaze.value.clone(),home:atan2(home.x,home.z)};things={stars:stars(shader),flies:flies(shader)};scene.add(things.stars.m,things.flies.m);cast=shadows(N);api.raise=cast.raise;put();}
   // Where the giant stands round the sky, seen from you; the dawn on the one side of him, the moon on the other.
   const his=()=>{const g=level.outside&&level.outside.giant;return g?atan2(-sin(g.at),-cos(g.at)):PI;};

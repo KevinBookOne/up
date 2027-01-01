@@ -43,7 +43,9 @@ const rideTones=(()=>{
   }
   const made={},last={};
   function next(what){const l=made[what]||(made[what]=[]),n=KINDS[what][1],i=last[what]=((last[what]??-1)+1+(n>2?rnd()*(n-1)|0:0))%n;return l[i]||(l[i]=make(what));}
-  return {RATE,KINDS,next,loud,ready(k){for(const q of k?[k]:Object.keys(KINDS))for(let i=0;i<KINDS[q][1];i++)(made[q]||(made[q]=[]))[i]||(made[q][i]=make(q));}};
+  // Makes one that is not there yet; false: all are.
+  function more(){for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++){const l=made[k]||(made[k]=[]);if(!l[i]){l[i]=make(k);return true;}}return false;}
+  return {RATE,KINDS,next,more,loud,ready(k){for(const q of k?[k]:Object.keys(KINDS))for(let i=0;i<KINDS[q][1];i++)(made[q]||(made[q]=[]))[i]||(made[q][i]=make(q));}};
 })();
 
 function rideSound(){
