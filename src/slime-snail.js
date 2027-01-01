@@ -36,16 +36,19 @@ const snailRules=(()=>{
   // (Its place over the foot: its middle over the middle, its lowest point at 0.)
   const S0=(()=>{const lo=[9,9,9],hi=[-9,-9,-9];for(let t=FROM;t<=END;t+=.05){const c=line(t),r=wide(t);for(let i=0;i<3;i++){if(i<2||t<0)lo[i]=min(lo[i],c[i]-r);hi[i]=max(hi[i],c[i]+r);}}return {off:[-(lo[0]+hi[0])/2-.17,-(lo[1]+hi[1])/2+.02,-lo[2]],size:sub(hi,lo)};})();
   const middle=t=>add(line(t),S0.off),BALLS=(()=>{const l=[];for(let t=END;t>=FROM;t-=.16){const c=middle(t);l.push([c[0],c[1],c[2],wide(t),t]);}return l;})();
-  // Metres to it: a net of true distances, read in between.
-  const CELL=.07,PAD=.16,LO=[0,1,2].map(i=>min(...BALLS.map(b=>b[i]-b[3]))-PAD),NUM=[0,1,2].map(i=>ceil((max(...BALLS.map(b=>b[i]+b[3]))+PAD-LO[i])/CELL)+1),HI=LO.map((v,i)=>v+(NUM[i]-1)*CELL);let net=null;
+  // Metres to it: a net of true distances, read in between; each knot is measured when it is first asked for.
+  // PAD: so far it reaches beyond the shell (m). Outside of it only the way to the net is known, and PAD*.8: that has to be more than a body keeps from rock (.35 m: cave.js), also for the smallest snail (.6): else the air round the net is as good as solid: one stood on it, hung under it, was pushed about by it (it was .16).
+  const CELL=.07,PAD=.79,LO=[0,1,2].map(i=>min(...BALLS.map(b=>b[i]-b[3]))-PAD),NUM=[0,1,2].map(i=>ceil((max(...BALLS.map(b=>b[i]+b[3]))+PAD-LO[i])/CELL)+1),HI=LO.map((v,i)=>v+(NUM[i]-1)*CELL);let net=null;
   // (Solid as far as its mouth, and not beyond: there balls would stand out of it: the last piece of the tube is made of discs, with smaller balls in it.)
   const DISCS=(()=>{const l=[];for(let t=END;t>-.2;t-=.055){const c=middle(t),a=middle(min(END,t+.02)),b=middle(t-.02);l.push([...c,wide(t)*(1+.10*ease(END-.30,END,t)**2)-.02,...unit(sub(a,b))]);}return l;})(),LIP=DISCS[0],MOUTHWARD=t=>{const a=middle(t),b=middle(END);return len(sub(b,a));},SOLID=BALLS.map(b=>b[4]>-.4?[b[0],b[1],b[2],min(b[3],MOUTHWARD(b[4]))]:b).filter(b=>b[3]>.02);
   const exact=(x,y,z)=>{let d=9;for(let i=0;i<SOLID.length;i++){const b=SOLID[i],e=sqrt((x-b[0])**2+(y-b[1])**2+(z-b[2])**2)-b[3];if(e<d)d=e;}for(const c of DISCS){const u=x-c[0],v=y-c[1],w=z-c[2],h=u*c[4]+v*c[5]+w*c[6],q=sqrt(max(0,u*u+v*v+w*w-h*h))-c[3];let e=sqrt((q>0?q*q:0)+h*h)-.02;if(abs(h)<.045){const o=(x-LIP[0])*LIP[4]+(y-LIP[1])*LIP[5]+(z-LIP[2])*LIP[6]-.02;e=min(e,q>0||o>0?hypot(max(0,q),max(0,o)):max(q,o));}if(e<d)d=e;}return d;};
+  const knot=p=>{if(net[p]===net[p])return;const i=p%NUM[0],j=floor(p/NUM[0])%NUM[1],k=floor(p/NUM[0]/NUM[1]);net[p]=exact(LO[0]+i*CELL,LO[1]+j*CELL,LO[2]+k*CELL);};
   function shell(x,y,z){
-    if(!net){net=new Float32Array(NUM[0]*NUM[1]*NUM[2]);for(let k=0,n=0;k<NUM[2];k++)for(let j=0;j<NUM[1];j++)for(let i=0;i<NUM[0];i++)net[n++]=exact(LO[0]+i*CELL,LO[1]+j*CELL,LO[2]+k*CELL);}
+    if(!net)net=new Float32Array(NUM[0]*NUM[1]*NUM[2]).fill(NaN);
     const a=x<LO[0]?LO[0]:x>HI[0]?HI[0]:x,b=y<LO[1]?LO[1]:y>HI[1]?HI[1]:y,c=z<LO[2]?LO[2]:z>HI[2]?HI[2]:z,out=a!==x||b!==y||c!==z;if(out)return sqrt((a-x)**2+(b-y)**2+(c-z)**2)+PAD*.8;
     const u=(a-LO[0])/CELL,v=(b-LO[1])/CELL,w=(c-LO[2])/CELL,i=min(NUM[0]-2,u|0),j=min(NUM[1]-2,v|0),k=min(NUM[2]-2,w|0),f=u-i,g=v-j,h=w-k,X=NUM[0],Y=X*NUM[1],p=k*Y+j*X+i,q=p+Y;
-    const m=(net[p]*(1-f)+net[p+1]*f)*(1-g)+(net[p+X]*(1-f)+net[p+X+1]*f)*g,n=(net[q]*(1-f)+net[q+1]*f)*(1-g)+(net[q+X]*(1-f)+net[q+X+1]*f)*g;return m*(1-h)+n*h;
+    // (A knot that is not measured yet makes the sum NaN: then all eight are, and it is read again.)
+    for(let t=0;;t++){const m=(net[p]*(1-f)+net[p+1]*f)*(1-g)+(net[p+X]*(1-f)+net[p+X+1]*f)*g,n=(net[q]*(1-f)+net[q+1]*f)*(1-g)+(net[q+X]*(1-f)+net[q+X+1]*f)*g,d=m*(1-h)+n*h;if(d===d||t)return d;for(const e of [p,q])for(const c of [e,e+1,e+X,e+X+1])knot(c);}
   }
   // How low it lies, drawn in: leaning over so its turns just meet the rock.
   // MOUTH: where the middle of its mouth is then: [to its right, ahead] of the middle of the shell: there its body lies under it.
@@ -223,16 +226,24 @@ function snailPlay(scene,p,fight,level,o,room){
   }
   function turn(H){if(H.n===null)return true;const q=near.parts.get(H.n);H.own=q||null;H.on=!!(q&&q.e);if(H.on){H.to=q.at.elements;H.fro=q.back.elements;}return H.on;}
   // They are solid: near.js: S.more: what sticks in him; on the small leg: more (giant-leg.js).
-  // Between it and the rock there are gaps too narrow for a body; who falls into one is inside of both, and cave.js (settle) throws him half a metre to the next free place at once. Near a snail he is first eased out of it, EASY m a step at most, the way both push him; only if that has not helped for PATIENT steps, thrown.
+  // Between it and the rock there are gaps too narrow for a body; who falls into one is inside of both, and cave.js (settle) throws him half a metre to the next free place at once. Near a snail he is first eased out of it, EASY m a step at most, the way both push him; only if that has not helped for PATIENT steps he goes to that place, and slowly (below). Who hangs is held, who stands can walk: they are only eased.
   const EASY=.05,PATIENT=40;let tight=0;
   function eased(p,ox,oy,oz){
     const h=p.crouch||p.sliding?1.25:1.8;if(p.slim||!herds.some(H=>H.on&&H.list.some(c=>(c.gap??1)<.6))||!K.insideBody(p.x,p.y,p.z,h)||!K.insideBody(ox,oy,oz,h)){tight=0;return false;}
     K.pushOut(p.x,p.z,p.y+K.STEP,p.y+h,.35);if(!K.insideBody(K.pos[0],p.y,K.pos[1],h)){tight=0;return false;}
-    if(++tight>PATIENT){tight=0;return false;}
+    if(++tight>PATIENT&&from&&!p.ground)return false;
     let x=0,y=0,z=0;const g=[0,0,0];for(const e of [.36,.72,1.08,h-.35]){const d=K.F(p.x,p.y+e,p.z);if(d>.34)continue;const q=K.grad(p.x,p.y+e,p.z,.1);for(let i=0;i<3;i++)g[i]=q[i];const w=.34-d;x+=g[0]*w;y+=g[1]*w;z+=g[2]*w;}
     const l=hypot(x,y,z)||1,k=min(EASY,l)/l;p.x+=x*k;p.y+=min(0,y*k)+max(0,y*k)*.5;p.z+=z*k;return true;
   }
-  for(const o of [K.movement,level])if(o&&typeof o.settle==='function'){const f=o.settle;o.settle=function(p,ox,oy,oz){if(!eased(p,ox,oy,oz))return f.call(this,p,ox,oy,oz);};}
+  // Pushed aside, off the steep side of its shell for one, nobody comes further in one step than his own speed takes him and PUSH m/s more: he slides off it in a few pictures (cave.js puts him beside it at once, up to .5 m away).
+  // from: where this step of his own began, and how fast he was; null: something else moves him: his picks.
+  const PUSH=2.8;let from=null,beat=1/120;const speed=p=>hypot(p.vx,p.vy,p.vz);
+  function slowly(p){
+    const o=from;from=null;if(!o||!herds.some(H=>H.on&&H.list.some(c=>(c.gap??1)<.6)))return;
+    // (On his feet only the way aside counts: a step up onto a ledge stays one.)
+    const a=p.x-o.x,b=p.ground?0:p.y-o.y,c=p.z-o.z,l=hypot(a,b,c),k=(max(o.v,speed(p))+PUSH)*beat/(l||1);if(k<1){p.x=o.x+a*k;p.z=o.z+c*k;if(!p.ground)p.y=o.y+b*k;}
+  }
+  for(const o of [K.movement,level])if(o&&typeof o.settle==='function'){const {settle,move}=o;o.settle=function(p,ox,oy,oz){if(!eased(p,ox,oy,oz))settle.call(this,p,ox,oy,oz);slowly(p);};if(move)o.move=function(p,...a){from={x:p.x,y:p.y,z:p.z,v:speed(p)};return move.call(this,p,...a);};}
   function solid(){
     if(!near){if(!level.rockOnly){const f=level.rockOnly=level.rock;level.rock=(x,y,z)=>{let d=f(x,y,z);for(const H of herds)d=H.F(x,y,z,d);return d;};}/* (the eye keeps out of it, too: carry.js, carryEye) */if(level.setMore)level.setMore((x,y,z,d)=>{for(const H of herds)d=H.F(x,y,z,d);return d;});return;}
     close();
@@ -324,7 +335,7 @@ function snailPlay(scene,p,fight,level,o,room){
   const him={on:false};let puts=near?near.S.puts||0:0,anew=false,clock=0;
   function step(dt){
     if(near&&(near.S.puts||0)!==puts){puts=near.S.puts;slides=false;if(anew){anew=false;for(const H of herds)H.home();}}else if(!near&&anew){anew=false;slides=false;for(const H of herds)H.home();}
-    if(body&&body.S.wait)return;clock+=dt;const M=body?body.jolts.M:room.course&&room.course.M;him.on=!!M&&M.S.moves.some(q=>q.t0<=M.S.t);
+    beat=dt;from=null;if(body&&body.S.wait)return;clock+=dt;const M=body?body.jolts.M:room.course&&room.course.M;him.on=!!M&&M.S.moves.some(q=>q.t0<=M.S.t);
     for(const H of herds)turn(H);if(near)close();look();mount();blocked=K.insideBody(p.x,p.y,p.z,1.8,.27);for(const H of herds)if(H.on)for(const c of H.list)c.gap=c.st==='off'?1:gap(H,c,p.x,p.y,p.z);
     for(const H of herds){if(!H.on)continue;H.update(dt,{eye:spot(H.to,[p.x,p.y+(p.eye||1.68),p.z])},him);
       for(const e of H.events.splice(0)){const q=spot(H.fro,e.at||e.c.O),n=e.n?way(H.fro,e.n):[0,1,0];if(e.type==='struck'&&f0&&e.at){const a={x:q[0],y:q[1],z:q[2]},m={x:n[0],y:n[1],z:n[2]};if(e.what==='shell')chips0(a,m,e.how==='gun'?26:10,{size:.03,life:1.1,speed:3,tint:[.72,.65,.52]});else drops(a,m,14);}hear(e.type==='struck'?(e.what==='shell'?e.how==='gun'?'shot':'knock':'flesh'):e.type,{x:q[0],y:q[1],z:q[2]},e);}}
