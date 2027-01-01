@@ -210,7 +210,7 @@ function watchLamp(level,list,o={}){
   const covers=plates.map((q,i)=>{const {w,J,X,Z}=frame(q),out=q.out||R.OUT_,g=J?J.high(q.u,q.v):0,at=J?[w.n[0]*g+w.s[0]*q.u,q.v,w.n[1]*g+w.s[1]*q.u]:[q.x,q.y,q.z];
     return {i,q,part:w?w.part:null,X,N:Z,h:q.h||R.TALL,l:(out+.5)/2,out,m:plus(at,Z,(out-.5)/2),wood:!!q.wood,thin:q.wood?.11:R.THIN,hits:0,last:-1,off:false,t:9};});
   let last=null;const irons=(x,y,z,most=1e9)=>{let d=most;last=null;for(const c of covers){if(c.off)continue;const e=R.scale(c,x,y,z);if(e<d){d=e;last=c;}}return d;};
-  const S={fx:null,rung:0,rings:0,hit:0,shake:0,rest:0,holds:0,fell:false,told:0,dark:0},say=(k,v=1,at=null,o)=>{if(typeof audio!=='undefined'&&audio.part&&typeof lampSound!=='undefined'){const h=heard(v,at);audio.part(lampSound.next(k),{...h,rate:lampSound.RATE,...o});}};
+  const S={fx:null,rung:0,rings:0,hit:0,shake:0,rest:0,holds:0,fell:false,told:0,dark:0,out:0},say=(k,v=1,at=null,o)=>{if(typeof audio!=='undefined'&&audio.part&&typeof lampSound!=='undefined'){const h=heard(v,at);audio.part(lampSound.next(k),{...h,rate:lampSound.RATE,...o});}};
   let body=null,p=null,room=null,mine=-2,near=null,was=null,rocks=null;
   // How loud, from which side: at: a place of his part.
   function heard(v,at){if(!at||!p)return {v,pan:0};const q=here(at),d=[q.x-p.x,q.y-p.y-1.6,q.z-p.z],l=hypot(...d)||1;return {v:v/(1+max(0,l-4)/22),pan:l<2?0:(d[0]*cos(p.yaw)-d[2]*sin(p.yaw))/l};}
@@ -296,7 +296,7 @@ function watchLamp(level,list,o={}){
     else if(v.type==='dry')say('dry',.9,gun);
     else if(v.type==='smash'){say('glass',1.3,P);S.dark=5;if(S.fx){const f={x:D[0],y:0,z:D[2]};S.fx.chips(here(P),{x:b.away(R.way(b.S.yaw,0))[0],y:0,z:b.away(R.way(b.S.yaw,0))[2]},26,{size:.045,life:1.4,speed:2.8,tint:[.86,.92,.9]});}}
     else if(v.type==='flick'||v.type==='light')say('flick',.7,P);
-    else if(v.type==='pull'||v.type==='mute'){const Q=b.world(R.BELT[1]);say(v.type==='mute'?'torn':'pull',1,Q);if(S.fx)S.fx.chips(here(Q),{x:b.Z[0],y:0,z:b.Z[2]},v.type==='mute'?16:7,{size:.035,life:1.4,speed:1.6,tint:[.72,.50,.20]});S.shake=max(S.shake,.4);b.idle=0;}
+    else if(v.type==='pull'||v.type==='mute'){const Q=b.world(R.BELT[1]);say(v.type==='mute'?'torn':'pull',1,Q);if(S.fx)S.fx.chips(here(Q),{x:b.Z[0],y:0,z:b.Z[2]},v.type==='mute'?16:7,{size:.035,life:1.4,speed:1.6,tint:[.72,.50,.20]});S.shake=max(S.shake,.4);b.idle=0;if(v.type==='mute')S.out=6;}
     if(b.look)b.look.tell(v);
   }
   // Knocked off the wall: along the bullet's way, a little out and up; he can catch it again.
@@ -342,13 +342,13 @@ function watchLamp(level,list,o={}){
     other=level.foes;level.foes={rayHit(a,d){const x=other?other.rayHit(a,d):null,y=rayHits(a,d);return y&&(!x||y.dist<x.dist)?y:x;},shoot:(h,how)=>h.watch?strikes(h,how):other.shoot(h,how)};
     // The mark in the middle: on iron a pick bounces off; on the belt before it it does not.
     if(room.climb.aim){const aim=room.climb.aim;room.climb.aim=()=>{const a=aim();if(a.act!=='bounce')return a;const c=cos(p.pitch),h=rayHits([p.x,p.y+(p.eye||1.68),p.z],[-sin(p.yaw)*c,sin(p.pitch),-cos(p.yaw)*c]);return h&&h.what==='belt'?{...a,act:'stick',kind:'stone'}:a;};}
-    // (Four lines: the first times it has you; as long as you are at its belt; as you have shot at its iron; as its glass is broken.)
-    const own=level.hints.length-5,part=level.part;level.hints.splice(own,0,'It has seen you: get behind rock or iron','Pull out its belt: strike it with the pickaxe','The gun is bulletproof. Shoot the glass of the lamp','Dark for 20 seconds: climb');
+    // (Five lines: the first times it has you; as long as you are at its belt; as you have shot at its iron; as its glass is broken; as its belt is out.)
+    const own=level.hints.length-5,part=level.part;level.hints.splice(own,0,'It has seen you: get behind rock or iron','Pull out its belt: strike it with the pickaxe','The gun is bulletproof. Shoot the glass of the lamp','Dark for 20 seconds: climb','Its belt is out: it shoots no more');
     const aims=()=>S.told<4&&on()&&all.some(b=>b.S.st==='sign'||b.S.st==='fires'&&b.S.burst<2),atBelt=()=>on()&&all.some(b=>{if(b.S.mute)return false;const q=b.own(at({x:p.x,y:p.y+1.3,z:p.z}));return R.toBelt(q)<1.9;});let hint=null;
-    level.part=a=>{const h=atBelt()?1:aims()?0:S.rings>0?2:S.dark>0?3:-1;return h<0?part(a):own+h;};const urgent=level.urgent;level.urgent=()=>!!(urgent&&urgent())||atBelt()||aims()||S.dark>0;
+    level.part=a=>{const h=atBelt()?1:S.out>0?4:aims()?0:S.rings>0?2:S.dark>0?3:-1;return h<0?part(a):own+h;};const urgent=level.urgent;level.urgent=()=>!!(urgent&&urgent())||atBelt()||aims()||S.dark>0||S.out>0;
     let clock=0,last=typeof performance!=='undefined'?performance.now():0;
-    return Object.assign(Object.create(base),{lamp:level.lamp,update(dt){base.update(dt);step(dt);S.dark=max(0,S.dark-dt);},
-      key(code){if(code==='Minus'){for(const b of all){R.again(b.S);if(b.look)b.look.tell({type:'again'});}for(const c of covers)if(c.hits)c.hits=0,c.off=false,mended(c);}return base.key(code);},
+    return Object.assign(Object.create(base),{lamp:level.lamp,update(dt){base.update(dt);step(dt);S.dark=max(0,S.dark-dt);S.out=max(0,S.out-dt);},
+      key(code){if(code==='Minus'){S.out=0;for(const b of all){R.again(b.S);if(b.look)b.look.tell({type:'again'});}for(const c of covers)if(c.hits)c.hits=0,c.off=false,mended(c);}return base.key(code);},
       view(camera){base.view(camera);const now=performance.now(),dt=min(.1,max(0,now-last)/1000);last=now;clock+=dt;if(S.shake>.01){const k=S.shake,t=clock*47;camera.position.x+=sin(t)*k*.02;camera.position.y+=sin(t*1.31+1)*k*.026;camera.rotation.z+=sin(t*.9)*k*.010;}
         const q=body?near.parts.get(mine):null,is=body?on()||body.S.here>=0:true;if(scales)scales.view(dt,q,is);for(const b of all)if(b.look)b.look.view(camera,dt,q,is);lampLight.view(camera,level,all,q,is);}});
   };

@@ -7,7 +7,7 @@ const bowForm=(()=>{
   const hash=(x,y,n=0)=>{let h=Math.imul(floor(x),374761393)^Math.imul(floor(y),668265263)^Math.imul(floor(n),1274126177);h=Math.imul(h^h>>>13,1103515245);h=Math.imul(h^h>>>15,1911520717);return ((h^h>>>16)>>>0)/4294967296;};
   const noise=(x,y,n=0)=>{const i=floor(x),j=floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(i,j,n)*(1-u)+hash(i+1,j,n)*u)*(1-v)+(hash(i,j+1,n)*(1-u)+hash(i+1,j+1,n)*u)*v;};
   // What a point is made of; which bone it goes with.
-  const S={IRON:0,DARK:1,SLATE:2,BRONZE:3,WOOD:12,ROPE:13,CLOTH:19,ROCK:20,PAINT:21},BONE={fixed:0,turn:1,tilt:2,slide:3,arms:4,left:5,right:6,wheel:7,weight:8,rope:9,string:10,string2:11,line:12,dart:13,shot:14,stuck:15,gone:19,flag:20,N:20};
+  const S={IRON:0,DARK:1,SLATE:2,BRONZE:3,WOOD:12,ROPE:13,CLOTH:19,ROCK:20,PAINT:21},BONE={fixed:0,turn:1,tilt:2,slide:3,arms:4,left:5,right:6,wheel:7,weight:8,rope:9,string:10,string2:11,line:12,dart:13,shot:14,stuck:15,gone:19,flag:20,stub:21,N:22};
   const bag=()=>({P:[],N:[],Q:[],T:[],I:[],K:[],bone:0,more:0});
   const v=(b,p,n,q,t)=>{b.P.push(p[0],p[1],p[2]);b.N.push(n[0],n[1],n[2]);b.Q.push(q[0],q[1],q[2],q[3]);b.T.push(t[0],t[1],t[2],t[3]);b.K.push(b.bone,b.more);return b.P.length/3-1;},f=(b,i,j,k)=>{b.I.push(i,j,k);};
   // ---------- forms (from the pictures' kit) ----------
@@ -79,11 +79,13 @@ const bowForm=(()=>{
       for(const q of [3,6,9,12]){const [h,w]=fat(q/N);b.more=s*(q+1);box(b,[0,0,0],X,Y,Z,w+.06,h+.06,.13,S.DARK,iron(.5,.5));}b.more=s*(N+1);box(b,[0,0,0],X,Y,Z,.22,.30,.24,S.BRONZE,[.4,.9,.2,0],{seed:2});b.more=0;b.bone=0;}
     // The slide that holds the string; ropes: each told from 0 to 1 along z, one metre thick across: stretched between two places.
     on(BONE.slide,()=>{box(b,[0,.20,-.12],X,Y,Z,.30,.22,.46,S.BRONZE,[.6,.9,.3,0]);for(const s of [-1,1])box(b,[s*.10,.36,-.02],X,Y,Z,.07,.20,.14,S.DARK,iron(.4));});
-    const cord=(bone,r,n,long,rows=1)=>on(bone,()=>{const k=b.P.length/3;rod(b,Array.from({length:rows+1},(_,i)=>[0,0,i/rows]),r,n,S.ROPE,[.4,1,0,0],{caps:false});for(let j=k;j<b.P.length/3;j++)b.Q[j*4+1]*=long;});cord(BONE.string,.048,6,3);cord(BONE.string2,.048,6,3);cord(BONE.line,.035,6,3);cord(BONE.rope,.085,8,3,40);
+    const cord=(bone,r,n,long,rows=1)=>/* (rows: torn, it bends) */on(bone,()=>{const k=b.P.length/3;rod(b,Array.from({length:rows+1},(_,i)=>[0,0,i/rows]),r,n,S.ROPE,[.4,1,0,0],{caps:false});for(let j=k;j<b.P.length/3;j++)b.Q[j*4+1]*=long;});cord(BONE.string,.048,6,3,12);cord(BONE.string2,.048,6,3,12);cord(BONE.line,.035,6,3,8);cord(BONE.stub,.085,8,.35);cord(BONE.rope,.085,8,3,40);
     // Where it can be cut, to be seen from below: a red rag is tied round it, over it the rope is half worn through, its threads stand off. (x, y: metres; z: parts of its length, down.)
     on(BONE.rope,()=>{const L=1,z0=.186;for(const z of [.176,.196])loop(b,[0,0,z*L],X,Y,.115,.115,.035,S.PAINT,[.5,1,0,0],10,5);
       for(const [a,w,h] of [[.3,.22,1.05],[2.5,.19,.80],[4.3,.16,.60]]){const d=[cos(a),sin(a),0],e=[-sin(a),cos(a),0];cloth(b,(s,q)=>add(add(add([0,0,z0+q*h*.18],d,.10+q*.16+.05*sin(q*5)),e,(s-.5)*w*(1+q*.5)),d,.03*sin(s*7+q*4)),3,5,S.CLOTH,[.6,1,0,0]);}
       for(let i=0;i<9;i++){const a=i*2.4,c=.05+.05*hash(i,3,8),d=[cos(a),sin(a),0],k=i%2?1:-1,z=.100*L+k*.004;rod(b,[add([0,0,z],d,.07),add([0,0,z+k*.022],d,.10+c*.6),add([0,0,z+k*.040],d,.15+c)],q=>.0065*(1-.5*q),4,S.ROPE,[.4,1,0,0]);}});
+    // (What is left of it at the top: torn threads.)
+    on(BONE.stub,()=>{for(let i=0;i<9;i++){const a=i*2.4,c=hash(i,5,8),d=[cos(a),sin(a),0];rod(b,[add([0,0,.97],d,.045),add([0,0,1.10+.06*c],d,.06+.03*c),add([0,0,1.22+.22*c],d,.07+.09*c)],q=>.016*(1-.6*q),4,S.ROPE,[.4,1,0,0]);}});
     on(BONE.dart,()=>dart(b));on(BONE.shot,()=>dart(b));for(let i=0;i<R.STAY;i++)on(BONE.stuck+i,()=>dart(b));on(BONE.gone,()=>dart(b));
     // The wheel (about its own middle), and what carries it.
     on(BONE.wheel,()=>{turned(b,[0,0,0],X,[[.66,-.07,1],[.80,-.07,1],[.80,.07,1],[.66,.07,1],[.66,-.07,1]],24,S.IRON,iron(.4));turned(b,[0,0,0],X,[[0,-.16,1],[.18,-.16,1],[.18,.16,1],[0,.16,1]],12,S.BRONZE,bronze);for(let i=0;i<5;i++){const a=i/5*TAU;beam(b,[0,cos(a)*.12,sin(a)*.12],[0,cos(a)*.70,sin(a)*.70],.09,.12,X,S.IRON,iron(.5));}for(let i=0;i<20;i++){const a=i/20*TAU;box(b,[0,cos(a)*.85,sin(a)*.85],X,[0,cos(a),sin(a)],[0,-sin(a),cos(a)],.13,.15,.13,S.IRON,iron(.5),{seed:i});}});
@@ -91,7 +93,7 @@ const bowForm=(()=>{
     // The arm the weight's rope runs over; the weight, from where its rope is tied to it down.
     const H=R.HANG.map(q=>q/B);beam(b,[1.5,.42,H[2]],[H[0]+.12,H[1]+.05,H[2]],.14,.16,Y,S.WOOD,wood(.55),{torn:.05});turned(b,[H[0]-.02,H[1],H[2]-.11],Z,[[0,0,1],[.15,0,1],[.10,.06],[.10,.16],[.15,.22,1],[0,.22,1]],12,S.BRONZE,bronze);
     on(BONE.weight,()=>{turned(b,[0,-.34,0],[0,1,0],[[0,-1.45,1],[.10,-1.42],[.42,-1.22],[.62,-.86],[.60,-.52],[.40,-.18],[.20,-.02],[.17,.10,1],[0,.10,1]],18,S.SLATE,[.45,.95,.6,.5],{wob:.10,seed:4});for(const z of [-1.0,-.45])turned(b,[0,-.34,0],Y,[[0,z-.06,1],[.635,z-.06,1],[.635,z+.06,1],[0,z+.06,1]],18,S.IRON,iron(.5,.7));for(let i=0;i<4;i++){const a=i*PI/2+.4;rod(b,[[.06,-1.47],[.44,-1.24],[.645,-.86],[.63,-.52],[.42,-.17],[.19,.02]].map(([r,z])=>[cos(a)*r,z-.34,sin(a)*r]),.045,5,S.IRON,iron(.5,.7));}loop(b,[0,-.12,0],X,Y,.13,.16,.045,S.IRON,iron(.4),12,5);});
-    for(let i=0;i<b.P.length;i++)b.P[i]*=B;for(let i=0;i<b.K.length/2;i++){const k=b.K[i*2];if(k>=9&&k<=12)b.P[i*3+2]/=B;}/* (a rope's length is what it is stretched to) */
+    for(let i=0;i<b.P.length;i++)b.P[i]*=B;for(let i=0;i<b.K.length/2;i++){const k=b.K[i*2];if(k>=9&&k<=12||k===BONE.stub)b.P[i*3+2]/=B;}/* (a rope's length is what it is stretched to) */
     return b;
   },{S,BONE,bag,rod,beam,box,dome,loop,chain,turned,cloth,plate,wood,iron,hash});
 })();
@@ -101,10 +103,11 @@ const bowForm=(()=>{
 const bowSkin=(()=>{
   const BONES=bowForm.BONE.N,ARM=bowRules.N+1;
   // Where a point is: skin(): P, N in its own metres.
-  const PLACE=`attribute vec4 q,tell;attribute vec2 bone;uniform mat4 bones[${BONES}];uniform vec4 arms[${ARM}];uniform float clock,fray;varying vec4 vQ,vT;varying vec3 vP;varying float vB;
+  const PLACE=`attribute vec4 q,tell;attribute vec2 bone;uniform mat4 bones[${BONES}];uniform vec4 arms[${ARM}];uniform float clock,fray;uniform vec3 slack;varying vec4 vQ,vT;varying vec3 vP;varying float vB;
     void skin(out vec3 P,out vec3 N){int k=int(bone.x+.5);vec3 p=position,n=normal;vQ=q;vT=tell;vP=position;vB=bone.x;
       if(k==4){float s=sign(bone.y);int i=int(abs(bone.y)-.5);vec4 a=arms[i];vec3 d=vec3(s*a.z,0.,a.w),x=vec3(d.z,0.,-d.x),c=vec3(s*a.x,${(.02*bowRules.BIG).toFixed(3)}+${(.05*bowRules.BIG).toFixed(3)}*sin(float(i)/${(ARM-1).toFixed(1)}*3.1416),a.y);p=c+x*p.x+vec3(0.,p.y,0.)+d*p.z;n=x*n.x+vec3(0.,n.y,0.)+d*n.z;k=2;vP+=vec3(0.,0.,float(i)*.33);}
-      if(k==9){if(vQ.w<13.5)p.xy*=1.-(.30+.50*fray)*exp(-pow((p.z-.105)*30.,2.))*step(length(p.xy),.15);}
+      if(k==9){if(vQ.w<13.5)p.xy*=1.-(.30+.50*fray)*exp(-pow((p.z-.105)*30.,2.))*step(length(p.xy),.15);if(fray>.99&&p.z<.105){p.xy*=.25+.75*p.z/.105;p.z=.105-(.105-p.z)*.12;}p.x+=slack.y*sin(p.z*3.1416);}
+      if(k>=10&&k<=12)p.x+=(k==12?slack.z:slack.x)*(sin(p.z*3.1416)+.35*sin(p.z*6.2832))*(.4+p.z);
       if(k==20){float s=bone.y,a=clock*1.26,f=s*2.1;p.y+=s*.16*sin(3.*a-f*2.4);p.z+=s*(.48*sin(2.*a-f*2.1+q.y*.5)+.19*sin(5.*a-f*4.));n=normalize(n+vec3(.5*cos(2.*a-f*2.1)*s,0.,0.));k=0;}
       mat4 m=bones[k];P=(m*vec4(p,1.)).xyz;N=mat3(m)*n;}`;
   const HEAD=`uniform float heat;uniform sampler2D colorMap,rockNormal;uniform float dotAt;varying vec3 vF,vW,vN,vP;varying vec4 vQ,vT;varying float vB;
@@ -165,7 +168,7 @@ const bowSkin=(()=>{
     const sky=level.outside.sky,U=sky.U;return {depth,skin:new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...U,...own,grainMap:{value:grain()},dotAt:level.outside.dotAt},vertexShader:PLACE+'varying vec3 vF,vW,vN;void main(){vec3 P,N;skin(P,N);vec4 f=modelMatrix*vec4(P,1.);vF=vW=f.xyz;vN=mat3(modelMatrix)*N;gl_Position=projectionMatrix*viewMatrix*f;}',fragmentShader:'precision highp sampler3D;uniform sampler3D grainMap;\n'+sky.glsl+ROOM})};
   }
   const geometry=b=>{const g=new THREE.BufferGeometry();for(const [n,a,k] of [['position',b.P,3],['normal',b.N,3],['q',b.Q,4],['tell',b.T,4],['bone',b.K,2]])g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));g.setIndex(new THREE.BufferAttribute(b.P.length/3>65535?new Uint32Array(b.I):new Uint16Array(b.I),1));return g;};
-  const uniforms=()=>({bones:{value:Array.from({length:BONES},()=>new THREE.Matrix4())},arms:{value:Array.from({length:ARM},()=>new THREE.Vector4())},clock:{value:0},fray:{value:0},heat:{value:0}});
+  const uniforms=()=>({bones:{value:Array.from({length:BONES},()=>new THREE.Matrix4())},arms:{value:Array.from({length:ARM},()=>new THREE.Vector4())},clock:{value:0},fray:{value:0},slack:{value:new THREE.Vector3()},heat:{value:0}});
   // Into the level: the mesh and its shadow. -> put(matrix or null): where it is now.
   function hang(scene,level,g,own){
     const m=materials(level,own),mesh=new THREE.Mesh(g,m.skin);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.visible=false;mesh.name='siege bow';scene.add(mesh);let twin=null;
@@ -204,22 +207,42 @@ function bowLook(scene,level,b){
     vertexShader:'uniform float t;varying vec2 u;varying float far;void main(){u=position.xy;vec4 v=modelViewMatrix*vec4(0.,0.,0.,1.);far=-v.z;v.z+=min(.7,far*.3);v.xy+=u*(.35+1.25*(1.-exp(-t*7.)));v.y-=.5*t*t;gl_Position=projectionMatrix*v;}',
     fragmentShader:'uniform float t,seed;uniform vec3 light;varying vec2 u;varying float far;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+seed)*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}void main(){float r=length(u),k=t/.95,q=n(u*2.6/(1.+k*.4)+seed)*.6+n(u*6.1+seed*2.)*.4,a=(1.-smoothstep(.15,.85,r+(.5-q)*1.1))*(1.-smoothstep(.0,1.,k))*min(1.,.5+t*20.)*smoothstep(.5,2.5,far)*.85;if(a<.01||r>1.)discard;gl_FragColor=vec4(light*(.62+.5*q+.12*u.y),a);}'}));
   puff.frustumCulled=false;puff.renderOrder=9;puff.visible=false;puff.name='bow puff';scene.add(puff);let blow=null;
+  // Beaten, rust and dust trickle out of its joints for some seconds, less and less: thin streams that fall as sand falls, always turned to you; near by single grains, right before your eyes nothing. (at: where each begins, and how far it falls (m).)
+  const sand=new THREE.Mesh((()=>{const g=new THREE.BufferGeometry(),n=8,p=[],i=[];for(let j=0;j<6;j++){const o=p.length/3;for(let k=0;k<=n;k++)p.push(-1,k/n,j,1,k/n,j);for(let k=0;k<n;k++)i.push(o+k*2,o+k*2+1,o+k*2+3,o+k*2,o+k*2+3,o+k*2+2);}g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(i);return g;})(),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{at:{value:Array.from({length:6},()=>new THREE.Vector4())},t:{value:0},k:{value:0},light:{value:new V3(1,1,1)}},
+    vertexShader:'uniform vec4 at[6];varying vec2 u;varying float id,l,far;void main(){int i=int(position.z+.5);vec4 a=at[i];id=position.z;l=a.w;u=position.xy;vec3 p=a.xyz-vec3(0.,a.w*u.y,0.),w=normalize(cross(vec3(0.,1.,0.),cameraPosition-p)+vec3(1e-5));far=distance(p,cameraPosition);p+=w*u.x*(.11+.40*u.y);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+    fragmentShader:'uniform float t,k;uniform vec3 light;varying vec2 u;varying float id,l,far;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}void main(){float y=sqrt(u.y*l*.13)-t,w=u.x*(.11+.40*u.y),gap=n(vec2(id*9.,y*3.1)),thin=n(vec2(w*16.+id*7.,y*17.)),near=1.-smoothstep(4.,10.,far),fine=mix(n(vec2(w*70.+id*3.,y*64.)),1.5*step(.55,h(floor(vec2(w*95.+id*31.,y*46.)))),near*.85),a=smoothstep(.52-.50*k,.80-.50*k,gap)*(.25+.75*smoothstep(.30,.68,thin))*(.30+1.05*fine)*(1.-u.x*u.x)*(1.-.62*u.y)*smoothstep(0.,.03,u.y)*(1.-smoothstep(.9,1.,u.y))*smoothstep(1.7,3.4,far)*min(1.,k*1.6);if(a<.012)discard;gl_FragColor=vec4(light*mix(vec3(.34,.22,.13),vec3(.66,.54,.40),clamp(u.y*1.2+.7*(fine-.5),0.,1.)),min(.90,a*2.));}'}));
+  sand.frustumCulled=false;sand.renderOrder=8;sand.visible=false;sand.name='bow rust';scene.add(sand);
+  const SEAMS=[[.16,-.26,-2.35],[-.20,-.26,-1.2],[.34,-.10,0],[-.20,-.26,1.1],[.50,-.26,R.HEAD-.1]],trickles=S=>{
+    const t=S.t,[a,e]=R.BLOWS,k=t<a||t>R.SHEDS+1?0:(t<e?.75*exp(-(t-a)*1.1):.95*exp(-(t-e)*.28))*(1-ease(R.SHEDS-2,R.SHEDS+1,t))*ease(0,.12,t-a),u=sand.material.uniforms;if(k<.02)return sand.visible=first>0,u.k.value=0;
+    for(let i=0;i<6;i++){const q=SEAMS[i];if(q)z.set(q[0]*B,q[1]*B,q[2]*B).applyMatrix4(tilt);else z.set(sin(S.yaw+.5)*.76*B,.20*B,(4.15+.76*cos(S.yaw+.5))*B);const over=z.z<R.DECK.z1&&abs(z.x)<R.DECK.x1,l=over?max(.3,z.y-R.DECK.top(z.z)):4.2;z.applyMatrix4(A);u.at.value[i].set(z.x,z.y,z.z,l);}
+    const N=night();u.light.value.set(.98-.70*N,.90-.60*N,.78-.44*N);u.t.value=t;u.k.value=k;sand.visible=true;};
   const night=()=>{const h=hung.mesh.material.uniforms.night;return h&&h.value||0;};/* (his night: 0 .. 1) */
-  let gone=null,fell=0,wheel=0,first=3;
+  // ---------- its end: what is torn falls and swings (foe-bow.js: ends) ----------
+  // from a: a rope of length l that lay along d0 swings down about a, t s after it tore; the plane it bends in is the one it swings in.
+  const e0=new V3(),e1=new V3(),DOWN=new V3(0,-1,0),swings=(m,a,d0,l,t,w=2.1,c=.75)=>{const th=Math.acos(max(-1,min(1,-d0.y)));e0.copy(DOWN).addScaledVector(d0,d0.y);if(e0.lengthSq()<1e-6)e0.set(1,0,0);e0.normalize();const k=th*(1-exp(-t*c)*cos(t*w));z.copy(d0).multiplyScalar(cos(k)).addScaledVector(e0,sin(k));x.copy(d0).multiplyScalar(-sin(k)).addScaledVector(e0,cos(k));y.crossVectors(z,x);m.makeBasis(x,y,z.multiplyScalar(l)).setPosition(a);};
+  // A shield torn off: from where it was (m0), at its middle c0, it turns over and over and falls out and down, t s long.
+  const mid=new V3(),flies=(m,w,t)=>{if(t>5)return m.copy(NONE);q0.setFromAxisAngle(w.axis,t*w.turn);m.copy(w.m).setPosition(0,0,0);m.premultiply(T.makeRotationFromQuaternion(q0));mid.copy(w.c).applyMatrix4(m);m.setPosition(w.at.x-mid.x+w.v[0]*t,w.at.y-mid.y+w.v[1]*t-10*t*t,w.at.z-mid.z+w.v[2]*t);};
+  let gone=null,fell=0,wheel=0,first=3,end=null;
   function view(camera,dt,part,on){
-    const S=b.S;if(level.world&&(!part||!part.e||!on)){hung.put(null);star.visible=burst.visible=streak.visible=puff.visible=false;return;}A.copy(base);if(part)A.premultiply(part.back);
-    own.clock.value+=dt;const cutting=S.st==='cut',k=S.shown/R.NOTCHES,signs=S.st==='sign',quiver=S.shots&&S.since<1.4&&!S.n?-.10*exp(-S.since*4)*sin(S.since*46):0,strain=signs?.004*sin(S.t*90)*ease(0,.5,S.t):0,K=max(-.2,min(1,k+quiver+strain));
+    const S=b.S;if(level.world&&(!part||!part.e||!on)){hung.put(null);star.visible=burst.visible=streak.visible=puff.visible=sand.visible=false;return;}A.copy(base);if(part)A.premultiply(part.back);
+    own.clock.value+=dt;const cutting=S.st==='cut',k=S.shown/R.NOTCHES,signs=S.st==='sign',quiver=S.shots&&S.since<1.4&&!S.n?-.10*exp(-S.since*4)*sin(S.since*46):0,strain=signs?.004*sin(S.t*90)*ease(0,.5,S.t):0,shiver=(t,h,w)=>t>0?h*exp(-t*5)*sin(t*w):0,K=max(-.2,min(1,k+quiver+strain+(cutting?shiver(fell-.14,-.16,44)+shiver(S.t-R.BLOWS[0],.07,38)+shiver(S.t-R.BLOWS[1],.13,31):0)));
+    if(!cutting)end=null;else if(!end)end={arrow:S.shown>.5,lie:null,string:null,line:null,shields:[null,null]};
     // It turns, tilts, bends.
     // (While it still aims after you it sways, a heavy thing dragged round by its own weight, less and less: as the pawl falls in it stands dead still.)
     const left=signs?max(0,R.SIGN-R.FIX-S.t):0,sway=left?.036*ease(0,.12,S.t)*(.35+.65*left/(R.SIGN-R.FIX))*sin(S.t*12.4):0,nod=left?.014*ease(0,.12,S.t)*sin(S.t*19+1):signs?-.02*exp(-(S.t-R.SIGN+R.FIX)*22)*sin((S.t-R.SIGN+R.FIX)*70):0,Y=S.yaw+sway;
-    turn.makeRotationY(Y).setPosition(0,.22*B,4.15*B);const d=R.way(Y,S.pitch+nod-(S.shots&&S.since<1?.05*exp(-S.since*5)*cos(S.since*17):0));z.set(...d);x.crossVectors(UP,z).normalize();y.crossVectors(z,x);tilt.makeBasis(x,y,z).multiply(T.makeRotationZ(R.roll(Y))).setPosition(...R.PIVOT);
+    turn.makeRotationY(Y).setPosition(0,.22*B,4.15*B);const d=R.way(Y,S.pitch+nod-(S.shots&&S.since<1?.05*exp(-S.since*5)*cos(S.since*17):0));z.set(...d);x.crossVectors(UP,z).normalize();y.crossVectors(z,x);tilt.makeBasis(x,y,z).multiply(T.makeRotationZ(R.roll(Y)+S.lean)).setPosition(R.PIVOT[0],R.PIVOT[1]-S.sag,R.PIVOT[2]);
     const l=R.arm(K),a=own.arms.value;for(let i=0;i<=R.N;i++){const p=l[max(0,i-1)],e=l[min(R.N,i+1)],h=hypot(e[0]-p[0],e[1]-p[1]);a[i].set(l[i][0]*B,l[i][1]*B,(e[0]-p[0])/h,(e[1]-p[1])/h);}
-    const nut=R.nut(K),tip=l[R.N];M[BONE.slide].copy(tilt).multiply(T.makeTranslation(0,0,nut*B));const hold=new V3(0,.10*B,nut*B).applyMatrix4(tilt);
-    for(const [m,s] of [[BONE.string,1],[BONE.string2,-1]])rope(M[m],new V3(s*tip[0]*B,.02*B,tip[1]*B).applyMatrix4(tilt),hold,1);
+    const nut=cutting?min(R.nut(K),R.HEAD-.1):R.nut(K),tip=l[R.N];M[BONE.slide].copy(tilt).multiply(T.makeTranslation(0,0,nut*B));const hold=new V3(0,.10*B,nut*B).applyMatrix4(tilt);
+    // (Cut: as the arms snap straight it tears in the middle; its halves whip round and hang from their ends.)
+    const TEARS=.07,tore=cutting?fell-TEARS:-1;for(const [m,s] of [[BONE.string,1],[BONE.string2,-1]]){const a=new V3(s*tip[0]*B,.02*B,tip[1]*B).applyMatrix4(tilt);if(tore<=0){rope(M[m],a,hold,1);continue;}end.string=end.string||[];const q=end.string[(s+1)/2]=end.string[(s+1)/2]||{d:hold.clone().sub(a).normalize(),l:hold.distanceTo(a)};swings(M[m],a,q.d,q.l*(.80+.20*exp(-tore*9)),tore,2.0+.25*s,.62);}
+    own.slack.value.x=tore>0?.95*exp(-tore*1.7)*sin(tore*8.5)+.10*(1-exp(-tore)):0;
     // Its shields: shut along the stock, open beside the arrow. (They spring open as the sign begins.)
     const o=ease(0,1,S.open)*1.06-.06*ease(.8,1,S.open);for(const s of [-1,1])M[s<0?BONE.left:BONE.right].copy(tilt).multiply(T.makeTranslation(s*.62*B,.02*B,(R.HEAD-.35)*B)).multiply(T.makeRotationY(s*(1.40*(1-o)+.12)));
+    if(cutting)for(const s of [-1,1]){const i=(s+1)/2,t=S.t-R.BLOWS[i],m=M[s<0?BONE.left:BONE.right];if(t<0)continue;const w=end.shields[i]=end.shields[i]||{m:m.clone(),c:new V3(s*.64*B,0,0),at:new V3(s*.64*B,0,0).applyMatrix4(m),axis:new V3(.9,.25*s,.5*s).normalize(),turn:3.4+.8*i,v:[s*1.5,2.6,2.2]};flies(m,w,t);}
     // The arrow that lies ready: it slides up from behind as the bow is drawn.
     const ready=S.shown>.04&&!cutting,back=(1-ease(0,2.1,S.shown))*2.4,z0=(R.nut(1)+1.72-back)*B;if(ready)M[BONE.dart].copy(tilt).multiply(T.makeTranslation(0,(.36+.16*(1-ease(2,3,S.shown)))*B,z0));else M[BONE.dart].copy(NONE);
+    // (Cut with an arrow on it: that is not shot, it slides off as the bow tips, and falls.)
+    if(cutting&&end.arrow){const g=fell-1.25,s=2.6*max(0,min(fell,1.25)-.55)**2,at=(R.nut(1)+1.72+s)*B;if(g<0)M[BONE.dart].copy(tilt).multiply(T.makeTranslation(0,.36*B,at));else if(g<5){const w=end.lie=end.lie||{p:new V3(0,.36*B,at+2.6*B).applyMatrix4(tilt).toArray(),d:new V3().setFromMatrixColumn(tilt,2).toArray()},v=3.6*B*.7;arrow(M[BONE.dart],[w.p[0]+w.d[0]*v*g,w.p[1]+w.d[1]*v*g-10*g*g,w.p[2]+w.d[2]*v*g],R.unit([w.d[0],w.d[1]-g*1.3,w.d[2]]),g*.8);}}
     M[BONE.shot].copy(NONE);
     // (It trembles: the end of its shaft shivers, fast, for a second.)
     // (Where it would swing through your eyes it lies still at once; would it lie there, it is not shown before you are out of it: nobody looks at a shaft from inside.)
@@ -229,20 +252,24 @@ function bowLook(scene,level,b){
     // The wheel, the weight; cut: it falls, the wheel runs back, the bow sinks.
     if(cutting){fell+=dt;wheel-=dt*9*exp(-fell*1.1);}else{fell=0;wheel+=(S.shown/R.NOTCHES*2.2-wheel)*min(1,dt*14);}
     M[BONE.wheel].makeRotationX(wheel).setPosition(...R.WHEEL);
-    const [h0,h1]=R.rope(S),H0=c.set(...h0).clone(),H1=new V3(...h1);own.fray.value=1-S.strands/R.STRANDS;
-    if(cutting){const g=min(6,fell),t=.16*(1-.45*ease(0,.25,fell)),w=.9*exp(-fell*1.5)*sin(fell*9);M[BONE.weight].makeRotationX(g*.9).setPosition(H1.x+S.w*g*2,H1.y-10*g*g,H1.z+g*1.4);rope(M[BONE.rope],H0,new V3(H0.x+sin(w)*5*t,H0.y-cos(w)*5*t,H0.z),1);own.fray.value=0;}
+    const [h0,h1]=R.rope(S),H0=c.set(...h0).clone(),H1=new V3(...h1);own.fray.value=1-S.strands/R.STRANDS;M[BONE.stub].copy(NONE);own.slack.value.y=own.slack.value.z=0;
+    // (Cut: the weight takes the rope with it, a short end stays and whips.)
+    if(cutting){const g=fell,w=2.3*exp(-fell*1.9)*sin(fell*10)+.5*exp(-fell*.7)*sin(fell*3.1),L=H1.distanceTo(H0);rope(M[BONE.stub],H0,new V3(H0.x+sin(w)*.55,H0.y-cos(w)*.55,H0.z),1);
+      if(g>6)M[BONE.weight].copy(M[BONE.rope].copy(NONE));else{const P=new V3(H1.x+S.w*g*2,H1.y-10*g*g,H1.z+g*1.4);M[BONE.weight].makeRotationX(g*.9).setPosition(P);rope(M[BONE.rope],new V3(P.x+(H0.x-H1.x)+sin(g*1.7)*1.6,P.y+L*(.94-.10*min(1,g*3)),P.z+(H0.z-H1.z)-g*.9),P,1);own.slack.value.y=.8*(1-exp(-g*6))*sin(g*9+.6);}}
     else{z.subVectors(H1,H0).normalize();q0.setFromUnitVectors(x.set(0,-1,0),z);M[BONE.weight].makeRotationFromQuaternion(q0).setPosition(H1);rope(M[BONE.rope],H0,H1,1);}
-    rope(M[BONE.line],new V3(R.WHEEL[0],R.WHEEL[1]+.72*B,R.WHEEL[2]),new V3(0,.20*B,(nut-.35)*B).applyMatrix4(tilt),1);
+    // (Cut: this one tears, too, at the bow: it whips back to the wheel and hangs from its rim, beside the deck.)
+    {const a=new V3(R.WHEEL[0],R.WHEEL[1]+.72*B,R.WHEEL[2]),e=new V3(0,.20*B,(nut-.35)*B).applyMatrix4(tilt);if(tore<=0)rope(M[BONE.line],a,e,1);else{const q=end.line=end.line||{d:e.sub(a).normalize(),l:end.string[0].l},k=ease(0,.45,tore),h=k*1.45;a.y=R.WHEEL[1]+cos(h)*.80*B;a.z=R.WHEEL[2]+sin(h)*.80*B;swings(M[BONE.line],a,q.d,.60+(q.l-.60)*exp(-tore*18),tore,5.2,1.5);own.slack.value.z=.16*exp(-tore*2.2)*sin(tore*13)+.03;}}
     // ---------- the sign ----------
     const t=S.t,held=signs&&t>=R.SIGN-R.FIX,g=signs?ease(0,.16,t)*(held?1.25:(.50+.30*ease(.1,.7,t))*(.84+.16*sin(t*31))):0;/* (it flickers, then burns steady) */own.heat.value=g;star.visible=g>.01||first>0;if(g>.01){z.set(0,R.LIES,z0+2.6*B).applyMatrix4(tilt).applyMatrix4(A);star.position.copy(z);const far=camera?z.distanceTo(camera.position):20;star.material.uniforms.k.value=g;star.material.uniforms.size.value=max(1.5,far*.165)*(.7+.3*ease(0,1,t));star.updateMatrixWorld();}
     if(rung){rung.t+=dt;burst.visible=rung.t<.27;if(burst.visible){z.set(...rung.at).applyMatrix4(A);burst.position.copy(z);burst.updateMatrixWorld();burst.material.uniforms.t.value=rung.t;burst.material.uniforms.size.value=max(.6,(camera?z.distanceTo(camera.position):10)*.10);}else rung=null;}else burst.visible=first>0;
     if(shot)shot.t+=dt;if(shot&&shot.t<STREAK){const u=streak.material.uniforms;u.a.value.set(...shot.a).applyMatrix4(A);u.e.value.set(...shot.e).applyMatrix4(A);u.t.value=shot.t;const N=night();u.light.value.set(.93-.60*N,.86-.50*N,.76-.30*N);streak.visible=true;}else{shot=null;streak.visible=first>0;if(first>0)streak.material.uniforms.t.value=1;}
-    if(blow)blow.t+=dt;if(blow&&blow.t<PUFF){const u=puff.material.uniforms,N=night();puff.position.set(...blow.at).applyMatrix4(A);puff.updateMatrixWorld();u.t.value=blow.t;u.light.value.set(.98-.66*N,.86-.54*N,.68-.34*N);puff.visible=true;}else{blow=null;puff.visible=first>0;if(first>0)puff.material.uniforms.t.value=9;}
+    if(blow)blow.t+=dt;if(blow&&blow.t<PUFF){const u=puff.material.uniforms,N=night();puff.position.set(...blow.at).applyMatrix4(A);puff.updateMatrixWorld();u.t.value=blow.t;u.light.value.set(.98-.66*N,.86-.54*N,.68-.34*N);if(blow.rust)u.light.value.multiply(z.set(.66,.54,.45));puff.visible=true;}else{blow=null;puff.visible=first>0;if(first>0)puff.material.uniforms.t.value=9;}
+    if(cutting)trickles(S);else sand.visible=first>0;
     if(first>0){first--;if(g<=.01)star.material.uniforms.k.value=0;}
     hung.put(A);
   }
   // An arrow that breaks, or glances off iron, falls.
-  function tell(v){if(v.type==='land'&&v.in==='rock'){blow={t:0,at:v.at};puff.material.uniforms.seed.value=(puff.material.uniforms.seed.value+3.1)%9;return;}if(v.type==='shot'){shot={t:0,a:v.at,e:v.to};streak.material.uniforms.seed.value=(streak.material.uniforms.seed.value+2.3)%7;return;}if(v.type==='rings'){rung={t:0,at:v.at};burst.material.uniforms.seed.value=(burst.material.uniforms.seed.value+1.7)%6;return;}if(v.type==='breaks'||v.type==='gives'||v.type==='hit'){const w=v.arrow,d=w?[-w.z[0],-w.z[1],-w.z[2]]:v.dir;gone={t:0,p:[...v.at],d,s:w?-1:1,v:w?[w.z[0]*1.5,0,w.z[2]*1.5]:[-d[0]*2.2,2.2,Math.abs(d[2])*2+2.4]};}}
+  function tell(v){if(v.type==='tips'){blow={t:0,at:v.at,rust:true};puff.material.uniforms.seed.value=(puff.material.uniforms.seed.value+3.1)%9;return;}if(v.type==='land'&&v.in==='rock'){blow={t:0,at:v.at};puff.material.uniforms.seed.value=(puff.material.uniforms.seed.value+3.1)%9;return;}if(v.type==='shot'){shot={t:0,a:v.at,e:v.to};streak.material.uniforms.seed.value=(streak.material.uniforms.seed.value+2.3)%7;return;}if(v.type==='rings'){rung={t:0,at:v.at};burst.material.uniforms.seed.value=(burst.material.uniforms.seed.value+1.7)%6;return;}if(v.type==='breaks'||v.type==='gives'||v.type==='hit'){const w=v.arrow,d=w?[-w.z[0],-w.z[1],-w.z[2]]:v.dir;gone={t:0,p:[...v.at],d,s:w?-1:1,v:w?[w.z[0]*1.5,0,w.z[2]*1.5]:[-d[0]*2.2,2.2,Math.abs(d[2])*2+2.4]};}}
   return {view,tell,mesh:hung.mesh,star,own,triangles:form.I.length/3,corners:form.P.length/3};
 }
 // ==================== the armour to hide behind ====================

@@ -89,13 +89,24 @@ const bowRules=(()=>{
   const roll=yaw=>.60*ease(.15,.9,abs(yaw))*(yaw<0?-1:1);
   // The tip of the arrow that lies ready: on top of the stock, LIES m over what it turns about.
   const LIES=.36*BIG,muzzle=S=>{const d=way(S.yaw,S.pitch),x=unit(cross([0,1,0],d)),y=cross(d,x),r=roll(S.yaw);return plus(plus(plus(PIVOT,d,TIP),x,-sin(r)*LIES),y,cos(r)*LIES);};
+  // ---------- how it ends ----------
+  // Its rope is cut: the pull is gone, it shudders; falls over and strikes its ring (BLOWS[0]), catches there, trembling; tears out of its fork on one side and strikes again, harder (BLOWS[1]); springs back, and hangs, for good. s after the cut; its two shields tear off as it strikes: first the left one, then the right one. (Nothing of it comes nearer to who stands on the deck than it was: its nose goes down outside, its tail up.)
+  const SHUDDER=.34,BLOWS=[.84,1.76],HALT=1.34,OVER=[-.52,-.79],ASKEW=.30,SAG=.15*BIG,CALMS=3.2,SHEDS=8;
+  // S.was: where it looked as it was cut. -> pitch; lean: so far it is rolled besides; sag: so much lower is what it turns about.
+  function ends(S){
+    const t=S.t,[a,b]=BLOWS,hop=(t0,s,h)=>{const k=(t-t0)/s;return k>0&&k<1?h*4*k*(1-k):0;},p=mix(S.was.pitch,max(S.was.pitch,-.2),ease(0,SHUDDER,t)),q=min(1,max(0,(t-HALT)/(b-HALT)))**2;
+    S.pitch=t<SHUDDER?p-.035*sin(PI*t/SHUDDER):t<a?mix(p,OVER[0],((t-SHUDDER)/(a-SHUDDER))**2):t<HALT?OVER[0]+hop(a,.34,.10):mix(OVER[0],OVER[1],q)+hop(b,.52,.19)+hop(b+.52,.28,.05);
+    S.lean=(ASKEW-roll(S.yaw))*q+(t<a?.05*exp(-t*7)*sin(t*46):t>a&&t<HALT?.05*exp(-(t-a)*5)*sin((t-a)*24):t>b&&t<CALMS?ASKEW*.35*exp(-(t-b)*2.6)*sin((t-b)*7.5)*(1-ease(b+.9,CALMS,t)):0);S.sag=SAG*q;
+    S.yaw+=(max(-.75,min(.45,S.was.yaw))-S.yaw)*ease(0,a,t);
+  }
+  const torn=(S,right)=>S.st==='cut'&&S.t>=BLOWS[right?1:0];
   // ---------- what a bullet strikes ----------
   // Metres to what of it moves, as it is now: the stock and its head, the arms, the shields, the weight (what: 'wood' or 'iron').
   function moving(S,x,y,z){
-    const D=way(S.yaw,S.pitch),U=unit(cross([0,1,0],D)),W=cross(D,U),q=roll(S.yaw),p=[x-PIVOT[0],y-PIVOT[1],z-PIVOT[2]],h=dot(p,U),v=dot(p,W),a=abs(h*cos(q)+v*sin(q)),c=v*cos(q)-h*sin(q),e=dot(p,D);what='wood';
+    const D=way(S.yaw,S.pitch),U=unit(cross([0,1,0],D)),W=cross(D,U),q=roll(S.yaw)+S.lean,p=[x-PIVOT[0],y-PIVOT[1]+S.sag,z-PIVOT[2]],h=dot(p,U),v=dot(p,W),i=h*cos(q)+v*sin(q),a=abs(i),c=v*cos(q)-h*sin(q),e=dot(p,D);what='wood';
     let d=box(a,c,e-u((HEAD-2.55)/2),u(.21),u(.25),u((HEAD+2.55)/2),.03),k;const l=arm(max(0,min(1,S.shown/NOTCHES)));for(let i=1;i<l.length;i++){k=rod(a,c,e,[u(l[i-1][0]),u(.05),u(l[i-1][1])],[u(l[i][0]),u(.05),u(l[i][1])],u(.13));if(k<d)d=k;}
     k=box(a,c,e-u(HEAD),u(.76),u(.26),u(.26),.04);if(k<d){d=k;what='iron';}
-    {const f=1.4*(1-ease(0,1,S.open))+.12,m=a-u(.62),n=e-u(HEAD-.35),X=m*cos(f)-n*sin(f),Z=m*sin(f)+n*cos(f);k=box(X-u(.66),c-u(.04),Z,u(.64),u(1.0),u(.07),.02);if(k<d){d=k;what='iron';}}
+    if(!torn(S,i>0)){const f=1.4*(1-ease(0,1,S.open))+.12,m=a-u(.62),n=e-u(HEAD-.35),X=m*cos(f)-n*sin(f),Z=m*sin(f)+n*cos(f);k=box(X-u(.66),c-u(.04),Z,u(.64),u(1.0),u(.07),.02);if(k<d){d=k;what='iron';}}
     if(S.st!=='cut'){const w=rope(S)[1];k=hypot(x-w[0],y-w[1]+u(1.02),z-w[2])-u(.66);if(k<d){d=k;what='iron';}}
     return d;
   }
@@ -108,7 +119,7 @@ const bowRules=(()=>{
 
   // ---------- one of them ----------
   // st: 'waits' (it is wound, looks for you), 'sign', 'cut' (beaten). n: notches, shown: as one sees it; a, w: how far the weight has swung along the wall, how fast, b, v: out of it; t: s in this; aim: {you: where it takes you to be, at: the place on the rock behind that, fixed} while it gives its sign; stuck: those that stay.
-  const make=(q={})=>({q,st:'waits',t:0,n:0,shown:0,yaw:REST.yaw,pitch:REST.pitch,vy:0,vp:0,a:.10,w:0,b:0,v:0,since:9,moved:null,held:0,set:0,open:0,strands:STRANDS,stuck:[],aim:null,seen:false,look:0,shots:0,hits:0,signs:0,gone:0,events:[]});
+  const make=(q={})=>({q,st:'waits',t:0,n:0,shown:0,yaw:REST.yaw,pitch:REST.pitch,lean:0,sag:0,was:null,vy:0,vp:0,a:.10,w:0,b:0,v:0,since:9,moved:null,held:0,set:0,open:0,strands:STRANDS,stuck:[],aim:null,seen:false,look:0,shots:0,hits:0,signs:0,gone:0,events:[]});
   const say=(S,type,o)=>S.events.push({type,...o});
   function notch(S,why){if(S.n>=NOTCHES||S.st!=='waits')return;S.n++;S.since=0;say(S,'notch',{n:S.n,why});}
   // The weight swings. pull: what acts on it, in the bow's own ways (carry.js: drag); move: which of his moves is on, or null (a new one each time).
@@ -125,7 +136,7 @@ const bowRules=(()=>{
   // dt; e: {you: your middle or null (nobody to shoot at: in the air, not there), holds: s you have held on or stood, sees(from, to): nothing between, goal(you): the place on the rock behind it that it aims at, land(from, dir): {to, in: 'rock', 'iron', 'wood' or '' (nothing), n: the way out there, stop: a cover, tight: one is right beside it}, calm: s until his next move (0: he moves), move: which is on or null, pull, rest: s without an attack, busy: another danger is at you, at: your middle wherever you are, air: you are in the air}.
   function step(S,dt,e){
     S.t+=dt;swing(S,dt,e.pull||[0,0,0],e.move||null);S.shown+=max(-dt*14,min(dt*5.5,S.n-S.shown));for(const a of S.stuck)a.t+=dt;
-    if(S.st==='cut'){S.open=max(0,S.open-dt*1.5);S.pitch+=(DOWN*.55-S.pitch)*(1-exp(-dt*1.6));return;}
+    if(S.st==='cut'){S.open=max(0,S.open-dt*1.5);ends(S);const t=S.t;BLOWS.forEach((b,n)=>{if(t>=b&&t-dt<b)say(S,'tips',{n:n+1,at:[sin(S.yaw)*.78*BIG,.50*BIG,(4.15+.78*cos(S.yaw))*BIG]});});/* (rust and dust trickle from it, less and less) */if(t>BLOWS[0]&&t<SHEDS&&(S.look-=dt)<=0){S.look=.10+.05*t;const d=way(S.yaw,S.pitch);S.crumb=(S.crumb||0)+1;const k=[-1.9,.5,-.7,1.9][S.crumb%4];say(S,'sheds',{at:[d[0]*k*BIG,PIVOT[1]-S.sag+(d[1]*k-.35)*BIG,PIVOT[2]+d[2]*k*BIG]});}return;}
     if(S.st==='sign'){
       const fixed=S.t>=SIGN-FIX;S.open=fixed?min(1,S.open+dt/.05):min(.8,S.open+dt/.16);/* (the last of it as the pawl falls in) */
       if(e.move){S.st='waits';S.t=0;S.set=-.6;S.aim=null;say(S,'off',{});return;}// (he moves, sooner than one could know: it does not shoot)
@@ -160,10 +171,10 @@ const bowRules=(()=>{
     S.stuck.push(a);say(S,'stays',{at:a.at,arrow:a});return true;
   }
   // The rope is struck: true: that was the last of it.
-  function cut(S){if(S.st==='cut')return false;S.strands--;if(S.strands>0){say(S,'frays',{left:S.strands});return false;}S.strands=0;S.st='cut';S.t=0;S.n=0;S.aim=null;say(S,'cut',{});return true;}
+  function cut(S){if(S.st==='cut')return false;S.strands--;if(S.strands>0){say(S,'frays',{left:S.strands});return false;}S.strands=0;S.st='cut';S.t=0;S.n=0;S.look=0;S.aim=null;S.was={yaw:S.yaw,pitch:S.pitch};say(S,'cut',{});return true;}
   // Wound anew: as it was at first; all: its arrows are gone, too.
   function again(S,all=true){const l=all?[]:S.stuck,q=S.q;Object.assign(S,make(q),{stuck:l});}
-  return {BIG,LONG,N,HEAD,arm,nut,PIVOT,TIP,SHAFT,THICK,SIGN,FIX,FOLLOW,NOTCHES,NEAR,FAR,DOWN,UP,ASIDE,RIGHT,TURN,CALM,HELD,SPARE,WIDE,HIGH,stays,KNOCK,OFF,LIFT,ROPE,SWING,STRANDS,STAY,IN,OUT,LEAN,RISE,FALL,SWINGS,FLAT,APART,NARROW,TIGHT,lies,shaft,DECK,tower,moving,struck,OUT_,TALL,THIN,HOLDS,CLIMB,OPEN,scale,batter,HANG,WHEEL,rope,meets,look,way,REST,reaches,muzzle,roll,LIES,make,step,swing,cut,again,stay,ease,mix,dot,plus,cross,unit,far,box,get what(){return what;}};
+  return {BIG,LONG,N,HEAD,arm,nut,PIVOT,TIP,SHAFT,THICK,SIGN,FIX,FOLLOW,NOTCHES,NEAR,FAR,DOWN,UP,ASIDE,RIGHT,TURN,CALM,HELD,SPARE,WIDE,HIGH,stays,KNOCK,OFF,LIFT,ROPE,SWING,STRANDS,STAY,IN,OUT,LEAN,RISE,FALL,SWINGS,FLAT,APART,NARROW,TIGHT,lies,shaft,DECK,tower,moving,struck,OUT_,TALL,THIN,HOLDS,CLIMB,OPEN,scale,batter,HANG,WHEEL,rope,meets,look,way,REST,reaches,muzzle,roll,LIES,BLOWS,CALMS,SHEDS,torn,make,step,swing,cut,again,stay,ease,mix,dot,plus,cross,unit,far,box,get what(){return what;}};
 })();
 
 // ==================== in a level ====================
@@ -185,7 +196,7 @@ function bow(level,list,o={}){
   const covers=plates.map((q,i)=>{const w=q.n?null:q.wall?level.walls.find(w=>w.id===q.wall):level.walls[0],J=w?journeyRock.at(w):null,n=unit([(q.n||w.n)[0],0,(q.n||w.n)[1]]),t=(q.turn||0)*PI/180,N=[n[0]*cos(t)+n[2]*sin(t),0,n[2]*cos(t)-n[0]*sin(t)],out=q.out||R.OUT_,g=J?J.high(q.u,q.v):0,at=J?[w.n[0]*g+w.s[0]*q.u,q.v,w.n[1]*g+w.s[1]*q.u]:[q.x,q.y,q.z];
     return {i,q,part:w?w.part:null,X:cross([0,1,0],N),N,h:q.h||R.TALL,l:(out+.5)/2,out,m:plus(at,N,(out-.5)/2),loose:!!q.loose,hits:0,off:false,t:9,b:0};});
   let last=null;const irons=(x,y,z,most=1e9,firm=false)=>{let d=most;last=null;for(const c of covers){if(c.off||firm&&c.loose)continue;const e=R.scale(c,x,y,z);if(e<d){d=e;last=c;}}return d;};
-  const S={fx:null,rung:0,rings:0,hit:0,shake:0,rest:0,holds:0,fell:false,told:0},say=(k,v=1,at=null,o)=>{if(typeof audio!=='undefined'&&audio.part&&typeof bowSound!=='undefined')audio.part(bowSound.next(k),{...heard(v,at),rate:bowSound.RATE,...o});};
+  const S={fx:null,rung:0,rings:0,hit:0,shake:0,rest:0,holds:0,fell:false,told:0,done:0},say=(k,v=1,at=null,o)=>{if(typeof audio!=='undefined'&&audio.part&&typeof bowSound!=='undefined')audio.part(bowSound.next(k),{...heard(v,at),rate:bowSound.RATE,...o});};
   let body=null,p=null,room=null,mine=-2,near=null,was=null,rocks=null;
   // How loud, from which side: at: a place of his part.
   function heard(v,at){if(!at||!p)return {v,pan:0};const q=here(at),d=[q.x-p.x,q.y-p.y-1.6,q.z-p.z],l=hypot(...d)||1;return {v:v/(1+max(0,l-4)/22),pan:l<2?0:(d[0]*cos(p.yaw)-d[2]*sin(p.yaw))/l};}
@@ -237,7 +248,7 @@ function bow(level,list,o={}){
   }
   const none={};let puts=null,then=null;
   function step(dt){
-    S.shake*=Math.exp(-dt*5);S.rings=max(0,S.rings-dt);if(!on())return;solid();
+    S.shake*=Math.exp(-dt*5);S.rings=max(0,S.rings-dt);S.done=max(0,S.done-dt);if(!on())return;solid();
     if(body&&(near.S.puts||0)!==puts){puts=near.S.puts||0;S.rest=R.CALM;S.holds=0;for(const c of covers)c.hits=0,c.off=false;}
     const y=you(dt),m=M(),tell=m?m.tell():null,pull=m?m.S.drag:STILL,c=calm(tell),other=others();
     // (A loose one that was shot away hangs there again: where it is played over and over, some time later, nobody near.)
@@ -257,6 +268,7 @@ function bow(level,list,o={}){
   const chipsOf=r=>{for(;r;r=Object.getPrototypeOf(r))if(Object.prototype.hasOwnProperty.call(r,'fx')&&r.fx&&r.fx.chips)return r.fx;return null;};
   function bits(P,n,k,o){const f=S.fx;if(!f)return;const q=here(P);f.chips(q,n,k,o);f.dust(q,n,Math.ceil(k/3),{size:.16,life:1.5});}
   const WOOD=()=>random()<.5?[.46,.40,.31]:[.30,.26,.20];
+  const RUST=()=>random()<.6?[.38,.19,.09]:[.24,.13,.08];
   function tells(b,v){
     const P=v.at?b.world(v.at):b.world(R.PIVOT),D=v.dir?b.away(v.dir):[0,0,0],n={x:-D[0],y:0,z:-D[2]};
     if(v.type==='notch')say('notch',.55+.15*v.n,b.world(R.WHEEL),{pitch:.92+.07*v.n});
@@ -268,7 +280,10 @@ function bow(level,list,o={}){
     else if(v.type==='breaks')bits(P,n,14,{size:.04,life:1.2,speed:2.6,tint:WOOD()});
     else if(v.type==='gives'){b.wood=b.wood.filter(w=>w.of!==v.arrow);say('crack',.8,P);bits(P,{x:0,z:0},10,{size:.05,life:1.1,speed:1,tint:WOOD()});}
     else if(v.type==='frays'){say('fray',1,b.world(R.HANG));bits(b.world(plus(R.HANG,[0,-.7,0])),{x:0,z:0},10,{size:.02,life:.9,speed:1.2,tint:[.42,.33,.20]});}
-    else if(v.type==='cut'){say('cut',1,b.world(R.HANG));say('crack',1,b.world(R.WHEEL),{wait:.12});say('falls',1,null,{wait:1.5});S.shake=max(S.shake,.7);bits(b.world(plus(R.HANG,[0,-.7,0])),{x:0,z:0},22,{size:.025,life:1,speed:1.8,tint:[.42,.33,.20]});}
+    else if(v.type==='cut'){say('cut',1,b.world(R.HANG));say('crack',1,b.world(R.WHEEL),{wait:.12});say('falls',1,null,{wait:1.5});S.shake=max(S.shake,.7);S.done=6;bits(b.world(plus(R.HANG,[0,-.7,0])),{x:0,z:0},22,{size:.025,life:1,speed:1.8,tint:[.42,.33,.20]});}
+    // (It tips over, and strikes its ring: with the sounds it has, lower: iron, old wood.)
+    else if(v.type==='tips'){const k=v.n>1?1:.5,l=hypot(here(P).x-p.x,here(P).y-p.y,here(P).z-p.z);say('iron',.45+.5*k,P,{pitch:v.n>1?.52:.66});say('crack',.5+.4*k,P,{pitch:.7});if(v.n>1)say('land',.8,P,{pitch:.74});S.shake=max(S.shake,1.5*k/(1+l*.12));bits(P,{x:b.Z[0],z:b.Z[2]},v.n>1?30:14,{size:.05,life:1.4,speed:1.9,tint:RUST()});bits(P,{x:b.Z[0],z:b.Z[2]},6*v.n,{size:.06,life:1.3,speed:1.5,tint:WOOD()});}
+    else if(v.type==='sheds'&&S.fx){const q=here([P[0]+(random()-.5)*.6,P[1],P[2]+(random()-.5)*.6]);S.fx.chips(q,{x:0,z:0},3,{size:.034,life:1.5,speed:.4,tint:RUST()});S.fx.dust(q,{x:0,z:0},2,{size:.17,life:1.7,speed:.35,tint:[.44,.33,.22]});}
     if(b.look)b.look.tell(v);
   }
   // Knocked off the wall: along the arrow's way, a little out and up; he can catch it again.
@@ -307,16 +322,16 @@ function bow(level,list,o={}){
     const fx=S.fx=chipsOf(base);if(fx){const {chips,dust,mark,scratch}=fx,wood=(q,e=.25)=>{const w=q&&q.x!==undefined&&whose(q,e);return !!w&&w.what==='wood';};
       fx.chips=(q,n,c,o)=>o&&o.tint||!wood(q)?chips(q,n,c,o):chips(q,n,c,{size:.03,...o,tint:WOOD()});fx.dust=(q,n,c,o)=>wood(q)?undefined:dust(q,n,c,o);fx.mark=(e,d)=>{if(d&&d.at&&wood(d.at))return;return mark(e,d);};fx.scratch=(i,a,b,n)=>{if(!wood(b))scratch(i,a,b,n);};}
     other=level.foes;level.foes={rayHit(a,d){const x=other?other.rayHit(a,d):null,y=rayHits(a,d);return y&&(!x||y.dist<x.dist)?y:x;},shoot:(h,how)=>h.bow?strikes(h,how):other.shoot(h,how)};
-    // (Three lines: the first times it aims at you; as long as you stand at the rope; as you have shot at it.)
-    const own=level.hints.length-5,part=level.part;level.hints.splice(own,0,'It aims at you: move away from there, or get behind iron','Cut the rope of the weight: strike it, quick clicks','Bullets do nothing to it. Go past it, or climb up and cut the rope of its weight');
-    const aims=()=>S.told<3&&on()&&all.some(b=>b.S.st==='sign'),atRope=()=>on()&&all.some(b=>{if(b.S.st==='cut')return false;const q=b.own(at({x:p.x,y:p.y+1,z:p.z}));return hypot(q[0]-R.HANG[0],q[1]-.8,q[2]-R.HANG[2])<3.2;});level.part=a=>atRope()?own+1:S.rings>0&&!all.some(b=>b.S.st==='sign')?own+2:aims()?own:part(a);
-    const urgent=level.urgent;level.urgent=()=>!!(urgent&&urgent())||atRope()||aims();
+    // (Four lines: the first times it aims at you; as long as you stand at the rope; as you have shot at it; as its rope is cut.)
+    const own=level.hints.length-5,part=level.part;level.hints.splice(own,0,'It aims at you: move away from there, or get behind iron','Cut the rope of the weight: strike it, quick clicks','Bullets do nothing to it. Go past it, or climb up and cut the rope of its weight','Its rope is cut: it shoots no more');
+    const aims=()=>S.told<3&&on()&&all.some(b=>b.S.st==='sign'),atRope=()=>on()&&all.some(b=>{if(b.S.st==='cut')return false;const q=b.own(at({x:p.x,y:p.y+1,z:p.z}));return hypot(q[0]-R.HANG[0],q[1]-.8,q[2]-R.HANG[2])<3.2;});level.part=a=>atRope()?own+1:S.done>0&&!aims()?own+3:S.rings>0&&!all.some(b=>b.S.st==='sign')?own+2:aims()?own:part(a);
+    const urgent=level.urgent;level.urgent=()=>!!(urgent&&urgent())||atRope()||aims()||S.done>0;
     // (As long as that line stands there the sign "Space" of an edge near by is hidden: it lay over the line's first words. The edge still glows.)
     let hides=false;const page=typeof document!=='undefined'&&document.head&&document.body?document.body:null;if(page){const css=document.createElement('style');css.textContent='body.bowAims #ledgeMark{visibility:hidden}';document.head.appendChild(css);}
     const clears=()=>{const a=aims();if(page&&a!==hides)page.classList.toggle('bowAims',hides=a);};
     let clock=0,last=typeof performance!=='undefined'?performance.now():0;
     return Object.assign(Object.create(base),{bow:level.bow,update(dt){base.update(dt);step(dt);},
-      key(code){if(code==='Minus'){for(const b of all){R.again(b.S);b.wood=[];}for(const c of covers)c.hits=0,c.off=false;}return base.key(code);},
+      key(code){if(code==='Minus'){S.done=0;for(const b of all){R.again(b.S);b.wood=[];}for(const c of covers)c.hits=0,c.off=false;}return base.key(code);},
       view(camera){base.view(camera);clears();const now=performance.now(),dt=min(.1,max(0,now-last)/1000);last=now;clock+=dt;if(S.shake>.01){const k=S.shake,t=clock*47;camera.position.x+=sin(t)*k*.02;camera.position.y+=sin(t*1.31+1)*k*.026;camera.rotation.z+=sin(t*.9)*k*.010;}
         if(scales)scales.view(dt,body?near.parts.get(mine):null,body?on()||body.S.here>=0:true);for(const b of all)if(b.look)b.look.view(camera,dt,body?near.parts.get(mine):null,body?on()||body.S.here>=0:true);}});
   };
