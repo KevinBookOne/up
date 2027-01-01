@@ -117,7 +117,7 @@ const snailStuff=(()=>{
     ground:`attribute vec4 q;uniform mat4 here;varying vec3 vF,vW,vN,vP;varying vec4 vQ;void main(){vec4 f=modelMatrix*vec4(position,1.);vF=f.xyz;vW=(here*f).xyz;vN=mat3(here)*normalize(mat3(modelMatrix)*normal);vP=position;vQ=q;gl_Position=projectionMatrix*viewMatrix*f;}`};
   // The light that a wet skin throws back: k: sun there, w: how wet.
   const GLOSS=`vec3 sGloss(vec3 n,vec3 to,vec3 S,float k,float open,float w){vec3 r=reflect(-to,n);float f=pow(1.-max(0.,dot(n,to)),4.),y=smoothstep(-.3,.7,r.y),s=max(0.,dot(r,S));return w*((.055+.75*f)*mix(vec3(.16,.14,.11),SKYC*2.1,y)*open+SUNC*k*(1.5*pow(s,150.)+.20*pow(s,22.)));}`;
-  const SHELL=env=>HEAD(env)+GLOSS+`void main(){vec3 n=normalize(vN),to=normalize(cameraPosition-vW);float away=distance(vF,cameraPosition),fine=1.-smoothstep(6.,20.,away),near=1.-smoothstep(1.5,6.,away),open=vQ.z,t=vQ.y,f=vQ.x;vec3 P=vP;
+  const SHELL=env=>HEAD(env)+GLOSS+`void main(){vec3 n=normalize(vN),to=normalize(cameraPosition-vW);float away=distance(vW,cameraPosition),fine=1.-smoothstep(6.,20.,away),near=1.-smoothstep(1.5,6.,away),open=vQ.z,t=vQ.y,f=vQ.x;vec3 P=vP;
       vec4 g1=G(P,1.6),g2=G(P.zxy+3.,.55),g3=G(P+5.,.17),g4=G(P.yzx,.05);g4=mix(vec4(0.,0.,0.,.5),g4,fine);vec3 col,nl;float w=.0;
       if(vQ.w>1.5){   // its flesh, right up into the mouth of the shell: at the lip a thick pale collar, below it the same skin as on its back
         float r=(f>3.14159?f-6.28318:f)*.62,a=t*.62,collar=1.-smoothstep(.15,.24,t+(g2.a-.5)*.05);vec2 p=vec2(r*17.8,a*10.5)+g2.xy*.55+g1.xy*.5;float e=.06;vec2 c=sCells(p),cx=sCells(p+vec2(e,0.)),cy=sCells(p+vec2(0.,e));float bump=smoothstep(-.04,.46,c.x),bx=smoothstep(-.04,.46,cx.x)-bump,by=smoothstep(-.04,.46,cy.x)-bump;
@@ -145,7 +145,7 @@ const snailStuff=(()=>{
         vec2 li=sCells(vec2((f>3.14159?f-6.28318:f)*2.7,t*2.7)+g2.xy*.35+g3.xy*.12);float ring=smoothstep(.12,.30,li.x)*step(.74,li.y)*smoothstep(.45,.6,g1.a+.12*worn);col=mix(col,mix(vec3(.36,.37,.29),vec3(.50,.38,.12),step(.88,li.y))*(.7+.5*g4.a),ring*.75*(1.-moss));
         col=mix(col,green,moss*.93)*(.16+.84*smoothstep(.10,.38,open));nl=normalize(mix(nl,normalize(n-(g3.xyz*.5+g4.xyz*.6)),moss));w=.42*(1.-worn*.75)*(1.-moss)*(1.-cut*.5);}
       if(dot(nl,to)<0.)nl=normalize(nl-to*dot(nl,to)*1.02);float k=sunny(n)*smoothstep(-.1,.25,dot(n,sun)+.1);vec3 c=col*light(nl,open,k)+sGloss(nl,to,sun,k,open,w);gl_FragColor=vec4(finish(c*LIT),1.);}`;
-  const BODY=env=>HEAD(env)+GLOSS+`uniform vec3 sunF;void main(){vec3 n=normalize(vN),to=normalize(cameraPosition-vW);float away=distance(vF,cameraPosition),fine=1.-smoothstep(5.,16.,away),a=vP.y,open=1.;vec4 g1=G(vec3(vP.xy*1.3,vQ.z),.9),g2=G(vec3(vQ.z,a,vP.x)*1.1+3.,.35),g3=G(vec3(vP.x,a,vQ.z)+7.,.10);vec3 col,nl=n;float w=1.;
+  const BODY=env=>HEAD(env)+GLOSS+`uniform vec3 sunF;void main(){vec3 n=normalize(vN),to=normalize(cameraPosition-vW);float away=distance(vW,cameraPosition),fine=1.-smoothstep(5.,16.,away),a=vP.y,open=1.;vec4 g1=G(vec3(vP.xy*1.3,vQ.z),.9),g2=G(vec3(vQ.z,a,vP.x)*1.1+3.,.35),g3=G(vec3(vP.x,a,vQ.z)+7.,.10);vec3 col,nl=n;float w=1.;
       if(vQ.w<2.5){   // skin: long warts in rows, with deep furrows between them: finer to the head, coarser on the back; a pale ridge down its neck
         float s=mix(23.,15.5,smoothstep(.2,1.4,a)),r=vQ.z-1.0;vec2 p=vec2(r*s*1.15,a*s*.60)+g2.xy*.55+g1.xy*.5;vec2 c=sCells(p);float e=.06;vec2 cx=sCells(p+vec2(e,0.)),cy=sCells(p+vec2(0.,e));float bump=smoothstep(-.04,.46,c.x),bx=smoothstep(-.04,.46,cx.x)-bump,by=smoothstep(-.04,.46,cy.x)-bump;
         float back=smoothstep(.34,.02,abs(vP.x))*smoothstep(1.9,.6,a);col=mix(vec3(.026,.025,.022),mix(vec3(.062,.059,.050),vec3(.128,.120,.098),clamp(c.y*.55+g1.a*.9-.25,0.,1.)),bump)*(1.-.30*back);float side=smoothstep(.055,.20,vP.z);col=mix(col*1.25+vec3(.018,.016,.011),col,side);col*=.75+.5*g3.a;
@@ -162,7 +162,7 @@ const snailStuff=(()=>{
     float sLaid(float r){return texelFetch(born,ivec2(int(mod(r,rows)+.5),0),0).r;}
     // x: how wet, y: how much of it is still there.
     vec2 sState(float b,float j){float t=sTime-b;if(t<0.)return vec2(1.);t+=j;return vec2(1.-smoothstep(WET-.5,WET+.5,t),1.-smoothstep(WET+1.5,WET+DULL,t));}
-    void main(){if(vQ.w<.98)discard;float r0=floor(vQ.z),k0=vQ.z-r0;vec3 n=normalize(vN),to=normalize(cameraPosition-vW);float away=distance(vF,cameraPosition),fine=1.-smoothstep(7.,24.,away);vec2 q=vec2(vQ.x/sWide,vQ.y);
+    void main(){if(vQ.w<.98)discard;float r0=floor(vQ.z),k0=vQ.z-r0;vec3 n=normalize(vN),to=normalize(cameraPosition-vW);float away=distance(vW,cameraPosition),fine=1.-smoothstep(7.,24.,away);vec2 q=vec2(vQ.x/sWide,vQ.y);
       vec4 g1=G(vec3(q*vec2(1.,1.),1.),.9),g2=G(vec3(q.x*2.2,q.y*1.1,4.),.42),st=G(vec3(q.x*6.,q.y*.55,7.),.9);
       vec2 s=mix(sState(sLaid(r0),(g1.a-.5)*5.),sState(sLaid(r0+1.),(g1.a-.5)*5.),k0);
       // The dark under it: its foot on the rock, its shell between the rock and the sun.

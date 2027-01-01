@@ -76,7 +76,7 @@ const thiefStuff=(()=>{
       gl_Position=projectionMatrix*viewMatrix*f;}`;
   const BIRD=env=>HEAD(env)+`uniform float bbBlink;uniform vec3 eyeF;varying vec3 bTop,bLow;varying vec2 bX;varying float bG;
     void main(){
-      vec3 N=normalize(vN),V=normalize(cameraPosition-vW),c=bTop,add=vec3(0.);float u=vQ.x,v=vQ.y,s=vQ.w,av=abs(v),under=dot(N,V)<0.?1.:0.,far=distance(vF,cameraPosition),open=bX.y,blue=bX.x,thin=0.,gloss=0.,tight=24.;int k=int(vQ.z+.5);
+      vec3 N=normalize(vN),V=normalize(cameraPosition-vW),c=bTop,add=vec3(0.);float u=vQ.x,v=vQ.y,s=vQ.w,av=abs(v),under=dot(N,V)<0.?1.:0.,far=distance(vW,cameraPosition),open=bX.y,blue=bX.x,thin=0.,gloss=0.,tight=24.;int k=int(vQ.z+.5);
       if(k==${K.QUILL}){
         if(under>.5){N=-N;c=bLow;blue*=.12;}thin=.55;
         // Barbs that run out aslant from the shaft; the shaft; its edge worn pale and split here and there.
