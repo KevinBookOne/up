@@ -15,9 +15,12 @@ const CITY={
     ['3. The roofs','A meadow, a leaning house, a torn one: from roof to roof round the tower.',C_+'3.jpg'],
     ['4. It falls','The giant walks past. A house breaks and falls against the tower: there is your way up.',C_+'4.jpg']]],
   now:[
-    ['The first version','All houses stand, and the way goes from the hill to the top of the tower. The round trees and the plain grey houses behind are not done yet','b',C_+'first.jpg'],
-    ['One builder for each house','Each one makes its house better now: broken floors, rooms, grass and creepers, so that it looks like your four pictures','b'],
-    ['The plants and the sky','Real trees, bushes and grass, the evening sky, the mist and the rest of the city','b']],
+    ['The first version can be played','From the hill through the street and over the roofs to the top of the tower. A test player climbed all three ways without a fall: the easy one in 7 minutes, the quick and the hidden one in 2','b',C_+'v1-hill.jpg'],
+    ['The deep street','A fallen house over your head, a stream in the grass','b',C_+'v1-street.jpg'],
+    ['The meadow roof','A big tree, a water tank, the tower behind','b',C_+'v1-roof.jpg'],
+    ['The tower','Broken floors, rooms you can see into, creepers','b',C_+'v1-tower.jpg'],
+    ['The hidden way','A cracked wall under the city: only a bomb opens it. The bombs lie in the kiosk before the tower','b',C_+'v1-wall.jpg'],
+    ['One builder for each house','Each one still makes its house better; new evening light comes next','b']],
   next:['You climb it: is it fun?','House by house gets its real look','Creatures and mechanisms last: you place them'],
   bible:[
     {name:'Environment',groups:[['The four pictures you chose',[

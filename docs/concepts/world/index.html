@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The world of Up: the plan</title><link rel="icon" href="data:,">
+<style>
+:root{--w:min(100vw,177.78vh);--ink:#e9e2d4;--dim:#c9c0b0;--new:#9be28a;--risk:#ffb271}
+*{box-sizing:border-box}html{background:#14171a;overflow-x:hidden}body{margin:0;background:#14171a;color:var(--ink);font:17px/1.5 Ubuntu,system-ui,sans-serif}
+#stage{position:relative;width:min(100%,177.78vh);aspect-ratio:16/9;margin:0 auto;overflow:hidden;background:#14171a url(map-first.jpg) center/cover;font-size:max(13px,calc(var(--w)*.0088));line-height:1.24}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}#stage.on canvas{opacity:1}#air{pointer-events:none}
+.card{position:absolute;padding:.55em .8em .6em;border-radius:.7em;background:rgba(17,20,24,.50);text-shadow:0 1px 2px rgba(0,0,0,.55);transition:background .6s}
+.card .top{display:flex;align-items:center;gap:.7em;min-height:1.9em}.card .top .say{white-space:nowrap}.card h2{margin:0;font-size:1.28em;line-height:1.15;font-weight:600;color:#fff6e6;white-space:nowrap}.card p{margin:0}
+.say{color:var(--dim)}.card.done .say{color:#fff0d2}
+button{font:inherit;color:#1b1510;background:#ffb271;border:0;border-radius:.55em;padding:.28em .7em .3em;cursor:pointer;font-weight:600;white-space:nowrap;text-shadow:none}button:hover{background:#ffc690}button:focus-visible{outline:2px solid #fff6e6;outline-offset:2px}
+button kbd{font:inherit;font-weight:400;opacity:.62;margin-left:.45em}.tick{display:none;color:var(--new);font-weight:700;font-size:1.3em;margin-right:-.2em}.done .tick{display:inline}.done button{display:none}
+.card ul{list-style:none;margin:.1em 0 0;padding:0}.card li{overflow:hidden;animation:in .8s 2.1s both}.card li.old,#stage.calm .card li{animation:none}@keyframes in{from{opacity:0;max-height:0}50%{opacity:0}to{opacity:1;max-height:3.2em}}
+li b{font-weight:600;font-size:.78em;letter-spacing:.04em;margin-right:.45em}.n b{color:var(--new)}.r b{color:var(--risk)}
+#giant{left:1.2%;top:2.1%;width:17.2%}#giant .top{flex-wrap:wrap;row-gap:.2em}#giant .top .say{white-space:normal;flex-basis:100%}
+#city,#flood,#tree{bottom:1.4%;width:31.9%}#city{left:1.2%}#flood{left:34.05%}#tree{right:1.2%}
+#start{left:50%;top:1.9%;transform:translateX(-50%);display:flex;align-items:center;gap:.8em;white-space:nowrap;padding:.35em .8em}#start h2{font-size:1.12em;margin:0}#start p{margin:0}#start button{display:none;padding:.15em .6em}#stage.some #start button{display:inline-block}#stage.all #start .say{color:#ffcf9a;line-height:1.25}
+#moon{right:8.9%;top:3.4%;width:12.2%;text-align:right;font-size:.88em;background:none;padding:0;color:#3b352c;text-shadow:0 0 6px rgba(255,246,230,.7)}#stage.dark #moon{color:#dfe7f6;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+main{max-width:1500px;margin:0 auto;padding:34px 22px 60px}section{margin:0 0 52px}.line{margin:0 0 14px;color:var(--ink);font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}figure{margin:0;background:#1d2125;border-radius:12px;overflow:hidden}figure img{display:block;width:100%;height:auto}figcaption{padding:6px 11px 8px;color:var(--dim);font-size:15px;line-height:1.35}figcaption b{color:var(--ink);font-weight:500}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.cols h3{margin:0 0 10px;font-size:18px;font-weight:600;color:#ffb271}.six{display:grid;grid-template-columns:1fr 1fr;gap:10px}.six figcaption{font-size:14px;padding:5px 9px 7px}
+.strip{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden}.strip div{padding:16px 20px 18px;background:#1d2125}.strip div+div{background:#2b2118}.strip h3{margin:0 0 8px;font-size:18px;color:var(--new)}.strip div+div h3{color:#ffb271}.strip span{display:inline-block;margin:0 7px 7px 0;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.07)}
+#stage.plain canvas{display:none}
+@media(max-width:900px){#stage{aspect-ratio:auto;background:none;overflow:visible;font-size:15px}#stage canvas{position:sticky;top:0;inset:auto;height:auto;aspect-ratio:16/9}#air{position:absolute!important;top:0!important;left:0!important}.card,#moon{position:static!important;transform:none!important;width:auto!important;margin:8px;white-space:normal!important}#start,.card .top{flex-wrap:wrap}.card .top .say{white-space:normal}.grid,.cols{grid-template-columns:1fr 1fr}.strip{grid-template-columns:1fr}#moon{color:var(--dim)!important;text-align:left;text-shadow:none!important}}
+</style></head><body>
+<div id="stage"><canvas id="map" role="img" aria-label="The land of the plan seen from above: a mountain in the middle, overgrown big buildings round one broken tower on the left, a great tree in the jungle on the right, a temple with a black flood before it, and the giant walking in a circle through all of them"></canvas><canvas id="air"></canvas>
+<div class="card" id="giant"></div><div class="card" id="city"></div><div class="card" id="flood"></div><div class="card" id="tree"></div>
+<div class="card" id="start"><h2>The mountain</h2><p class="say"></p><button id="again">Start again<kbd>R</kbd></button></div>
+<div class="card" id="moon">Your idea: one part where the moon attacks you. Where?</div></div>
+<main>
+<section><p class="line">Four changes to build. Thirty-two different visits.</p><div class="grid" id="visits"></div></section>
+<section><p class="line">Already built, and fits here:</p><div class="cols" id="built"></div></section>
+<section class="strip"><div><h3>Already there</h3><span>the cave (tutorial)</span><span>the ride</span><span>seven parts of the giant</span><span>20 creatures</span><span>27 mechanisms</span></div><div><h3>New</h3><span>the big buildings and their tower</span><span>the great tree</span><span>the temple and its flood</span><span>four changes</span><span>the final</span></div></section>
+</main>
+<script>
+const AREA={
+ giant:{name:'The stone giant',line:'It moves.',power:'His steps shake every land now.',
+  city:['His watch lamps sleep: a short way up, past them.','The dark ones come.'],tree:['Roots cover his iron: now you can climb there.','Flowers and spikes grow among them.'],flood:['They eat his rust: doors open.','Bugs come up his leg behind you: no long rests.']},
+ city:{name:'The big buildings',line:'Machines and light.',power:'Its light goes out in the whole land.',
+  giant:['Jump from his shoulder onto the tower\u2019s broken top.','Each of his steps shakes the tower.'],tree:['Roots grow up the smooth tower: a way outside.','Grabbing vines and worms.'],flood:['Bugs build living bridges over the gaps.','The streets are a black sea: go over the roofs.']},
+ tree:{name:'The great tree',line:'It is alive.',power:'Its seeds fly over the land.',
+  giant:['The tree bends and throws you up to the highest branches.','It sways: hold on.'],city:['Glowing marks show a hidden way into the trunk.','The listener hunts in there: do not shoot.'],flood:['They bite a new way through the trunk.','They rise inside it, behind you.']},
+ flood:{name:'The bug flood',line:'It rises.',power:'The flood breaks out into the whole land.',
+  giant:['His steps crack the temple\u2019s roof: a way in from above.','Stones fall with every step.'],city:['Crystals glow and show hidden ways.','Its lamps are out: you hear the flood before you see it.'],tree:['Roots break the walls: new ways up.','Grabbing vines on every wall.']}},
+ KEYS=['giant','city','tree','flood'],stage=document.getElementById('stage'),done={};
+const START='Here it begins.',FINAL='The final: the same cave as at the start.<br>But now it shakes, it is dark, it is overgrown, and the flood is in it.';
+for(const [i,k] of KEYS.entries()){const a=AREA[k];document.getElementById(k).innerHTML=`<div class="top"><span class="tick" aria-label="beaten">✓</span><h2>${a.name}</h2><button data-k="${k}">Beat it<kbd>${i+1}</kbd></button><p class="say">${a.line}</p></div><ul></ul>`;}
+function words(){for(const k of KEYS){const c=document.getElementById(k),a=AREA[k],ul=c.querySelector('ul');c.classList.toggle('done',!!done[k]);c.querySelector('.say').textContent=done[k]?a.power:a.line;
+   for(const s of KEYS)if(s!==k){let l=ul.querySelectorAll(`[data-s=${s}]`);if(done[s]&&!l.length){const [n,r]=a[s],at=[...ul.children].find(e=>KEYS.indexOf(e.dataset.s)>KEYS.indexOf(s))||null;for(const [q,t,x] of [['n',n,'NEW'],['r',r,'DANGER']]){const li=document.createElement('li');li.className=q+(stage.classList.contains('now')?' old':'');li.dataset.s=s;li.innerHTML=`<b>${x}</b>${t}`;ul.insertBefore(li,at);}}else if(!done[s])l.forEach(e=>e.remove());}}
+  const all=KEYS.every(k=>done[k]);document.querySelector('#start .say').innerHTML=all?FINAL:START;stage.classList.toggle('all',all);stage.classList.toggle('some',KEYS.some(k=>done[k]));setTimeout(()=>stage.classList.toggle('dark',!!done.city),done.city&&!stage.classList.contains('now')?1700:0);}
+function beat(k,now){if(done[k])return;done[k]=true;words();if(window.MAP)MAP.set(k,true,now);}
+function again(){for(const k of KEYS){done[k]=false;if(window.MAP)MAP.set(k,false);}words();}
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)beat(b.dataset.k);else if(b.id==='again')again();});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const i='1234'.indexOf(e.key);if(i>=0&&e.key)beat(KEYS[i]);else if(e.key==='r'||e.key==='R')again();});
+words();
+</script>
+<script src="pics.js"></script><script src="walk.js"></script><script src="map.js"></script><script src="below.js"></script>
+<script>{const s=new URLSearchParams(location.search).get('s');if(matchMedia('(prefers-reduced-motion: reduce)').matches)stage.classList.add('calm');if(s){stage.classList.add('now');for(const c of s)beat(KEYS[c-1],true);setTimeout(()=>stage.classList.remove('now'),300);}}</script>
+</body></html>

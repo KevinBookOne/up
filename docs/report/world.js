@@ -4,11 +4,12 @@ const WORLD={
   head:'One small world, four levels',
   say:'You begin in the mountain in the middle. Big buildings, a big old tree and the bug flood lie round it. The giant walks in a big circle through all three, and he is a level himself.',
   drawing:'docs/concepts/world/drawing-map.jpg',
+  living:{page:'docs/concepts/world/index.html',say:'click a level there: it counts as beaten, and the others change',pics:[['docs/concepts/world/map-first.jpg','The start: nothing is beaten'],['docs/concepts/world/map.jpg','The end: all four are beaten']]},
   // id, name, what it is, picture ('': a piece of the map: view), state (r ready, b being built, h half there, x not begun), words for the state, what it gives the world when it is beaten. pages: it has a dev page and a bible.
   levels:[
     {id:'giant',name:'The giant',text:'An old war giant on his round. You climb him while he walks.',pic:'docs/concepts/giant-veteran/new/hand.jpg',state:'b',how:'8 of 10 parts in the game',pages:1},
-    {id:'city',name:'The big buildings',text:'A forgotten city. One tower is higher than all the others: you climb it.',pic:'docs/report/pics/city-2.jpg',state:'h',how:'the look is chosen, the map is drawn',pages:1},
-    {id:'tree',name:'The big old tree',text:'As high as a mountain, in the middle of the jungle.',pic:'',view:'935 130 560 315',state:'x',how:'not begun'},
+    {id:'city',name:'The big buildings',text:'A forgotten city. One tower is higher than all the others: you climb it.',pic:'docs/report/pics/city-v1-hill.jpg',state:'h',how:'the first version can be climbed',pages:1},
+    {id:'tree',name:'The big old tree',text:'As high as a mountain, in the middle of the jungle.',pic:'docs/concepts/world/tree.jpg',view:'935 130 560 315',state:'x',how:'not begun'},
     {id:'flood',name:'The bug flood',text:'Alien bugs rise like water in an old temple. You climb from safe room to safe room, faster than they do.',pic:'docs/report/pics/swarm.jpg',state:'h',how:'half there: no temple yet',pages:1}],
   steps:[['Begin in the mountain','In its cave you learn to climb. Then you come out and see the whole world.','journey','cave'],['Go where you like','Four levels, in any order.'],['Beat one, the others change','So you go back: new ways, new dangers.'],['Return to the mountain','All four beaten: the last level opens where you began.']],
   // What changes: beaten -> [what it gives, in one word; what happens; {level: what is new there}]
@@ -17,7 +18,7 @@ const WORLD={
     city:['Darkness','All lights go out.',{giant:'His watch lamps sleep. But the dark ones come out.',tree:'Glowing marks show a hidden way into the trunk.',flood:'No lamp burns in the temple. Only the crystals show the way.'}],
     tree:['Growth','Roots and flowers spread.',{giant:'Roots grow over his iron: you climb where no pickaxe held.',city:'Roots grow up the tower. Vines grab you in the streets.',flood:'Roots break the temple\'s walls: new ways up. Flowers wait there.'}],
     flood:['Flood','The bugs break out.',{giant:'Bugs come up his leg behind you: no long rests.',city:'The streets are a black sea. You go over the roofs.',tree:'They rise inside the hollow trunk: climb faster than they do.'}]},
-  order:[['Finish the giant','Creatures and machines come onto his rock, part by part.','b'],['Try going back, small','The bug flood with a few rooms, and one change: bugs come up his leg. Is it fun to go back?','x'],['The bug flood','','h'],['The big buildings','The look is chosen. The map waits for your yes.','h'],['The big old tree','','x'],['The last level','','x']],
+  order:[['Finish the giant','Creatures and machines come onto his rock, part by part.','b'],['Try going back, small','The bug flood with a few rooms, and one change: bugs come up his leg. Is it fun to go back?','x'],['The bug flood','','h'],['The big buildings','The first version can be climbed. House by house gets better.','b'],['The big old tree','','x'],['The last level','','x']],
   ideas:[['The moon attacks you','Where is open: in the last level, or at night on top of the tower?'],['He carries you','He comes past every land. Climb on, and he takes you to the next one.'],['He can rest','At the very end you tell him that the war is over.'],['Fewer things to carry','You start with little: each rope and each bomb counts.']]
 };
 // The world from above, as the owner drew it: the mountain in the middle, three lands, the giant on his ring.

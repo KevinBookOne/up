@@ -158,7 +158,7 @@ const giantTrees=(world,o)=>{
   const ROOM=`const vec2 room[${GROWN.length}]=vec2[${GROWN.length}](${GROWN.map(g=>`vec2(${(room(g)[0]/(g.kind===3?1:g.wide)).toFixed(4)},${room(g)[1].toFixed(4)})`).join()});const float ring[3]=float[3](${RINGS.map(v=>v.toFixed(3)).join()});
     // Half a picture, for a tree of half width r and height h, seen from so high: how wide, how high.
     vec2 frame(int k,int e,float r,float h){float w=r*room[k].x;return vec2(w,(k==8?w:h*room[k].y*cos(ring[e])+w*abs(sin(ring[e]))));}\n`;
-  const snaps=[0,1].map(()=>{const t=new THREE.WebGLRenderTarget(COLS*TILE,ROWS*TILE,{samples:8,depthBuffer:true,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});t.texture.anisotropy=4;return t;});
+  const snaps=[],board=()=>{const t=new THREE.WebGLRenderTarget(COLS*TILE,ROWS*TILE,{samples:8,depthBuffer:true,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});t.texture.anisotropy=4;return t;};
   const FINESETS=GROWN.map(g=>mesh(g,0)),COARSE=GROWN.map(g=>mesh(g,1));
   function snap(){const s=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),was=[renderer.getRenderTarget(),renderer.autoClear,renderer.getClearAlpha(),new THREE.Color()];renderer.getClearColor(was[3]);const ms=[];
     GROWN.forEach((g,k)=>{const n=VIEWS*RINGS.length,q=FINESETS[k].clone();q.setAttribute('id',new THREE.InstancedBufferAttribute(new Float32Array(Array.from({length:n},(_,i)=>i)),1));q.instanceCount=n;
@@ -168,7 +168,8 @@ const giantTrees=(world,o)=>{
           vec2 f=frame(${k},e,W,1.),t=vec2(dot(p,X),dot(p,Y))/f*.985;int n=${k*VIEWS*RINGS.length}+v;vec2 at=(vec2(float(n%${COLS}),float(n/${COLS}))+t*.5+.5)/vec2(${COLS}.,${ROWS}.);vU=what.xy;vI=vec4(what.zw,own,0.);vN=vec3(dot(N,X),dot(N,Y),dot(N,D));gl_Position=vec4(at*2.-1.,-dot(p,D)*.3,1.);}`,
         fragmentShader:`uniform sampler2D sheet;uniform float what2;varying vec2 vU;varying vec4 vI;varying vec3 vN;void main(){float a=1.;vec4 t=vec4(.5,1.,0.,1.);if(vI.y<.5){t=texture2D(sheet,vU);a=clamp((t.a-.5)/max(fwidth(t.a),.004)+.5,0.,1.);if(a<.12)discard;}
           gl_FragColor=vec4(what2>.5?normalize(vN)*.5+.5:vec3(mix(.28,1.75,t.r)*(.80+.42*vI.z)*.5,vI.x,vI.y>.5?1.:t.g*.6),a);}`});const x=new THREE.Mesh(q,m);x.frustumCulled=false;s.add(x);ms.push(m,q);});
-    renderer.autoClear=true;renderer.setClearColor(0,0);snaps.forEach((t,i)=>{for(const x of s.children)x.material.uniforms.what2.value=i;renderer.setRenderTarget(t);renderer.render(s,cam);});renderer.setRenderTarget(was[0]);renderer.autoClear=was[1];renderer.setClearColor(was[3],was[2]);for(const x of ms)x.dispose();}
+    renderer.autoClear=true;renderer.setClearColor(0,0);for(const i of [0,1]){const t=board();for(const x of s.children)x.material.uniforms.what2.value=i;renderer.setRenderTarget(t);renderer.render(s,cam);
+      /* MEMORY: only the picture stays: the board it was drawn on (each dot 8 times, with its depth: 504 MB on the card) is thrown away before the next one is made. */snaps.push({texture:t.texture});t.texture=new THREE.Texture();t.dispose();}renderer.setRenderTarget(was[0]);renderer.autoClear=was[1];renderer.setClearColor(was[3],was[2]);for(const x of ms)x.dispose();}
   snap();own.snapA={value:snaps[0].texture};own.snapN={value:snaps[1].texture};
   const cardV=TREE+AIR+ROOM+`varying vec3 vW,vT,vX,vY,vD,vGlow;varying vec4 vU,vI;varying vec2 vF;
     void main(){Tree t=tree();float h=t.A.w;int k=int(t.B.y+.5);if(t.B.y<7.5)t.fade.x*=smoothstep(${SMALL[0]}.,${SMALL[1]}.,t.px);if(t.out_||t.fade.x<=0.){gl_Position=vec4(0.,0.,2.,1.);return;}
