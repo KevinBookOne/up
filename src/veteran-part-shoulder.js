@@ -112,7 +112,7 @@ veteranPart.shoulder=(()=>{
   const holes=[{pts:[[23.6,26.6,1.6,.9],[25.4,26.8,-2.8,1.1],[26.6,27.4,-5.6,1.7]],floor:25.4},{pts:[[23.8,28.4,1.4,.65],[25.5,28.6,-2.9,.9],[26.6,28.4,-5.6,1.5]],floor:25.4},
     {pts:[[27,28,-6.4,2.3],[27.4,34,-6.9,2],[27,41,-7,2],[26.6,48,-6.6,2],[26,54.6,-4.4,1.9],[25.4,55.6,1.6,1.7]]},{pts:[[27,40.4,-7,1.5],[22.6,40.6,-3.6,1.5]],floor:39.2}];
   // (Its floors: now on this side, now on that.)
-  const steps=[[28.8,30.6],[25.4,35.2],[28.6,39.4],[25.2,44.2],[28,49.2]].map(([x,y])=>[x,y,-7,1.15,1.9]).concat([[25.8,53.6,-4,1.7,1.9]]);
+  const steps=[[28.8,30.6],[25.4,35.2],[28.6,39.4],[25.2,44.2],[28,49.2]].map(([x,y])=>[x,y,-7,1.15,1.9]).concat([[25.8,53.6,-3.35,1.7,1.25]]);
   const camps=[{x:0,y:0,name:'the foot of the watch tower'},{x:-22.4,y:35.2,name:'the huts'},{x:9.8,y:58.7,name:'the middle of the tower'},{x:-18,y:99.2,name:'the high huts'},{x:0,y:124,name:'the watch'}];
   // LANTERNS where the ways part (veteran-part-shoulder-look.js): on the buttress' head (straight up: the clock, right: the hidden belt), under the great roof's left end (round it through the cleft), on the great terrace (left: the long way, right: the gulf), where the hidden way comes out.
   const lamps=[[7.2,16.8],[-1.8,70.2],[-9,78.8],[10,102.8]];

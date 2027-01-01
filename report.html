@@ -457,8 +457,8 @@ const CHOICES = [
 
 // Ideas that are not built. note: what is open.
 const PLANNED = [
-  {name: 'Stages from chunks: three small levels, then a small boss', q: 'after one stage, (3 small levels) there will be a small boss for us to beat, beating it will enter the next stage', q2: 'For the first stage, the style is the current jungle like one', note: 'Starts when the tutorial is finished. Hand-made pieces on a dice-rolled route, going up.', open: ['How chunks work', 'docs/spelunky-chunks.html']},
-  {name: 'How the first two stages end', q: 'At the end of stage one, you climb the wall tree', q2: 'At the end of stage two, you climb a rock giant', note: 'In the actual game, not in the tutorial. Open: are these two the small bosses, beaten by climbing them?'},
+  {name: 'The whole game: a small half open world', q: 'the giant is one of the area to explore; the main goal is to explore all the areas', q2: 'beating a level will effect another somehow, so we can replay it; after beating all, we can come back to the original place and do the final level', note: 'The new plan (1 Jan 2027), instead of the stages. Three areas: the giant, a forgotten city with a big tower, the great tree in the jungle. A map of them is being drawn. Nothing of it is built before your yes.'},
+  {name: 'The moon attacks you', q: 'one part the moon attack you', note: 'Only noted. Where and how is open.'},
   {name: 'The stone giant, end of stage two', q: 'it needs to be very very big, walking on an endless grassland', q2: 'like climbing an actual mountain', note: 'No face, no toenails, moss all over, tall and long. From the ground you see only his leg; the rest is in the clouds. In 3D now, with his walk; now in the game as a room of its own.', img: 'docs/concepts/stone-giant/walk.jpg', open: ['His walk and the pictures', 'docs/concepts/stone-giant/index.html']},
   {done: 1, name: 'Places only his momentum gets you past', q: 'there should be some parts that we can only pass by using the giant\'s momentum to fly up', note: 'A belt of smooth iron that no pickaxe holds in, too high to jump. When his foot comes down you let go, he throws you up, and you catch the rock above it. Finished: one on every climb, two at his hip.', open: [['Practise it', 'index.html?level=giant'], ['On the giant', 'index.html?level=journey']]},
   {done: 1, name: 'Swinging on the rope while the giant moves', q: 'let me feel the flow of the giant moving when I am on the rope', note: 'His moves swing you: he goes forward, you trail behind and come back; he lifts, you get heavy; he comes down, you float. Finished, in the small giant room and on the whole giant.', open: [['Try it', 'index.html?level=giant']]},
@@ -715,6 +715,7 @@ function temple() {
 }
 // Set aside without a picture: [name, words, links].
 const ASIDE = [
+  ['Stages from chunks', 'Three small levels, then a small boss; the first stage ends on the wall tree, the second on the giant. Replaced on 1 Jan 2027 by the half open world.', [['How chunks work', 'docs/spelunky-chunks.html']]],
   ['The eleven test rooms', 'Each still plays.', [['List', 'backups/test-rooms-2026-12-23/BACKUP.txt'], ['All', ROOMS], ['Test Shaft', ROOMS + '?level=shaft'], ['Rope Room', ROOMS + '?level=pegs'], ['Swing Room', ROOMS + '?level=swing'], ['Sinking Wall', ROOMS + '?level=sinkwall'], ['Walk', ROOMS + '?level=walk'], ['Leg Range', ROOMS + '?level=legs'], ['Bubble Room', ROOMS + '?level=bubble'], ['The Pillar', ROOMS + '?level=pillar'], ['Crawled On', ROOMS + '?level=latch'], ['Open Sky', ROOMS + '?level=sky'], ['Flat Climbing Room', ROOMS + '?level=climb-flat']]],
   ['Swing and slide', 'Both with a rest between, then hold out against the swarm. An earlier idea.', []],
   ['A temple of eight chambers', 'Started, then cancelled.', []],
@@ -722,6 +723,7 @@ const ASIDE = [
 
 // The update log, newest first: [date, kind, what changed, video (in recordings/), [link name, link]].
 const LOG = [
+  ['2027-01-01', 'game', 'In his shoulder the hidden way inside the slit is open now: the last floor blocked the climb, its inner edge is cut back and you come up and out.', 'before-after/shoulder-gap.mp4', ['Play it', 'index.html?level=veteran&part=shoulder']],
   ['2027-01-01', 'game', 'The ride to his foot is clean: it takes one and a half to two minutes, something happens all the way, and there is no tree any more, neither on the plain nor on him while you leap. The long jerk on the way is gone, too.', 'before-after/ride-clean.mp4', ['Play it', 'index.html?level=veteran&part=ride']],
   ['2027-01-01', 'creatures', 'A new enemy: the ledge keeper. Each of your bullets pushes him one step; push him over the edge before he pushes you. If he gets you, click at once: a pickaxe catches the rock.', 'before-after/ledge-keeper.mp4', ['Play it', 'index.html?level=ledge']],
   ['2027-01-01', 'creatures', 'On the giant the slime snail shows its scales and fine shell lines now when you are close (before, it stayed blurred there), and the thief bird its frayed feathers.', 'before-after/snail-detail-on-him.mp4', ['Play it', 'index.html?level=veteran&part=foot']],
