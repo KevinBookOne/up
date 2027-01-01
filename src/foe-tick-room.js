@@ -5,8 +5,8 @@ const tickPlace=(()=>{
   const {sin,cos,abs,min,max,hypot,exp,PI}=Math;
   // x: aside, y: up (m). The tick: its place, how far it walks, where a new one comes from.
   const TICK={x:8,y:19,roam:5,from:[14,1.5]},ease=(a,b,t)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k);};
-  // w: half as wide, d: how deep, h: how far under it it runs back into the wall. The first: where one starts; the last: the top.
-  const LEDGES=[{x:-17,y:0,w:3.6,d:2.7,h:3.6},{x:-10.4,y:4.2,w:1.6,d:1.7,h:2.8},{x:-3.6,y:9.0,w:1.6,d:1.7,h:2.8},{x:-9.4,y:17.6,w:1.6,d:1.7,h:2.8},{x:-6.4,y:24.4,w:1.6,d:1.7,h:2.8},{x:-1.6,y:30.6,w:2.2,d:1.8,h:3.4}],STEPS=[{x:-6.9,y:12.6,w:.8,d:.8,h:1.1}];
+  // w: half as wide, d: how deep, h: how far under it it runs back into the wall. The first: where one starts; the fourth: right under it, to get one's breath back (and there one is put again after a fall); the last: the top.
+  const LEDGES=[{x:-17,y:0,w:3.6,d:2.7,h:3.6},{x:-10.4,y:4.2,w:1.6,d:1.7,h:2.8},{x:-3.6,y:9.0,w:1.6,d:1.7,h:2.8},{x:2.2,y:12.0,w:1.3,d:1.4,h:2.2},{x:-9.4,y:17.6,w:1.6,d:1.7,h:2.8},{x:-6.4,y:24.4,w:1.6,d:1.7,h:2.8},{x:-1.6,y:30.6,w:2.2,d:1.8,h:3.4}],STEPS=[{x:-6.9,y:12.6,w:.8,d:.8,h:1.1}];
   // Noses of his rock to hide behind: one stands or hangs on their left side.
   const NOSE=[{x:-8.1,y:5.6,w:.6,h:1.7,out:2.2},{x:-1.3,y:10.6,w:.6,h:1.9,out:2.2},{x:-5.4,y:13.9,w:.55,h:1.9,out:2.1},{x:-7.1,y:19.2,w:.6,h:1.9,out:2.2}];
   // The two ways up, where the middle of a climber goes: past it to the top; up to it.
@@ -28,7 +28,7 @@ function tickLevel(){
   const wallAt=(f,y)=>{const x=(you?you.x:0)+(Math.random()-.5)*7;let z=7;for(let i=0;i<80;i++){const d=rock(x,y,z);if(d<.01)break;z-=max(.02,d*.8);}return {x,y,z,n:normal(x,y,z)};};
   const K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'],LEANS=-.3;let seed=7171;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);let tex=null,ts=41337;const grain=()=>((ts=Math.imul(1664525,ts)+1013904223>>>0)/4294967296);
   const level={
-    name:'tick',revolver:true,title:'IRON TICK',goal:'Climb past it, or break its hooks',note:'Test room: a war machine that climbed up on him and never went home. Its slit opens: a second later three arrows fly. Get out of their line, or shoot them. Bullets do nothing to it: break two of its hooks with the pickaxe.',
+    name:'tick',revolver:true,title:'IRON TICK',goal:'Climb past it, or break its hooks',note:'Test room: a war machine that climbed up on him and never went home. Its slit opens: a second later three arrows fly. Get out of their line, or shoot one: that stops the rest. Then it is spent and its hooks glow: break two of them with the pickaxe. Bullets do nothing to it.',
     live:false,bloomLuma:true,kit:[],egg:null,start:null,sight:9000,SNAP:kit.SNAP,hazardY:-Infinity,holes:[],solids:[],stats:kit.stats,space:kit,noCrystals:true,more:[],stone,
     LAND:TOP,TOP:TOP+9,WAY_UP:TOP,spikes:[],LEDGES:[],KINDS:[],SPOTS:{},RESTS:[],LEANS,field,rock:(x,y,z)=>F(x,y,z),F,normal,wallAt,noise,rand,centre:()=>[0,0],
     clusters:[],jars:[],ropes:[],tiles:[],pieces:[],beams:[],lamps:[],jarTint:()=>[1,1,1],
@@ -47,7 +47,7 @@ function tickLevel(){
   // On this foot he stands as long as the great one does (carry.js: a practice step stands 7 s): 13 s to climb in.
   for(const q of carryCourse.WALK)if(q[0]==='down')q[2]=13;
   carryRules.WAYS.forward=[-1,0,0];carryRules.WAYS.back=[1,0,0];
-  const T=W.TICK;ironTick(level,[{x:T.x,y:T.y,z:face(T.x,T.y),n:[0,1],roam:T.roam,turn:-70,from:T.from}],{again:16});return level;
+  const T=W.TICK;ironTick(level,[{x:T.x,y:T.y,z:face(T.x,T.y),n:[0,1],roam:T.roam,turn:-70,from:T.from}],{again:60/* (time to climb to the top: the way IS free) */});return level;
 }
 
 // ---------- the play: the practice leg's (giant-room.js), on his walk from the beginning ----------

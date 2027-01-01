@@ -21,7 +21,9 @@ const tickForm=(()=>{
     for(const [i,s] of [[0,-1],[rows.length-1,1]]){const r=rows[i],d=mul(r.d,s),o=prof.map((p,k)=>v(b,at(r,k,i),d,[p[0],p[1],.03,stuff],t));for(let k=1;k<n-1;k++)s>0?f(b,o[0],o[k],o[k+1]):f(b,o[0],o[k+1],o[k]);}}
   const beam=(b,a,c,w,h,up,stuff,t,o={})=>{const n=max(1,ceil(hypot(...sub(c,a))/1.4)),k=min(w,h)*.12,W=w/2,H=h/2,l=Array.from({length:n+1},(_,i)=>[0,1,2].map(j=>mix(a[j],c[j],i/n)));sweep(b,l,[[-W+k,-H],[W-k,-H],[W,-H+k],[W,H-k],[W-k,H],[-W+k,H],[-W,H-k],[-W,-H+k]],up,stuff,t,o);};
   // The head of a nail.
-  function dome(b,c,z,r,h,stuff,t,n=7){const x=unit(cross(abs(z[1])>.9?X:Y,z)),y=cross(z,x),R=[[1,-.25],[1,.22],[.6,.8]].map(([q,k])=>Array.from({length:n},(_,m)=>{const a=m/n*TAU,e=add(mul(x,cos(a)),y,sin(a));return v(b,add(add(c,e,r*q),z,h*k),unit(add(mul(e,q),z,k*1.1)),[q,k,q>.9?.05:.4,stuff],t);})),top=v(b,add(c,z,h),z,[0,1,.4,stuff],t);for(let j=1;j<3;j++)for(let m=0;m<n;m++){const e=(m+1)%n;f(b,R[j-1][m],R[j-1][e],R[j][m]);f(b,R[j][m],R[j-1][e],R[j][e]);}for(let m=0;m<n;m++)f(b,R[2][m],R[2][(m+1)%n],top);}
+  // (Round, of dark iron whatever it holds, its top rubbed bright: q.x: 0 there, 1 at its foot. No moss: tell.w. The ring of dirt about it: the shader, on the plate.)
+  function dome(b,c,z,r,h){const n=r>.042?16:r>.035?10:7,x=unit(cross(abs(z[1])>.9?X:Y,z)),y=cross(z,x),id=.25+.5*hash(c[0]*97,c[1]*89,c[2]*83),R=[[1.05,-.12,.28,.75],[.76,.74,1,.35]].map(([q,k,o,wet])=>Array.from({length:n},(_,m)=>{const a=m/n*TAU,d=add(mul(x,cos(a)),y,sin(a));return v(b,add(add(c,d,r*q),z,h*k),unit(add(mul(d,q*q),z,k*1.05)),[q,k,.5,S.DARK],[id,o,wet,-.6]);})),top=v(b,add(c,z,h),z,[0,1,.5,S.DARK],[id,1,.1,-.6]);
+    for(let m=0;m<n;m++){const e=(m+1)%n;f(b,R[0][m],R[0][e],R[1][m]);f(b,R[1][m],R[0][e],R[1][e]);f(b,R[1][m],R[1][e],top);}}
   // A block w x h x d at c, its edges broken.
   function box(b,c,x,y,z,w,h,d,stuff,t,{chip=.03,bev=min(w,h,d)*.12,seed=1}={}){
     const H=[w/2,h/2,d/2],V=[];for(let i=0;i<8;i++){const s=[i&1?1:-1,i&2?1:-1,i&4?1:-1],k=1-chip*pow(hash(i,seed,1),3)*2.2;V.push([s[0]*H[0]*mix(1,k,.35),s[1]*H[1]*mix(1,k,.5),s[2]*H[2]*k]);}
@@ -49,23 +51,23 @@ const tickForm=(()=>{
     // ---------- its shell: rows of plates on a flat dome, each lifted at its lower edge ----------
     [[1.25,1.60,1],[.84,1.42,7],[.46,1.0,11],[.06,.62,15]].forEach(([lo,hi,n],j)=>{for(let i=0;i<n;i++){
       const a0=(i+(j%2)*.5)/n*TAU,w=TAU/n*.60,id=hash(i,j,3),red=n>1&&hash(i,j,8)>.87,bent=hash(i,j,5)>.86?.16:0;if(j===3&&cos(a0)>.86)continue;if(n===1){turned(b,[0,A[1]*.985,0],Y,[[.50,-.10,1],[.56,-.05,1],[.52,.0],[.30,.075],[0,.10]],20,S.IRON,iron(.4,.5,.4));for(let k=0;k<6;k++)dome(b,[cos(k*TAU/6)*.40,A[1]*.985+.045,sin(k*TAU/6)*.40],Y,.04,.035,S.BRONZE,bronze,6);continue;}
-      plate(b,(s,t)=>{const q=(s-.5)*2,h=mix(hi,lo,t)+.06*q*q*t,a=a0-q*w*(1-.12*t*t),k=1+.075*t+.02*(3-j)*.3+bent*t*t+.012*(hash(i,j,1)-.5);return [dome1(a,h,k),q*w*A[0],-t*(hi-lo),min((1-abs(q))*w*1.1,(1-t)*(hi-lo),t<.02?1:9)];},6,6,.055,red?S.PAINT:S.IRON,iron(id,.42+.2*hash(i,j,6),.2));
+      b.more=n;/* (how many in its row: the shader finds its nails by it) */plate(b,(s,t)=>{const q=(s-.5)*2,h=mix(hi,lo,t)+.06*q*q*t,a=a0-q*w*(1-.12*t*t),k=1+.075*t+.02*(3-j)*.3+bent*t*t+.012*(hash(i,j,1)-.5);return [dome1(a,h,k),q*w*A[0],-t*(hi-lo),min((1-abs(q))*w*1.1,(1-t)*(hi-lo),t<.02?1:9)];},6,6,.055,red?S.PAINT:S.IRON,[id,.93,.26+.13*hash(i,j,6),.2]);b.more=0;
       for(const q of [-.55,.55]){const h=mix(hi,lo,.80),a=a0-q*w,p=dome1(a,h,1.07),n1=unit([p[0]/A[0]/A[0],p[1]/A[1]/A[1],p[2]/A[2]/A[2]]);dome(b,p,n1,.045,.04,S.BRONZE,[.7,1,.2,0],7);}}});
     // The pan under it: three rows of plates, the upper over the lower, straps over their seams, a round lid with its nails; its rim.
     {const bowl=(a,q,k=1)=>[A[0]*1.0*sin(a)*cos(q*1.45)*k,.10-.42*sin(q*1.5)*k,A[2]*1.0*cos(a)*cos(q*1.45)*k],out=(a,q)=>{const p=bowl(a,q);return unit([p[0]/A[0]/A[0],-(.12+.9*q)*1.4,p[2]/A[2]/A[2]]);};
       [[-.02,.44,12],[.36,.76,9],[.68,.97,6]].forEach(([q0,q1,n],j)=>{for(let i=0;i<n;i++){const a0=(i+(j%2)*.5)/n*TAU,w=TAU/n*.55,id=hash(i,j,13),r=[1.30,.95,.45][j];
-        plate(b,(s,t)=>{const u=(s-.5)*2,a=a0-u*w*(1-.06*t),q=mix(q0,q1,t)-.03*u*u*t;return [bowl(a,q,1.03-.022*j+.028*t+.010*(hash(i,j,14)-.5)),u*w*r,-t*(q1-q0),min((1-abs(u))*w*r,(1-t)*(q1-q0)*.9,t<.02?1:9)];},5,4,.035,S.IRON,iron(.15+.5*id,.45,.05));
+        plate(b,(s,t)=>{const u=(s-.5)*2,a=a0-u*w*(1-.06*t),q=mix(q0,q1,t)-.03*u*u*t;return [bowl(a,q,1.03-.022*j+.028*t+.010*(hash(i,j,14)-.5)),u*w*r,-t*(q1-q0),min((1-abs(u))*w*r,(1-t)*(q1-q0)*.9,t<.02?1:9)];},5,4,.035,S.IRON,[.15+.5*id,.91,.30,.05]);
         for(const u of [-.62,.62]){const a=a0-u*w,q=q1-.075;dome(b,bowl(a,q,1.075-.022*j),out(a,q),.030,.026,S.DARK,iron(.6,.4),6);}}});
       turned(b,[0,-.335,0],[0,-1,0],[[.46,-.05,1],[.47,.0],[.40,.035,1],[.20,.035,1],[.17,.075,1],[0,.080,1]],20,S.IRON,iron(.35,.5,.05));for(let k=0;k<8;k++)dome(b,[cos(k*TAU/8)*.42,-.355,sin(k*TAU/8)*.42],[0,-1,0],.032,.028,S.DARK,iron(.6,.4),6);
       for(const a0 of [.42,1.57,2.72,3.56,4.71,5.86]){const l=[];for(let k=0;k<=6;k++)l.push(bowl(a0,.06+.72*k/6,1.085));sweep(b,l,[[-.055,-.012],[.055,-.012],[.055,.014],[-.055,.014]],out(a0,.4),S.DARK,iron(.5,.55,.05));for(let k=0;k<=6;k+=1.5)dome(b,bowl(a0,.10+.64*k/6,1.105),out(a0,.10+.64*k/6),.024,.024,S.IRON,iron(.7,.2),6);}}
     {const l=[];for(let i=0;i<=30;i++){const a=i/30*TAU;l.push([A[0]*1.06*sin(a),.10,A[2]*1.06*cos(a)]);}rod(b,l,.075,8,S.DARK,iron(.5,.6),{caps:false});for(let i=0;i<15;i++){const a=(i+.5)/15*TAU,d=unit([sin(a)/A[0],0,cos(a)/A[2]]);dome(b,[A[0]*1.10*sin(a),.10,A[2]*1.10*cos(a)],d,.05,.05,S.IRON,iron(.5,.5),6);}}
     // A mast that broke off, a hatch, a piece of its ladder, a grate it breathes through; the sockets of its legs.
-    rod(b,[[.15,.85,-.75],[.17,1.35,-.95],[.15,1.95,-1.12]],.05,7,S.DARK,iron(.4,.6));box(b,[-.35,.93,-.55],unit([1,.25,0]),unit([-.2,1,-.35]),unit([0,.35,1]),.62,.06,.60,S.IRON,iron(.6,.6),{seed:3});rod(b,[[-.52,.99,-.62],[-.50,1.07,-.60],[-.30,1.10,-.55],[-.28,1.04,-.53]],.022,5,S.DARK,iron(.5,.4));
+    rod(b,[[.15,.85,-.75],[.17,1.35,-.95],[.15,1.95,-1.12]],.05,7,S.DARK,iron(.4,.6));box(b,[-.35,.93,-.55],unit([1,.25,0]),unit([-.2,1,-.35]),unit([0,.35,1]),.62,.06,.60,S.IRON,iron(.6,.6),{seed:3});{const x=unit([1,.25,0]),y=unit([-.2,1,-.35]),z=unit([0,.35,1]),at=(a,h)=>add(add(add([-.35,.93,-.55],x,a),y,h),z,-.16);rod(b,[at(-.13,.01),at(-.125,.10),at(.125,.10),at(.13,.01)],.022,7,S.DARK,iron(.5,.4));}/* (its grip stands on it) */
     for(let i=0;i<4;i++)rod(b,[[.62+.05*i,.62-.16*i,-.95-.05*i],[.86+.05*i,.64-.17*i,-.66-.05*i]],.028,5,S.DARK,iron(.4,.7));for(const s of [0,1])rod(b,[[.62+.28*s,.68,-.98+.32*s],[.80+.25*s,.10,-1.16+.34*s]],.03,5,S.DARK,iron(.4,.7));
     for(let i=0;i<5;i++)box(b,[-.20+.10*i,.50,-1.60],X,unit([0,1,-.35]),unit([0,.35,1]),.035,.34,.10,S.DARK,iron(.3,.7));
     R.HIP.forEach((h,i)=>{const s=h[0]<0?-1:1,z=h[2]<0?-1:1,d=unit([s,.05,z*.55]);turned(b,[h[0]-d[0]*.16,h[1],h[2]-d[2]*.16],d,[[0,-.12,1],[.34,-.12,1],[.36,.02],[.30,.14,1],[.20,.16,1],[.18,.05,1],[0,.05,1]],14,S.DARK,iron(.45,.6));for(let k=0;k<5;k++){const a=k/5*TAU,x=unit(cross(Y,d)),y=cross(d,x);dome(b,add(add([h[0]-d[0]*.03,h[1],h[2]-d[2]*.03],x,cos(a)*.27),y,sin(a)*.27),d,.04,.04,S.BRONZE,bronze,6);}});
     // Cheeks beside its snout, its brow.
-    for(const s of [-1,1]){box(b,[s*.60,.44,1.46],unit([1,0,-s*.25]),Y,unit([s*.25,0,1]),.17,.98,.62,S.IRON,iron(.5+s*.1,.5),{chip:.1,seed:5+s});for(const [y,z] of [[.80,1.62],[.10,1.62],[.80,1.30],[.10,1.30]])dome(b,[s*.71,y,z],[s,0,0],.045,.04,S.BRONZE,bronze,6);}
+    for(const s of [-1,1]){box(b,[s*.60,.44,1.46],unit([1,0,-s*.25]),Y,unit([s*.25,0,1]),.17,.98,.62,S.IRON,iron(.5+s*.1,.5),{chip:.1,seed:5+s});for(const [y,z] of [[.80,1.62],[.10,1.62],[.80,1.30],[.10,1.30]])dome(b,[s*(.68+.25*(z-1.46)),y,z],unit([s,0,-.25]),.045,.04);}
     box(b,[0,.96,1.40],X,unit([0,1,-.30]),unit([0,.30,1]),1.24,.16,.80,S.IRON,iron(.55,.45),{chip:.06});box(b,[0,.02,1.45],X,Y,Z,1.05,.16,.5,S.DARK,iron(.4,.5));for(const x of [-.46,0,.46])dome(b,[x,1.00,1.72],unit([0,.95,.3]),.045,.04,S.BRONZE,bronze,6);
     // The slit: a light behind two lids.
     box(b,[0,.76,1.60],X,Y,Z,1.02,.25,.10,S.GLOW,[.5,1,0,0]);
@@ -108,12 +110,12 @@ const tickForm=(()=>{
 // From the pictures' kit (as the siege bow's, foe-bow-look.js), what it needs of it; the end (how light falls on it) is the level's.
 const tickSkin=(()=>{
   const BONES=tickForm.BONE.N;
-  const PLACE=`attribute vec4 q,tell;attribute vec2 bone;uniform mat4 bones[${BONES}];uniform vec4 crack;uniform float clock;varying vec4 vQ,vT;varying vec3 vP;varying float vB,vC;
-    void skin(out vec3 P,out vec3 N){int k=int(bone.x+.5);vec3 p=position,n=normal;vQ=q;vT=tell;vP=position*1.5;vB=bone.x;vC=0.;
+  const PLACE=`attribute vec4 q,tell;attribute vec2 bone;uniform mat4 bones[${BONES}];uniform vec4 crack;uniform float clock;varying vec4 vQ,vT;varying vec3 vP;varying float vB,vC,vM;
+    void skin(out vec3 P,out vec3 N){int k=int(bone.x+.5);vec3 p=position,n=normal;vQ=q;vT=tell;vP=position*1.5;vB=bone.x;vM=bone.y;vC=0.;
       if(k>=8&&k<16){int i=k<12?k-8:k-12;vC=i==0?crack.x:i==1?crack.y:i==2?crack.z:crack.w;}
       if(k==22){float s=bone.y,a=clock*1.26,w=s*1.35;p.x+=.25*s*sin(2.*a-w*4.+q.y*.5)+.10*s*sin(5.*a-w*7.);p.y+=.08*s*sin(3.*a-w*5.);n=normalize(n+vec3(0.,0.,.5*cos(2.*a-w*4.)*s));}
       mat4 m=bones[k];P=(m*vec4(p,1.)).xyz;N=mat3(m)*n;}`;
-  const HEAD=`uniform float heat,burn;uniform sampler2D colorMap,rockNormal;uniform float dotAt;varying vec3 vF,vW,vN,vP;varying vec4 vQ,vT;varying float vB,vC;
+  const HEAD=`uniform float heat,burn,ache;uniform sampler2D colorMap,rockNormal;uniform float dotAt;varying vec3 vF,vW,vN,vP;varying vec4 vQ,vT;varying float vB,vC,vM;
     vec4 G(vec3 p,float s,float w){return textureLod(grainMap,p/(s*16.),max(0.,log2(w*4./s)));}
     // Scratches: in every square (z m) of a plane one thin line (wd m wide), up to spread off its first direction; px: metres a dot covers. -> how bright, how dark.
     float hh(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -127,31 +129,43 @@ const tickSkin=(()=>{
       vec4 t1=mix(scan(vP,ax,z),scan(vP,ax,z*.5),f0),g1=G(vP+id*31.,7.,w),g2=G(vP.zxy+id*17.,1.9,w),g3=G(vP,.50,w),g4=G(vP.yzx,.13,w),run=textureLod(grainMap,vec3(vP.x/2.2,vP.y/5.,vP.z/2.6)/4.+.3,0.);
       float hither=1.-smoothstep(16.,45.,away);vec4 t2=hither>0.?scan(vP+1.7,ax,1.5):vec4(0.,0.,0.,.42);float gloss=0.,bare=0.;vec3 tint=vec3(.6),col=vec3(.1),nl=n;float fr=(g3.a-.5)*.5+(g4.a-.5)*.3,up=n.y;
       // (The scan is of rock: its long lines make wood of iron. Metal has the dents of the hammer, pits and scratches instead: down to a millimetre, as far as one can see them.)
-      bool claw=vB>7.5&&vB<15.5&&s==0&&abs(vT.y-.97)<.006,metal=s<4||s==21;float nigh=metal?1.-smoothstep(5.,16.,away):0.,pit=0.,p5=.5,p6=.5;vec2 line=vec2(0.);
+      bool shell=vB<.5&&abs(vT.y-.93)<.006,pan=vB<.5&&abs(vT.y-.91)<.006;
+      // The seams of its plates: below: how far under the edge of the plate above (m of its model). Dirt lies there, rust runs down from it.
+      float below=shell?-vQ.y-.16:pan?-vQ.y-.08:9.,lap=1.-smoothstep(.0,.085,below+.13*(g3.a-.5)+.06*(g4.a-.5)),runs=0.;if(below<.6){vec2 c=vec2(vQ.x*1.5+id*9.,vQ.y*.14);runs=smoothstep(.47,.60,G(vec3(c,id*5.),.10,w*.5).a*.55+G(vec3(c.yx,id*3.+2.),.030,w*.5).a*.45)*(1.-smoothstep(.06,.50,below));}
+      float ring=0.;if(shell&&vM>3.){vec2 c=vec2(abs(vQ.x)-2.876/vM,-vQ.y-(vM<9.?.481:vM<13.?.448:.465));/* (from its nail) */float d=length(c)+.05*(g3.a-.5)+.03*(g4.a-.5);ring=smoothstep(.105,.050,d);runs=max(runs,smoothstep(.034,.012,abs(c.x)+.05*(g3.a-.5))*smoothstep(-.02,.03,c.y)*smoothstep(.30,.03,c.y));}
+      bool nail=vT.w<-.3;float grime=max(max(lap,.85*ring),.62*runs);bool claw=vB>7.5&&vB<15.5&&s==0&&abs(vT.y-.97)<.006,metal=s<4||s==21;float nigh=metal?1.-smoothstep(5.,16.,away):0.,pit=0.,p5=.5,p6=.5;vec2 line=vec2(0.);
       if(metal||s==5){t1=vec4(g4.xyz*.10+g3.xyz*.05,.42+.35*(g4.a-.5));t2=vec4(0.,0.,0.,.42);}
       if(nigh>0.){vec4 a5=G(vP,.034,w),a6=G(vP.zxy+3.,.011,w),dent=G(vP.yzx+id*5.,.085,w);p5=a5.a;p6=a6.a;pit=smoothstep(.60,.68,p6*.55+p5*.30+g4.a*.15)*nigh;vec2 pl=claw?(ax.y>ax.x?vP.zx:vP.zy):ax.y>max(ax.x,ax.z)?vP.xz:ax.x>ax.z?vP.zy:vP.xy;float sp=claw?.9:6.283;line=(scr(pl,.31,.0030,sp,w)*1.+scr(pl.yx*vec2(1.,-1.)*(claw?0.:1.)+(claw?pl+.13:vec2(0.)),.115,.0016,sp,w)*.8+scr(pl+7.7,.052,.0010,sp,w)*.6*smoothstep(.0030,.0012,w))*nigh;line=min(line,1.);
+        // Close to it: the grain of the iron, each dot its own: hairs all one way in each plate, needle pits with a hard edge.
+        float fine=1.-smoothstep(1.6,5.,away);if(fine>0.){vec4 a7=G(vP.yzx+7.,.0042,w),a8=G(vP.zxy+2.,.0017,w);float c=cos(id*6.283),q=sin(id*6.283);vec2 pr=mat2(c,q,-q,c)*pl;float hair=G(vec3(pr.x*.05,pr.y,id*3.),.0032,w).a*.6+G(vec3(pr.x*.09,pr.y,id*3.+1.),.0014,w).a*.4;vec2 l2=scr(pl*1.07+3.1,.021,.0005,sp,w);
+          float pin=smoothstep(.60,.63+w*12.,a7.a*.55+p6*.45)*fine;line=max(line,l2*.75*fine);pit=max(pit,pin*.85);t1.xyz+=(a7.xyz*.17+a8.xyz*.13)*fine;t1.w+=(.42*(a7.a-.5)+.34*(a8.a-.5)+.46*(hair-.5)-.20*pin)*fine;t2.w+=.22*(hair-.5)*fine;}
         t1.xyz+=(dent.xyz*(claw?.34:.22)+a5.xyz*.13+a6.xyz*(.08+.25*pit))*nigh;t1.w+=(.30*(p5-.5)+.22*(p6-.5)+.18*(dent.a-.5)-.26*pit)*nigh;t2.w+=(.20*(p6-.5)-.10*pit)*nigh;}
       if(claw)e=.005+(.15-abs(vQ.x))*1.3;
       if(s==0||s==1){float own=s==0?1.:0.;   // iron, beaten: grey-blue, brown where water stands and runs, bright where it is rubbed
-        vec3 a=mix(vec3(.056,.067,.083),vec3(.185,.207,.232),clamp(id*.62+.40*(g2.a-.5)+.30*(g1.a-.5)+.35*(g4.a-.5)+.16,0.,1.));a*=vec3(.86,1.,1.20);a=mix(a,vec3(.050,.054,.060),(1.-own)*.72);a*=(.42+.22*g3.a+1.05*t1.w)*mix(1.,.62,own)*(claw?.55:1.);
-        float rust=smoothstep(.515,.60,g1.a*.22+g2.a*.26+run.a*.16+g3.a*.16+g4.a*.10+p5*.10+(vT.z-.47)*.55+.05*pit-(claw?.10*smoothstep(1.55,2.0,vQ.y):0.));vec3 R=mix(vec3(.062,.027,.012),vec3(.205,.092,.038),clamp(g3.a*.8+t1.w*.9-.25,0.,1.));R=mix(R,vec3(.27,.145,.066),smoothstep(.60,.74,g2.a)*.4);col=mix(a,R,rust*.56);
-        float chipped=.10*(g4.a-.5)+.07*(p5-.5)+.05*(p6-.5)+.06*(g3.a-.5),worn=claw?smoothstep(.040,.012,e+chipped*.55):own>.5?smoothstep(.034,.008,e+.6*chipped):.8*smoothstep(.030,.008,e+.6*chipped);if(claw)worn=max(worn,.22*smoothstep(1.70,2.05,vQ.y+.5*chipped));worn=clamp(worn+line.x*.75*(1.-.6*rust),0.,1.);
+        vec3 a=mix(vec3(.056,.067,.083),vec3(.185,.207,.232),clamp(id*.62+.40*(g2.a-.5)+.30*(g1.a-.5)+.35*(g4.a-.5)+.16,0.,1.));a*=vec3(.86,1.,1.20);a=mix(a,vec3(.050,.054,.060),(1.-own)*.72);a*=(.42+.22*g3.a+1.05*t1.w)*mix(1.,.62,own)*(claw?.55:shell?.66:nail?.40:.80);
+        float rust=smoothstep(.515,.60,g1.a*.22+g2.a*.26+run.a*.16+g3.a*.16+g4.a*.10+p5*.10+(vT.z-.47)*.55+.05*pit+.020+.085*runs+.075*lap-(claw?.10*smoothstep(1.55,2.0,vQ.y):0.));if(nail)rust*=.38;vec3 R=mix(vec3(.062,.027,.012),vec3(.205,.092,.038),clamp(g3.a*.8+t1.w*.9-.25,0.,1.));R=mix(R,vec3(.27,.145,.066),smoothstep(.60,.74,g2.a)*.4);col=mix(a,R,rust*.56);
+        float chipped=.10*(g4.a-.5)+.07*(p5-.5)+.05*(p6-.5)+.06*(g3.a-.5),worn=claw?smoothstep(.040,.012,e+chipped*.55):own>.5?smoothstep(.034,.008,e+.6*chipped):.8*smoothstep(.030,.008,e+.6*chipped);if(claw)worn=max(worn,.22*smoothstep(1.70,2.05,vQ.y+.5*chipped));else if(nail)worn=.95*smoothstep(.62,.14,vQ.x+1.6*chipped);else worn*=mix(.22,.85,smoothstep(.44,.60,g2.a*.65+g3.a*.35));/* (rubbed here and there, not all along) */worn=clamp(worn+line.x*.75*(1.-.6*rust),0.,1.);
         col=mix(col,vec3(.31,.315,.31)*(.45+1.10*t1.w),worn*(1.-.45*rust)*mix(.50,.62,own)*(claw?.8:1.));col*=1.-.55*line.y;col=mix(col,vec3(.21,.135,.07)*(.6+.8*p5),claw?.60*smoothstep(2.06,2.15,vQ.y+.5*chipped):0.);/* (rock dust on its point) */
-        gloss=mix(.44,.50,1.-own)*(1.-.86*rust)+.20*worn;bare=1.-rust;tint=vec3(.62,.67,.74);nl=normalize(n-(g2.xyz*.03+g3.xyz*(.05+.05*rust)+g4.xyz*(.05+.10*rust))-t1.xyz*(.8+.5*rust));}
+        col=mix(col,vec3(.034,.024,.016)*(.55+.9*g4.a),grime*.74);gloss=(mix(.44,.50,1.-own)*(1.-.86*rust)+.20*worn)*(1.-.85*grime);bare=1.-rust;tint=vec3(.62,.67,.74);nl=normalize(n-(g2.xyz*.03+g3.xyz*(.05+.05*rust)+g4.xyz*(.05+.10*rust))-t1.xyz*(.8+.5*rust));}
       else if(s==3){   // bronze: warm where it is rubbed, green where rain has stood
         col=mix(vec3(.050,.032,.016),vec3(.225,.130,.052),clamp(g3.a*.5+g4.a*.3+t1.w*.7-.2,0.,1.))*(.70+.6*g2.a);float gr=smoothstep(.40,.60,g1.a*.35+g2.a*.35+g3.a*.12+.22*G(vec3(vP.x*3.,vP.y*.5,vP.z*3.),1.2,w*3.).a+(vT.z-.30)*.5);col=mix(col,mix(vec3(.026,.060,.046),vec3(.085,.170,.128),clamp(g3.a*.5+g4.a*.5,0.,1.))*(.5+1.1*t1.w),gr*.78);
         float rub=max(smoothstep(.07,.012,e+.12*(g4.a-.5)+.08*(p5-.5)),line.x*.8);col=mix(col,vec3(.42,.27,.11)*(.6+.8*t1.w),rub*.7);gloss=(1.-.86*gr)*.95;bare=1.-gr;tint=vec3(1.,.68,.36);nl=normalize(n-(g3.xyz*.16+g4.xyz*.10)+t1.xyz*(.2+.5*gr));}
       else if(s==13){float k=1.-smoothstep(10.,24.,away),tw=sin(vQ.y*60.+vQ.x*18.),ff=G(vP*3.,.5,w*3.).a;col=mix(vec3(.080,.055,.030),vec3(.33,.245,.140),clamp(.5+.4*tw*k+1.1*(ff-.5),0.,1.));nl=normalize(n+vec3(0.,.35*cos(vQ.y*60.+vQ.x*18.)*k,0.));}
       else if(s==19){if(e<.10*max(0.,g3.a-.35)+.05*(g4.a-.3))discard;float wv=.5+.5*sin(vQ.x*190.)*sin(vQ.y*190.);col=mix(vec3(.085,.014,.010),vec3(.36,.050,.030),clamp(g2.a*.9+.25*(g3.a-.5),0.,1.))*mix(1.,.75+.4*wv,1.-smoothstep(4.,10.,away));col=mix(col,vec3(.20,.13,.09),smoothstep(.52,.70,g1.a*.5+g2.a*.5)*.6);nl=normalize(n-g2.xyz*.15);}
       else if(s==21){   // the enemy's red, on iron
-        vec3 a=mix(vec3(.045,.050,.056),vec3(.12,.125,.13),g3.a);float pt=smoothstep(.45,.57,g2.a*.55+g3.a*.3+.15*g1.a+.10*smoothstep(.0,.2,e)+.16*step(.5,vT.w));vec3 P=mix(vec3(.17,.022,.016),vec3(.34,.055,.032),g3.a*.4+t1.w*.7);pt*=1.-max(smoothstep(.045,.015,e+.10*(g4.a-.5)+.07*(p5-.5)),.9*max(line.x,pit));col=mix(mix(a,vec3(.27,.275,.27),.6*line.x),P,pt);
-        float rr=smoothstep(.50,.68,g1.a*.35+run.a*.45+g2.a*.2+(vT.z-.35)*.5);col=mix(col,vec3(.16,.070,.028)*(.6+.9*t1.w),rr*.60*(1.-.6*step(.5,vT.w)));gloss=.22*(1.-rr);nl=normalize(n-(g3.xyz*.12+g4.xyz*.08)+t1.xyz*.35);}
+        vec3 a=mix(vec3(.045,.050,.056),vec3(.12,.125,.13),g3.a);float pt=smoothstep(.45,.57,g2.a*.55+g3.a*.3+.15*g1.a+.10*smoothstep(.0,.2,e)+.16*step(.5,vT.w)-.10*runs-.05*lap);vec3 P=mix(vec3(.105,.016,.012),vec3(.235,.040,.024),g3.a*.4+t1.w*.7);pt*=1.-max(smoothstep(.045,.015,e+.10*(g4.a-.5)+.07*(p5-.5)),.9*max(line.x,pit));col=mix(mix(a,vec3(.27,.275,.27),.6*line.x),P,pt);
+        float rr=smoothstep(.50,.68,g1.a*.35+run.a*.45+g2.a*.2+(vT.z-.35)*.5+.045+.09*runs+.07*lap);col=mix(col,vec3(.13,.058,.024)*(.6+.9*t1.w),rr*.66*(1.-.6*step(.5,vT.w)));col=mix(col,vec3(.034,.024,.016)*(.55+.9*g4.a),grime*.70);gloss=.20*(1.-rr)*(1.-.8*grime);nl=normalize(n-(g3.xyz*.12+g4.xyz*.08)+t1.xyz*.35);}
       if(s<5){float m=smoothstep(.55,.70,g1.a*.40+g2.a*.38+fr*.45+.30*max(0.,up)+(vT.w-.35)*.55)*(1.-step(15.5,vB)*step(vB,21.5));vec3 M=mix(vec3(.020,.034,.010),vec3(.078,.092,.030),clamp(g3.a*.7+g4.a*.5-.1,0.,1.))*(.7+.6*g2.a);col=mix(col,M,m*.95);gloss*=1.-m;bare*=1.-m;nl=normalize(mix(nl,normalize(n-g3.xyz*.5-g4.xyz*.35),m));}
+      // His dust: on what looks up, and caught under the seams.
+      if(metal){float du=(nail?.30:1.)*smoothstep(.40,.74,.52*max(0.,up)+.28*g2.a+.24*g3.a+.12*(p5-.5)+.10*(p6-.5)+.10*lap-.10*line.x)*(claw?.5:1.)*(1.-step(15.5,vB)*step(vB,21.5));col=mix(col,vec3(.215,.150,.088)*(.55+.55*p6+.45*g4.a),du*.66);gloss*=1.-.85*du;bare*=1.-.8*du;}
       col*=mix(1.,.46+1.30*t2.w,hither);nl=normalize(nl+t2.xyz*.75*hither);if(dot(nl,to)<0.)nl=normalize(nl-to*dot(nl,to)*1.02);
       // The old crack in each hook, bright where it is new; where a hook broke off; the slit; an arrow's tail.
       if(vC>0.&&claw){float z=vQ.y-CRACK+.05*(g4.a-.5)+.07*(p5-.5)+.03*(p6-.5),d=abs(z),k=smoothstep(.004+.009*vC,.002+.005*vC,d)*step(vC,1.5);col=mix(col,vec3(.010,.008,.007),k);gloss*=1.-k;float r=(vC>1.5?smoothstep(.070,.015,d):smoothstep(.030,.012,d)*(1.-k))*step(.5,vC);col=mix(col,vec3(.33,.32,.30)*(.35+.9*p6+.4*p5),r*.9);gloss=mix(gloss,.8,r);}
       if(s==5){float g7=G(vP.yzx,.018,w).a;col=vec3(.30,.29,.272)*(.25+.80*g7+.35*g4.a);bare=1.;gloss=.6;tint=vec3(.8);nl=normalize(n+t1.xyz*1.6-g3.xyz*.5);}
-      vec3 glow=vec3(0.);if(s==15){float z=clamp(heat*(.75+.6*(g3.a-.5)+.5*(g2.a-.5))*mix(.62,1.,smoothstep(.0,.10,e)),0.,3.);col=vec3(.02,.014,.012);gloss=0.;glow=mix(vec3(0.),vec3(.85,.10,.012),smoothstep(.0,.35,z));glow=mix(glow,vec3(2.2,.75,.10),smoothstep(.35,1.,z));glow=mix(glow,vec3(4.,2.6,1.),smoothstep(1.,2.4,z));}
+      vec3 glow=vec3(0.);
+      // Spent: all its weight hangs in its hooks: the old crack of each glows as its slit does: there.
+      if(ache>.01&&claw&&vC>0.&&vC<1.5){float z=abs(vQ.y-CRACK+.05*(g4.a-.5)+.07*(p5-.5)),k=ache*(.75+.5*(g3.a-.5)+.35*vC);glow=vec3(2.6,1.15,.30)*smoothstep(.050,.008,z)*k+vec3(1.1,.20,.022)*smoothstep(.30,.03,z)*k*(.7+.6*g4.a);}
+      if(s==15){float z=clamp(heat*(.75+.6*(g3.a-.5)+.5*(g2.a-.5))*mix(.62,1.,smoothstep(.0,.10,e)),0.,3.);col=vec3(.02,.014,.012);gloss=0.;glow=mix(vec3(0.),vec3(.85,.10,.012),smoothstep(.0,.35,z));glow=mix(glow,vec3(2.2,.75,.10),smoothstep(.35,1.,z));glow=mix(glow,vec3(4.,2.6,1.),smoothstep(1.,2.4,z));}
       if(s==16){float z=.55+.45*g3.a;col=vec3(.03);glow=mix(vec3(1.6,.34,.03),vec3(4.2,2.3,.7),z)*burn;}`;
   // ---------- on the walking giant ----------
   const HIS=HEAD+`uniform sampler2D nearMap;uniform mat4 nearMat;
@@ -176,7 +190,7 @@ const tickSkin=(()=>{
     const sky=level.outside.sky,U=sky.U;return {depth,skin:new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...U,...own,grainMap:{value:grain()},dotAt:level.outside.dotAt},vertexShader:PLACE+'varying vec3 vF,vW,vN;void main(){vec3 P,N;skin(P,N);vec4 f=modelMatrix*vec4(P,1.);vF=vW=f.xyz;vN=mat3(modelMatrix)*N;gl_Position=projectionMatrix*viewMatrix*f;}',fragmentShader:'precision highp sampler3D;uniform sampler3D grainMap;\n'+sky.glsl+ROOM})};
   }
   let shape=null;const geometry=()=>{if(shape)return shape;const b=tickForm(),g=shape=new THREE.BufferGeometry();for(const [n,a,k] of [['position',b.P,3],['normal',b.N,3],['q',b.Q,4],['tell',b.T,4],['bone',b.K,2]])g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));g.setIndex(new THREE.BufferAttribute(b.P.length/3>65535?new Uint32Array(b.I):new Uint16Array(b.I),1));return g;};
-  const uniforms=()=>({bones:{value:Array.from({length:BONES},()=>new THREE.Matrix4())},crack:{value:new THREE.Vector4()},clock:{value:0},heat:{value:0},burn:{value:1}});
+  const uniforms=()=>({bones:{value:Array.from({length:BONES},()=>new THREE.Matrix4())},crack:{value:new THREE.Vector4()},clock:{value:0},heat:{value:0},burn:{value:1},ache:{value:0}});
   // Into the level: the mesh and its shadow. -> put(matrix or null): where it is now.
   function hang(scene,level,own){
     const m=materials(level,own),mesh=new THREE.Mesh(geometry(),m.skin);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.visible=false;mesh.name='iron tick';scene.add(mesh);let twin=null;const home=level.world?level.world.cubes.shades:null;
@@ -223,8 +237,8 @@ function tickLook(scene,level,b){
   // Its light on his rock: in its room a lamp of the evening round it, on him one of his own lights.
   const U=level.outside&&level.outside.sky?level.outside.sky.U:null,lamp=U&&b.i<U.lampAt.value.length?b.i:-1,lights=level.world&&level.world.world&&level.world.world.giant&&level.world.world.giant.tech&&level.world.world.giant.tech.lights,ray=lights?[b.part,[0,0,0],[1,.40,.10],0,1.7]:null;if(lights)lights.unshift(ray);
   // ---------- what its rules do not know: how a broken leg hangs, where its point stayed; the halves of its arrows ----------
-  let legs=[],halves=[],splinters=[],flash=0,trail=0,clock=0;
-  function begin(){legs=[0,1,2,3].map(()=>({foot:null,v:[0,0,0],tip:null,crack:.12}));halves=[];splinters=[];flash=0;}begin();
+  let legs=[],halves=[],splinters=[],late=[],flash=0,trail=0,clock=0,ache=0,reek=0;/* ache: how hard the cracks in its hooks glow; late: what happens a moment later */
+  function begin(){legs=[0,1,2,3].map(()=>({foot:null,v:[0,0,0],tip:null,crack:.12}));halves=[];splinters=[];late=[];flash=ache=0;}begin();
   const night=()=>{const h=hung.mesh.material.uniforms.night;return h&&h.value||0;};
   function view(camera,dt,part,on){
     const S=b.S;if(!S||level.world&&(!part||!part.e||!on)){hung.put(null);dust.view(null,dt);if(shine){for(let i=0;i<R.ARROWS;i++)shine.set(i,[0,0,0],1,0);shine.view(camera,clock);}if(ray)ray[3]=0;if(lamp>=0)U.lampCol.value[lamp].set(0,0,0);return;}
@@ -262,8 +276,12 @@ function tickLook(scene,level,b){
     // Smoke behind the arrows.
     if((trail-=dt)<=0){trail=.018;for(const w of S.darts)if(w.t>.03)dust.add({p:plus(plus(w.p,w.d,-.62*B),ball(.03)),v:plus(ball(.12),w.d,-.6),r:.07,grow:.26,a:.34,s:rnd(.7,1.1),drag:2,fall:-.15,c:SMOKE(),warm:1.1});}
     // ---------- its light ----------
-    flash*=exp(-dt*16);const flick=o*(.88+.12*sin(clock*31)*(S.st==='sign'?1:.3)+.05*sin(clock*13)),heat=falls?o*(.6+.5*sin(clock*47)*sin(clock*29)):flick*(S.st==='aims'?.55:1.05);own.heat.value=max(0,heat)*1.15;
+    flash*=exp(-dt*16);const flick=o*(.88+.12*sin(clock*31)*(S.st==='sign'?1:.3)+.05*sin(clock*13)),spent=S.st==='spent'||S.st==='reels'&&S.left>0,heat=falls?o*(.6+.5*sin(clock*47)*sin(clock*29)):spent?o*(.34+.16*sin(clock*5.3)*sin(clock*3.1)):flick*(S.st==='aims'?.55:1.05);own.heat.value=max(0,heat)*1.15;
     const E=R.place(S,R.SLIT,Q),out=plus(E,Q.Z,.25*B);if(heat>.02&&!gone){let far=12;if(camera){z.set(...E).applyMatrix4(A);far=z.distanceTo(camera.position);x.copy(camera.position).sub(z).normalize();y.set(...Q.Z).transformDirection(A);}const face=camera?ease(-.35,.35,x.dot(y)):1;dust.glow({p:out,r:max(1.0*B,far*.085)*(.55+.45*o),a:heat*(.12+.88*face)*(S.st==='aims'?.35:.85),c:[1.55,.42,.085],long:.8});}
+    // Spent: its slit smoulders, smoke comes out of its barrels, and the cracks in its hooks glow, each with a light round it that is seen from far: now, and there. (It fades in its last second.)
+    ache+=((spent?min(1,.35+S.left*.65):0)-ache)*min(1,dt*(spent?5:7));own.ache.value=ache*(.84+.16*sin(clock*6.5));if(ache>.02&&!gone&&!falls)for(const f of S.feet)if(!f.off&&f.st==='stands'){const c=plus(R.weak(S,f.i,f.at),Q.Y,.10*B);let d=8;if(camera){z.set(...c).applyMatrix4(A);d=z.distanceTo(camera.position);}dust.glow({p:c,r:max(.34*B,d*.045),a:own.ache.value*(f.hits?.85:.6),c:[1.5,.50,.11],long:.6});}
+    if(spent&&(reek-=dt)<=0){reek=.10;puffs(R.barrel(S).mouth,1,{smoke:true,out:[0,1.1,.5],v:.35,wide:.16,a:.8,big:1.3,long:1.6,fall:-.5,warm:.5});}
+    for(const q of late)if((q.t-=dt)<=0)q.f();late=late.filter(q=>q.t>0);
     if(lamp>=0){z.set(...plus(E,Q.Z,.55*B)).applyMatrix4(A);U.lampAt.value[lamp].set(z.x,z.y,z.z,9*B);const k=max(0,heat)*2.0+flash*5;U.lampCol.value[lamp].set(1.6*k,.52*k,.12*k);}
     if(ray){z.set(...plus(E,Q.Z,.55*B)).applyMatrix4(base);ray[1]=[z.x/10,z.y/10,z.z/10];ray[3]=max(0,heat)*.32+flash*.6;}
     {const N=night();dust.light.value.set(1.12-.78*N,1.02-.66*N,.92-.48*N);}
@@ -276,13 +294,16 @@ function tickLook(scene,level,b){
     else if(v.type==='foot')puffs(p,4,{out:[0,-.25,.55],wide:.2,v:.8,a:.9});
     else if(v.type==='sign'){for(const f of S.feet)if(!f.off)puffs(f.at,3,{out:[0,-.3,.7],wide:.25,v:.9,big:1.2});}
     else if(v.type==='shot'){flash=1;const G=R.barrel(S,v.i);puffs(p,8,{smoke:true,out:mul(v.dir,3.4),v:1.1,big:1.5,warm:1.2,long:1.2,fall:-.2});dust.add({p:plus(p,v.dir,.2),kind:1,r:1.1*B,a:1.5,s:.10,c:[2.2,1.15,.42],long:.5});sparks(p,7,1.2,{out:mul(v.dir,7)});for(const f of S.feet)if(!f.off){sparks(f.at,3,1.4,{out:mul(v.dir,-1.6)});puffs(f.at,1,{out:[0,0,.5]});}}
-    else if(v.type==='down'){/* (its two halves tumble aside, not into his face) */dust.add({p:[...p],kind:1,r:.8,a:1.1,s:.12,c:[2.6,1.5,.6],long:.8});sparks(p,24,4.5,{out:mul(v.dir,2)});puffs(p,8,{smoke:true,v:1.6,big:1.5,warm:1.6,fall:-.1});const s=unit(cross(v.dir,UP));half(v.i,true,plus(p,v.dir,.2),v.dir,plus(plus(mul(v.dir,v.v*.08),s,S.toss=(S.toss>0?-1:1)*rnd(2.4,3.4)),[0,.6,2.2]));half(v.i,false,plus(p,v.dir,-.3),v.dir,plus(plus(mul(v.dir,v.v*-.06),s,-S.toss*.7),[0,1.8,1.2]));}
+    else if(v.type==='down'){/* what is left of its charge goes back to where it came from, and bursts in its slit */if(v.to){const w=plus(v.to,p,-1);dust.add({p:[...p],v:mul(w,1/.16),kind:2,r:.035,long:1.3,s:.17,fall:0,drag:0,c:[3,1.7,.7],a:1.6});late.push({t:.16,f(){const E=R.place(S,R.SLIT),Z=R.frame(S).Z;flash=1.2;dust.add({p:plus(E,Z,.2),kind:1,r:1.2*B,a:1.5,s:.14,c:[2.6,1.4,.5],long:.7});sparks(E,26,3.6,{out:mul(Z,3)});puffs(E,9,{smoke:true,out:mul(Z,1.4),v:1.3,big:1.8,warm:1.4,long:1.5,fall:-.3});}});}/* (its two halves tumble aside, not into his face) */dust.add({p:[...p],kind:1,r:.8,a:1.1,s:.12,c:[2.6,1.5,.6],long:.8});sparks(p,24,4.5,{out:mul(v.dir,2)});puffs(p,8,{smoke:true,v:1.6,big:1.5,warm:1.6,fall:-.1});const s=unit(cross(v.dir,UP));half(v.i,true,plus(p,v.dir,.2),v.dir,plus(plus(mul(v.dir,v.v*.08),s,S.toss=(S.toss>0?-1:1)*rnd(2.4,3.4)),[0,.6,2.2]));half(v.i,false,plus(p,v.dir,-.3),v.dir,plus(plus(mul(v.dir,v.v*-.06),s,-S.toss*.7),[0,1.8,1.2]));}
     else if(v.type==='land'||v.type==='hit'){if(v.type==='land'){dust.add({p:plus(p,v.n,.2),kind:1,r:1.0,a:1.2,s:.10,c:[2.2,1.2,.5],long:.5});sparks(p,14,3.2,{out:mul(v.n,2.6)});if(v.in==='rock')puffs(p,9,{out:mul(v.n,1.6),v:1.5,wide:.2,big:1.7,long:1.3});}const X=unit(cross([.1,.2,1],v.dir));if(v.type==='land'&&v.in==='rock')half(v.i,true,plus(p,v.dir,-.45*B),v.dir,[0,0,0],{stuck:true,X});else half(v.i,true,plus(p,v.dir,-.3),v.dir,plus(mul(v.dir,-1.5),[0,1.5,2.4]));half(v.i,false,plus(p,v.dir,-.6),v.dir,plus(plus(mul(v.dir,-2.2),v.n||UP,1.8),[rnd(-1,1),2.2,.8]));}
     else if(v.type==='rings'){dust.add({p:[...p],kind:1,r:.5,a:1.5,s:.09,c:HOT,long:.6});sparks(p,11,3.4,{out:mul(unit(plus(p,S.c,-1)),2)});}
     else if(v.type==='cracks'){const c=v.cut||p;sparks(c,14,2.6,{out:[0,0,1.6]});sparks(p,10,3,{out:[0,0,2]});dust.add({p:[...c],kind:1,r:.35,a:.9,s:.08,c:HOT,long:.3});puffs(p,4,{out:[0,-.2,.8]});}
     // (It bursts: a flash in the break, sparks, three splinters of it; dust where its point shakes in the rock.)
     else if(v.type==='breaks'){const L=legs[v.i],c=v.cut||p;L.tip=null;L.v=[rnd(-3,3),rnd(1,3),9];dust.add({p:[...c],kind:1,r:.55,a:1.5,s:.10,c:HOT,long:.4});sparks(c,34,3.8,{out:[0,.6,1.4],own:{s:rnd(.35,.6)}});puffs(p,7,{out:[0,-.2,1.0],v:1.1,big:1.2});puffs(c,3,{smoke:true,v:.8,big:.8,a:.6});
       for(let k=0;k<3;k++){const X=unit(ball(1)),d=unit(cross(X,[.3,.9,.2]));splinters=splinters.filter(q=>q.i!==k);splinters.push({i:k,p:plus(c,ball(.05)),v:[rnd(-1.6,1.6),rnd(1.4,3.2),rnd(.6,2.0)],X,d,u:cross(d,X),w:rnd(7,15)*(random()<.5?-1:1),t:0});}}
+    else if(v.type==='spent'){for(const f of S.feet)if(!f.off)puffs(f.at,2,{out:[0,-.3,.5],wide:.2,v:.6});}
+    // (The last two hooks come out of the rock: what they stood in comes with them.)
+    else if(v.type==='drops')for(const q of v.from||[]){puffs(q,12,{out:[0,-.6,1.6],v:1.5,wide:.35,big:2.1,long:1.5});sparks(q,20,3.2,{out:[0,.5,2.2]});}
     else if(v.type==='rasps'){sparks(p,4,1.6,{out:[0,2.4,1.6]});if(random()<.6)puffs(p,1,{out:[0,.4,.8],big:1.3});}
     else if(v.type==='shut')puffs(R.barrel(S).mouth,4,{smoke:true,out:[0,.4,.5],a:.7,long:1.5,fall:-.35});
   }

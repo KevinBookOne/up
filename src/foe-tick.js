@@ -3,7 +3,8 @@
 // ironTick(level, list, o): hangs it into a level, beside whatever stands there, as giantBolts does (veteran-bolts.js): call it once, after giantFoes, giantBolts, tornArmour. How it looks: foe-tick-look.js, sounds: foe-tick-sound.js, its room: foe-tick-room.js.
 //   list: {u, v} in the wall's own numbers (journey-rock.js), wall: its id if not the first one; or {x, y, z, n: [x, z]}: a place on the rock and the way out of it (a level that stands still). Its own numbers: tickRules.OWN.
 //   o.again: s after which a new one comes (its room); else a beaten one stays beaten. level.ticks.set(list): another list, at once (the level editor).
-// Bullets ring off. Its arrows can be shot out of the air. Two of its hooks broken with the pick, and it falls off him. Nobody has to: whoever keeps out of the arrows' line gets past it.
+// After its third arrow it is spent: it lies pressed to the rock for some seconds, its slit glows out, and the old cracks in its hooks glow: that is when and where to strike. An arrow of it shot out of the air goes back to it: no more arrows, and it is dazed for longer.
+// Bullets ring off. Two of its hooks broken with the pick, and it falls off him. Nobody has to: whoever keeps out of the arrows' line gets past it.
 // tickRules: how it walks, when it does what, whom it hits, how it is stopped (pure, Node-tested: foe-tick-tests.js). Its own metres: x along the wall to the right, y up, z out of it, 0 at its place on the rock.
 const tickRules=(()=>{
   const {sin,cos,abs,min,max,hypot,sqrt,exp,PI,atan2,asin,floor}=Math;
@@ -15,12 +16,12 @@ const tickRules=(()=>{
   const HIGH=1.12,LOW=.68;
   // ---------- how it walks ----------
   // One hook at a time: it strains (PULL s) until it comes out of the rock, swings (SWING s), hangs over its place and is struck in. Only then the next one, after GAP. The body hangs between its hooks and is drawn after them: a spring that gives. STRIDE: so far in four steps, TURN: so far round (rad). LIFT: how high a hook is swung. ORDER: which leg after which.
-  const PULL=.15,SWING=.43,GAP=.05,STRIDE=1.05,TURN=1.3,LIFT=.62,ORDER=[0,3,1,2];
+  const PULL=.15,SWING=.43,GAP=.05,STRIDE=1.05,TURN=1.7,LIFT=.62,ORDER=[0,3,1,2];
   // ---------- when ----------
   // SIGN: it presses itself to the rock, its slit opens, orange: so long before the first arrow, always (s). ARROWS: so many, one every EACH s. It aims at the place where you were as the sign came, with all three (one who hangs comes only .7 m aside without striking anew: whatever crept after him would find him). FIX: so long before the first arrow it clicks fast.
   const SIGN=1,ARROWS=3,EACH=.62,FIX=.25;
-  // NEAR: whoever is nearer than that to its middle (m) it cannot reach: it draws back from him. ASIDE, STEEP: so far its barrels turn beside straight ahead, and up and down (rad).
-  const NEAR=7,ASIDE=.42,STEEP=.62;
+  // NEAR: whoever is nearer than that to its middle (m) its barrels cannot reach: it draws back from him. (From there on it turns and shoots at him as at any other.) ASIDE, STEEP: so far its barrels turn beside straight ahead, and up and down (rad).
+  const NEAR=3.3,ASIDE=.42,STEEP=.62;
   // After a fall, or a hit, none for CALM s, and only at one who has held on or stood for HELD s. SPARE: his next move is at least so long after the last arrow is there (s).
   const CALM=2,HELD=.35,SPARE=.3;
   // An arrow: it flies straight, and can be shot in the air: whoever aims no farther beside it than SHOT m (or SHOTS of the way there) has hit it. WIDE: so near to the middle line of a body it hits (m).
@@ -30,14 +31,16 @@ const tickRules=(()=>{
   // ---------- how it is stopped ----------
   // HOLDS: so many strikes of the pick break a hook; BREAKS: so many broken hooks, and it falls. REEL: struck, it shudders so long (s). FLEES: a hook gone, it draws back from you so long, faster.
   const HOLDS=2,BREAKS=2,REEL=.75,FLEES=2.8;
+  // SPENT: after its last arrow it lies still so long (s; while he moves that does not count: then nobody can strike). DAZED: so long if one of its arrows was shot down. YET: struck once, it lies there at least so long still: one strike leads to the next. HURT: a hook gone, it hangs there so long at least before it draws back.
+  const SPENT=9.5,DAZED=12,YET=3,HURT=7;
   // Its own numbers, one by one: least, most, first. turn: which way it looks (degrees, 0: up, + to the right); roam: so far round its place it walks (m, 0: it stays); size; speed: how quick its steps are; wind: s from the last arrow until it can shoot again; fly: how fast an arrow is (m/s); sight: how far it sees (m).
   const OWN={turn:[-180,180,0],roam:[0,12,5],size:[.7,1.3,1],speed:[.6,1.6,1],wind:[2.5,15,5],fly:[6,20,11],sight:[12,45,32]},own=q=>{const o={};for(const k in OWN){const [a,b,c]=OWN[k],v=+q[k];o[k]=q[k]===undefined||!isFinite(v)?c:clamp(v,a,b);}return o;};
 
   // ---------- one of them ----------
   // h(x, y): how far out the rock stands there (m), null: there is none. from: [x, y]: it comes from there (a new one); else it stands at its place.
-  // st: 'comes', 'walks' (winds up, walks about), 'aims' (turns to you), 'sign', 'fires', 'near' (you are too near: it draws back), 'reels' (struck), 'flees', 'falls', 'gone'. P: where its hooks want to have it; c: where its middle is, a: which way it looks (0: along x), g: how the rock leans under it; pitch, roll, high: springs; feet: {at, st: 'stands', 'pulls', 'swings', off: broken, hits}; darts: arrows in the air.
+  // st: 'comes', 'walks' (winds up, walks about), 'aims' (turns to you), 'sign', 'fires', 'near' (you are too near: it draws back), 'spent' (left: s it still lies there), 'reels' (struck), 'flees', 'falls', 'gone'. P: where its hooks want to have it; c: where its middle is, a: which way it looks (0: along x), g: how the rock leans under it; pitch, roll, high: springs; feet: {at, st: 'stands', 'pulls', 'swings', off: broken, hits}; darts: arrows in the air.
   function make(q,h,from=null){
-    const o=own(q),B=BIG*o.size,S={q,o,B,h,st:from?'comes':'walks',t:0,clock:0,P:{x:0,y:0,a:PI/2-o.turn*PI/180},home:[0,0],c:[0,0,0],v:[0,0,0],a:0,va:0,g:[0,0],pitch:0,vp:0,roll:0,vr:0,high:HIGH,vh:0,feet:[],gap:0,turnOf:0,goal:[0,0],head:0,wait:.6,load:1.5,seen:false,lost:9,look:0,set:0,open:0,out:0,yaw:0,tilt:0,kick:0,aim:null,shot:0,darts:[],hug:0,off:0,seed:1+(floor(abs((q.u||q.x||0)*37+(q.v||q.y||0)*91))%9973),last:-1,stall:0,events:[],stats:{signs:0,shots:0,hits:0,downs:0,steps:0}};
+    const o=own(q),B=BIG*o.size,S={q,o,B,h,st:from?'comes':'walks',t:0,clock:0,P:{x:0,y:0,a:PI/2-o.turn*PI/180},home:[0,0],c:[0,0,0],v:[0,0,0],a:0,va:0,g:[0,0],pitch:0,vp:0,roll:0,vr:0,high:HIGH,vh:0,feet:[],gap:0,turnOf:0,goal:[0,0],head:0,wait:.6,load:1.5,seen:false,lost:9,look:0,set:0,open:0,out:0,yaw:0,tilt:0,kick:0,aim:null,shot:0,left:0,darts:[],hug:0,off:0,seed:1+(floor(abs((q.u||q.x||0)*37+(q.v||q.y||0)*91))%9973),last:-1,stall:0,events:[],stats:{signs:0,shots:0,hits:0,downs:0,steps:0}};
     if(from){S.P.x=from[0];S.P.y=from[1];S.P.a=atan2(-from[1],-from[0]);}S.a=S.head=S.P.a;S.goal=[S.P.x,S.P.y];
     S.feet=FOOT.map((f,i)=>{const p=spot(S,S.P,i);return {i,at:p,from:p,to:p,st:'stands',t:0,off:false,hits:0};});ground(S,1);const m=mean(S);S.c=[m.x,m.y,rest(S)];return S;
   }
@@ -104,11 +107,11 @@ const tickRules=(()=>{
   }
   // Springs: its middle hangs between the hooks and comes after them, a little too far, and back.
   function hang(S,dt,e){
-    const was=[S.c,S.a,S.v],m=mean(S),B=S.B,sit=S.st==='sign'||S.st==='fires'?1:S.hug,W=6.4,Z=.52,to=mix(HIGH,LOW,sit),w=sit?17:7.5;S.vh+=((to-S.high)*w*w-2*(sit?.55:.42)*w*S.vh)*dt;S.high+=S.vh*dt;S.high=max(LOW-.06,S.high);ground(S,1-exp(-dt*5));
+    const was=[S.c,S.a,S.v],m=mean(S),B=S.B,sit=S.st==='sign'||S.st==='fires'||S.st==='spent'?1:S.hug,W=6.4,Z=.52,to=mix(HIGH,LOW,sit),w=sit?17:7.5;S.vh+=((to-S.high)*w*w-2*(sit?.55:.42)*w*S.vh)*dt;S.high+=S.vh*dt;S.high=max(LOW-.06,S.high);ground(S,1-exp(-dt*5));
     m.x=mix(S.P.x,m.x,.6);m.y=mix(S.P.y,m.y,.6);/* (half after its hooks, half after where it wants to be: else it staggers) */const v=[...S.v],c=[...S.c],z=rest(S);v[0]+=((m.x-c[0])*W*W-2*Z*W*v[0])*dt;v[1]+=((m.y-.05*B-c[1])*W*W-2*Z*W*v[1])*dt;v[2]+=((z-c[2])*169-2*.7*13*v[2])*dt;for(let i=0;i<3;i++)c[i]+=v[i]*dt;
     S.va+=(wrap(m.a-S.a)*W*W-2*Z*W*S.va)*dt;S.a+=S.va*dt;S.c=c;S.v=v;
     // A broken hook: there it hangs lower. (toward: which corner.)
-    let p=S.st==='sign'||S.st==='fires'?-.05:0,r=0;for(const f of S.feet){if(!f.off)continue;p+=(f.i<2?-1:1)*.13;r+=(f.i%2?1:-1)*-.15;}
+    let p=S.st==='sign'||S.st==='fires'?-.05:S.st==='spent'?-.11:0/* (its head sinks) */,r=0;for(const f of S.feet){if(!f.off)continue;p+=(f.i<2?-1:1)*.13;r+=(f.i%2?1:-1)*-.15;}
     S.vp+=((p-S.pitch)*64-2*.32*8*S.vp)*dt;S.pitch=clamp(S.pitch+S.vp*dt,-.5,.5);S.vr+=((r-S.roll)*64-2*.30*8*S.vr)*dt;S.roll=clamp(S.roll+S.vr*dt,-.5,.5);
     // (It never swings into somebody.)
     S.axes=null;if(e.at){const g=skin(S,...e.at);if(g<.40&&g<(S.gapWas??9)-1e-4){[S.c,S.a]=was;S.v=[0,0,0];S.va=0;}S.gapWas=skin(S,...e.at);}
@@ -128,28 +131,31 @@ const tickRules=(()=>{
     }
     else if(S.st==='near'){S.head=to;pace=.92;if(!near||S.lost>1.4)go(S,'aims');else if((S.wait-=dt)<=0){S.wait=1.4;wander(S,e.at);}}
     else if(S.st==='flees'){pace=1.45;S.head=to;if(S.t>FLEES)go(S,near?'near':'aims');}
-    else if(S.st==='reels'){pace=0;if(S.t>REEL){if(S.fled!==S.off){S.fled=S.off;wander(S,e.at);go(S,'flees');}else go(S,near?'near':'aims');S.wait=.3;}}
+    else if(S.st==='reels'){pace=0;if(S.t>REEL){go(S,S.left>0?'spent':near?'near':'aims');S.wait=.3;}}
+    else if(S.st==='spent'){pace=0;if(!e.move&&(S.left-=dt)<=0){S.left=0;S.wait=0;S.goal=[S.P.x,S.P.y];const hurt=(S.fled||0)!==S.off;S.fled=S.off;go(S,hurt?'flees':'walks');wander(S,hurt?e.at:null);say(S,'shut',{at:eye});}}
     else if(S.st==='aims'){
-      S.goal=[S.P.x,S.P.y];S.head=to;pace=1.25;if(near)go(S,'near');else if(S.lost>1.3||!you&&S.t>2)go(S,'walks');
-      else{const q=!!you&&points(S,you),still=S.feet.every(f=>f.st==='stands'),T=SIGN+EACH*(ARROWS-1)+d/R.fly,ok=q&&still&&S.seen&&S.load<=0&&!e.move&&e.rest<=0&&!e.busy&&e.holds>HELD&&e.calm>T+SPARE;S.set=ok?S.set+dt:0;
+      const q=!!you&&points(S,you);S.goal=[S.P.x,S.P.y];S.head=q?S.P.a:to;/* (as soon as its barrels reach him it stands: else it steps round after him without end) */pace=1.5;if(near)go(S,'near');else if(S.lost>1.3||!you&&S.t>2)go(S,'walks');
+      else{const still=S.feet.every(f=>f.st==='stands'),T=SIGN+EACH*(ARROWS-1)+d/R.fly,ok=q&&still&&S.seen&&S.load<=0&&!e.move&&e.rest<=0&&!e.busy&&e.holds>HELD&&e.calm>T+SPARE;S.set=ok?S.set+dt:0;
         if(S.set>.12){S.aim={at:[...you]};S.shot=0;S.stats.signs++;S.vh-=2.2;go(S,'sign');say(S,'sign',{at:eye});}}
     }
     else if(S.st==='sign'||S.st==='fires'){
       const n=S.shot,at=SIGN+n*EACH;pace=0;
       if(e.move&&!n){S.aim=null;S.load=.6;go(S,'aims');say(S,'off',{});}// (he moves, sooner than one could know: it does not shoot)
-      else if(n>=ARROWS){if(S.t>at-EACH+.55){S.aim=null;S.load=R.wind;S.wait=0;S.goal=[S.P.x,S.P.y];go(S,'walks');wander(S);say(S,'shut',{at:eye});}}
+      else if(n>=ARROWS){if(S.t>at-EACH+.55)spent(S,SPENT);}
       else{
         if(S.t<SIGN-FIX)S.fixed=false;else if(!S.fixed){S.fixed=true;say(S,'fix',{at:eye});}
         if(S.t>=at)fire(S,e,n);}
     }
     // Its barrels and its slit.
-    const fires=S.st==='sign'||S.st==='fires',o=fires?1:S.st==='aims'&&S.seen?.16:0;S.open+=clamp(o-S.open,-dt*2.6,dt*(S.open<.2?4:3.4));S.out+=clamp((fires&&S.t>.22||S.st==='fires'?1:0)-S.out,-dt*1.8,dt*3.2);
+    const fires=S.st==='sign'||S.st==='fires',lies=S.st==='spent'||S.st==='reels'&&S.left>0,o=fires||lies?1:S.st==='aims'&&S.seen?.16:0;S.open+=clamp(o-S.open,-dt*2.6,dt*(S.open<.2?4:3.4));S.out+=clamp((fires&&S.t>.22||S.st==='fires'||lies?1:0)-S.out,-dt*1.8,dt*3.2);
     const q=fires&&S.aim?aims(S,S.aim.at):S.st==='aims'&&you?aims(S,you):[0,0],k=1-exp(-dt*(fires?13:5));S.yaw+=(clamp(q[0],-ASIDE,ASIDE)-S.yaw)*k;S.tilt+=(clamp(q[1],-STEEP,STEEP)-S.tilt)*k;
     gait(S,dt,e,pace);hang(S,dt,e);
   }
+  // Nothing more in its barrels (or one of its own arrows came back): it lies there.
+  function spent(S,s){S.aim=null;S.load=max(S.load,S.o.wind);S.left=max(S.left,s);S.goal=[S.P.x,S.P.y];go(S,'spent');say(S,'spent',{at:place(S,SLIT)});}
   // How its barrels have to stand for a place: [aside, up]. points: they get there.
-  function aims(S,p){const A=frame(S),o=place(S,[SNOUT[0],SNOUT[1],SNOUT[2]+OUT*S.out],A),d=unit(plus(p,o,-1));return [atan2(dot(d,A.X),dot(d,A.Z)),asin(clamp(dot(d,A.Y),-1,1))];}
-  const points=(S,p)=>{const [a,b]=aims(S,p);return abs(a)<ASIDE*.62&&abs(b)<STEEP*.9;};
+  function aims(S,p,low=0){const A=frame(S),o=place(S,[SNOUT[0],SNOUT[1]-low,SNOUT[2]+OUT*S.out],A),d=unit(plus(p,o,-1));return [atan2(dot(d,A.X),dot(d,A.Z)),asin(clamp(dot(d,A.Y),-1,1))];}
+  const points=(S,p)=>{const [a,b]=aims(S,p,max(0,S.high-LOW))/* (as it will lie when it shoots: pressed to the rock) */;return abs(a)<ASIDE*.9&&abs(b)<STEEP*.9;};
   function fire(S,e,n){
     const o=barrel(S,n).mouth,d=unit(plus(S.aim.at,o,-1));S.st='fires';S.shot=n+1;S.kick=1;S.vp+=1.35;S.v=plus(S.v,d,-1.15);S.vh+=.4;S.stats.shots++;S.darts.push({i:n,p:o,d,v:S.o.fly*.55,t:0,from:o,s:0});say(S,'shot',{at:o,dir:d,i:n});
   }
@@ -164,8 +170,10 @@ const tickRules=(()=>{
   }
   // Where a bullet's way (o, unit d) meets one of its arrows: {t, w} or null.
   function meetsArrow(S,o,d){let b=null;for(const w of S.darts){const m=plus(w.p,w.d,-.05*S.B),t=dot(plus(m,o,-1),d);if(t<.3)continue;const g=far(plus(o,d,t),m);if(g<max(SHOT,t*SHOTS)&&(!b||t<b.t))b={t,w};}return b;}
-  function down(S,w){const i=S.darts.indexOf(w);if(i<0)return false;S.darts.splice(i,1);S.stats.downs++;say(S,'down',{at:w.p,dir:w.d,v:w.v,i:w.i});return true;}
+  function down(S,w){const i=S.darts.indexOf(w);if(i<0)return false;S.darts.splice(i,1);S.stats.downs++;const live=S.st!=='falls'&&S.st!=='gone';say(S,'down',{at:w.p,dir:w.d,v:w.v,i:w.i,to:live?place(S,SLIT):null});if(live&&S.st!=='reels'){S.vp-=1.6;S.vh+=1.2;spent(S,DAZED);}return true;}
 
+  // HANGS: both its hooks gone it hangs by what is left, and everything holds its breath (s); then that slips, for SLIPS s, and it falls. LANDS: so long after that the blow comes up from below.
+  const HANGS=.8,SLIPS=1.05,LANDS=1.75;
   // ---------- struck ----------
   // How far a way (o, unit d) goes until it passes a line [a, b] no farther off than r; Infinity: it does not.
   function meets(o,d,a,b,r){const e=plus(b,a,-1),w=plus(o,a,-1),A=dot(e,e),B=dot(e,d),C=dot(e,w),D=dot(d,w),q=A-B*B;let s=q>1e-6?clamp((C-B*D)/q,0,1):0;const t=max(0,dot(plus(plus(a,e,s),o,-1),d)),p=plus(o,d,t);s=clamp(dot(plus(p,a,-1),e)/A,0,1);return far(p,plus(a,e,s))<r?t:Infinity;}
@@ -178,7 +186,7 @@ const tickRules=(()=>{
   }
   // Where a way (o, unit d) first strikes it: {t, what: 'hook' (i), 'leg' or 'shell'} or null. pick: a hand's reach: the hooks are easier to find.
   function struck(S,o,d,pick=false,most=90){
-    if(S.st==='gone'||S.st==='falls'&&S.t>1.5)return null;const m=plus(S.c,o,-1),k=dot(m,d);if(k<-4.5*S.B||far(plus(o,d,max(0,k)),S.c)>4.4*S.B)return null;let b=null;const take=(t,what,i)=>{if(t<most&&(!b||t<b.t))b={t,what,i};};
+    if(S.st==='gone'||S.st==='falls'&&S.t>1.5+HANGS)return null;const m=plus(S.c,o,-1),k=dot(m,d);if(k<-4.5*S.B||far(plus(o,d,max(0,k)),S.c)>4.4*S.B)return null;let b=null;const take=(t,what,i)=>{if(t<most&&(!b||t<b.t))b={t,what,i};};
     for(const f of S.feet){const [K,M,p]=hook(S,f.i),{H}=knee(S,f.i,p);take(meets(o,d,H,K,.17*S.B),'leg',f.i);if(f.off){take(meets(o,d,K,M,.14*S.B),'leg',f.i);continue;}take(meets(o,d,K,M,(pick?.24:.17)*S.B),pick?'hook':'leg',f.i);take(meets(o,d,M,p,(pick?.30:.15)*S.B)-(pick?.12:0),'hook',f.i);}
     for(let t=max(0,k-3*S.B),i=0;i<60&&t<k+3*S.B;i++){const e=skin(S,...plus(o,d,t));if(e<.02){take(t,'shell',-1);break;}t+=max(.02,e*.9);}
     return b;
@@ -188,20 +196,21 @@ const tickRules=(()=>{
   // The pick on a hook: 'cracks', 'breaks', 'falls' (that was enough), or '': nothing.
   function strike(S,i){
     const f=S.feet[i];if(!f||f.off||S.st==='falls'||S.st==='gone')return '';f.hits++;const A=footAt(S,f),cut=weak(S,i,A),side=(i%2?1:-1);S.vr+=side*-1.1;S.vp+=(i<2?-1:1)*1.0;S.vh+=.9;S.aim=null;S.load=max(S.load,1.2);
-    if(f.hits<HOLDS){go(S,'reels');say(S,'cracks',{at:A,cut,i});return 'cracks';}
-    f.off=true;f.st='stands';f.at=A;S.off++;S.vh-=2.4;say(S,'breaks',{at:A,cut,i});if(S.off<BREAKS){go(S,'reels');return 'breaks';}
+    if(f.hits<HOLDS){S.left=max(S.left,YET);go(S,'reels');say(S,'cracks',{at:A,cut,i});return 'cracks';}
+    f.off=true;f.st='stands';f.at=A;S.off++;S.vh-=2.4;say(S,'breaks',{at:A,cut,i});if(S.off<BREAKS){S.left=max(S.left,HURT);go(S,'reels');return 'breaks';}
     // It loses its hold: what is left of it tears through the rock, it swings out over them, and falls.
     go(S,'falls');S.fled=S.off;S.axes=frame(S);const l=S.feet.filter(f=>!f.off).map(f=>f.st==='stands'?f.at:f.to),p=l.reduce((a,q)=>plus(a,q,1/l.length),[0,0,0]);S.fall={p,v:0,w:.25,s:[0,0,0],k:null,free:false};say(S,'loses',{at:S.c});return 'falls';
   }
   const turned=(v,k,w)=>{const c=cos(w),s=sin(w),d=dot(v,k)*(1-c),x=cross(k,v);return [0,1,2].map(i=>v[i]*c+x[i]*s+k[i]*d);};
   function falls(S,dt){
-    const F=S.fall,ax=F.axes=F.axes||S.axes||frame(S);S.open=max(0,S.open-dt*.7);S.hug=0;S.out=max(0,S.out-dt);
-    if(!F.free){
+    const F=S.fall,ax=F.axes=F.axes||S.axes||frame(S);S.open=max(0,S.open-dt*.7);S.hug=0;S.out=max(0,S.out-dt);const T=S.t-HANGS;
+    if(T<0){S.c=plus(S.c,[.03*sin(S.t*58)*exp(-S.t*5),-.30,.10],dt/HANGS);if((F.rasp=(F.rasp||.12)-dt)<=0){F.rasp=.16;for(const f of S.feet)if(!f.off)say(S,'rasps',{at:f.at});}}
+    else if(!F.free){
       // (Its middle turns down round the hooks that still hold, and away from the rock; they slip, faster and faster.)
-      const r=plus(S.c,F.p,-1),l=hypot(...r)||1,down=[0,-1,.55],k=unit(cross(r,down));F.k=F.k||k;const s=hypot(...cross(mul(r,1/l),unit(down)));F.w+=dt*(2.2+4.2*s);const w=F.w*dt;F.v+=dt*(.8+5*S.t);const g=[0,-F.v*dt,0];F.p=plus(F.p,g);const c=plus(F.p,turned(r,k,w));F.s=mul(plus(c,S.c,-1),1/dt);S.c=c;for(const a of ['X','Y','Z'])ax[a]=turned(ax[a],k,w);F.k=k;
+      const r=plus(S.c,F.p,-1),l=hypot(...r)||1,down=[0,-1,.55],k=unit(cross(r,down));F.k=F.k||k;const s=hypot(...cross(mul(r,1/l),unit(down)));F.w+=dt*(2.2+4.2*s);const w=F.w*dt;F.v+=dt*(.8+5*T);const g=[0,-F.v*dt,0];F.p=plus(F.p,g);const c=plus(F.p,turned(r,k,w));F.s=mul(plus(c,S.c,-1),1/dt);S.c=c;for(const a of ['X','Y','Z'])ax[a]=turned(ax[a],k,w);F.k=k;
       for(const f of S.feet)if(!f.off)f.at=plus(f.at,g);const top=rock(S,S.c[0],S.c[1])+.55*S.B;if(S.c[2]<top)S.c[2]=top;if((F.rasp=(F.rasp||0)-dt)<=0){F.rasp=.05;for(const f of S.feet)if(!f.off)say(S,'rasps',{at:f.at});}
-      if(S.t>1.05){F.free=true;F.s=[F.s[0]*.6,F.s[1],max(2.6,F.s[2]*.6+1.8)];F.w=max(1.5,min(2.8,F.w));say(S,'drops',{at:S.c});}
-    }else{F.s[1]-=11*dt;S.c=plus(S.c,F.s,dt);for(const a of ['X','Y','Z'])ax[a]=turned(ax[a],F.k,F.w*dt);if(S.t>6.5){go(S,'gone');say(S,'gone',{});}}
+      if(T>SLIPS){F.free=true;F.s=[F.s[0]*.6,F.s[1],max(2.6,F.s[2]*.6+1.8)];F.w=max(1.5,min(2.8,F.w));say(S,'drops',{at:S.c,from:S.feet.filter(f=>!f.off).map(f=>f.at)});}
+    }else{F.s[1]-=11*dt;S.c=plus(S.c,F.s,dt);for(const a of ['X','Y','Z'])ax[a]=turned(ax[a],F.k,F.w*dt);if(!F.down&&T>SLIPS+LANDS){F.down=true;say(S,'below',{at:S.c});}if(S.t>6.5+HANGS){go(S,'gone');say(S,'gone',{});}}
     S.axes=ax;
   }
   const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
@@ -209,16 +218,16 @@ const tickRules=(()=>{
   function again(S,from=null){const n=make(S.q,S.h,from),{events}=S;for(const k of Object.keys(S))delete S[k];Object.assign(S,n,{events});}
   // One more solid at the end of the list of all that sticks in him (near.js: S.more, next); what is there stays. (veteran-layers.js makes that list anew out of copies: nobody finds his own entry in it again.)
   function joins(S,part,F){const e={part,F};let m=S.more;if(!m){S.more=e;return;}while(m.next)m=m.next;m.next=e;}
-  // What is said to you, each line only as it is new, SAID s, then gone: 0: it aims at you (the first `told` times), 1: you are at one of its hooks (as you come to it, three times at most; gone as you leave it; never again once you have broken one), 2: your bullet rang off (twice). now: which one, or -1. An aim goes before all else.
+  // What is said to you, each line only as it is new, SAID s, then gone: 0: it aims at you (the first `told` times), 1: you are at one of its hooks (as you come to it, three times at most; gone as you leave it; never again once you have broken one), 2: your bullet rang off (twice), 3: it is spent (the first `told` times, unless you are at a hook already), 4: it has lost its hold. now: which one, or -1. An aim goes before all else.
   const SAID=4.5;
   function lines(told=3){
-    const L={now:-1,left:0,n:[0,0,0],step(dt,{aims,near,broken,rung}){
+    const L={now:-1,left:0,n:[0,0,0,0,0],step(dt,{aims,near,broken,rung,lies=false,beaten=0}){
       const show=i=>{L.now=i;L.left=SAID;L.n[i]++;};if((L.left-=dt)<=0||L.now===1&&(!near||broken))L.now=-1;
       if(near&&!was.near)wants=true;if(!near||broken)wants=false;
-      if(aims&&!was.aims&&L.n[0]<told)show(0);else if(L.now!==0&&wants&&L.n[1]<3){show(1);wants=false;}else if(L.now<0&&!aims&&rung>was.rung&&L.n[2]<2)show(2);
-      was={aims,near,rung};return L.now;}};let was={aims:false,near:false,rung:0},wants=false;return L;
+      if(beaten>was.beaten)show(4);else if(aims&&!was.aims&&L.n[0]<told)show(0);else if(lies&&!was.lies&&L.n[3]<told&&!near)show(3);else if(L.now!==0&&wants&&L.n[1]<3){show(1);wants=false;}else if(L.now<0&&!aims&&rung>was.rung&&L.n[2]<2)show(2);
+      was={aims,near,rung,lies,beaten};return L.now;}};let was={aims:false,near:false,rung:0,lies:false,beaten:0},wants=false;return L;
   }
-  return {joins,lines,SAID,BIG,HULL,HIP,FOOT,THIGH,HOOK,CUT,SNOUT,OUT,BORE,LIPS,SLIT,HIGH,LOW,PULL,SWING,STRIDE,TURN,SIGN,ARROWS,EACH,FIX,NEAR,ASIDE,STEEP,CALM,HELD,SPARE,SHOT,WIDE,KNOCK,OFF,LIFTS,HOLDS,BREAKS,REEL,FLEES,OWN,own,make,step,footAt,frame,place,inside,barrel,knee,hook,skin,struck,strike,meetsArrow,down,again,good,way,spot,mean,mix,mix3,ease,dot,plus,mul,cross,unit,far,clamp,wrap};
+  return {joins,lines,weak,HANGS,SLIPS,LANDS,SAID,BIG,HULL,HIP,FOOT,THIGH,HOOK,CUT,SNOUT,OUT,BORE,LIPS,SLIT,HIGH,LOW,PULL,SWING,STRIDE,TURN,SIGN,ARROWS,EACH,FIX,NEAR,ASIDE,STEEP,CALM,HELD,SPARE,SHOT,WIDE,KNOCK,OFF,LIFTS,HOLDS,BREAKS,REEL,FLEES,SPENT,DAZED,YET,HURT,OWN,own,make,step,footAt,frame,place,inside,barrel,knee,hook,skin,struck,strike,meetsArrow,down,again,good,way,spot,mean,mix,mix3,ease,dot,plus,mul,cross,unit,far,clamp,wrap};
 })();
 
 // ==================== in a level ====================
@@ -238,7 +247,7 @@ function ironTick(level,list,o={}){
     b.h=(x,y)=>{const i=Math.floor(x/CELL),j=Math.floor(y/CELL),u=x/CELL-i,v=y/CELL-j,a=node(i,j),c=node(i+1,j),e=node(i,j+1),f=node(i+1,j+1);if(a===null||c===null||e===null||f===null)return null;return (a*(1-u)+c*u)*(1-v)+(e*(1-u)+f*u)*v;};
     return b;
   }
-  let all=[];const S={fx:null,rings:0,rung:0,shake:0,rest:0,holds:0,fell:false,told:0,broken:0,hit:0,downs:0,on:0,list:list.slice()},NONE=7.5;
+  let all=[];const S={fx:null,rings:0,rung:0,shake:0,rest:0,holds:0,fell:false,told:0,broken:0,beaten:0,hit:0,downs:0,on:0,list:list.slice()},NONE=7.5;
   let body=null,p=null,room=null,mine=-2,near=null,mute=false,rocks=null,scene_=null,sparks=null,shows=null;
   const on=()=>!body||body.S.here===mine&&!body.S.wait,at=q=>body?[q.x+body.S.at.x,q.y+body.S.at.y,q.z+body.S.at.z]:[q.x,q.y,q.z],here=P=>body?{x:P[0]-body.S.at.x,y:P[1]-body.S.at.y,z:P[2]-body.S.at.z}:{x:P[0],y:P[1],z:P[2]};
   // ---------- heard: from its side, less far off ----------
@@ -271,7 +280,7 @@ function ironTick(level,list,o={}){
       const T=b.S,e=b.e=b.e||{sees:(a,c)=>sees(b,a,c),rock:q=>rocks(...b.world(q)),lands:(q,d)=>{const P=b.world(q),n=grad(P,.3),s=surface(here(P),{x:n[0],y:n[1],z:n[2]});return {in:s.kind==='bronze'?'iron':s.kind==='wood'?'wood':'rock',n:b.into(n)};}};
       e.at=b.own(y.P);e.line=y.line.map(b.own);e.you=y.on?e.at:null;e.holds=S.holds;e.calm=c;e.move=tell&&tell.on?tell.q:null;e.rest=S.rest;e.busy=other||all.some(a=>a!==b&&a.S&&(a.S.st==='sign'||a.S.st==='fires'||a.S.darts.length));R.step(T,dt,e);
       for(const v of T.events.splice(0))tells(b,v);
-      if(o.again&&T.st==='gone'&&T.t>o.again-6.5&&hypot(e.at[0]-(b.q.from||[0,0])[0],e.at[1]-(b.q.from||[0,0])[1])>8){b.S=null;b.comes=true;}
+      if(o.again&&T.st==='gone'&&T.t>o.again-7.3&&hypot(e.at[0]-(b.q.from||[0,0])[0],e.at[1]-(b.q.from||[0,0])[1])>8){b.S=null;b.comes=true;}
     }
     // Nobody stands on it: it shakes, and one slides off.
     const w=p.ground?whose({x:p.x,y:p.y-.05,z:p.z},.25):null;S.on=w?S.on+dt:0;if(w&&S.on>.45){S.on=0;const g=grad(at({x:p.x,y:p.y+.8,z:p.z}),.3),l=hypot(g[0],g[2])||1;w.S.vr+=2.2;w.S.vh+=1.6;say('shrug',.8,w.world(w.S.c));Object.assign(p,{vx:g[0]/l*2.6+(random()-.5),vy:2.2,vz:g[2]/l*2.6,ground:false,grace:0,jumpWait:0,fling:true,ropeFling:true,skid:false,sliding:false});}
@@ -287,15 +296,18 @@ function ironTick(level,list,o={}){
     else if(v.type==='sign'){say('sign',1,P);S.told++;S.shake=max(S.shake,.35/(1+d*.12));}
     else if(v.type==='fix')say('fix',.9,P);
     else if(v.type==='shot'){say('shot',1,P,{pitch:.97+.05*v.i});S.shake=max(S.shake,.8/(1+d*.10));}
-    else if(v.type==='down'){S.downs++;say('down',1,P);if(sparks)sparks(here(P));}
+    else if(v.type==='down'){S.downs++;say('down',1,P);if(v.to){say('land',.8,b.world(v.to),{wait:.16});S.shake=max(S.shake,.5);}if(sparks)sparks(here(P));}
+    else if(v.type==='spent'){say('spent',1,P);S.shake=max(S.shake,.4/(1+d*.12));}
     else if(v.type==='hit'){S.hit++;knock(b,D);say('hit',1);S.shake=1.4;}
     else if(v.type==='land'){say(v.in==='iron'?'ping':'land',1,P);if(v.in==='rock')bits(P,n,22,5,{size:.06,life:1.3,speed:3.2});else if(sparks)sparks(here(P));bits(P,n,8,0,{size:.03,life:1.1,speed:3,tint:IRON()});S.shake=max(S.shake,1.1/(1+d*.3));}
     else if(v.type==='shut')say('shut',.7,P);
     else if(v.type==='cracks'){say('crack',1,P);bits(P,b.Z,10,4,{size:.04,life:1.1,speed:2.4});bits(b.world(v.cut),b.Z,8,0,{size:.03,life:1.2,speed:2.2,tint:FRESH()});S.shake=max(S.shake,.6);}
     else if(v.type==='breaks'){S.broken++;say('break',1,P);bits(P,b.Z,18,6,{size:.05,life:1.3,speed:3.2});for(const t of [IRON(),FRESH(),FRESH()])bits(b.world(v.cut),b.Z,8,0,{size:.045,life:1.5,speed:3.2,tint:t});S.shake=max(S.shake,1.1);}
-    else if(v.type==='loses'){say('loses',1,P);S.shake=max(S.shake,.8);}
+    else if(v.type==='loses'){S.beaten++;say('loses',1,P,{wait:R.HANGS});S.shake=max(S.shake,1.3);}
     else if(v.type==='rasps'){if(d<30)bits(P,b.Z,2,1,{size:.05,life:1.2,speed:2.2});}
-    else if(v.type==='drops')say('falls',1,null,{wait:1.7});
+    else if(v.type==='drops'){say('falls',1,null,{wait:R.LANDS});S.shake=max(S.shake,1.2);for(const q of v.from||[])bits(b.world(q),b.Z,26,8,{size:.09,life:1.9,speed:3.4});}
+    // (It comes down far below: he himself feels it, and dust runs off his wall round you.)
+    else if(v.type==='below'){S.shake=max(S.shake,1.5);const q=b.own(at({x:p.x,y:p.y,z:p.z}));for(let i=0;i<7;i++){const x=q[0]+(random()-.5)*7,y=q[1]+1.5+random()*4,z=b.h(x,y);if(z!==null)bits(b.world([x,y,z+.1]),b.Z,3,2,{size:.05,life:1.5,speed:.7});}}
     if(b.look)b.look.tell(v);
   }
   // Knocked off the wall: along the arrow's way, a little out and up; one can catch it again.
@@ -325,7 +337,7 @@ function ironTick(level,list,o={}){
     S.rung++;S.rings=5;if(shows)shows.none();say('ping',1,h.at,{v:max(.5,heard(1,h.at).v),pitch:.92+.16*random()});if(b.look)b.look.tell({type:'rings',at:b.own(h.at)});return false;
   }
   // ---------- the play ----------
-  const LINES=['Its slit opens: it aims at you. Out of its line, or shoot the arrows','Strike a hook: twice, and it breaks. Two broken: it falls','Bullets do nothing to it. Shoot its arrows, break two of its hooks'],demo=level.demo;
+  const LINES=['Its slit opens: it aims at you. Out of its line, or shoot an arrow','Strike a hook: twice, and it breaks. Two broken: it falls','Bullets do nothing to it. Shoot its arrows, break two of its hooks','It is spent, its hooks glow: go and strike one','It has lost its hold. The way is free'],demo=level.demo;
   const joined=new Set();
   function raise(){
     for(const b of all)if(b.look)b.look.gone();all=S.list.map(one);for(const b of all){b.S=null;if(scene_&&typeof tickLook!=='undefined'&&(level.world||level.outside))b.look=tickLook(scene_,level,b);}
@@ -339,7 +351,7 @@ function ironTick(level,list,o={}){
     const own=level.hints.length-5,part=level.part;level.hints.splice(own,0,...LINES);const says=R.lines(o.told),atHook=()=>on()&&all.some(b=>{const T=b.S;if(!T||T.st==='falls'||T.st==='gone'||T.st==='comes')return false;const q=b.own(at({x:p.x,y:p.y+1.2,z:p.z}));return T.feet.some(f=>!f.off&&R.far(f.at,q)<2.3);});
     level.part=a=>says.now>=0?own+says.now:part(a);const urgent=level.urgent;level.urgent=()=>!!(urgent&&urgent())||says.now>=0;/* (before the gun's own line, too: else nobody who shoots at it reads what does nothing) */
     let last=typeof performance!=='undefined'?performance.now():0,clock=0;
-    return Object.assign(Object.create(base),{ticks:level.ticks,update(dt){base.update(dt);step(dt);says.step(dt,{aims:on()&&threat(),near:atHook(),broken:S.broken>0,rung:S.rung});},
+    return Object.assign(Object.create(base),{ticks:level.ticks,update(dt){base.update(dt);step(dt);says.step(dt,{aims:on()&&threat(),near:atHook(),broken:S.broken>0,rung:S.rung,lies:on()&&all.some(b=>b.S&&b.S.st==='spent'),beaten:S.beaten});},
       key(code){if(code==='Minus')for(const b of all){b.S=null;b.comes=false;}return base.key(code);},
       halt(){if(base.halt)base.halt();if(typeof audio!=='undefined'&&audio.partLoop)audio.partLoop('tick',null,0);},
       view(camera){base.view(camera);const now=performance.now(),dt=min(.1,max(0,now-last)/1000);last=now;clock+=dt;if(S.shake>.01){const k=S.shake,t=clock*47;camera.position.x+=sin(t)*k*.02;camera.position.y+=sin(t*1.31+1)*k*.026;camera.rotation.z+=sin(t*.9)*k*.010;}
