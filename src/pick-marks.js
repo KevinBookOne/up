@@ -301,14 +301,17 @@ const pickMarks=(()=>{
       U.now.value=clock;U.heads.value.set(segs%SEGS,hits%HITS);U.dim.value=day?1-.78*day.y:look.U.sun?.26:.55;
       if(own){const s=own.U.sun.value,c=own.U.sunCol.value,k=own.U.skyCol.value;S.copy(s).transformDirection(inv.copy(level.world.cubes.U.here.value).invert());U.sunny.value.set(S.x,S.y,S.z,.42*c.y/max(.02,k.y));}
       glow.visible=warm>0||clock-hot<HOT;if(warm>0)warm--;
+      if(all){all=moved=false;used=0;data.updateRanges.length=0;data.needsUpdate=true;}if(moved){moved=false;used=0;/* (what else is new is among them) */alive(touch);}
       if(used){for(let i=0;i<used;i++)data.updateRanges.push(slots[i]);used=0;data.needsUpdate=true;}
     }
-    const whole=()=>{used=0;data.updateRanges.length=0;data.needsUpdate=true;};
+    let all=false,moved=false;const whole=()=>{all=true;used=0;data.updateRanges.length=0;data.needsUpdate=true;};
+    // JERKS: f(first corner, how many), for each mark that is still to be seen (LIFE): in their rings they lie one beside the other. While his hand turns all marks go along in every step: all there can ever be are 3.3 MB for the card, each picture.
+    function alive(f){const t=clock-LIFE-1,is=(k,n)=>{for(let j=0;j<n;j++)if(buf[(k+j)*STRIDE+14]>max(0,t))return true;return false;};for(let i=0;i<min(hits,HITS);i++)if(is(i*ONE,ONE))f(i*ONE,ONE);f(HITS*ONE,SPOTS*ONE);for(let i=0;i<min(segs,SEGS);i++)if(is(FIRST+i*PER,PER))f(FIRST+i*PER,PER);}
     function clear(){buf.fill(0);tileOf.fill(-1);hits=segs=0;hot=-9;for(const h of hands){h.on=false;h.bit=null;h.k=-1;}geo.setDrawRange(0,HITIDX);whole();}
     function move(e){
       const b=buf,spin=(o,x0,y0,z0)=>{const x=b[o],y=b[o+1],z=b[o+2];b[o]=e[0]*x+e[4]*y+e[8]*z+x0;b[o+1]=e[1]*x+e[5]*y+e[9]*z+y0;b[o+2]=e[2]*x+e[6]*y+e[10]*z+z0;};
-      for(let k=0;k<CORNERS;k++){const o=k*STRIDE;if(!b[o+14])continue;spin(o,e[12],e[13],e[14]);spin(o+3,0,0,0);spin(o+6,0,0,0);}
-      for(const h of hands){h.on=false;if(!h.bit)continue;const {at,n}=h.bit,x=at.x,y=at.y,z=at.z,u=n.x,v=n.y,w=n.z;at.set(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]);n.set(e[0]*u+e[4]*v+e[8]*w,e[1]*u+e[5]*v+e[9]*w,e[2]*u+e[6]*v+e[10]*w);}whole();
+      alive((first,n)=>{for(let k=first;k<first+n;k++){const o=k*STRIDE;if(!b[o+14])continue;spin(o,e[12],e[13],e[14]);spin(o+3,0,0,0);spin(o+6,0,0,0);}});
+      for(const h of hands){h.on=false;if(!h.bit)continue;const {at,n}=h.bit,x=at.x,y=at.y,z=at.z,u=n.x,v=n.y,w=n.z;at.set(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]);n.set(e[0]*u+e[4]*v+e[8]*w,e[1]*u+e[5]*v+e[9]*w,e[2]*u+e[6]*v+e[10]*w);}moved=true;
     }
     return {mesh,glow,bright,on,scratch,update,draw,clear,move,data,buf,hands,get hits(){return hits;},get segs(){return segs;},get clock(){return clock;}};
   }

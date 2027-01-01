@@ -17,7 +17,7 @@ const CITY_MAP={
     last:{at:[-50,30],size:[30,28,60]},
     falling:{at:[-70,1],size:[24,26,80],breaks:34,tilt:52}, // It breaks at this height; what is above turns this far, over its eastern edge, and lies against the tower's terrace (62 m): a slope of 38 degrees, 2 m beside the last roof.
     needle:{at:[58,-34],size:[18,18,84]},
-    pair:{at:[[-46.5,-86],[2.5,-86]],size:[22,22,56],tilt:14}
+    pair:{at:[[-34.25,-64.8],[-9.75,-107.2]],size:[22,22,56],tilt:14,turn:60} // turn: about y, each about its own middle: so they stand, seen from the hill, as in picture 2
   },
   cables:[[[-11,67,71],[-37,61,43]],[[56,84.5,-28],[21,63,-15]],[[9,179,0],[286,28,0]]],
   // x, y, z. easy: on foot up the street, then once round the tower. quick: the needle. hidden: under the ground and up inside the tower.

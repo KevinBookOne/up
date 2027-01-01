@@ -5,17 +5,20 @@ const CITY={
   id:'city',name:'The big buildings',pic:C_+'3.jpg',at:'50% 40%',
   say:'An old city that everybody forgot. Grass grows over everything, some buildings have fallen, and one tower is higher than all the others. You climb it.',
   buttons:[],
-  map:['The map','docs/report/pics/city-map.jpg','docs/concepts/city/map.html','Turn it, walk it','a first plan, nothing is built before you say yes'],
-  parts:[['The look','r'],['The map','w'],['Grey city','x'],['The street','x'],['The roofs','x'],['A building falls','x'],['The tower','x'],['Creatures','x']],
-  partWords:{r:'chosen',w:'waits for your yes',x:'not begun'},
+  map:['The map','docs/report/pics/city-map.jpg','docs/concepts/city/map.html','Turn it, walk it','approved on 1 January 2027: the city is being built like this'],
+  parts:[['The look','r'],['The map','r'],['The street','h'],['The roofs','h'],['A building falls','h'],['The tower','h'],['Plants and sky','h'],['Creatures','x']],
+  partWords:{r:'chosen',h:'being built',x:'not begun'},
   // The way through it, place by place: [name, what happens, picture].
   course:['The way in four pictures','once around the tower, always higher',[
     ['1. The hill','Evening. You see the whole city, and the tower above all. Its foot is bare: nobody can climb it.',C_+'2.jpg'],
     ['2. The street','Deep between the houses. Up through a broken house, and over its other half that fell across the street.',C_+'1.jpg'],
     ['3. The roofs','A meadow, a leaning house, a torn one: from roof to roof round the tower.',C_+'3.jpg'],
     ['4. It falls','The giant walks past. A house breaks and falls against the tower: there is your way up.',C_+'4.jpg']]],
-  now:[],
-  next:['You say yes to the map, or what to move','The whole city in grey: you try whether it is fun to climb','Then many builders at once: one for each building, the tower in the middle the biggest','Creatures last'],
+  now:[
+    ['The first version','All houses stand, and the way goes from the hill to the top of the tower. The round trees and the plain grey houses behind are not done yet','b',C_+'first.jpg'],
+    ['One builder for each house','Each one makes its house better now: broken floors, rooms, grass and creepers, so that it looks like your four pictures','b'],
+    ['The plants and the sky','Real trees, bushes and grass, the evening sky, the mist and the rest of the city','b']],
+  next:['You climb it: is it fun?','House by house gets its real look','Creatures and mechanisms last: you place them'],
   bible:[
     {name:'Environment',groups:[['The four pictures you chose',[
       ['The hill outside','Evening light, the giant far behind',C_+'2.jpg'],['The deep street','A fallen building over your head, a small river in the grass',C_+'1.jpg'],['The meadow roofs','Blue haze, mist between the houses, bridges and cables',C_+'3.jpg'],['The falling building','Dust, birds, a dark sky',C_+'4.jpg']]]]},
