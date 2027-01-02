@@ -129,38 +129,64 @@ const darkForm=(()=>{
 const darkStuff=(()=>{
   const HIM=`uniform sampler2D nearMap;uniform mat4 nearMat;varying vec3 vF,vW;
     float sunny(vec3 n){float s=shadowed(vW+n*4.+sun*30.,3.);vec3 q=(nearMat*vec4(vF+n*.12,1.)).xyz;if(s<.01||q.x<.01||q.x>.99||q.y<.01||q.y>.99||q.z>1.)return s;float a=0.,t=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283;for(int i=0;i<8;i++){float r=sqrt((float(i)+.5)/8.)*2.6/2048.,b=t+float(i)*2.39996;a+=step(q.z-.0006,texture2D(nearMap,q.xy+vec2(cos(b),sin(b))*r).r);}return s*a/8.;}
-    vec3 dLight(vec3 n,float open){return giantLight(vW,n,open,sunny(n)*smoothstep(-.1,.25,dot(n,sun)+.1));}
-    vec3 dGloss(vec3 n,vec3 to,float w){vec3 r=reflect(-to,n);float s=max(0.,dot(r,sun));return w*(sunCol*sunny(n)*(.9*pow(s,40.)+.10*pow(s,8.))+skyCol*.10*pow(1.-max(0.,dot(n,to)),3.));}
-    vec3 finish(vec3 c){return show(air(c,vW));}`;
+    float lit_=-1.;float seen(vec3 n){if(lit_<0.)lit_=sunny(n);return lit_;}
+    vec3 dLight(vec3 n,float open){return giantLight(vW,n,open,seen(n)*smoothstep(-.1,.25,dot(n,sun)+.1));}
+    vec3 dWet(vec3 n,vec3 to){vec3 r=reflect(-to,n);return sunCol*seen(n)*1.5*pow(max(0.,dot(r,sun)),70.)+giantLight(vW,r,1.,0.)*.9*pow(smoothstep(.35,1.,r.y),2.);}
+    vec3 dGloss(vec3 n,vec3 to,float w){vec3 r=reflect(-to,n);float s=max(0.,dot(r,sun));return w*(sunCol*seen(n)*(.9*pow(s,40.)+.10*pow(s,8.))+skyCol*.10*pow(1.-max(0.,dot(n,to)),3.));}
+    vec3 finish(vec3 c){return show(air(c,vW));}
+    #define EYE_G (.10*smoothstep(.40,.74,night))
+    #define EYE_K 90.
+    #define WET .30
+`;
   const LEG=N=>`varying vec3 vF,vW;${N?N.GLSL:''}
-    ${N?'vec3 dLight(vec3 n,float open){return dnLight(vW,n,open,1.);}vec3 dGloss(vec3 n,vec3 to,float w){return w*dnGloss(vW,n,to);}vec3 finish(vec3 c){return dnAir(c,distance(vW,cameraPosition));}'
-    :'const vec3 sun=vec3(.5013,.6016,-.6217);vec3 dLight(vec3 n,float open){return vec3(1.22,1.02,.72)*max(0.,dot(n,sun))+mix(vec3(.17,.145,.105),vec3(.24,.30,.37),n.y*.5+.5)*open;}vec3 dGloss(vec3 n,vec3 to,float w){float s=max(0.,dot(reflect(-to,n),sun));return w*vec3(1.2,1.,.7)*pow(s,40.);}vec3 finish(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}'}`;
+    
+    // EYE_G, EYE_K: how much better an eye used to the dark sees little light, and where that ends; WET: how much of the sky its wet skin gives back (by the night's own scale; else by day).
+    #define EYE_G ${N?'4.0':'.10'}
+    #define EYE_K 90.
+    #define WET ${N?'1.':'.30'}
+    ${N?'vec3 dLight(vec3 n,float open){return dnLight(vW,n,open,1.);}vec3 dGloss(vec3 n,vec3 to,float w){return w*dnGloss(vW,n,to);}vec3 dWet(vec3 n,vec3 to){vec3 r=reflect(-to,n);float i=dnIn(vW);vec3 c=vec3(.52,.66,.95)*1.5*pow(max(0.,dot(r,dnMoon)),60.)+vec3(.150,.192,.282)*1.5*pow(smoothstep(.35,1.,r.y),2.)+vec3(1.6,1.2,.75)*i*pow(max(0.,dot(r,dnTo)),50.);if(dnFlash.w>.004){vec3 v=dnFlash.xyz-vW;float d=length(v);c+=vec3(3.,1.8,.8)*dnFlash.w*pow(max(0.,dot(r,v/d)),40.)/(1.+d*d*.06);}return c;}vec3 finish(vec3 c){return dnAir(c,distance(vW,cameraPosition));}'
+    :'const vec3 sun=vec3(.5013,.6016,-.6217);vec3 dLight(vec3 n,float open){return vec3(1.22,1.02,.72)*max(0.,dot(n,sun))+mix(vec3(.17,.145,.105),vec3(.24,.30,.37),n.y*.5+.5)*open;}vec3 dGloss(vec3 n,vec3 to,float w){float s=max(0.,dot(reflect(-to,n),sun));return w*vec3(1.2,1.,.7)*pow(s,40.);}vec3 dWet(vec3 n,vec3 to){return dGloss(n,to,1.);}vec3 finish(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}'}`;
   const NOISE=`float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
     float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1.,0.,0.)),f.x),mix(h3(i+vec3(0.,1.,0.)),h3(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h3(i+vec3(0.,0.,1.)),h3(i+vec3(1.,0.,1.)),f.x),mix(h3(i+vec3(0.,1.,1.)),h3(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}`;
   const B=darkForm.BONES,WIDE=B*3+2,HOLD=`uniform highp sampler2D bones;uniform mat4 here;`;
   // (Skinned: each corner by up to four bones; its fingers bend with `curl`.)
-  const BODY_V=`precision highp sampler2D;${HOLD}attribute vec4 bone,part,q;attribute float which;varying vec3 vF,vW,vN,vP;varying vec4 vQ,vL;
+  const BODY_V=`precision highp sampler2D;${HOLD}attribute vec4 bone,part,q;attribute float which;varying vec3 vF,vW,vN,vP;varying vec4 vQ,vL;varying mat3 vM;varying float vH;
     void main(){int w=int(which+.5);vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.);for(int i=0;i<4;i++){if(part[i]<=0.)continue;int o=int(bone[i]+.5)*3;a+=part[i]*texelFetch(bones,ivec2(o,w),0);b+=part[i]*texelFetch(bones,ivec2(o+1,w),0);c+=part[i]*texelFetch(bones,ivec2(o+2,w),0);}
       vec3 p=position,n=normal;int h=int(bone.x+.5)-11;if(h>=0&&h<4){float k=texelFetch(bones,ivec2(${B*3},w),0)[h]*q.w;float s=sin(k*1.3),d=cos(k*1.3),y=p.y-.045,z=p.z-.024;if(y>0.){p.y=.045+y*d+z*s*.0;p.z=.024+z*d-y*s*.85;}}
-      vec4 v=vec4(p,1.);vec4 f=modelMatrix*vec4(dot(a,v),dot(b,v),dot(c,v),1.);vF=f.xyz;vW=(here*f).xyz;vN=mat3(here)*(mat3(modelMatrix)*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n)));vP=position;vQ=q;vL=texelFetch(bones,ivec2(${B*3+1},w),0);gl_Position=projectionMatrix*viewMatrix*f;}`;
+      vec4 v=vec4(p,1.);vec4 f=modelMatrix*vec4(dot(a,v),dot(b,v),dot(c,v),1.);vF=f.xyz;vW=(here*f).xyz;vN=mat3(here)*(mat3(modelMatrix)*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n)));vM=mat3(here)*mat3(modelMatrix)*transpose(mat3(a.xyz,b.xyz,c.xyz));vH=h>=0&&h<4?1.:0.;vP=position;vQ=q;vL=texelFetch(bones,ivec2(${B*3+1},w),0);gl_Position=projectionMatrix*viewMatrix*f;}`;
   // vL: [how far out of its crack, how wide its eyes, how shut, dice].
-  const BODY_F=env=>env+NOISE+`varying vec3 vN,vP;varying vec4 vQ,vL;uniform float glint;
-    void main(){vec3 n=normalize(vN),to=normalize(cameraPosition-vW);if(dot(n,to)<0.)n=-n;float away=distance(vF,cameraPosition),fine=1.-smoothstep(2.,8.,away),what=vQ.x;vec3 col;float w=.55,open=1.;
+  // LIT: how much of it one sees from near (2.5 m and less; from 8 m on it is a black shadow, as ever): 1: ribs, fingers and face are read; .55: only just.
+  const LIT=1.00;
+  const BODY_F=env=>env+NOISE+`varying vec3 vN,vP;varying vec4 vQ,vL;varying mat3 vM;varying float vH;uniform float glint;
+    void main(){vec3 n=normalize(vN),to=normalize(cameraPosition-vW);if(dot(n,to)<0.)n=-n;float away=distance(vW,cameraPosition),fine=1.-smoothstep(2.,8.,away),what=vH>.5?(vQ.x>1.5?3.:0.):vQ.x;vec3 col;float w=.55,open=1.;
       if(what>.5&&what<1.5){   // an eye: nearly all pupil; it throws the light back
         float lid=mix(.34,1.0,vL.y*vL.y)*(1.-vL.z),h=vQ.z>0.?vQ.z*1.45:-vQ.z*.95;if(h>lid){col=vec3(.030,.028,.027)*(.7+.6*n3(vP*400.));gl_FragColor=vec4(finish(col*dLight(n,1.)),1.);return;}
         float d=vQ.y,pup=smoothstep(.60-.12*vL.y,.68-.12*vL.y,d),rim=smoothstep(.40,.60,d)*(1.-pup);vec3 g=mix(vec3(.50,.45,.15),vec3(.96,.92,.58),smoothstep(.62,.84,d)*(.82+.18*n3(vP*300.)));
         col=rim*vec3(.16,.11,.035)*(dLight(n,1.)+.05)+pup*g*(.58+.42*vL.y)*glint*(.78+.22*max(0.,dot(normalize(vN),to)));col+=dGloss(n,to,.7);gl_FragColor=vec4(finish(col),1.);return;}
-      vec3 P=vP*(1.+.06*vL.w);float a=n3(P*38.+vL.w*9.),b=n3(P*120.),c=n3(P*vec3(420.,300.,420.));
+      float near=(1.-smoothstep(2.5,8.,away))*${LIT.toFixed(2)};vec3 dig=vec3(0.);float hole=0.,film=.5;vec3 P=vP*(1.+.06*vL.w);float a=n3(P*38.+vL.w*9.),b=n3(P*120.),c=n3(P*vec3(420.,300.,420.));
       if(what>2.5){col=mix(vec3(.105,.092,.070),vec3(.045,.038,.032),a*.7+.3*b);w=.9;}
       else if(what>1.5){col=mix(vec3(.022,.018,.017),vec3(.040,.030,.026),a);w=.35;}
       else{
         // Black skin: dull soot in its folds, a thin grease where it is stretched; grey and scaly where it rubs on the rock.
         float pale=clamp(vQ.y*1.15+(a-.5)*.5*step(.05,vQ.y),0.,1.),scar=smoothstep(.71,.76,n3(P*vec3(26.,9.,26.)+vL.w*3.));
         col=mix(vec3(.0125,.0118,.0125),vec3(.0285,.0262,.0250),a*.75+.25*b);col=mix(col,vec3(.090,.078,.064)*(.6+.8*c),pale*.72);col=mix(col,vec3(.055,.044,.040),scar*.6);w=.62*(1.-pale*.7)*(.5+b);open=.70+.30*a;
-        vec3 g=vec3(n3(P*210.+vec3(.6,0.,0.))-n3(P*210.-vec3(.6,0.,0.)),n3(P*210.+vec3(0.,.6,0.))-n3(P*210.-vec3(0.,.6,0.)),n3(P*210.+vec3(0.,0.,.6))-n3(P*210.-vec3(0.,0.,.6)));n=normalize(n+g*.42*fine);}
+        // From near: what is under the skin. Ribs and backbone, folds round the eyes, its mouth; sinews on the back of a hand, creases on the fingers. (dig: which way the skin leans, in its own axes; hole: how deep in a fold.)
+        if(near>.01){vec3 q=vP;float X=abs(q.x),S=sign(q.x);
+          if(vH<.5){float on=1.-smoothstep(.062,.080,X),rib=smoothstep(-.030,.020,q.y)*(1.-smoothstep(.13,.18,q.y))*smoothstep(.016,.032,X)*on,f=(q.y+X*.55-q.z*.25)*216.66;dig-=vec3(.55*S,1.,-.25)*rib*.62*cos(f);hole=max(hole,rib*(.5+.5*sin(f)));
+            float back=smoothstep(.0,.03,q.z)*(1.-smoothstep(.006,.015,X))*step(abs(q.y),.235),e=q.y*184.8;dig.y+=back*.40*sin(e);hole=max(hole,back*(.5-.5*cos(e))*.45);
+            vec3 v=vec3(X,q.y,q.z)-vec3(.0315,.3345,.0225);float d=length(v),r=smoothstep(.0205,.024,d)*(1.-smoothstep(.026,.038,d))*step(.24,q.y);vec3 o=v/max(d,.001);o.x*=S;dig-=o*r*.60*cos(d*1000.+3.*a);hole=max(hole,max(r*(.5+.5*sin(d*1000.+3.*a))*.6,1.-smoothstep(.0190,.0225,d)));
+            float m=q.z+.0105+.05*max(0.,q.y-.335)+.0012*sin(q.y*620.),k=smoothstep(.285,.300,q.y);hole=max(hole,k*(1.-smoothstep(.0008,.0030,abs(m))));dig.z+=k*.9*(smoothstep(.0,.0035,m)-smoothstep(.0035,.008,m));}
+          else{float r=length(q.xy),t=atan(q.x,q.y+.004),w=smoothstep(.008,.022,r)*(1.-smoothstep(.050,.064,r))*smoothstep(.014,.024,q.z);vec4 u=(vec4(t)-vec4(-.66,-.22,.19,.62))/.12,y=exp(-u*u);dig-=vec3(cos(t),-sin(t),0.)*w*dot(y*u,vec4(-1.15));hole=max(hole,w*(1.-min(1.,dot(y,vec4(1.))))*.75);
+            float j=smoothstep(.052,.062,r)*step(what,.5);dig.xy-=q.xy/max(r,.001)*j*.38*cos(r*1150.+4.*a);hole=max(hole,j*.55*(.5+.5*sin(r*1150.+4.*a)));}
+          dig*=min(1.,near);film=smoothstep(.34,.70,n3(vP*vec3(46.,30.,46.)+vL.w*7.))*(1.-hole*.8);}
+        vec3 g=vec3(n3(P*210.+vec3(.6,0.,0.))-n3(P*210.-vec3(.6,0.,0.)),n3(P*210.+vec3(0.,.6,0.))-n3(P*210.-vec3(0.,.6,0.)),n3(P*210.+vec3(0.,0.,.6))-n3(P*210.-vec3(0.,0.,.6)));n=normalize(n+vM*(dig+g*.30*fine));}
       vec3 l=dLight(n,open);
       // (Fine down along its edge takes the light: so one sees its shape against the dark.)
-      float edge=pow(1.-max(0.,dot(n,to)),3.2);vec3 o=col*l+dGloss(n,to,w*.30)+l*edge*.030*(what<.5?1.:.4);if(what>1.5&&what<2.5)o+=l*vec3(.05,.018,.010)*.5;gl_FragColor=vec4(finish(o),1.);}`;
+      float edge=pow(1.-max(0.,dot(n,to)),3.2);
+      // (From near: the cold sky along its edges, most on what looks up; wet, narrow glints, torn by its pores, that wander as it moves; none of it in its folds. Then what an eye used to the dark makes of it: little light is seen better, much light stays as it is: so lamp, fire and flash fall on its form and never make it grey.)
+      vec3 wet=vec3(0.);float dry=1.-.88*hole,F=1.-max(0.,dot(n,to));
+      if(near>.01&&(what<.5||what>1.5&&what<2.5)){if(what>.5)col*=.55+.9*smoothstep(.25,.75,n3(vP*vec3(70.,170.,70.)));col*=mix(1.,dry*1.25,min(1.,near));w*=mix(1.,dry,min(1.,near));edge*=dry;wet=near*WET*dry*(l/(1.+2.5*l.g)*.66*pow(F,3.2)*(.25+.75*smoothstep(-.5,.6,n.y))*(.40+1.2*b)+(.20+film)*dWet(n,to)*(.22+.60*pow(F,4.))*(.20+1.6*c));}
+      vec3 o=wet+col*l+dGloss(n,to,w*.30)+l*edge*.030*(what<.5?1.:.4);if(what>1.5&&what<2.5)o+=l*vec3(.05,.018,.010)*.5;if(near>.01&&what<3.5){float y=dot(o,vec3(.3,.5,.2));o*=1.+near*EYE_G/(1.+EYE_K*y);}gl_FragColor=vec4(finish(o),1.);}`;
   // Their eyes from afar: a soft glint each, never smaller than one can see. one: [place, how bright], way: where it looks.
   const EYES_V=`attribute vec4 one;attribute vec4 way;varying vec2 u;varying float k,s;
     void main(){u=position.xy;vec3 p=(modelMatrix*vec4(one.xyz,1.)).xyz,to=cameraPosition-p;float far=length(to);to/=max(.01,far);vec3 d=normalize(mat3(modelMatrix)*way.xyz);float f=smoothstep(.10,.75,dot(d,to));k=one.w*f*(1.-smoothstep(44.,60.,far));s=smoothstep(3.5,9.,far);

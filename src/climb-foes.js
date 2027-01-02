@@ -510,21 +510,22 @@ function foeCrowd(scene,pack,{shade=()=>1}={}){
   return {bodies:[{frame}],draw,get shown(){return shown;}};
 }
 // heard(at): the pack's events since the last call, at: your middle. feet: audio.creatureFeet's. shade(q,c): how light it is at q. Those that grab get on the cover.
-function foeHeard({pack,p,fight,cover,feet,shade=()=>1}){
+// left (SMALL): {pop(e), hurt(e)}: another way to draw what flies off one, in place of burst.js's pieces and the sparks (veteran-foes-look.js).
+function foeHeard({pack,p,fight,cover,feet,shade=()=>1,left=null}){
   const V=THREE.Vector3,{sin,cos,min,max,hypot}=Math;
   const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);},voice=(k,...a)=>{if(typeof audio!=='undefined'&&audio.latch)audio.latch[k](...a);};
   return at=>{
     for(const e of pack.events.splice(0)){
-      const {type,c,at:w}=e;if(type==='burst'){popFoe({at:w,feet:e.feet,n:e.n,size:e.size,lit:shade(w,c)});continue;}
+      const {type,c,at:w}=e;if(type==='burst'){if(left)left.pop(e);else/* SMALL */ popFoe({at:w,feet:e.feet,n:e.n,size:e.size,lit:shade(w,c)});continue;}
       const o=pack.where(c),d=hypot(o[0]-at[0],o[1]-at[1],o[2]-at[2]),loud=min(1,1.6/(1+d*.35)),pan=max(-1,min(1,((o[0]-p.x)*cos(p.yaw)-(o[2]-p.z)*sin(p.yaw))/(d+.5)));
       if(type==='step'){if(feet)feet.step(c,c.steps,o[0]-at[0],o[1]-at[1],o[2]-at[2],p.yaw);}
       else if(type==='warn'||type==='aggro')voice('chitter',pan,loud*(type==='warn'?2:3));
       else if(type==='leap')voice('hop',pan);
       else if(type==='grab'){cover.jumpOn('small',c);}
       else if(type==='land'){if(c.wait>.6)voice('thud');}
-      else if(type==='hurt'){fight.spark(new V(...w),'flesh',12);say('hit');}
+      else if(type==='hurt'){if(left)left.hurt(e);else/* SMALL */ fight.spark(new V(...w),'flesh',12);say('hit');}
       // (quiet: not by you.)
-      else if(type==='kill'){swellFoe({at:w,until:c.pop});if(!e.quiet){fight.spark(new V(...w),'flesh',12);say('hit');}}
+      else if(type==='kill'){swellFoe({at:w,until:c.pop});if(!e.quiet){if(left)left.hurt(e);else/* SMALL */ fight.spark(new V(...w),'flesh',12);say('hit');}}
     }
   };
 }

@@ -351,6 +351,7 @@ function latchCover(o={}){
       if(model.hub)model.hub.visible=false;
       return {kind,scene,shd,model,box};
     }
+    if(o.small){const own=o.small({hubH:.05,kneeH:.12,r0:.034,webEdge:.84,webDip:.42,curl:.1});scene.add(own.mesh);return {kind,scene,shd,own};}// SMALL: another skin over the same pose (veteran-foes-look.js)
     const m=latchModel.build(latchModel.material({seed:rand()*100,layer:true,light:[.25,.5,1],scale:34,tone:.95}),
       {hubH:.05,kneeH:.12,r0:.034,saddle:.062,webEdge:.84,webDip:.42,curl:.1,unit:RS});
     scene.add(m.mesh);
@@ -433,7 +434,7 @@ function latchCover(o={}){
   }
   function placeSmall(c,feet){
     const w=c.w,B=c.body;
-    latchModel.pose(B.m,w,map,feet,{flat:.55});
+    if(B.own)B.own.pose(w,map,feet);else/* SMALL */ latchModel.pose(B.m,w,map,feet,{flat:.55});
     B.shd.position.set(...map(w.x,w.y,.16));B.shd.lookAt(0,0,0);
     const s=w.reach*RS*2.6;B.shd.scale.set(s,s,1);
   }

@@ -126,8 +126,10 @@ function bronzeMouth(level,list,o={}){
   function march(b,x,y,F){let z=7;for(let k=0;k<90&&z>-8;k++){const d=F(...b.world([x,y,z]));if(d<.01)break;z-=max(.02,d*.7);}return z;}
   let all=[],body=null,near=null,p=null,room=null,was=null,scene=null,chips=null,sparks=null,none=()=>{};
   const S={rung:0,rings:0,hit:0,gulps:0,shake:0,rest:0,fell:false,told:0,went:0};
-  const say=(k,v=1,at=null,b=null,o2)=>{if(typeof audio!=='undefined'&&audio.part&&typeof mouthSound!=='undefined')audio.part(mouthSound.next(k),{...heard(v,at),rate:mouthSound.RATE,...o2});};
-  function heard(v,at){if(!at||!p)return {v,pan:0};const q=here(at),d=[q.x-p.x,q.y-p.y-1.6,q.z-p.z],l=hypot(...d)||1;return {v:v/(1+max(0,l-5)/16),pan:l<2?0:(d[0]*cos(p.yaw)-d[2]*sin(p.yaw))/l};}
+  const say=(k,v=1,at=null,b=null,o2)=>{if(typeof audio!=='undefined'&&audio.part&&typeof mouthSound!=='undefined')audio.part(mouthSound.next(k),{...heard(v,at,FAR[k]),rate:mouthSound.RATE,...o2});};
+  // (FAR: so many metres farther off it is half as loud; the shot of so great a cannon carries.)
+  const FAR={shot:40};
+  function heard(v,at,far=16){if(!at||!p)return {v,pan:0};const q=here(at),d=[q.x-p.x,q.y-p.y-1.6,q.z-p.z],l=hypot(...d)||1;return {v:v/(1+max(0,l-5)/far),pan:l<2?0:(d[0]*cos(p.yaw)-d[2]*sin(p.yaw))/l};}
   const on=b=>!body||body.S.here===b.mine&&!body.S.wait,at=q=>body?[q.x+body.S.at.x,q.y+body.S.at.y,q.z+body.S.at.z]:[q.x,q.y,q.z],here=P=>body?{x:P[0]-body.S.at.x,y:P[1]-body.S.at.y,z:P[2]-body.S.at.z}:{x:P[0],y:P[1],z:P[2]};
   // ---------- what is solid ----------
   let hot=null;

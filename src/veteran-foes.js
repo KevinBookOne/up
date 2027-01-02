@@ -193,7 +193,7 @@ function foeBedArt(scene,herd){
 }
 
 function foesPlay(scene,p,fight,level,list,o,room){
-  const R=giantFoeRules,Q=foeRules,V=THREE.Vector3,{sin,cos,min,max,random,hypot}=Math,{spot,way}=fullRules,body=level.body,near=body.near,B=body.S,climb=room.climb,K=giantSkin,SHOW=70,I=new THREE.Matrix4();let day=1;
+  const R=giantFoeRules,Q=foeRules,V=THREE.Vector3,{sin,cos,min,max,random,hypot}=Math,{spot,way}=fullRules,body=level.body,near=body.near,B=body.S,climb=room.climb,K=giantSkin,SHOW=70,I=new THREE.Matrix4(),look=typeof smallLook!=='undefined'&&level.world&&level.world.cubes?smallLook:null;let day=1;// SMALL: look: their own skin on him (veteran-foes-look.js); null: that of the Climbing Room
   const place=o.place||((q,u,v)=>journeyRock.at(q).place(u,v,0)),wide=K.wide(0),eyeY=()=>p.y+(p.eye||1.68);
   // ---------- a herd for each wall ----------
   const all=new Map();for(const e of list){const q=e.wall?level.walls.find(w=>w.id===e.wall):level.walls[0];if(!all.has(q))all.set(q,[]);for(let i=0;i<(e.n||1);i++){const [a,b]=R.nest(i);all.get(q).push({at:place(q,e.u+a,e.v+b),out:[q.n[0],0,q.n[1]],wild:!!e.wild});}}
@@ -205,9 +205,9 @@ function foesPlay(scene,p,fight,level,list,o,room){
     Object.assign(H,foeHerd({F,solid,spots,made,FAR:K.FAR}));for(const c of H.pack.list)c.herd=H;
     // What draws them and what is heard of them is told in your frame: a creature as it is, but its place on the rock turned over.
     H.shown=H.pack.list.map(c=>Object.assign(Object.create(c),{real:c,pos:[0,0,0],n:[0,1,0]}));H.seen=[];
-    H.look={list:H.seen,gait:H.pack.gait,sore:c=>H.pack.sore(c.real),where:c=>spot(H.fro,H.pack.where(c.real||c)),pose(c){const s=H.pose(c.real);return {...s,hub:spot(H.fro,s.hub),up:way(H.fro,s.up),f:way(H.fro,s.f),feet:s.feet.map(w=>spot(H.fro,w))};}};
+    H.F=F;H.look={list:H.seen,gait:H.pack.gait,sore:c=>H.pack.sore(c.real),where:c=>spot(H.fro,H.pack.where(c.real||c)),pose(c){const s=H.pose(c.real);return {...s,hub:spot(H.fro,s.hub),up:way(H.fro,s.up),f:way(H.fro,s.f),feet:s.feet.map(w=>spot(H.fro,w))};}};
     H.said={events:[],where:H.look.where};
-    const L={...H.look,list:H.shown};H.art=foeCrowd(scene,L,{shade:()=>day});L.list=H.seen;H.beds=foeBedArt(scene,H);return H;
+    const L={...H.look,list:H.shown};H.art=look?look.herd(scene,L,level):foeCrowd(scene,L,{shade:()=>day});H.left=look?look.burst(scene,H,level):null;H.at=0;/* SMALL */L.list=H.seen;H.beds=foeBedArt(scene,H);return H;
   });
   // Where his part is now, seen from you. False: far away.
   function turn(H){const q=near.parts.get(H.n);H.own=q||null;H.on=!!(q&&q.e);if(H.on){H.to=q.at.elements;H.fro=q.back.elements;}return H.on;}
@@ -216,7 +216,7 @@ function foesPlay(scene,p,fight,level,list,o,room){
     const H=c.herd,n=climb.active&&climb.state.n,a=p.yaw+(random()<.5?1.3:-1.3),s=n?[n.z,-n.x]:[-sin(a),-cos(a)],k=(n&&random()<.5?-1:1)*(1.6+random());
     H.pack.shed(c,spot(H.to,[p.x,eyeY()-.15,p.z]),way(H.to,[s[0]*k-(n?n.x*R.BACK:0),.4,s[1]*k-(n?n.z*R.BACK:0)]));
   }
-  const cover=latchCover({big:false,onShed:letGo}),feet=typeof audio!=='undefined'&&audio.creatureFeet?audio.creatureFeet():null,heard=herds.map(H=>foeHeard({pack:H.said,p,fight,cover,feet}));
+  const cover=latchCover({big:false,onShed:letGo,small:look?o=>look.view(level,fight.camera,o):null/* SMALL */}),feet=typeof audio!=='undefined'&&audio.creatureFeet?audio.creatureFeet():null,heard=herds.map(H=>foeHeard({pack:H.said,p,fight,cover,feet,left:H.left&&{pop:e=>H.left.pop(e.own,hypot(e.at[0]-p.x,e.at[1]-eyeY(),e.at[2]-p.z)),hurt:e=>H.left.hurt(e.own.at,e.c.n)}/* SMALL */}));
   // Both bodies that can be on your view are made now, and their shaders with all the others (full-room.js: warm): so nothing stops as the first one comes.
   for(let i=0;i<R.MOST;i++)cover.jumpOn('small');if(level.warm)for(const c of cover.list)level.warm.push([c.body.scene,fight.camera]);cover.clear();
   // ---------- the pickaxe, the handgun ----------
@@ -239,13 +239,13 @@ function foesPlay(scene,p,fight,level,list,o,room){
   function update(dt){
     room.update(dt);
     // Set down somewhere else: those on you are off, all lie at their places again.
-    if((near.S.puts||0)!==puts){puts=near.S.puts;cover.clear();if(feet)feet.hush();for(const H of herds)H.home(anew);anew=false;rest=R.CALM;fell=false;}
+    if((near.S.puts||0)!==puts){puts=near.S.puts;cover.clear();if(feet)feet.hush();for(const H of herds){H.home(anew);if(H.left)H.left.clear();}anew=false;rest=R.CALM;fell=false;}
     if(B.wait)return;fair(dt);const M=body.jolts.M,q=M.tell();him.on=!!q&&q.on;him.name=q?q.name:'';him.t=q?q.t:9;him.rest=rest>0||fell||!!level.perils&&level.perils.some(q=>q.on());/* BEETLE: one danger at a time (foe-beetle.js) */
     const s=climb.state,v=climb.active?s.v:{x:p.vx,y:p.vy,z:p.vz},at=[p.x,p.y+.95,p.z];
     herds.forEach((H,i)=>{
       if(!turn(H))return;const a=spot(H.to,at);H.him=H.him||{};Object.assign(H.him,{on:him.on,rest:him.rest,drag:way(H.to,M.S.air),blow:way(H.to,M.S.blow)});
       H.update(dt,{at:a,y:a[1]-.95,v:way(H.to,[v.x,v.y,v.z]),eye:spot(H.to,[p.x,eyeY(),p.z]),bubble:level.bubble?level.bubble(H.to):null/* CRYSTALS */},H.him);H.grow(12);
-      for(const e of H.pack.events.splice(0))if(e.type==='carried'){if(typeof audio!=='undefined'&&audio.latch)audio.latch.shed(0);}else if(e.type!=='gone')H.said.events.push({...e,...e.at?{at:spot(H.fro,e.at)}:null,...e.feet?{feet:e.feet.map(f=>spot(H.fro,f))}:null,...e.n?{n:way(H.fro,e.n)}:null});heard[i](at);
+      for(const e of H.pack.events.splice(0))if(e.type==='carried'){if(typeof audio!=='undefined'&&audio.latch)audio.latch.shed(0);}else if(e.type!=='gone')H.said.events.push({...e,own:e,...e.at?{at:spot(H.fro,e.at)}:null,...e.feet?{feet:e.feet.map(f=>spot(H.fro,f))}:null,...e.n?{n:way(H.fro,e.n)}:null});heard[i](at);
     });
     if(feet)feet.hear(dt);
     // Each one on you drains your energy, on top of the hanging; not while he moves.
@@ -266,7 +266,7 @@ function foesPlay(scene,p,fight,level,list,o,room){
         // (Its round shadow is drawn a little nearer than it lies: from afar it would lie over the creature. So only near you, and none in its bed. climb-foes.js: 1.15-.35*curl: how wide.)
         {const k=r.st==='sleep'?0:max(0,min(1,(8-d)/4));c.curl=(1.15-k*(1.15-.35*r.curl))/.35;}H.seen.push(c);}
       // (Behind the dark at the start one of no size is drawn: the graphics card makes its shaders then.)
-      const f=H.art.bodies[0].frame,show=waits||H.seen.length>0;f.visible=show;if(show)H.art.draw(camera);
+      const f=H.art.bodies[0].frame,show=waits||H.seen.length>0;f.visible=show;if(show)H.art.draw(camera);if(H.left){H.left.draw(H.stats.clock-H.at,H.fro,way(H.to,[0,-1,0]),waits);H.left.frame.visible=H.left.frame.visible&&(waits||on);H.at=H.stats.clock;}/* SMALL */
       H.beds.see(H.fro,day,waits||on&&H.pack.list.some(c=>c.bed&&hypot(...spot(H.fro,c.bed.at).map((v,i)=>v-E.getComponent(i)))<SHOW));
     }
   }

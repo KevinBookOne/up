@@ -1,11 +1,11 @@
 'use strict';
-// HOW THE BRONZE MOUTH LOOKS (bronze-mouth.js; browser only but for mouthForm): green old bronze, its lips opened like an old bell; his rock that has closed round it, his roots over it; the wheel of its carriage; its fire, what it throws, smoke, sparks, and the burnt place where it strikes. One mesh for all that is solid (each moving part a place of its own: bones), one for the burnt place, one for smoke, one for light.
+// HOW THE BRONZE MOUTH LOOKS (bronze-mouth.js; browser only but for mouthForm): old dark bronze, its lips opened like an old bell and cast as the head of a beast that bites round them, bright where it is rubbed, green only in its hollows; his rock that has closed round it, his roots over it; the wheel of its carriage; its fire, what it throws, smoke, sparks, and the burnt place where it strikes. One mesh for all that is solid (each moving part a place of its own: bones), one for the burnt place, one for smoke, one for light.
 // mouthForm(L, out): its triangles; out(x, y): how far his rock stands out there. mouthLook(scene, level, b, {march(x, y): the same, as the rock really is}): one of them in a level: lit as his rock is on the walking giant (world.shader), as his parts are in its room (kit-sky.js).
 const mouthForm=(()=>{
   const {sin,cos,abs,max,min,floor,round,hypot,PI,ceil,pow,exp}=Math,TAU=PI*2,R=bronzeRules,X=[1,0,0],Y=[0,1,0],Z=[0,0,1];
   const {mix,ease,unit,cross,dot}=R,add=R.plus,sub=(a,b)=>add(a,b,-1),mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],hash=R.hash,noise=(x,y,n=0)=>R.noise(x,y,n+.5);
   // What a point is made of; which bone it goes with. (The bones from barrel on are told along the barrel: x across, y over it, z where it looks, in its own size.)
-  const S={DARK:1,BRONZE:3,BARK:5,MOSS:7,GRASS:9,WOOD:12,GLOW:15,ROCK:20},BONE={fixed:0,barrel:1,stone:2,fly:3,fly2:4,shard:5,SHARDS:8,N:13};
+  const S={DARK:1,BRONZE:3,HEAD:4,BARK:5,MOSS:7,GRASS:9,WOOD:12,GLOW:15,ROCK:20},BONE={fixed:0,barrel:1,stone:2,fly:3,fly2:4,shard:5,SHARDS:8,N:13};
   const bag=()=>({P:[],N:[],Q:[],T:[],I:[],K:[],bone:0});
   const v=(b,p,n,q,t)=>{b.P.push(p[0],p[1],p[2]);b.N.push(n[0],n[1],n[2]);b.Q.push(q[0],q[1],q[2],q[3]);b.T.push(t[0],t[1],t[2],t[3]);b.K.push(b.bone);return b.P.length/3-1;},f=(b,i,j,k)=>{b.I.push(i,j,k);};
   // ---------- forms (from the pictures' kit) ----------
@@ -38,6 +38,65 @@ const mouthForm=(()=>{
   function lump(b,seed,n){const G=[],P=Array.from({length:16},(_,i)=>{const z=1-2*(i+.5)/16,a=i*2.4+seed,q=Math.sqrt(1-z*z);return [cos(a)*q,z,sin(a)*q,.74+.34*hash(i,seed,2)];}),W=d=>{let m=9;for(const p of P){const k=d[0]*p[0]+d[1]*p[1]+d[2]*p[2];if(k>.05)m=min(m,p[3]/k);}return m*(1+.12*(R.noise(d[0]*4+9,d[1]*4+9,d[2]*4+seed)-.5)+.07*(R.noise(d[0]*11+9,d[1]*11+9,d[2]*11+seed)-.5));};
     const at=(j,i)=>{const a=j/n*PI,q=i/n*PI,d=[sin(a)*cos(q),cos(a),sin(a)*sin(q)];return mul(d,W(d));};for(let j=0;j<=n;j++)for(let i=0;i<=n*2;i++){const e=.25,m=unit(cross(sub(at(j,i-e),at(j,i+e)),sub(at(j-e,i),at(j+e,i)))),p=at(j,i);G.push(v(b,p,j===0||j===n?unit(p):mul(m,dot(m,p)<0?-1:1),[i*.1,j*.1,.3,S.GLOW],[.5,1,0,1]));}for(let j=0;j<n;j++)for(let i=0;i<n*2;i++){const a=j*(n*2+1)+i;f(b,G[a],G[a+1],G[a+n*2+1]);f(b,G[a+1],G[a+n*2+2],G[a+n*2+1]);}}
 
+  // ---------- the beast's head its lips are cast as ----------
+  // at(a, u): a: round it (0..1, from its right side over its top), u: from its neck (0) over the rim (RIM) down into the bore (1). map(W, H): of each place: which way it looks, how hollow it lies (0 worn edge .. .35 plain .. 1 deep in a fold).
+  const HEAD=(()=>{
+    const PROF=[[.80,1.90],[.825,2.2],[.835,2.55],[.885,2.85],[.97,3.12],[1.08,3.40],[1.165,3.60],[1.205,3.71],[1.195,3.79],[1.12,3.835],[1.02,3.805],[.92,3.76],[.83,3.70],[.760,3.61],[.735,3.52],[.755,3.43],[.80,3.36]],TOP=8,RIM=.42,MANY=480;
+    // The line as it is turned, r and z at even steps of u; o: how far from its middle, as if it were laid out flat (1.2 at the rim, more along its neck).
+    const line=(()=>{const q=[],P=i=>PROF[max(0,min(PROF.length-1,i))],cat=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);let s=0,top=0;for(let i=0;i<PROF.length-1;i++)for(let j=0;j<40;j++){const t=j/40,p=[0,1].map(k=>cat(P(i-1)[k],P(i)[k],P(i+1)[k],P(i+2)[k],t));if(q.length)s+=hypot(p[0]-q[q.length-1][0],p[1]-q[q.length-1][1]);if(i===TOP&&!j)top=s;q.push([p[0],p[1],s]);}
+      const o=[];let i=0;for(let n=0;n<=MANY;n++){const u=n/MANY,w=u<RIM?u/RIM*top:top+(u-RIM)/(1-RIM)*(s-top);while(i<q.length-2&&q[i+1][2]<w)i++;const t=min(1,max(0,(w-q[i][2])/(q[i+1][2]-q[i][2]||1))),r=mix(q[i][0],q[i+1][0],t),z=mix(q[i][1],q[i+1][1],t);o.push([r,z,u<RIM?1.195+top-w:min(1.195,r-max(0,3.46-z)*.5)]);}
+      return o.map((p,n)=>{const a=o[max(0,n-1)],b=o[min(MANY,n+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1;return [...p,-(b[1]-a[1])/-l,-(b[0]-a[0])/l];});})();
+    const G=(x,w)=>{x/=w;return x*x>9?0:exp(-x*x);},to=(x,y,l)=>{let m=9,at=0;for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,d]=l[i],e=c-a,f=d-b,t=max(0,min(1,((x-a)*e+(y-b)*f)/(e*e+f*f))),q=hypot(x-a-e*t,y-b-f*t);if(q<m){m=q;at=(i-1+t)/(l.length-1);}}return [m,at];};
+    // BEAST: 1: a beast's head; 0: plain lips, rolled, of the same metal (the owner's choice).
+    const BEAST=1,BROW=[[.13,1.01],[.30,1.12],[.60,1.265],[.96,1.325]],FOLD=[[.34,.90],[.80,.955],[1.28,.955],[1.72,.84]],EYE=[.55,1.085];
+    // How far it stands out there. p: from its top (rad, to both sides), o: see line.
+    function out(p,o){
+      const q=abs(p),dents=-.055*G(p-1.25,.13)*G(o-1.22,.10)-.04*G(p+2.3,.10)*G(o-1.2,.09);let h=0;
+      if(!BEAST)return dents+.040*G(o-1.17,.060)+.022*G(o-.80,.045)+.055*ease(1.86,1.875,o)*(1-ease(1.985,2.0,o))-.012*G(o-1.84,.02)-.012*G(o-2.02,.02);
+      // Its mane: a few great locks like flames, row behind row, each over the next.
+      const o0=1.34-.16*ease(.9,1.5,q)-.11*ease(1.7,2.5,q);
+      if(o>o0-.02){let m=0;for(let j=max(0,ceil((o-o0-.74)/.42)),J=min(5,floor((o-o0)/.42));j<=J;j++){const y=max(0,(o-o0-j*.42)/.74);if(y<0||y>1)continue;const a=p/TAU*16+(j&1?.5:0)+.30*sin(y*2.7+j)*(p<0?-1:1)*min(1,q*4)*min(1,(PI-q)*4),c=floor(a),x=(a-c-.5)*2,w=.99*pow(1-y,.50)+.01;if(abs(x)>=w)continue;const e=x/w;m=max(m,pow(1-e*e,.5)*(.030+.085*pow(y+.02,.6)*(.85+.3*hash(c,j,5)))*ease(-.02,.34,y)-.014*G(e,.13)*min(1,y*3));}h+=m*(1-ease(2.80,3.08,o));}
+      if(o<1.42&&o>.60){
+        const c=1-ease(1.34,1.42,o);let f=0;
+        // Two great brows, drawn together over its nose; under them the eyes lie deep.
+        const [b,s]=q<1.45&&o>.78?to(q,o,BROW):[9,0];f+=.255*G(b,.088)*(.86+.14*sin(s*13+.8))*ease(-.10,.16,s)*(1-.5*ease(.72,1,s));f-=.115*G(hypot((q-EYE[0])/1.2,o-EYE[1]),.140);const d=hypot(q-EYE[0],(o-EYE[1])*1.1);if(o<EYE[1]+.03)f+=.050*G(d-.215,.034);
+        // Its snout over the hole: broad, with open nostrils; its ridge goes up between the brows.
+        f+=.300*G(q,.27)*G(o-.945,.120)+.135*G(q,.135)*ease(.94,1.04,o)*(1-ease(1.20,1.38,o))+.110*G(q-.285,.085)*G(o-.900,.072)-.20*G(q-.160,.064)*G(o-.845,.048);
+        // Lips drawn back from its teeth, one deep fold from the nose down to the corner of the mouth, cheeks, chin.
+        const up=1-ease(1.68,1.84,q),low=ease(1.92,2.06,q);f+=(.078*up+.080*low)*G(o-.805,.052)-.034*G(o-.885,.026)*(up*ease(.3,.45,q)+low);if(o>.74&&o<1.20&&q<2.1)f+=.085*G(to(q,o,FOLD)[0],.050);
+        f+=.100*G(q-1.28,.26)*G(o-1.11,.095)-.130*G(q-1.86,.12)*(1-ease(.84,1.04,o))+.125*G(PI-q,.38)*G(o-.995,.095)-.035*G(PI-q,.05)*G(o-.995,.07);f+=.075*G(hypot(q-1.0,o-1.31),.17);h+=f*c;}
+      // (Old: knocked, worn unevenly.)
+      return h+dents+.005*sin(p*2+1.3+1.7*sin(o*3.1))*sin(o*4.3+1.1*sin(p*3));}
+    // How much wind and hands have rubbed it there: lips, brows, snout; hardly its mane.
+    const rubbed=(p,o)=>{const q=abs(p);if(!BEAST)return .30+.70*max(G(o-1.17,.10),G(o-.80,.07));return min(1,.14+.9*(q<1.5&&o<1.42?G(to(q,o,BROW)[0],.11):0)+.9*G(q,.30)*G(o-.96,.16)+.95*G(o-.805,.06)+.35*G(o-1.16,.12));};
+    function at(a,u){const p=(((a*TAU-PI/2)%TAU)+TAU+PI)%TAU-PI,k=min(MANY,max(0,u*MANY)),i=min(MANY-1,floor(k)),t=k-i,A=line[i],B=line[i+1],o=mix(A[2],B[2],t),h=out(p,o),f=u>RIM?.45*ease(RIM,RIM+.12,u):0;let nr=mix(A[3],B[3],t),nz=mix(A[4],B[4],t)+f;const l=hypot(nr,nz)||1;nr/=l;nz/=l;
+      const r=max(mix(A[0],B[0],t)+nr*h,.665),z=mix(A[1],B[1],t)+nz*h;return [cos(a*TAU)*r,sin(a*TAU)*r,z];}
+    const way=(a,u,e=.0016)=>unit(cross(sub(at(a+e,u),at(a-e,u)),sub(at(a,min(1,u+e*2)),at(a,max(0,u-e*2)))));
+    function map(W,H){const P=new Float32Array(W*H*3),o=new Float32Array(W*H*4);for(let j=0;j<H;j++)for(let i=0;i<W;i++)P.set(at((i+.5)/W,(j+.5)/H),(j*W+i)*3);
+      const g=(i,j)=>(min(H-1,max(0,j))*W+(i+W)%W)*3;for(let j=0;j<H;j++){const near=j/H>RIM,O=line[min(MANY,round((j+.5)/H*MANY))][2];for(let i=0;i<W;i++){const c=(j*W+i)*3,l=g(i-1,j),r=g(i+1,j),d=g(i,j-1),u=g(i,j+1),ax=P[r]-P[l],ay=P[r+1]-P[l+1],az=P[r+2]-P[l+2],bx=P[u]-P[d],by=P[u+1]-P[d+1],bz=P[u+2]-P[d+2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const n=hypot(x,y,z)||1;x/=n;y/=n;z/=n;let e=0;
+        // (Over its surroundings, near and wider: an edge; under them: a fold.)
+        for(const [s,t,w] of near?[[2,3,1.5],[6,9,1.3]]:[[2,1,1.5],[6,3,1.3]]){const A=g(i-s,j),B=g(i+s,j),C=g(i,j-t),D=g(i,j+t),m=k=>P[c+k]-(P[A+k]+P[B+k]+P[C+k]+P[D+k])/4,v=m(0)*x+m(1)*y+m(2)*z;e+=w*v/(hypot(P[B]-P[A],P[B+1]-P[A+1],P[B+2]-P[A+2])*.5+1e-4);}
+        const k=(j*W+i)*4;o[k]=x;o[k+1]=y;o[k+2]=z;if(e>0)e*=rubbed((((i+.5)/W*TAU-PI/2+PI+TAU)%TAU)-PI,O);o[k+3]=min(1,max(0,.37-e*.62));}}return o;}
+    // (Whatever grows out of it: a round thing closed in itself; fn(s, v): its places, e(s, v): how hollow.)
+    const grow=(b,n,m,fn,e,t,q)=>{const id=[],turnOf=(s,v0,d=.02)=>cross(sub(fn(s,v0+d),fn(s,v0-d)),sub(fn(min(1,s+d),v0),fn(max(0,s-d),v0))),side=dot(turnOf(.5,.13),sub(fn(.5,.13),mul(add(fn(.5,.13),fn(.5,.63)),.5)))<0?-1:1;for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const s=i/n,v0=j/m,c=fn(s,v0),w=mul(unit(turnOf(s,v0)),side);id.push(v(b,c,w.some(x=>!isFinite(x))||hypot(...w)<.5?[0,0,1]:w,q?q(s,v0):[s,v0,e(s,v0),S.BRONZE],t));}for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j;f(b,id[a],id[a+1],id[a+m+1]);f(b,id[a+1],id[a+m+2],id[a+m+1]);}};
+    function put(b){
+      const NA=92,NU=36,id=[];for(let j=0;j<=NU;j++)for(let i=0;i<=NA;i++){const a=i/NA,u=j/NU;id.push(v(b,at(a%1,u),way(a%1,u),[a,u,.35,S.HEAD],[.45,.95,.34,0]));}for(let j=0;j<NU;j++)for(let i=0;i<NA;i++){const a=j*(NA+1)+i;f(b,id[a],id[a+1],id[a+NA+1]);f(b,id[a+1],id[a+NA+2],id[a+NA+1]);}
+      // The plain place there (o: as in line), and its ways: out from the middle, round it.
+      const spot=(p,o,h=0)=>{const i=line.findIndex((l,n)=>n/MANY>RIM&&l[2]<=o),l=line[i],a=PI/2+p,R=[cos(a),sin(a),0];return {p:[R[0]*(l[0]+l[3]*h),R[1]*(l[0]+l[3]*h),l[1]+(l[4]+.3)*h],R,T:[-R[1],R[0],0]};};
+      if(BEAST)for(const s of [-1,1]){
+        // Eyes: round, a hole bored in each: its fire is seen through it.
+        const c=spot(s*EYE[0],EYE[1],-.02),z=unit(add(add(c.R,Z,1.5),c.T,s*.25)),x=unit(cross(Y,z)),y=cross(z,x);grow(b,7,12,(q,a)=>{const w=q*1.9,g=a*TAU;return add(add(add(c.p,x,sin(w)*cos(g)*.172),y,sin(w)*sin(g)*.172),z,cos(w)*.172);},0,[2,1,0,0],(q,a)=>[q*1.9*cos(a*TAU),q*1.9*sin(a*TAU),.1,S.BRONZE]);
+        // Horns, laid back, ringed.
+        // (They stand off its outline: out and up, then back.)
+        const e=spot(s*.98,1.17,-.05),way=q=>add(add(add(e.p,e.R,-.08+.86*q-.30*q*q),Z,-.10-.10*q-.52*q*q),e.T,s*(-.02*q-.26*q*q));grow(b,12,8,(q,a)=>{const g=a*TAU,d=unit(sub(way(q+.02),way(q-.02))),x=unit(cross(d,e.T)),y=cross(d,x),w=.142*pow(1-q*.985,.60);return add(add(way(q),x,cos(g)*w),y,sin(g)*w);},q=>.3-.28*ease(.6,1,q),[3,.95,.2,0]);}
+      // Teeth, long ones at the corners: rubbed bright.
+      const tooth=(p,o,long,thick,low)=>{const c=spot(p,o,-.01),d=unit(add(mul(c.R,-.62),Z,.80)),x=c.T,y=cross(d,x);grow(b,4,6,(q,a)=>{const g=a*TAU,w=thick*pow(1-q*.97,.62);return add(add(add(add(c.p,d,-.03+(long+.03)*q),x,cos(g)*w*.85),y,sin(g)*w),Z,long*.28*q*q);},q=>.34-.34*ease(0,.5,q),[.3,1,-1,0]);};
+      if(BEAST)for(const s of [-1,1]){for(const [p,l] of [[.15,.15],[.42,.17]])tooth(s*p,.805,l,.062);tooth(s*.74,.87,.38,.102);tooth(s*1.14,.815,.19,.066);tooth(PI-s*.22,.805,.15,.062);tooth(PI-s*.66,.86,.34,.096);}
+      else for(let i=0;i<20;i++){const a=i/20*TAU,r=.995;dome(b,[cos(a)*r,sin(a)*r,3.07],[cos(a),sin(a),-.3],.045,.04,S.BRONZE,[.7,1,.2,0],9);}
+    }
+    return {at,out,map,put,RIM};
+  })();
+
   // ---------- all of it ----------
   function make(L,out){
     const b=bag(),{A,D,k}=L,on=(bone,g)=>{b.bone=bone;g();b.bone=0;},place=(x,y,z)=>add(add(add(A,L.X,x*k),L.U,y*k),D,z*k);
@@ -45,18 +104,20 @@ const mouthForm=(()=>{
     const left=L.e[0]<=0?1:-1,ring=(a,q,z)=>place(left*cos(a)*q,sin(a)*q,z),turn=Math.atan2(L.e[1],L.e[0]*left)-PI*1.19,wall=(x,y,o=0)=>{const c=cos(turn),s=sin(turn),u=(x*c-y*s)*left*k,w=(x*s+y*c)*k;return [u,w,out(u,w)+o*k];};
     // ---------- the barrel ----------
     on(BONE.barrel,()=>{const t=[.45,.95,.34,.0],t2=[.60,.95,.34,.5];
-      turned(b,[[1.0,-.4],[.98,.35,1],[1.10,.38],[1.12,.50],[1.10,.62,1],[.95,.66,1]],40,S.BRONZE,t2);turned(b,[[.95,.66],[.90,1.75,1]],40,S.BRONZE,t2);turned(b,[[.90,1.75,1],[1.0,1.78],[1.03,1.86],[1.0,1.94,1],[.87,1.98,1]],40,S.BRONZE,t);turned(b,[[.87,1.98],[.82,2.75],[.84,2.95,1]],40,S.BRONZE,[.5,.95,.34,.35]);
-      // Its lips, opened like an old bell, dented; within, the bore.
-      turned(b,[[.84,2.95,1],[.93,2.99],[.96,3.07],[.93,3.15,1],[.91,3.17],[1.02,3.42],[1.17,3.62],[1.22,3.72],[1.20,3.81],[1.12,3.84],[1.0,3.80],[.80,3.66],[.70,3.45,1]],72,S.BRONZE,t,{cut:(a,r,z)=>z<3.5?1:1-.13*exp(-(((a-3.7)/.16)**2))*(z-3.3)*2-.09*exp(-(((a-.9)/.10)**2))*(z-3.3)*2+.012*sin(a*3+1)});
-      // The signs of those who cast it, all round its lips; worn, some are gone.
-      for(let i=0;i<26;i++){const a=i/26*TAU,h=hash(i,9,9);if(h>.90)continue;const q=.93,c=[cos(a)*q,sin(a)*q,3.768],n=unit([-cos(a)*.75,-sin(a)*.75,.95]),x=[-sin(a),cos(a),0],y=cross(n,x);box(b,c,x,y,n,.035,.15+.05*h,.045,S.BRONZE,[.8,1,.15,0]);if(h>.45)box(b,add(c,y,(h-.7)*.2),x,y,n,.12,.035,.045,S.BRONZE,[.8,1,.15,0]);}
-      for(let i=0;i<20;i++){const a=i/20*TAU;dome(b,[cos(a)*1.11,sin(a)*1.11,.50],[cos(a),sin(a),0],.055,.05,S.BRONZE,[.7,1,.2,0],7);dome(b,[cos(a)*.945,sin(a)*.945,3.07],[cos(a),sin(a),0],.045,.04,S.BRONZE,[.7,1,.2,0],7);}
+      // (Each edge of it broken a little: rubbed bright there; where one thing meets the next it lies deep.)
+      const lathe=(l,n,t)=>{const o=[];l.forEach(([r,z,e],i)=>{const a=l[i-1],c=l[i+1];if(!a||!c){o.push([r,z,.35]);return;}const d=(q,w)=>{const m=hypot(q[0]-r,q[1]-z);return [r+(q[0]-r)*min(.45,w/m),z+(q[1]-z)*min(.45,w/m)];};const A=d(a,.012),C=d(c,.012);if(hypot(a[0]-r,a[1]-z)>.2)o.push([...d(a,.075),.35]);o.push([...A,e],[...C,e]);if(hypot(c[0]-r,c[1]-z)>.2)o.push([...d(c,.075),.35]);});
+        const N=o.map((p,i)=>{const a=o[max(0,i-1)],c=o[min(o.length-1,i+1)],w=(q,g)=>{const m=hypot(g[0]-q[0],g[1]-q[1])||1;return [(g[1]-q[1])/m,-(g[0]-q[0])/m];},x=w(a,p),y=w(p,c);return i===0?y:i===o.length-1?x:unit([x[0]+y[0],x[1]+y[1],0]);}),id=[];
+        o.forEach((p,i)=>{for(let k=0;k<=n;k++){const a=k/n*TAU,x=cos(a),y=sin(a);id.push(v(b,[x*p[0],y*p[0],p[1]],[x*N[i][0],y*N[i][0],N[i][1]],[a,p[1],p[2],S.BRONZE],t));}});for(let i=0;i<o.length-1;i++)for(let k=0;k<n;k++){const a=i*(n+1)+k;f(b,id[a],id[a+1],id[a+n+1]);f(b,id[a+1],id[a+n+2],id[a+n+1]);}};
+      lathe([[.99,.0],[.98,.39,.85],[1.10,.40,.05],[1.10,.61,.05],[.95,.64,.85],[.91,1.50,.35],[.905,1.72,.85],[1.01,1.765,.06],[1.03,1.85,.12],[1.01,1.935,.06],[.79,1.99]],54,t2);
+      // Its head; what lies behind its mane is the ring of the barrel, the one goes into the other: so no gap is between them.
+      HEAD.put(b);
+      for(let i=0;i<16;i++){const a=i/16*TAU;dome(b,[cos(a)*1.09,sin(a)*1.09,.505],[cos(a),sin(a),0],.055,.055,S.BRONZE,[.7,1,.2,0],9);}
       // Two handles; what it turned on in its carriage, broken off short.
-      for(const s of [-1,1]){const l=[];for(let i=0;i<=8;i++){const q=i/8*PI;l.push([s*.34,.88+.30*sin(q),1.15-.32*cos(q)]);}rod(b,l,.07,8,S.BRONZE,[.7,1,.2,0]);const m={p:[0,0,1.42],x:[0,0,-s],y:Y,z:[s,0,0]};turned(b,[[.30,.80,1],[.30,.98,1],[.21,.99,1],[.20,1.24],[.17,1.30],[0,1.27,1]],16,S.BRONZE,[.35,.9,.45,.2],{m});}
+      for(const s of [-1,1]){const l=[];for(let i=0;i<=8;i++){const q=i/8*PI;l.push([s*.34,.88+.30*sin(q),1.15-.32*cos(q)]);}rod(b,l,q=>.060+.022*sin(q*PI),10,S.BRONZE,[.7,1,.2,0]);const m={p:[0,0,1.42],x:[0,0,-s],y:Y,z:[s,0,0]};turned(b,[[.30,.80,1],[.30,.98,1],[.21,.99,1],[.20,1.24],[.17,1.30],[0,1.27,1]],22,S.BRONZE,[.35,.9,.45,.2],{m});}
       // A line of raised signs on its back.
       for(let i=0;i<9;i++){const a=-.9+i*.225+PI/2,r=.90,c=[cos(a)*r,sin(a)*r,1.38],n=[cos(a),sin(a),0],x=[-sin(a),cos(a),0],h=hash(i,3,3);box(b,add(c,n,.02),x,Z,n,.045,.22+.08*h,.06,S.BRONZE,[.8,1,.1,0]);if(h>.4)box(b,add(add(c,n,.02),Z,.06*(h-.6)*4),x,Z,n,.13,.045,.06,S.BRONZE,[.8,1,.1,0]);}
       // The bore, dark in front, its fire deep in it.
-      turned(b,[[.70,3.45],[.66,2.9],[.64,2.2]],30,S.DARK,[.2,.55,.3,1]);turned(b,[[.64,2.2],[.62,1.3],[.45,.9],[.0,.75]],30,S.GLOW,[.5,1,0,0]);});
+      turned(b,[[.765,3.545],[.712,3.53],[.675,2.9],[.64,2.2]],30,S.DARK,[.2,.55,.3,1]);turned(b,[[.64,2.2],[.62,1.3],[.45,.9],[.0,.75]],30,S.GLOW,[.5,1,0,0]);});
     // What it throws: ready in the bore, in the air (two at most), in pieces.
     on(BONE.stone,()=>lump(b,3,14));on(BONE.fly,()=>lump(b,3,18));on(BONE.fly2,()=>lump(b,5,14));for(let i=0;i<BONE.SHARDS;i++)on(BONE.shard+i,()=>lump(b,11+i,6));
     // ---------- his rock has closed round it ----------
@@ -74,27 +135,27 @@ const mouthForm=(()=>{
     const o3=(a,b1,c)=>add(add(mul(D,a),Y,b1),Z,c);
     root([wall(1.5,2.9,-.1),wall(1.0,2.5,.25),skin(o3(-.5,.9,.55),.10),skin(o3(.25,.85,.50),.12),ring(1.45,1.20,1.05),ring(.9,1.08,1.35),ring(.25,1.05,1.62),ring(-.5,1.05,1.80),ring(-1.2,1.08,1.75),wall(-.7,-1.75,.75),wall(-.8,-2.9,.05),wall(-.9,-3.3,-.1)],.165,1);
     root([wall(2.6,.5,-.1),skin(o3(-.9,.2,.35),.09),skin(o3(-.45,-.1,.9),.10),skin(o3(.2,-.35,.85),.10),ring(-.75,1.16,.95),ring(-1.35,1.20,.8),wall(.1,-2.2,.45),wall(.4,-3.4,.02),wall(.5,-3.9,-.1)],.13,2);
-    root([skin(o3(.1,.95,-.15),.05),ring(1.9,1.10,1.0),ring(1.75,1.0,1.5),ring(1.6,.99,2.0),ring(1.2,.93,2.6),ring(.7,1.0,3.0)],.070,3);root([ring(2.2,1.16,.9),ring(2.0,1.0,1.4),ring(2.5,.95,2.4),ring(3.2,1.0,2.9),add(ring(3.6,1.15,3.0),Y,-.6*k),add(ring(3.7,1.2,3.0),Y,-1.35*k)],.060,4);
+    root([skin(o3(.1,.95,-.15),.05),ring(1.9,1.10,1.0),ring(1.75,1.0,1.5),ring(1.6,1.03,1.9),ring(1.2,.99,2.08),ring(.7,.97,2.02)],.070,3);root([ring(2.2,1.16,.9),ring(2.0,1.0,1.4),ring(2.5,.98,2.05),ring(3.2,1.0,2.25),add(ring(3.6,1.10,2.35),Y,-.6*k),add(ring(3.7,1.15,2.35),Y,-1.35*k)],.060,4);
     // (Thin ones hang from it.)
     for(let i=0;i<5;i++){const p=ring(-.3-i*.30,1.03,1.5+i*.36),l=[p];for(let j=1;j<8;j++)l.push([p[0]+(noise(j*.5,i,3)-.5)*.10*j*k,p[1]-j*.17*(1+.8*hash(i,1,1))*k,p[2]+(noise(j*.5,i,4)-.5)*.10*j*k]);rod(b,l,q=>.022*k*(1-.8*q),4,S.BARK,[hash(i,1,5),.95,0,.3],{caps:false});}
-    {const G=[],pad=[];for(let j=0;j<=12;j++)for(let i=0;i<=12;i++){const a=PI/2-.95+i/12*1.9,z=.95+j/12*1.75,e=min(1,min(i,12-i)/3.2)*min(1,min(j,12-j)/2.5),q=.90+.06*(1-z/3)+.12*e*(.5+noise(i*.6,j*.6,3)),p=ring(a,q,z);G.push(v(b,p,unit(add(sub(p,place(0,0,z)),Y,.4*k)),[i*.2,j*.2,e*1.3+.05,S.MOSS],[.4,.95,0,1]));}for(let j=0;j<12;j++)for(let i=0;i<12;i++){const a=j*13+i;f(b,G[a],G[a+1],G[a+13]);f(b,G[a+1],G[a+14],G[a+13]);}
-      for(let i=0;i<170;i++){const h=n=>hash(i,n,9),up=unit([h(3)-.5,1.1,h(4)-.5]),n=unit([h(5)-.5,.1,h(6)-.5]);let p;if(i<95)p=ring(PI/2+(h(1)-.5)*1.6,.97,1.0+1.6*pow(h(2),1.3));else{const d=unit(add(add(mul(D,(h(1)-.62)*1.3),Y,1),Z,(h(2)-.3)*1.2));p=skin(d,-.03);}leaf(b,p,up,n,(.20+.24*h(7))*k,[h(8),.95,0,0]);}}
+    {const G=[],pad=[];for(let j=0;j<=12;j++)for(let i=0;i<=12;i++){const a=PI/2-.95+i/12*1.9,z=.95+j/12*1.10,e=min(1,min(i,12-i)/3.2)*min(1,min(j,12-j)/2.5),q=.90+.06*(1-z/3)+.12*e*(.5+noise(i*.6,j*.6,3)),p=ring(a,q,z);G.push(v(b,p,unit(add(sub(p,place(0,0,z)),Y,.4*k)),[i*.2,j*.2,e*1.3+.05,S.MOSS],[.4,.95,0,1]));}for(let j=0;j<12;j++)for(let i=0;i<12;i++){const a=j*13+i;f(b,G[a],G[a+1],G[a+13]);f(b,G[a+1],G[a+14],G[a+13]);}
+      for(let i=0;i<170;i++){const h=n=>hash(i,n,9),up=unit([h(3)-.5,1.1,h(4)-.5]),n=unit([h(5)-.5,.1,h(6)-.5]);let p;if(i<95)p=ring(PI/2+(h(1)-.5)*1.6,.97,1.0+1.0*pow(h(2),1.3));else{const d=unit(add(add(mul(D,(h(1)-.62)*1.3),Y,1),Z,(h(2)-.3)*1.2));p=skin(d,-.03);}leaf(b,p,up,n,(.20+.24*h(7))*k,[h(8),.95,0,0]);}}
     // ---------- the wheel of its carriage, half in the rock under it ----------
     {const c=wall(1.15,-2.15,.38),ax=unit([.24*left,.42,1]),x=unit(cross(Y,ax)),y=cross(ax,x),W=1.22*k,l=[],a0=left>0?2.6:-.9;for(let i=0;i<=22;i++){const a=a0+i/28*TAU;l.push(add(add(c,x,cos(a)*W),y,sin(a)*W));}sweep(b,l,[[-.13,-.10],[.13,-.10],[.13,.10],[-.13,.10]].map(p=>p.map(q=>q*k)),ax,S.WOOD,[.3,.9,.4,.5],{torn:.5*k,seed:3});
       for(let i=0;i<10;i++){const a=a0+i/10*TAU;if(i===8)continue;const e=i===9?.55:i===6?.7:1;beam(b,add(add(c,x,cos(a)*.14*k),y,sin(a)*.14*k),add(add(c,x,cos(a)*W*.98*e),y,sin(a)*W*.98*e),.12*k,.10*k,ax,S.WOOD,[hash(i,3,3),.9,.35,.3],{torn:e<1?.3*k:0,seed:i});}
       turned(b,[[0,-.3,1],[.2,-.3,1],[.26,0],[.2,.3,1],[0,.3,1]].map(([r,z,h])=>[r*k,z*k,h]),14,S.WOOD,[.5,.9,.5,.3],{m:{p:c,x,y,z:ax}});rod(b,[add(c,ax,-.5*k),add(c,ax,.62*k)],.10*k,8,S.DARK,[.4,.9,.6,0]);}
     return b;
   }
-  return Object.assign(make,{S,BONE,bag,rod,box,turned,lump,hash});
+  return Object.assign(make,{S,BONE,bag,rod,box,turned,lump,hash,HEAD});
 })();
 
 // ==================== its surface ====================
 // From the pictures' kit (vet/enemies/make/kit.js), what it needs of it; the end (how light falls on it) is the level's.
 const mouthSkin=(()=>{
   const {S,BONE}=mouthForm,N=BONE.N;
-  const PLACE=`attribute vec4 q,tell;attribute float bone;uniform mat4 bones[${N}];uniform float hot[${N}];varying vec4 vQ,vT;varying vec3 vP;varying float vB,vH;
-    void skin(out vec3 P,out vec3 N){int k=int(bone+.5);vQ=q;vT=tell;vP=position;vB=bone;vH=hot[k];mat4 m=bones[k];P=(m*vec4(position,1.)).xyz;N=mat3(m)*normal;}`;
-  const HEAD=`uniform sampler2D colorMap,rockNormal;uniform float dotAt,fire,soot;varying vec3 vF,vW,vN,vP;varying vec4 vQ,vT;varying float vB,vH;
+  const PLACE=`attribute vec4 q,tell;attribute float bone;uniform mat4 bones[${N}];uniform float hot[${N}];varying vec4 vQ,vT;varying vec3 vP;varying float vB,vH;varying mat3 vR;
+    void skin(out vec3 P,out vec3 N){int k=int(bone+.5);vQ=q;vT=tell;vP=position;vB=bone;vH=hot[k];mat4 m=bones[k];P=(m*vec4(position,1.)).xyz;N=mat3(m)*normal;vR=mat3(m);}`;
+  const HEAD=`uniform sampler2D colorMap,rockNormal,headMap;uniform float dotAt,fire,soot;varying mat3 vR;varying vec3 vO;varying vec3 vF,vW,vN,vP;varying vec4 vQ,vT;varying float vB,vH;
     vec4 G(vec3 p,float s,float w){return textureLod(grainMap,p/(s*16.),max(0.,log2(w*4./s)));}
     vec3 gx,gy;vec4 scan(vec3 q,vec3 w,float s){vec3 X=gx*s,Y=gy*s;q*=s;vec4 r=vec4(0.);
       if(w.x>.02){vec2 n=textureGrad(rockNormal,q.zy,X.zy,Y.zy).xy-.5;r+=vec4(0.,n.y,n.x,dot(textureGrad(colorMap,q.zy,X.zy,Y.zy).rgb,vec3(.4)))*w.x;}
@@ -105,16 +166,25 @@ const mouthSkin=(()=>{
   // (stone: his rock, in the way the level draws it; lit there.)
   const BODY=`int s=int(vQ.w+.5);float away=distance(vW,cameraPosition),w=away*dotAt,id=vT.x,open=vT.y,e=vQ.z;vec3 n=normalize(vN),to=normalize(cameraPosition-vW);
       vec3 ax=pow(abs(n),vec3(4.));ax/=ax.x+ax.y+ax.z;gx=dFdx(vP);gy=dFdy(vP);float o=max(0.,log2(w*150.)),i0=floor(o),f0=smoothstep(.1,.9,o-i0),z=exp2(-i0)*.42;
-      vec4 t1=mix(scan(vP,ax,z),scan(vP,ax,z*.5),f0),g1=G(vP+id*31.,7.,w),g2=G(vP.zxy+id*17.,1.9,w),g3=G(vP,.50,w),g4=G(vP.yzx,.13,w),run=textureLod(grainMap,vec3(vP.x/2.2,vP.y/26.,vP.z/2.2)/4.+.3,0.);
-      float hither=1.-smoothstep(16.,45.,away);vec4 t2=hither>0.?scan(vP+1.7,ax,1.5):vec4(0.,0.,0.,.42);float gloss=0.,bare=0.;vec3 tint=vec3(.6),col=vec3(.1),nl=n,own=vec3(0.);float fr=(g3.a-.5)*.5+(g4.a-.5)*.3,up=n.y;
+      bool met=s==3||s==4;vec4 t1=met?scan(vP,ax,.8):mix(scan(vP,ax,z),scan(vP,ax,z*.5),f0),g1=G(vP+id*31.,7.,w),g2=G(vP.zxy+id*17.,1.9,w),g3=G(vP,.50,w),g4=G(vP.yzx,.13,w),run=textureLod(grainMap,vec3(vP.x/2.2,vP.y/26.,vP.z/2.2)/4.+.3,0.);
+      float hither=1.-smoothstep(16.,45.,away);vec4 t2=hither>0.&&!met?scan(vP+1.7,ax,1.5):vec4(0.,0.,0.,.42);float gloss=0.,bare=0.;vec3 tint=vec3(.6),col=vec3(.1),nl=n,own=vec3(0.),met0=vec3(.04);vec2 hx=dFdx(vQ.xy),hy=dFdy(vQ.xy);vec3 wx=dFdx(vW),wy=dFdy(vW);float rough=.9,dull=0.;float fr=(g3.a-.5)*.5+(g4.a-.5)*.3,up=n.y;
       if(s==1){col=mix(vec3(.030,.026,.023),vec3(.075,.062,.052),clamp(.5+.9*(g2.a-.5)+.5*(t1.w-.4),0.,1.))*(.55+.62*g3.a+.45*t1.w);float ru=smoothstep(.49,.68,g1.a*.34+g2.a*.26+run.a*.40+(vT.z-.35)*.62+fr*.35);col=mix(col,vec3(.11,.045,.018)*(.5+t1.w),ru*.6);gloss=.25*(1.-ru);tint=vec3(.62,.67,.74);nl=normalize(n-(g2.xyz*.10+g3.xyz*.14)+t1.xyz*.5);
         // (In the bore: its own fire shines up it, soot hangs in it.)
         if(vT.w>.5){float deep=smoothstep(3.6,2.2,vP.z);open*=.35;col*=.6;own=mix(vec3(1.,.16,.02),vec3(1.9,.75,.17),smoothstep(.5,1.7,fire))*fire*(.10+.95*deep*deep)*(.65+.7*g3.a);}}
-      else if(s==3){   // bronze: warm where it is rubbed, green where rain has stood and run for a hundred years
-        col=mix(vec3(.095,.058,.024),vec3(.380,.225,.085),clamp(g3.a*.7+t1.w*.7-.1,0.,1.))*(.65+.7*g2.a);vec3 W=vec3(dot(vP,vec3(1.,0.,0.)),vP.y*.5,vP.z);float gr=smoothstep(.40,.60,g1.a*.35+g2.a*.35+g3.a*.12+.22*G(W*vec3(3.,1.,3.),1.2,w*3.).a+(vT.z-.30)*.5);col=mix(col,mix(vec3(.050,.115,.085),vec3(.165,.330,.250),g3.a)*(.7+.6*t1.w),gr*.86);
-        float rub=smoothstep(.15,.0,e+.26*(g3.a-.42)+.10*(g2.a-.5));col=mix(col,vec3(.47,.295,.118)*(.62+.5*t1.w),rub*.62);gloss=(1.-.86*gr)*.95;bare=1.-gr;tint=vec3(1.,.68,.36);nl=normalize(n-(g3.xyz*.16+g4.xyz*.10)+t1.xyz*(.2+.5*gr));
-        // Its lips: black from its breath; what glows in it shines on them; hot, it burns in its cracks.
-        if(vB>.5&&vB<1.5){float rr=length(vP.xy),lip=smoothstep(3.25,3.62,vP.z)*smoothstep(1.24,.74,rr+.12*(g2.a-.5));col=mix(col,vec3(.020,.017,.015)*(.7+.8*g3.a),lip*.88);bare*=1.-lip;gloss*=1.-.75*lip;own=vec3(1.5,.42,.07)*fire*(.02+.10*lip)*(.5+.9*g3.a)*smoothstep(2.9,3.6,vP.z)*smoothstep(1.30,.70,rr);
+      else if(s==3||s==4){   // bronze, cast: dark as it grew old, bright where wind and ropes have rubbed it, black and green only where rain stands: in its folds
+        vec3 nb=n;float hol=e,soft=0.;vec4 g5=G(vP,.050,w),g6=G(vP.zxy+.7,.017,w);if(s==4){vec4 m=textureGrad(headMap,vQ.xy,hx,hy);float l=length(m.xyz);nb=normalize(vR*m.xyz);soft=1.-l;hol=m.w;}
+        if(vT.x>2.5){/* (its horns: ringed) */float a=vQ.x*15.-.4*sin(vQ.x*9.),y=1.-smoothstep(.72,.95,vQ.x);vec3 T=wx*hx.x+wy*hy.x;nb=normalize(nb-T/max(length(T),1e-7)*cos(a)*sign(sin(a))*.60*y);hol=mix(hol,.66-.60*pow(abs(sin(a)),.6),y);}
+        if(vT.x>1.5&&vT.x<2.5)hol=.07;
+        float pour=clamp(.5+.8*(g3.a-.5)+.7*(g4.a-.5)+.55*(g5.a-.5)+.25*(g6.a-.5),0.,1.),worn=smoothstep(.20,.01,hol+.26*(g3.a-.5)+.30*(g2.a-.5)+.16*(g1.a-.5)+.16*(g5.a-.5)+.10*(g6.a-.5)),deep=smoothstep(.42,.74,hol+.34*(g2.a-.5)+.20*(g3.a-.5)+.16*(g1.a-.5)+.22*(g5.a-.5)),runs=smoothstep(.60,.72,g1.a*.42+g2.a*.22+.36*G(vec3(vP.x*3.,vP.y*.7,vP.z*3.),1.2,w*3.).a+.10*(vT.z-.3))*.75*smoothstep(s==4?.33:.20,s==4?.50:.40,hol+.12*(g5.a-.5));if(vT.z<-.5){worn=max(worn,.55+.5*smoothstep(.34,.05,e));deep*=.5;runs=0.;}
+        float gr=clamp(max(deep,runs*(1.-worn)),0.,1.),gm=smoothstep(.40,.62,g2.a*.6+g3.a*.4+.10*up);float pit=smoothstep(.55,.68,g5.a*.60+g6.a*.40+.16*(g2.a-.5)+.12*(g4.a-.5))*(1.-.5*worn);bare=(1.-gr*.95)*mix(.56+.30*pour,1.,worn)*(1.-.38*pit);
+        met0=mix(vec3(.072,.044,.021),vec3(.200,.122,.053),clamp(.5+1.7*(g2.a-.5)+1.1*(g1.a-.5),0.,1.))*(.55+.9*pour);met0=mix(met0,vec3(.66,.440,.205)*(.66+.6*pour),worn*.90);rough=clamp(mix(.50,.33,worn)+.2*pit+.22*(g3.a-.5)+.26*(g2.a-.5)+.30*gr+soft*.9,.20,.9);
+        col=mix(mix(vec3(.017,.014,.010),vec3(.015,.014,.011),gr),mix(vec3(.022,.060,.045),vec3(.095,.250,.185),pour),gm*.85*gr)*(.65+.7*t1.w);open*=mix(1.,.45,smoothstep(.45,.95,hol));
+        nl=normalize(nb-(g3.xyz*.10+g4.xyz*.13+g5.xyz*.17+g6.xyz*.15+g2.xyz*.06)*(1.+.8*gr-.45*worn)+t1.xyz*(.26+.4*gr-.14*worn));
+        if(vT.x>1.5&&vT.x<2.5){float o=length(vQ.xy*vec2(1.5,.92))*(1.+.10*(g5.a-.5));worn=1.;own+=mix(vec3(1.,.16,.02),vec3(2.4,1.0,.25),smoothstep(.5,1.7,fire))*fire*smoothstep(.50,.30,o)*(1.7+1.8*smoothstep(.36,.0,o));float rim=smoothstep(.46,.58,o);bare*=rim;col*=rim*.5;}
+        if(s==3){float m=smoothstep(.56,.66,g1.a*.34+g2.a*.34+g3.a*.14+g5.a*.18+.16*max(0.,up)+(vT.w-.35)*.30)*(1.-smoothstep(1.9,2.1,vP.z))*(1.-.7*worn);col=mix(col,mix(vec3(.016,.028,.008),vec3(.088,.098,.032),clamp(g5.a*.9+g6.a*.9-.45,0.,1.))*(.6+.8*g2.a),m*.95);bare*=1.-m;nl=normalize(mix(nl,normalize(n-g3.xyz*.3-g5.xyz*.6-g6.xyz*.5),m));}// (moss)
+        // Its lips: black from its breath; what glows in it shines on its face; hot, it burns in its cracks.
+        if(vB>.5&&vB<1.5){float rr=length(vP.xy),lip=smoothstep(3.0,3.3,vP.z)*smoothstep(.91,.78,rr+.08*(g2.a-.5))*(vT.z<-.5?.10:1.);col=mix(col,vec3(.0095,.0075,.0065)*(.6+.9*g3.a),lip);bare*=1.-.94*lip;dull=lip;
+          vec3 hole=normalize(vR*vec3(-vP.xy*.9,2.75-vP.z));own+=vec3(1.5,.42,.07)*fire*(.07+.08*lip+.14*worn)*(.5+.9*g3.a)*smoothstep(2.9,3.6,vP.z)*smoothstep(1.34,.70,rr)*(.25+1.3*max(0.,dot(nl,hole)));
           float ck=abs(G(vP+3.7,2.6,w).a*.7+g2.a*.3-.5);own+=mix(vec3(1.,.10,.012),vec3(3.2,1.5,.35),smoothstep(.6,1.6,vH))*vH*smoothstep(.0,.35,vT.w)*(smoothstep(.026,.004,ck)*1.1+.14*smoothstep(.10,.0,ck));}}
       else if(s==5){   // bark
         vec4 b1=G(vec3(vQ.x*3.,vQ.y*.42,id*9.),.30,w*3.),b2=G(vec3(vQ.x*7.,vQ.y*1.3,id*5.),.30,w*7.);float k=.45*smoothstep(0.,.13,abs(b1.a-.5))+.55*smoothstep(0.,.11,abs(b2.a-.5));col=mix(vec3(.022,.016,.011),vec3(.140,.106,.075),clamp(k*.62+t1.w*.55-.05,0.,1.))*(.75+.5*g2.a);vec3 g=b1.xyz*.5+b2.xyz*.4;nl=normalize(n-(g-dot(g,n)*n)*.55+t1.xyz*.6);float m=smoothstep(.50,.72,up*.45+g2.a*.6+g1.a*.2+(vT.w-.4)*.5);col=mix(col,mix(vec3(.030,.050,.013),vec3(.082,.100,.032),g3.a),m*.85);}
@@ -129,15 +199,20 @@ const mouthSkin=(()=>{
           vec3 u=vP+(g3.xyz-.0)*.30+g4.xyz*.10;float c1=abs(G(u*1.05+vB*3.,.9,w).a-.5),c2=abs(G(u.zxy*1.9+3.,.7,w*1.7).a-.5)*1.5+.05*smoothstep(.62,.40,g1.a),ck=min(c1,c2),gap=G(vP.yzx+vB*5.,.62,w).a;float wide=.085*smoothstep(.36,.72,gap)+.012*g4.a;zz=vH*(smoothstep(wide,wide*.15,ck)*(.35+1.5*smoothstep(.38,.72,gap))+.24*smoothstep(.16,.0,ck)*(.4+gap)+.03);col=mix(vec3(.040,.028,.022),vec3(.115,.070,.046),g3.a)*(.6+.9*t1.w)*(1.-.5*smoothstep(.0,.6,vH));nl=normalize(n+t1.xyz*1.1-g3.xyz*.4);}
         else{float d=length(vP.xy)/.64;zz=fire*(.62+.55*(g3.a-.5)+.75*(g2.a-.5))*mix(1.25,.75,d)*1.25;col=vec3(.022,.016,.013);}
         own=glows(vec3(0.),zz)*smoothstep(.0,.10,zz);col*=1.-smoothstep(.1,.5,zz);}
-      if(s==3){float m=smoothstep(.55,.70,g1.a*.40+g2.a*.38+fr*.45+.30*max(0.,up)+(vT.w-.35)*.55)*(1.-smoothstep(2.9,3.3,vP.z));vec3 M=mix(vec3(.020,.034,.010),vec3(.078,.092,.030),clamp(g3.a*.7+g4.a*.5-.1,0.,1.))*(.7+.6*g2.a);col=mix(col,M,m*.95);gloss*=1.-m;bare*=1.-m;nl=normalize(mix(nl,normalize(n-g3.xyz*.5-g4.xyz*.35),m));}
-      if(s!=20){col*=mix(1.,.46+1.30*t2.w,hither);nl=normalize(nl+t2.xyz*.75*hither);}if(dot(nl,to)<0.)nl=normalize(nl-to*dot(nl,to)*1.02);`;
+      if(s!=20){float q=met?0.:hither;col*=mix(1.,.46+1.30*t2.w,q);nl=normalize(nl+t2.xyz*.75*q);}if(dot(nl,to)<0.)nl=normalize(nl-to*dot(nl,to)*1.02);`;
   // ---------- on the walking giant ----------
   const BIG=HEAD+`uniform sampler2D nearMap;uniform mat4 nearMat;
     float sunny(vec3 n){float s=shadowed(vW+n*4.+sun*30.,3.);vec3 q=(nearMat*vec4(vF+n*.12,1.)).xyz;if(s<.01||q.x<.01||q.x>.99||q.y<.01||q.y>.99||q.z>1.)return s;float a=0.,t=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283;for(int i=0;i<12;i++){float r=sqrt((float(i)+.5)/12.)*2.6/2048.,b=t+float(i)*2.39996;a+=step(q.z-.0006,texture2D(nearMap,q.xy+vec2(cos(b),sin(b))*r).r);}return s*a/12.;}
+    // What bare metal shows: the sky, the land under it, his rock behind it (vO: away from it), the sun: all of it slides over it as one passes.
+    vec3 metal(vec3 N,vec3 v,float rough,vec3 f0,float open,float k){
+      f0*=vec3(.92,.70,.46);float nv=max(dot(N,v),.10),b=.07+rough*.42,w;vec3 r=reflect(-v,N),F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.),h=normalize(v+sun);
+      vec3 e=mix(vec3(.15,.125,.075)*day,skyCol*1.75,smoothstep(-b,b,r.y));e+=skyCol*.9*exp(-r.y*r.y*22.)*(1.-rough);w=dot(r,vO);e=mix(vec3(.27,.19,.11)*day*(.35+.4*k)+skyCol*.06,e,smoothstep(-b,b,w+.04));
+      float al=rough*rough,nh=max(dot(N,h),0.),q=nh*nh*(al*al-1.)+1.,D=min(al*al/(3.1416*q*q+1e-5),6.),nl=max(dot(N,sun),0.);
+      return F*(e*mix(.16,1.,open)+giantLight(vW,normalize(N+r*.6),open,0.)*.16+sunCol*k*nl*(D*.42/(mix(nl,1.,.3)*mix(nv,1.,.3)+.05)+.05));}
     void main(){${BODY}
       if(s==20){float cr=smoothstep(.040,.0,abs(g2.a-.5))*.45+smoothstep(.030,.0,abs(g1.a-.5))*.4;col=mix(vec3(.17,.100,.052),vec3(.45,.30,.170),clamp(g2.a*.65+t1.w*1.1-.18,0.,1.))*(.55+.8*g3.a)*(1.-min(.8,cr))*(.55+1.0*t2.w);nl=normalize(n+t1.xyz*2.2+t2.xyz*.9*hither-g3.xyz*.45-g2.xyz*.30);float m=smoothstep(.50,.62,up*.52+g2.a*.42+g1.a*.26);col=mix(col,mix(vec3(.026,.042,.012),vec3(.098,.112,.036),g3.a*.6+g4.a*.4),m*.85);if(dot(nl,to)<0.)nl=normalize(nl-to*dot(nl,to)*1.02);}
       float k=sunny(n),sk=mix(.10,1.,open);vec3 c=col*giantLight(vW,nl,sk,k)*mix(1.,1.12,smoothstep(.3,.0,night)),r=reflect(-to,nl);float fz=pow(1.-max(0.,dot(nl,to)),5.),ry=smoothstep(-.35,.6,r.y),sp=max(0.,dot(r,sun));
-      c+=gloss*(mix(vec3(.12,.11,.08)*day,skyCol*1.05,ry)*mix(tint*.22,vec3(.55),fz)*sk*.62+tint*sunCol*k*(.045*pow(sp,5.)+.30*pow(sp,30.)));gl_FragColor=vec4(show(air(c+own,vW)),1.);}`;
+      c+=gloss*(mix(vec3(.12,.11,.08)*day,skyCol*1.05,ry)*mix(tint*.22,vec3(.55),fz)*sk*.62+tint*sunCol*k*(.045*pow(sp,5.)+.30*pow(sp,30.)));if(s==3||s==4)c=col*giantLight(vW,nl,sk,k)*(1.-bare)+bare*metal(nl,to,rough,met0,open,k);gl_FragColor=vec4(show(air(c+own,vW)),1.);}`;
   // ---------- in its room (kit-sky.js); his rock as in kit-looks.js: stone ----------
   const ROOM=HEAD+`vec3 tri(vec3 v,vec3 w){return texture2D(colorMap,v.zy).rgb*w.x+texture2D(colorMap,v.xz).rgb*w.y+texture2D(colorMap,v.xy).rgb*w.z;}
     vec3 bumps(vec3 v,vec3 w){vec2 a=texture2D(rockNormal,v.zy).xy-.5,b=texture2D(rockNormal,v.xz).xy-.5,c=texture2D(rockNormal,v.xy).xy-.5;return vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c,0.)*w.z;}
@@ -149,8 +224,14 @@ const mouthSkin=(()=>{
       if(close>0.){vec4 g=trit(p*1.05+.6,w);a*=1.+close*.42*(dot(tri(p*2.1+.1,w),vec3(3.))-1.);N=normalize(N+(X*(g.g-.32)+B*(g.r-.47))*.5*close+bumps(p*1.3+.4,w)*1.1*close);}N=normalize(N+bumps(p*.36,w)*mix(1.3,2.1,near));
       float crack=1.-smoothstep(0.,.07,trit(p*.16+.2+.05*mid.rga,w).b),thin=1.-smoothstep(0.,.05,trit(p*.47+.7,w).b);a*=1.-(.30*crack+.12*thin*near);
       float moss=(.30+.70*smoothstep(.34,.58,fine.g*.6+mid.a*.5))*smoothstep(.58,.80,mid.g*.35+fine.a*.38+max(0.,nW.y)*.58+big.a*.14);a=pow(a*1.42,vec3(2.2))*.80;return mix(a,mix(vec3(.030,.046,.012),vec3(.110,.125,.032),fine.r),moss*.80);}
+    // What bare metal shows: the evening sky, the clouds under it, his rock behind it (vO: away from it), the sun, its own fire: all of it slides over it as one passes.
+    vec3 metal(vec3 N,vec3 v,float rough,vec3 f0,float open,float k){
+      f0*=vec3(.78,.70,.66);float nv=max(dot(N,v),.10),b=.07+rough*.42,w;vec3 r=reflect(-v,N),F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.),h=normalize(v+sunAt);
+      vec3 e=dome(r,rough*.7)*1.9+vec3(.16,.17,.24)*exp(-r.y*r.y*22.)*(1.-rough);w=dot(r,vO);e=mix(vec3(.25,.150,.080)*(.35+.5*k),e,smoothstep(-b,b,w+.04));
+      float al=rough*rough,nh=max(dot(N,h),0.),q=nh*nh*(al*al-1.)+1.,D=min(al*al/(3.1416*q*q+1e-5),6.),nl=max(dot(N,sunAt),0.);
+      return F*(e*mix(.16,1.,open)+lamps(vW,normalize(N+r*.6))*.8+SUNLIGHT*k*nl*(D*.25/(mix(nl,1.,.3)*mix(nv,1.,.3)+.05)+.09));}
     void main(){${BODY}
-      vec3 c;if(s==20){vec3 M=n,a=stone(vW,M,away);c=shine(vW,M,to,a,.93,0.,open,sunlit(vW,n));}else c=shine(vW,nl,to,col*(s==9||s==7?1.:.72),mix(.93,.36,gloss),.60*gloss*bare,open,sunlit(vW,n));
+      vec3 c;if(s==3||s==4){float k=sunlit(vW,n);c=shine(vW,nl,to,col,.93,0.,open,k)*(1.-bare)*(1.-.75*dull)+bare*metal(nl,to,rough,met0,open,k);}else if(s==20){vec3 M=n,a=stone(vW,M,away);c=shine(vW,M,to,a,.93,0.,open,sunlit(vW,n));}else c=shine(vW,nl,to,col*(s==9||s==7?1.:.72),mix(.93,.36,gloss),.60*gloss*bare,open,sunlit(vW,n));
       gl_FragColor=vec4(develop(air(c+own*.75,vW)),1.);}`;
   const DEPTH='varying vec4 vQ;void main(){if(vQ.w>6.5&&vQ.w<7.5&&vQ.z<.35)discard;if(vQ.w>8.5&&vQ.w<9.5&&abs(vQ.x*2.)>.34*(1.-vQ.y))discard;gl_FragColor=vec4(1.);}';
   // Grain as the giant's own (giant.js: giantGrain), smaller: soft lumps in a cube, their slopes and height.
@@ -159,12 +240,15 @@ const mouthSkin=(()=>{
     const H=(x,y,z)=>h[(z&15)*256+(y&15)*16+(x&15)],f=t=>t*t*t*(t*(t*6-15)+10),g=t=>30*t*t*(t*(t-2)+1),l=(p,q,t)=>p+(q-p)*t,n=new Float64Array(8),e=(p,q,r)=>l(l(l(n[0],n[1],p),l(n[2],n[3],p),q),l(l(n[4],n[5],p),l(n[6],n[7],p),q),r);
     for(let c=0;c<N;c++)for(let b=0;b<N;b++)for(let a=0;a<N;a++){const s=C/N,x=(a+.5)*s,y=(b+.5)*s,z=(c+.5)*s,X=floor(x),Y=floor(y),Z=floor(z),u=x-X,v=y-Y,w=z-Z;for(let q=0;q<8;q++)n[q]=H(X+(q&1),Y+(q>>1&1),Z+(q>>2));const A=f(u),B=f(v),G=f(w);d[o++]=half((e(1,B,G)-e(0,B,G))*g(u));d[o++]=half((e(A,1,G)-e(A,0,G))*g(v));d[o++]=half((e(A,B,1)-e(A,B,0))*g(w));d[o++]=half(e(A,B,G));}
     const t=new THREE.Data3DTexture(d,N,N,N);t.format=THREE.RGBAFormat;t.type=THREE.HalfFloatType;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.unpackAlignment=4;t.needsUpdate=true;return made=t;};
+  // The beast's head as a picture, made once for all of them: which way each place of it looks, and how hollow it lies.
+  let face=null;const head=()=>{if(face)return face;const W=640,H=216,half=THREE.DataUtils.toHalfFloat,a=mouthForm.HEAD.map(W,H),d=new Uint16Array(a.length);for(let i=0;i<a.length;i++)d[i]=half(a[i]);
+    const t=new THREE.DataTexture(d,W,H,THREE.RGBAFormat,THREE.HalfFloatType);t.wrapS=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return face=t;};
   // A material for either kind of level: big, room: its two ends; more: what else it is (transparent ..).
   function material(level,own,vertex,big,room,more={}){
     if(level.world){const {world,cubes}=level.world,U=cubes.U,m=world.shader({side:THREE.DoubleSide,...more,uniforms:{...own,here:U.here,eyeW:U.eyeW,colorMap:U.colorMap,rockNormal:U.rockNormal,nearMap:U.nearMap,nearMat:U.nearMat,dotAt:U.dotAt},vertexShader:'uniform mat4 here;'+vertex,fragmentShader:big});m.fragmentShader=giantCubes.eyes(m.fragmentShader);return m;}
     const sky=level.outside.sky,U=sky.U;return new THREE.ShaderMaterial({side:THREE.DoubleSide,...more,uniforms:{...U,...own,here:{value:new THREE.Matrix4()},grainMap:{value:grain()},dotAt:level.outside.dotAt},vertexShader:'uniform mat4 here;'+vertex,fragmentShader:'precision highp sampler3D;uniform sampler3D grainMap;\n'+sky.glsl+room});
   }
-  const skin=(level,own)=>({skin:material(level,own,PLACE+'varying vec3 vF,vW,vN;void main(){vec3 P,N;skin(P,N);vec4 f=modelMatrix*vec4(P,1.);vF=f.xyz;vW=(here*f).xyz;vN=mat3(here)*mat3(modelMatrix)*N;gl_Position=projectionMatrix*viewMatrix*f;}',BIG,ROOM),
+  const skin=(level,own)=>({skin:material(level,{...own,headMap:{value:head()}},PLACE+'varying vec3 vF,vW,vN,vO;void main(){vec3 P,N;skin(P,N);vec4 f=modelMatrix*vec4(P,1.);vF=f.xyz;vW=(here*f).xyz;mat3 H=mat3(here)*mat3(modelMatrix);vN=H*N;vR=H*vR;vO=H[2];gl_Position=projectionMatrix*viewMatrix*f;}',BIG,ROOM),
     depth:new THREE.ShaderMaterial({uniforms:own,side:THREE.DoubleSide,vertexShader:PLACE+'void main(){vec3 P,N;skin(P,N);gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);}',fragmentShader:DEPTH})});
   // ---------- smoke, light ----------
   // Puffs: list of {p, r, a, seed, t, c: colour, warm: own light}, in its own metres; blend: light only.

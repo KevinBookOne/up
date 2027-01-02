@@ -84,8 +84,8 @@ function burstOut(pools,q,{floor=()=>null,eye=null,many=1,rand=Math.random}={}){
   const y0=at[1]+.5,F=[[0,0],[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>floor(at[0]+x*1.1*S,at[2]+z*1.1*S,y0)),under=v=>{const l=hypot(v[0],v[2]);return F[l<.8?0:Math.abs(v[0])>Math.abs(v[2])?v[0]>0?1:2:v[2]>0?3:4];};
   const w=.36*S*(.5+.5*k);pools.flash.add({p:at,v:[0,0,0],s:[w,w,w],c:[1,.95,.85],life:.08,wait,g:0,fade:.06,glow:1,q:turn()});
   const rings=round(B.PIECES.ring*k);for(let i=0;i<rings;i++){const a=(i+rand()*.4)/rings*2*PI,v=7*fast;pools.ring.add({p:at,v:[cos(a)*v,.15,sin(a)*v],q:[0,sin((PI/2-a)/2),0,cos((PI/2-a)/2)],s:[.078*S,.018*S,.018*S],c:[1,.93,.8],glow:1,life:.2,wait,g:0,drag:5,fade:.2});}
-  for(let i=round(B.PIECES.scrap*k);i-->0;){const v=out(.35,R(2.5,6)*fast),s=R(.09,.2)*S**.8;pools.scrap.add({p:at,v,q:turn(),w:spin(11),s:[s,s,s],c:tone(rand()<.35?RED:SKIN),life:R(1.3,2.2),wait,g:4.2,drag:2.6,floor:under(v),hop:.05,rest:.015,lit});}
-  for(let i=round(B.PIECES.drop*k);i-->0;){const v=out(.3,R(2,5)*fast),s=R(.02,.04)*S**.8;pools.bit.add({p:at,v,s:[s,s,s],c:tone(RED),life:R(.7,1.2),wait,floor:under(v),hop:.35,rest:s*.45,lit,q:turn()});}
+  const own=q.skin&&q.skin.own?0:1;/* WORM: it throws its own wet pieces (worm-art.js: spill) */for(let i=round(B.PIECES.scrap*k)*own;i-->0;){const v=out(.35,R(2.5,6)*fast),s=R(.09,.2)*S**.8;pools.scrap.add({p:at,v,q:turn(),w:spin(11),s:[s,s,s],c:tone(rand()<.35?RED:SKIN),life:R(1.3,2.2),wait,g:4.2,drag:2.6,floor:under(v),hop:.05,rest:.015,lit});}
+  for(let i=round(B.PIECES.drop*k)*own;i-->0;){const v=out(.3,R(2,5)*fast),s=R(.02,.04)*S**.8;pools.bit.add({p:at,v,s:[s,s,s],c:tone(RED),life:R(.7,1.2),wait,floor:under(v),hop:.35,rest:s*.45,lit,q:turn()});}
   // Its legs, each off its own way.
   for(const f of q.feet||[]){
     const e=[f[0]-at[0],f[1]-at[1],f[2]-at[2]],l=max(.3,hypot(...e)),u=e.map(v=>v/l),v=B.aside([u[0]*2.7*fast+R(-.4,.4),max(0,u[1])*2.7*fast+3.6*fast*R(.62,.95),u[2]*2.7*fast+R(-.4,.4)],wall,from,d);
