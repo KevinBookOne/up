@@ -101,6 +101,7 @@ aside{opacity:0;transition:opacity .2s;pointer-events:none}
 #partLevels b.off{color:#8d8177;cursor:default;background:none}
 #testLevels:hover,#testLevels:focus-within{opacity:1}#testLevels span{font-size:9px;letter-spacing:.3em;padding:0 6px 3px}
 #testLevels b{cursor:pointer;font-weight:400;padding:4px 6px;border-left:2px solid #f7c8a833}#testLevels b:hover{color:#fff1df}#testLevels b.on{color:#ffb271;border-color:#ffb271}
+#credits{order:9;margin-top:-16px;font:11px Arial,sans-serif;letter-spacing:.03em;color:#f7e4d399}#credits a{color:inherit}
 #levelNote{font:12px/1.5 Arial,sans-serif;letter-spacing:.05em;color:#f7e4d3cc;margin:-14px auto 0;min-height:14px;max-width:min(620px,56vw);text-align:center;text-wrap:balance}
 .level-temple #goal .bar{display:none}
 /* What the level's kit leaves out (game.js sets no-<item> and kit-limited on the body). */
@@ -226,6 +227,7 @@ body:not(.no-rope) #ropeHud{display:block}
 <span><kbd>LMB</kbd> at a bottle or skeleton in reach: smash it / search it (supplies fall out, walk over them)</span>
 <span><kbd>Shift</kbd> Run (tap)</span><span><kbd>-</kbd><kbd>T</kbd> Restart from the floor (new loot)</span><span><kbd>M</kbd> Audio</span><span><kbd>Esc</kbd> Pause</span>
 </nav>
+<small id="credits" onclick="event.stopPropagation()">Revolver shot: "44 Magnum" by dcsimon, <a href="https://freesound.org/people/dcsimon/sounds/139979/" target="_blank" rel="noopener">freesound.org</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, changed</small><!-- SHOT2: the licence wants it -->
 </footer>
 </main>
 <div id="heat"></div><div id="notice" role="status"></div>
@@ -715,7 +717,8 @@ body:not(.no-rope) #ropeHud{display:block}
 <script src="src/revolver-fire.js" data-size="6186"></script>
 <script src="src/revolver-play.js" data-size="23349"></script>
 <script src="src/revolver-sound.js" data-size="9995"></script>
-<script src="src/revolver.js" data-size="8981"></script>
+<script src="assets/revolver-shot.js" data-size="344598"></script><!-- SHOT2 -->
+<script src="src/revolver.js" data-size="10328"></script>
 <script src="src/weapon.js" data-size="71592"></script>
 <script src="src/rifle.js" data-size="26091"></script>
 <script src="src/combat.js" data-size="32716"></script>

@@ -3,8 +3,17 @@
 // Its sounds take a quarter of a second each to work out: a worker does it, once the page has loaded. As long as one is not there (or the file is not) today's handgun is heard.
 // revolverSound (revolver-sound.js): make() -> {shot(place, i): one of KINDS, hand(what, place, n)}: each [left, right] at 48,000. HAND: what the hands do, and how many kinds of each.
 const revolverEar=(()=>{
+  // SHOT2. THE SHOT, one number: 1: a real .44 Magnum (the owner, 2 January 2027), four shots, never the same twice in a row, each with its echo from the trees as it was recorded (assets/revolver-shot.js: whose it is); 2: the same, its echo gone softly right after the bang (END: from .. to, s); 0: the computed one before it (4c).
+  const SHOT=1,END=[.14,.45],real=()=>SHOT&&typeof revolverShot!=='undefined'&&typeof OfflineAudioContext!=='undefined'?revolverShot.flac.length:0;
+  // They are unpacked by the browser, at once; whatever goes wrong: the computed one.
+  async function shots(){
+    const q=revolverShot,l=await Promise.all(q.flac.map(async t=>{const b=await new OfflineAudioContext(1,1,48000).decodeAudioData(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer),x=b.getChannelData(0).map(v=>v*q.gain);return SHOT===2?cut(x):x;}));
+    l.forEach((x,i)=>keep(['shot',i],[x,x]));
+  }
+  const cut=x=>{const [a,b]=END.map(s=>s*48000|0);return x.slice(0,b).map((v,i)=>i<a?v:v*Math.cos(Math.PI/2*(i-a)/(b-a))**2);};
+  let kinds=0;// (how many shots there are)
   const HAND={cock:[0,1,2],down:[0],dry:[0],latch:[0],out:[0],gate:[0],rod:[0],shells:[1,2,3,4,5],bullet:[0,1,2,3,4],shut:[0],spin:[0],draw:[0],away:[0],iron:[0,1,2]},PLACE='open',WAIT=1200,made=new Map();let last=-1,dice=77;
-  const jobs=()=>typeof revolverSound==='undefined'?[]:[...Array.from({length:revolverSound.KINDS},(_,i)=>['shot',i]),...Object.keys(HAND).flatMap(w=>HAND[w].map(n=>[w,n]))],one=(q,[w,n])=>w==='shot'?q.shot(PLACE,n):q.hand(w,PLACE,n),keep=([w,n],x)=>made.set(w+n,x);
+  const jobs=()=>typeof revolverSound==='undefined'?[]:[...Array.from({length:kinds?0:revolverSound.KINDS},(_,i)=>['shot',i])/* (SHOT2: the real ones are there already) */,...Object.keys(HAND).flatMap(w=>HAND[w].map(n=>[w,n]))],one=(q,[w,n])=>w==='shot'?q.shot(PLACE,n):q.hand(w,PLACE,n),keep=([w,n],x)=>made.set(w+n,x);
   // (Without workers: here, one after another with rests between.)
   function here(l){const q=revolverSound.make();(function next(){const j=l.shift();if(!j)return;keep(j,one(q,j));setTimeout(next,250);})();}
   function begin(){
@@ -17,11 +26,13 @@ const revolverEar=(()=>{
   // what: 'shot', or one of HAND (n: which kind: revolver-sound.js); wait: s until then. False: it is not there yet; else a function that breaks it off.
   function play(what,{n=0,v=1,wait=0}={}){
     if(typeof audio==='undefined'||!audio.pair)return true;if(!made.size)return false;
-    if(what==='shot'){dice=Math.imul(dice,1664525)+1013904223>>>0;const k=revolverSound.KINDS;n=last=last<0?dice%k:(last+1+(dice>>>8)%(k-1))%k;}
+    if(what==='shot'){dice=Math.imul(dice,1664525)+1013904223>>>0;const k=kinds||revolverSound.KINDS;n=last=last<0?dice%k:(last+1+(dice>>>8)%(k-1))%k;}
     const x=made.get(what+n);if(!x)return false;
     return audio.pair(x,48000,{v,wait})||true;
   }
-  return {begin,play,made,jobs,WAIT};
+  // SHOT2: first the real shots (at once), then the hands' (after WAIT).
+  const ready=real()?shots().then(()=>{kinds=real();},e=>console.warn('the real shot: '+e)):Promise.resolve();
+  return {begin:()=>ready.then(begin),play,made,jobs,WAIT,SHOT,ready};
 })();
 
 // The same door as climbGun's (climb.js): {root, step(S, i, dt, camera), cam, says}. arms: climbArms: the two pickaxes make way for it.
