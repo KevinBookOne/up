@@ -610,5 +610,7 @@ function stickView(scene,layer,p,pouch,look){
     screen(eEl,!pouch.swinging||S.near?S.near:null,camera);
     stats.ms=performance.now()-t0;stats.drawn=n;
   }
-  return {view,hand,stats,throwing(){hand.throwing();},grip};
+  // line: a scene with a bit of rope in it, for its shader (LIGHT: rope-stick-room.js).
+  const line=()=>{const s=new THREE.Scene(),m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),twine);m.frustumCulled=false;s.add(m);return s;};
+  return {view,hand,stats,throwing(){hand.throwing();},grip,line};
 }
