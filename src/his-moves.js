@@ -5,7 +5,7 @@
 const hisMoves=(()=>{
   const {min,max,abs,floor}=Math;
   // FIRST: what a part has as long as its map says nothing; ELSE: his other parts (no bars there), as it was. TODAY: metres with both picks as carry.js alone makes them (UP 1.5, DOWN 2.1).
-  const TODAY=1.8,ELSE={still:20,drag:TODAY},FIRST={scar:{still:20,drag:3.5},shin:{still:20,drag:3.5}/* (5 from 2 January 2027, 01:12, until the owner had it set back at 09:38) */,knee:{still:18,drag:3.5}},STILL=[2,30],DRAG=[0,8],cl=(v,[a,b],or)=>Number.isFinite(+v)?min(b,max(a,+v)):or;
+  const TODAY=1.8,ELSE={still:20,drag:TODAY},FIRST={scar:{still:20,drag:3.5},shin:{still:20,drag:3.5}/* (5 from 2 January 2027, 01:12, until the owner had it set back at 09:38) */,knee:{still:20,drag:3.5}},STILL=[2,30],DRAG=[0,8],cl=(v,[a,b],or)=>Number.isFinite(+v)?min(b,max(a,+v)):or;
   const has=q=>!!q&&!!FIRST[q.id];
   // What holds on the wall q with these things in its map.
   function of(q,things){const f=q&&FIRST[q.id];if(!f)return ELSE;const e=things&&things.find(e=>e.id==='moves');return e?{still:cl(e.still,STILL,f.still),drag:cl(e.drag,DRAG,f.drag)}:f;}
