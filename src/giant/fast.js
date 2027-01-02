@@ -180,9 +180,11 @@ const giantFast=(()=>{
     const body=make(list,list[0].mesh,c=>c.far?F+c.a*3:c.a*12,c=>(c.b-c.a)*(c.far?3:12),c=>c.seen,giant.group),shade=make(list,list[0].shade,(c,k)=>rough(c,k)?F+c.a*3:c.a*12,(c,k)=>(c.b-c.a)*(rough(c,k)?3:12),()=>true,twin.parent),shades=[shade];let tech=null;
     if(works.length){const a=c=>c.a,b=c=>c.b-c.a;tech=make(works,works[0].mesh,a,b,()=>true,giant.group);shades.push(make(works,works[0].shade,a,b,()=>true,giant.tech.shade.parent));const k=make(works,mine[0],a,b,c=>c.close,mine[0].parent);k.matrixWorldAutoUpdate=false;green.pairs.push([tech,k]);tech.userData.close=false;}
     for(const c of [...list,...works]){take(c.mesh);take(c.shade);}for(const m of mine)take(m);const before=pieces.shade;
+    // (Where each piece is in the world now: what is in the picture is chosen by that (make), so it is told anew for every picture, with eyes or without.)
+    const place=c=>c.world.copy(c.g.boundingSphere.center).applyMatrix4(giant.group.matrixWorld);
     pieces.fast={body,shade,tech};pieces.shade=eye=>{before(eye);for(const q of shades){q.matrix.copy(twin.matrix);q.matrixWorldNeedsUpdate=true;}
-      for(const c of list){c.seen=c.mesh.visible;if(!eye){c.world.copy(c.g.boundingSphere.center).applyMatrix4(giant.group.matrixWorld);continue;}const d=c.world.distanceTo(eye),r=c.r*10;c.far=d-r>COARSE;c.far2=d-r>900;}
-      if(tech){let some=false;for(const c of works){c.close=c.mesh.userData.close;some=some||c.close;}tech.userData.close=some;}};
+      for(const c of list){c.seen=c.mesh.visible;place(c);if(!eye)continue;const d=c.world.distanceTo(eye),r=c.r*10;c.far=d-r>COARSE;c.far2=d-r>900;}
+      if(tech){let some=false;for(const c of works){place(c);c.close=c.mesh.userData.close;some=some||c.close;}tech.userData.close=some;}};
     return pieces;
   }
 
