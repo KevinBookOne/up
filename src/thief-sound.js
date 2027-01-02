@@ -1,6 +1,6 @@
 'use strict';
 // THE THIEF BIRD, heard (thief.js): its cries (deep, torn, dry, as a raven's), its wings (quick, a cloth beaten once), feathers, claws on stone, the tug at your belt, a crystal that strikes rock. No files: plain arithmetic (pure, Node-tested); each as loud as its loudest 50 ms (rms), under the game's other sounds. Computed; nobody has heard them yet.
-const thiefSound=(()=>{
+const thiefSound=(()=>{const all=()=>{/* JERKS: source: for a worker (sound-worker.js) */
   const {sin,cos,exp,sqrt,PI,max,min,round,pow,abs}=Math,RATE=24000,cl=x=>x<0?0:x>1?1:x;
   let seed=20261229;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),R=(a,b)=>a+(b-a)*rnd(),buf=s=>new Float32Array(round(s*RATE)),bell=(t,a,b)=>t<0||t>b?0:t<a?sin(PI/2*t/a)**2:cos(PI/2*(t-a)/(b-a))**2;
   // Noise round f(t) Hz (q: how narrow), as loud as v(t), into o from `at` on.
@@ -52,9 +52,11 @@ const thiefSound=(()=>{
   function make(what,i){const [,v,f]=KINDS[what],x=f(i),c=exp(-2*PI*45/RATE);let p=0,y=0;for(let q=0;q<x.length;q++){y=c*(y+x[q]-p);p=x[q];x[q]=y;}const k=v/loud(x),n=x.length;for(let q=0;q<n;q++)x[q]*=k*min(1,(n-1-q)/(RATE*.02),(q+1)/(RATE*.0006));return x;}
   const made={},turn={},get=(what,i)=>made[what+i]||(made[what+i]=make(what,i)),next=what=>{const n=KINDS[what][0];turn[what]=((turn[what]??-1)+1)%n;return get(what,turn[what]);};
   // One more of them is made, whenever there is time for it: true while some are left.
-  const LIST=Object.keys(KINDS).flatMap(w=>Array.from({length:KINDS[w][0]},(_,i)=>[w,i]));let done=0;const warm=()=>{while(done<LIST.length){const [w,i]=LIST[done++];if(!made[w+i]){get(w,i);return true;}}return false;};
+  const LIST=Object.keys(KINDS).flatMap(w=>Array.from({length:KINDS[w][0]},(_,i)=>[w,i]));let done=0;const one=()=>{while(done<LIST.length){const [w,i]=LIST[done++];if(!made[w+i]){get(w,i);return true;}}return false;},all=()=>{while(one());return LIST.map(([w,i])=>made[w+i]);};
+  // (JERKS: 20 to 45 ms each: a worker makes them (sound-worker.js), all in this order: warm stays true until they are there; what is asked for before that is made here, at once. No worker: one at a time, here, as before.)
+  let asked=0;const warm=()=>{if(asked===1)return true;if(asked===2||typeof soundWorker==='undefined')return one();asked=1;soundWorker(`const S=(${thiefSound.source})(),l=S.all()`,l=>{asked=2;if(l)LIST.forEach(([w,i],n)=>{made[w+i]=made[w+i]||l[n];});});return true;};
   // What each thing that happens sounds like: [which, how loud, so far off it is as loud (m)].
   const WHEN={leaps:['leap',1,8],lands:['claws',1,7],swerves:['dodge',1,10],thuds:['thud',1,12],takes:['tug',1,6],feathers:['burst',1,12],clinks:['clink',1,10],caught:['caught',1,6],stows:['clink',.5,8],misses:['rustle',1,8]},CRY={far:22,sign:18,hurt:16,rage:22,last:24,scold:14,proud:18,soft:6};
-  return {RATE,KINDS,WHEN,CRY,get,next,warm,loud,LIST};
-})();
+  return {RATE,KINDS,WHEN,CRY,get,next,warm,all,loud,LIST};
+};return {...all(),source:all.toString()};})();
 if(typeof module!=='undefined')module.exports={thiefSound};
