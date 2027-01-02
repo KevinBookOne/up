@@ -56,14 +56,14 @@ veteranPart.hip=(()=>{
     F(-9.4,35.4,2.2,1.9,{run:8,soft:2.1,rough:.1}),F(-31,36,2.2,1.9,{run:7,soft:2.1}),F(-19.6,46.8,2.6,1.7,{run:8}),F(-14.4,51.8,1.6,1.4,{run:6,soft:1.8}),
     // The camp under the roof.
     T([[-18,56.3,1.8],[-13,56.5,3],[-8,56.6,3.4],[-3,56.6,3],[1,56.8,1.8]],{run:8,keep:3}),
-    // Over the roof: who flies up lands on it.
+    // Over the roof: who comes up through the cleft stands on it.
     F(-9.5,66.2,9.5,1.6,{run:8,keep:2.2}),F(-11.6,74.4,1.7,1.5,{run:7,soft:2.1}),F(-12.4,83.2,1.6,1.4,{run:7,soft:2.1}),F(-10.2,92.4,1.8,1.6,{run:7,soft:2.1}),
     // ---- hidden ----
     F(2.6,28.8,1.8,1.6,{run:5,soft:1.8,out:1.3,rise:2}),F(5.4,45.4,2,1.8,{run:8}),F(7,73.4,1.6,1.6,{run:6,soft:1.8}),
     // The top: a broad balcony.
     T([[-10,98.8,1.9],[-4,99.7,3],[0,100,3.6],[5,100,3.4],[9.5,99.4,2]],{run:14,keep:3})];
   const below=[F(-5,-7,2,2.2,{soft:4}),F(8,-9,2.2,2.4,{soft:4})];
-  // ROOFS: over the left end of the second band; over the wheel's gap; over the camp, of four torn plates, each a little over the next: there only he throws one past. And the belt's plates.
+  // ROOFS: over the left end of the second band; over the wheel's gap; over the camp, of four torn plates, each a little over the next: one gets past only where a block broke out of the third (holes: THE CLEFT). And the belt's plates.
   // (NOT: from there to there it is no roof: deep in the rock.)
   const NOT=(a,b,y)=>[[a,y,-3],[b,y,-3]],brows=[{pts:[...NOT(-60,-37.6,32),[-36.8,32,1.6],[-28.6,32.2,1.8],[-27.4,32.2,1.4],...NOT(-26.6,60,32.2)],top:36},{pts:[...NOT(-60,-27,32.4),[-26,32.4,1.5],[-18,32.6,1.5],[-15.8,32.8,.9],...NOT(-15,60,32.8)],top:33.9},
     {pts:[...NOT(-60,-28,43.2),[-26.8,43.4,1.4],[-23,43.4,1.7],[-16,43.6,1.7],[-14.2,43.4,1.2],...NOT(-13.4,60,43.4)],top:46.8},...[[-60,-21.6,64.9,3.7,67],[-22.6,-14,64.3,3.4,65.9],[-15,-3.4,64.6,2.2,66.2],[-4.4,1.8,65,1.9,67.2]].map(([a,b,y,o,top])=>({pts:[...NOT(-60,a-1,y).slice(a<-50?2:0),[a,y,o],[b,y+.2,o],...NOT(b+.9,60,y)],top})),
@@ -72,13 +72,15 @@ veteranPart.hip=(()=>{
   const FINS=[[23.2,69,-3.6,.8,2.5,2.7],[17.8,74.8,-3.2,.8,2.7,2.7],[14.2,85.2,-2,.8,2.4,2.4],[10.2,88,-1.6,.75,2.2,2.2]];
   // STONES: the belt's studs, and what lies about: behind one he does not sweep one away, and a pick holds in it. [x, y, metres before his smooth surface, half as wide, high, deep].
   // (FACE: how far out each plate is there.)
-  const FACE=[0.8,0.9,-0.8,0.1,-0.2,-0.4,-0.6,-1,0.4,0.4,1.3,0.1,0.7,0.3,0.4,0.5,0.1,0.5,0.2,0.4,-0.5,-0.7,-0.4,0.7],stud=([a,b,y,o,h],i)=>[a+(b-a)*(i%2?.8:.2),y-h*.5,FACE[i]-.05,.62,.62,.5],stones=[...PLATES.flatMap((p,i)=>[stud(p,i*2),stud(p,i*2+1)]),[-5.4,57.8,-2,1.2,1.7,1.2],[2.6,.3,-1.3,1,1.3,1.1],
+  const FACE=[0.8,0.9,-0.8,0.1,-0.2,-0.4,-0.6,-1,0.4,0.4,1.3,0.1,0.7,0.3,0.4,0.5,0.1,0.5,0.2,0.4,-0.5,-0.7,-0.4,0.7],stud=([a,b,y,o,h],i)=>[a+(b-a)*(i%2?.8:.2),y-h*.5,FACE[i]-.05,.62,.62,.5],stones=[...PLATES.flatMap((p,i)=>[stud(p,i*2),stud(p,i*2+1)]),[-5.4,57.8,-2,1.2,1.7,1.2],[2.6,.3,-1.3,1,1.3,1.1],/* of the block that broke out of the roof: in the camp under the cleft; one stuck in it, worn by hands */[-12.9,56.9,-2.7,.8,.6,.7],[-11.5,56.75,-1.7,.4,.32,.4],[-10.9,65.1,-4.4,.5,.34,.55],
     // THE FINS: plates of rock on edge, torn up as the armour went: behind each of them one is out of the bow's sight.
     ...FINS];
   // THE WAYS BEHIND THE PLATES: [x, y, metres before his smooth surface, how wide].
   const holes=[{pts:[[-6.8,14.6,3,1],[-4.8,15,-2.2,1.25],[-2.4,16.4,-4.4,1.7]],floor:13.3},{pts:[[-2.4,16.4,-4.4,1.7],[-.4,21,-4.8,1.9],[1.4,26,-4.6,1.8],[2.4,29.8,-3.4,1.6],[2.6,30.4,2.4,1.4]]},
     {pts:[[5.6,46.7,2,1.3],[4.4,47.6,-2.6,1.7],[2.4,52,-4.2,1.8],[1.6,56.8,-4.6,1.7],[1.8,58.8,-3.6,1.6],[2.2,59.2,1.4,1.5]],floor:45.5},
-    {pts:[[7.8,74.8,-1.6,1.4],[9.2,75,-5,1.6],[12.2,77.5,-6.5,2.1],[14.8,79.3,-6.4,1.9],[17.6,81.2,-5,1.6],[18.8,81.3,-1.6,1.5]],floor:73.5}];
+    {pts:[[7.8,74.8,-1.6,1.4],[9.2,75,-5,1.6],[12.2,77.5,-6.5,2.1],[14.8,79.3,-6.4,1.9],[17.6,81.2,-5,1.6],[18.8,81.3,-1.6,1.5]],floor:73.5},
+    // THE CLEFT through the roof over the camp: he throws nobody any more here (veteran-frame.js, CALM). A block broke out of the torn plate long ago, from its lip to the wall; what is left of it lies in the camp (stones).
+    {broken:.25,pts:[[-10,63.5,-5.9,.5],[-9.8,65,-5.7,1],[-9.6,67.4,-5.6,1.2]]},{broken:.3,pts:[[-9.9,63.8,-4.4,.6],[-9.6,65.2,-4.2,1.05],[-9.3,67.2,-4,1.25]]},{broken:.3,pts:[[-9.7,63.9,-2.9,.7],[-9.4,65.3,-2.7,1.1],[-9.1,67,-2.4,1.35]]},{broken:.35,pts:[[-12.2,65.7,-2.3,.45],[-10.7,66.3,-2.9,.8]]}];
   const steps=[[-2.4,18.8,.9],[1.1,22.6,.9],[3.6,51.2,.9],[.9,55,.9],[10.6,75.4,1],[14.1,77.6,1]].map(([x,y,w])=>[x,y,y>70?-6.5:-4.6,w,1.9]);
   // CAMPS, as on the map.
   const camps=[{x:0,y:0,name:'his hip'},{x:25,y:29.2,name:'the belt'},{x:-8,y:56.6,name:'under the roof'},{x:21,y:79.7,name:'behind the fins'},{x:1.5,y:100,name:'the top'}];

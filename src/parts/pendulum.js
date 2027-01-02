@@ -195,7 +195,7 @@ const pendulumRules=(()=>{
     const m={all,bodies,put,inner,
       start(M){M.any.swings=all.map(e=>Object.assign(fresh(e),{tails:[],olds:[],creak:0,held:0}));all.forEach((e,i)=>{const q=M.any.swings[i];M.b[e.arm]={x:e.at[0],y:e.at[1],z:e.at[2],turn:[0,1,0],a:e.turn};if(M.b&&e.decks>.5&&e.da!==undefined)M.b[e.id+'decks']={...M.b[e.arm]};for(const s of [0,1])M.rope[e.id+'stay'+s]=stay(s?1:-1,e.deep).map(v=>put(e,v));lay(M,e,q);trails(M,e,q,0);});},
       step(M,dt,you){
-        const P=M.walk?M.walk.S.drag:[0,0,0];let ride=null;
+        const P=M.walk?(M.walk.his?M.walk.his()/* CALM: from his hip up the climber feels nothing of his walk, the weight does: full-room.js */:M.walk).S.drag:[0,0,0];let ride=null;
         all.forEach((e,i)=>{const q=M.any.swings[i];
           const h=you.hit[e.weight];if(h){caught(q,inner(e,h),[0,0,-1]);M.shake(.22);say(M,'clack',.5,e.weight,{pitch:.55});say(M,'chain',.45,e.chain,{pitch:.7,wait:.05});}
           swing(q,e,inner(e,P),dt);lay(M,e,q);trails(M,e,q,dt);

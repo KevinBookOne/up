@@ -31,7 +31,7 @@ const climbRules = (() => {
   const TIRED_UP=4.2,TIRED_SIDE=2.6;
   // Stamina: FULL; TWO, ONE: drain hanging by two hands and by one (per s); SHALLOW: extra per shallow pick
   // (per s); LEAN: the overhang's factor; REFILL: standing (per s); WARN: the near-slip warning starts here.
-  const FULL=100,TWO=5,ONE=9,SHALLOW=3,LEAN=2,REFILL=50,WARN=18;
+  const FULL=100,TWO=100/18/* ENERGY18: the owner, 1 January 2027: two seconds less: one hangs by both for 18 s (was 20), by one for 10 (was 11) */,ONE=10,SHALLOW=3,LEAN=2,REFILL=50,WARN=18;
   // SLIP: a shallow pick's slide (m/s). FREE: a fall slower than this is caught at once for nothing (m/s);
   // COST: stamina per m/s above it; SAVE_V: the most speed the saving scrape starts with (m/s); SAVE_SLIDE:
   // its length (m). SCRAPE1, SCRAPE2: the speed a scrape without stamina settles at with one pick and two
@@ -159,8 +159,8 @@ const climbRules = (() => {
   // How far a leap at v m/s up rises (m).
   const rise=v=>v*v/(2*GRAVITY);
 
-  // Stamina per second while hanging by n hands, shallow of them shallow; lean: any on an overhang.
-  const drain=({n,shallow=0,lean=false})=>n<=0?0:((n>1?TWO:ONE)+SHALLOW*shallow)*(lean?LEAN:1)*up('pick','drain',1);
+  // Stamina per second while hanging by n hands, shallow of them shallow; lean: any on an overhang. holds: {TWO, ONE} of a level that names its own (journey.js: HOLDS).
+  const drain=({n,shallow=0,lean=false,holds=null})=>n<=0?0:((n>1?holds&&holds.TWO||TWO:holds&&holds.ONE||ONE)+SHALLOW*shallow)*(lean?LEAN:1)*up('pick','drain',1);
   const saveCost=v=>max(0,v-FREE)*COST;
   // A strike while falling at v m/s (down is positive) with stamina left: 'catch' (stops at once), 'save'
   // (stops after SAVE_SLIDE) or 'scrape' (cannot stop).
@@ -493,7 +493,7 @@ function climbSystem(p,o){
     if(S.footed){S.carry=null;if(firm||hypot(d[0],d[2])<=carryRules.OFF)return false;for(const [i,q] of S.hands.entries())if(q.st==='stuck'){const at={...q.at};out(q,0);emit('out',{i,torn:true,at});}land();emit('swept',{why:'stand'});return true;}
     // (Sliding down without energy, any pull takes you.)
     if(S.mode==='scrape'){if(d[0]*n.x+d[2]*n.z<carryRules.EASY)return false;free({x:n.x*carryRules.FLY,y:-S.sv,z:n.z*carryRules.FLY});emit('swept',{why:'tired'});return true;}
-    const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z,...(o.blow?blown(o.blow(),rx,rz,n):null),he:o.heave?o.heave():0},{firm:S.lent&&firm?2/* STONE */:firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);
+    const r=carryRules.hold(h,{s:d[0]*rx+d[2]*rz,y:d[1],n:d[0]*n.x+d[2]*n.z,...(o.blow?blown(o.blow(),rx,rz,n):null),he:o.heave?o.heave():0,far:o.far?o.far():1/* MOVES */},{firm:S.lent&&firm?2/* STONE */:firm,light:list.length-firm,side:sideways(n),up:+k.has('KeyW')-k.has('KeyS'),stam:S.stam},dt);
     // (An iron rail, surface rim: a pick that is dragged against it catches there, and you go no farther that way.)
     if(r.ds&&rimmed(list,rx*r.ds,0,rz*r.ds)){r.ds=0;h.u=0;if(!h.rim)emit('rim',{});h.rim=true;}else if(r.ds)h.rim=false;if(r.dy&&rimmed(list,0,r.dy,0)){r.dy=0;h.w=0;}
     spend(r.cost);if(r.bump)emit('bump',{v:r.bump});
@@ -618,7 +618,7 @@ function climbSystem(p,o){
     const list=stuck();
     if(S.mode==='free'?p.ground:S.footed)S.stam=min(R.FULL,S.stam+R.REFILL*dt);
     else if(S.mode==='hang'){
-      spend(R.drain({n:S.lent?2/* STONE */:list.length,shallow:list.filter(h=>!h.deep).length,lean:list.some(h=>h.lean)})*(o.tires?o.tires(S.carry):o.carry?carryRules.tires(S.carry):1)*dt);
+      spend(R.drain({n:S.lent?2/* STONE */:list.length,shallow:list.filter(h=>!h.deep).length,lean:list.some(h=>h.lean),holds:o.holds})*(o.tires?o.tires(S.carry):o.carry?carryRules.tires(S.carry):1)*dt);
       if(S.stam<=1e-9){S.stam=0;S.limit=null;S.mode='scrape';S.sv=.2;S.scrapes++;emit('slip',{v:0});}
     }
     lookout(dt);

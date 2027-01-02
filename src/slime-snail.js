@@ -2,7 +2,7 @@
 // THE SLIME SNAIL: as long as a cart, slow, up and across his rock. Behind it lies its slime: as long as that shines, no pick holds in it and no foot. It dries from its far end on: dull first (then it holds again), then gone. Its shell is hard: one can hang on it and be carried. A shot: it draws in and stands still for a while.
 // snailRules: its numbers, its shell as something solid; snailWay: its way over the rock, and the slime on it; snailHerd: the snails on one of his parts, told in that part's metres (all pure, Node-tested).
 // slimeSnail(level, list, o): hangs them into a level, before its play begins and after all else that sticks in him (as giantFoes, veteran-foes.js). One global; how it looks and sounds: slime-snail-look.js, slime-snail-sound.js; its test room: slime-snail-room.js.
-//   list: plain numbers (snailRules.NUMBERS: least, most, first): {u, v: the middle of its round, in the wall's own numbers (aside, up); turn: how that round leans (degrees); wide, high: the round (m); size: of the snail; speed (m/s); wet: so long its slime shines (s); still: so long it stands still after a shot (s); at: where on its round it begins (0..1); back: 1: the other way round; wall: its id, if it is not the first one}.
+//   list: plain numbers (snailRules.NUMBERS: least, most, first): {u, v: the middle of its round, in the wall's own numbers (aside, up); turn: how that round leans (degrees); wide, high: the round (m); size: of the snail; speed (m/s); wet: so long its slime shines (s); still: so long it stands still after a shot (s); slime: how wide its slime is, so many times as wide as ever (SLIME); at: where on its round it begins (0..1); back: 1: the other way round; wall: its id, if it is not the first one}.
 //     way: [[aside, up], ..] from u, v: a round of its own instead of wide and high: closed, no bend narrower than 2 m, two lanes never nearer than 2.4 m (times size).
 //   o.place(q, u, v) -> [x, y, z] in his part's metres near the face, o.out(q, u, v) -> its way out: for a wall that journey-rock.js does not know; o.taught: how often each hint is said (3).
 // level.snails: {set(list): another list, at once (the level editor), fits(entry) -> '' or why it cannot be there, holds, wash(place, r), herds}.
@@ -10,10 +10,12 @@ const snailRules=(()=>{
   const {min,max,hypot,abs,sin,cos,exp,PI,sqrt,floor,ceil}=Math;
   const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>hypot(a[0],a[1],a[2]),unit=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l];},mix=(a,b,k)=>a+(b-a)*k,mix3=(a,b,k)=>[mix(a[0],b[0],k),mix(a[1],b[1],k),mix(a[2],b[2],k)],ease=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);};
   // NUMBERS: what each of them may have of its own: [least, most, first]. (speed: m/s; a climber makes 1.1.) HELD: so much of that as he moves: nothing shakes it off, it only presses itself on; ACC: how soon it gets there (m/s2).
-  const NUMBERS={turn:[-180,180,0],wide:[4.5,20,6.5],high:[4.5,30,12],size:[.6,1.5,1],speed:[.15,1,.5],wet:[5,45,18],still:[2,20,8],at:[0,1,0],back:[0,1,0]},own=e=>{const o={};for(const k in NUMBERS){const [a,b,f]=NUMBERS[k],v=+(e[k]??f);o[k]=max(a,min(b,v===v?v:f));}return o;};
+  const NUMBERS={turn:[-180,180,0],wide:[4.5,20,6.5],high:[4.5,30,12],size:[.6,1.5,1],speed:[.15,1,.5],wet:[5,45,18],still:[2,20,8],slime:[.5,4,1],at:[0,1,0],back:[0,1,0]},own=e=>{const o={};for(const k in NUMBERS){const [a,b,f]=NUMBERS[k],v=+(e[k]??f);o[k]=max(a,min(b,v===v?v:f));}return o;};
   const HELD=.35,ACC=.7;
   // Its slime: as long as it shines (its own number wet, 18 s) nothing holds in it; DULL s more until nothing of it is left. HALF: so far it goes to both sides (m): one long reach of the arm gets over it.
   const DULL=7,HALF=.48;
+  // SLIME: its own number slime: so many times as wide. It comes out from under the foot as wide as that is, and runs out to both sides in SPREAD s, farther down than up. 1: all as ever.
+  const SPREAD=1.8;
   // A pick in it: HOLDS s it holds, then it slides, RUN m/s2 faster and faster, and after OUT m it is out. By no other hold you go down with it, as without strength (climb.js, scrape), until a pick meets dry rock. FEET: so long one stands on it (s).
   const HOLDS=.6,RUN=2.6,FASTEST=1.5,OUT=.34,CREEP=.035,FEET=.6;
   // A shot anywhere on it, a blow at its soft body: IN: so long until it is drawn in (s): eyes first, then the body, and last its shell sinks onto the rock (from FALLS s on, for SINKS s); (its own number still, 8 s: so long it stands still, all in all) COMES: so long until it is out again (s): the shell first, the eyes last.
@@ -64,7 +66,7 @@ const snailRules=(()=>{
     else{const W=o.wide/2,H=o.high/2,n=max(8,Math.round((W+H)*3.1/1.7)),z=(e.u||0)*.37+(e.v||0)*.71;for(let i=0;i<n;i++){const t=i/n*2*PI,x=cos(t),y=sin(t),k=1/Math.pow(Math.pow(abs(x),2.5)+Math.pow(abs(y),2.5),1/2.5)*(1+.035*sin(t*2+z)+.03*sin(t*3+z*2));l.push([x*k*W,y*k*H]);}}
     if(o.back>.5)l.reverse();return l.map(([x,y])=>[(e.u||0)+x*c-y*s,(e.v||0)+x*s+y*c]);
   }
-  return {add,sub,dot,cross,len,unit,mix,mix3,ease,NUMBERS,own,round,HELD,ACC,DULL,HALF,HOLDS,RUN,FASTEST,OUT,CREEP,FEET,IN,FALLS,SINKS,COMES,SAG,HANGS,ROCKS,LONG,SHELL,SHRINK,LIFT,PRESS,HUG,LEAN,LOW,MOUTH,SEES,SHY,A,E1,E2,TURNS,GROWS,R0,FROM,END,PHASE,BALLS,SIZE:S0.size,middle,wide,shell,exact,half,high,reach};
+  return {add,sub,dot,cross,len,unit,mix,mix3,ease,NUMBERS,own,round,HELD,ACC,DULL,HALF,SPREAD,HOLDS,RUN,FASTEST,OUT,CREEP,FEET,IN,FALLS,SINKS,COMES,SAG,HANGS,ROCKS,LONG,SHELL,SHRINK,LIFT,PRESS,HUG,LEAN,LOW,MOUTH,SEES,SHY,A,E1,E2,TURNS,GROWS,R0,FROM,END,PHASE,BALLS,SIZE:S0.size,middle,wide,shell,exact,half,high,reach};
 })();
 
 // ITS WAY over the rock: rows across it, STEP m apart, each with COLS places on the rock. Found once, a few rows at a time, as the rock is made; the slime lies on it, the foot goes over it, its shadow falls on it.
@@ -72,26 +74,31 @@ const snailRules=(()=>{
 // find(n): n rows more; ready: all are there. length (m); at(s, o): the way at s m: {p: on the rock, n: out of it, t: ahead, x: to its right, lift: so much the rock stands out under a shell}; P, H, ok: the rows' places, how far out each lies, whether there is rock.
 // born: when each row was laid (s, by the herd's clock); BARE: never, UNDER: it is under the foot just now. slick(p, clock): the wet slime at a place: {row, aside, age} or null.
 function snailWay(o){
-  const R=snailRules,{add,sub,dot,cross,unit,mix,mix3,len}=R,{min,max,abs,floor,round,hypot}=Math,F=o.F,FAR=o.FAR??1e3,K=o.size||1,WET=o.wet||18,STEP=.15,SIDE=[0,.22,.44,.62,.80,1.05,1.45,1.95,2.5].map(v=>v*K),COLS=SIDE.length*2-1,OFF=Array.from({length:COLS},(_,i)=>{const k=i-SIDE.length+1;return (k<0?-1:1)*SIDE[abs(k)];}),BARE=-1e6,UNDER=1e6;
+  const R=snailRules,{add,sub,dot,cross,unit,mix,mix3,len}=R,{min,max,abs,floor,round,hypot}=Math,F=o.F,FAR=o.FAR??1e3,K=o.size||1,WET=o.wet||18,STEP=.15,
+    // SLIME: TIMES: how wide; HALF: half as wide, once it has run out, FOOT: as it comes out from under the foot, MOST: nowhere farther than that (tongues, and what has sunk down). Wide slime needs more places across, .3 m apart at most; the snail itself is told by the old ones (BASE).
+    TIMES=o.slime||1,PLAIN=TIMES===1,HALF=R.HALF*K*TIMES,FOOT=min(HALF,R.HALF*K),MORE=HALF-FOOT,MOST=HALF+MORE*.45+.1,BASE=[0,.22,.44,.62,.80].map(v=>v*K),
+    SIDE=(()=>{const far=[1.05,1.45,1.95,2.5].map(v=>v*K);if(TIMES<=1)return [...BASE,...far];const l=[0];for(const b of [...BASE.slice(1),...MOST>BASE[4]?[MOST]:[]]){const a=l[l.length-1],n=Math.ceil((b-a)/.3-1e-6);for(let i=1;i<=n;i++)l.push(i===n?b:a+(b-a)*i/n);}return l.concat(far.filter(v=>v>l[l.length-1]+.1));})(),COLS=SIDE.length*2-1,OFF=Array.from({length:COLS},(_,i)=>{const k=i-SIDE.length+1;return (k<0?-1:1)*SIDE[abs(k)];}),OLD=OFF.map(v=>BASE.includes(abs(v))||TIMES<=1),BARE=-1e6,UNDER=1e6;
   // The way as it is told: a soft line through its points.
   const G=o.way,M=G.length,line=[],round3=(a,b,c,d,t)=>[0,1,2].map(i=>.5*(2*b[i]+(c[i]-a[i])*t+(2*a[i]-5*b[i]+4*c[i]-d[i])*t*t+(3*b[i]-a[i]-3*c[i]+d[i])*t*t*t));
   {const fine=[];for(let i=0;i<M;i++){const q=k=>G[(i+k+M)%M],n=24;for(let k=0;k<n;k++)fine.push({p:round3(q(-1).at,q(0).at,q(1).at,q(2).at,k/n),o:unit(round3(q(-1).out,q(0).out,q(1).out,q(2).out,k/n))});}
     let all=0;const l=fine.map((f,i)=>{const d=len(sub(fine[(i+1)%fine.length].p,f.p));all+=d;return d;}),N=round(all/STEP);let i=0,done=0;for(let k=0;k<N;k++){const s=k/N*all;while(done+l[i]<s&&i<fine.length-1){done+=l[i];i++;}const t=l[i]?(s-done)/l[i]:0,a=fine[i],b=fine[(i+1)%fine.length];line.push({p:mix3(a.p,b.p,t),o:unit(mix3(a.o,b.o,t))});}}
-  const N=line.length,W={N,COLS,OFF,STEP,ready:false,none:false,length:0,P:new Float32Array(N*COLS*3),H:new Float32Array(N*COLS),ok:new Uint8Array(N*COLS),born:new Float32Array(N).fill(BARE),BARE,UNDER,changed:0,line},on=i=>((i%N)+N)%N;
+  const N=line.length,W={N,COLS,OFF,STEP,ready:false,none:false,length:0,P:new Float32Array(N*COLS*3),H:new Float32Array(N*COLS),ok:new Uint8Array(N*COLS),born:new Float32Array(N).fill(BARE),BARE,UNDER,changed:0,line,PLAIN,FOOT,HALF,wide:TIMES>1,END:SIDE[SIDE.length-1],/* SLIME: C: how far aside each place really is (in a bend the rows end where they meet); rim: of each row: how far its slime goes to the left, to the right, and how much of that it has run already (0..1); other: of each place: on which row of another lane it lies, too, and how far aside there */C:new Float32Array(N*COLS),rim:PLAIN?null:new Float32Array(N*4).fill(1),other:TIMES>1?new Float32Array(N*COLS*2):null},on=i=>((i%N)+N)%N;
   const grad=(p,e)=>unit([F(p[0]+e,p[1],p[2])-F(p[0]-e,p[1],p[2]),F(p[0],p[1]+e,p[2])-F(p[0],p[1]-e,p[2]),F(p[0],p[1],p[2]+e)-F(p[0],p[1],p[2]-e)]);
   // From a against n (unit) to the rock: m, Infinity: none; NaN: it is not made yet.
-  function down(a,n,most){let t=0;for(let i=0;i<80&&t<most;i++){const f=F(a[0]-n[0]*t,a[1]-n[1]*t,a[2]-n[2]*t);if(f>=FAR-.01)return NaN;if(f<.004)return t;t+=max(.01,f*.8);}return Infinity;}
-  let phase=0,at=0,gaps=0;
+  // (SLIME: fine: a step that went into the rock is taken back: wide slime lies on it to the centimetre.)
+  function down(a,n,most,fine){let t=0,t0=0;const at=t=>F(a[0]-n[0]*t,a[1]-n[1]*t,a[2]-n[2]*t);for(let i=0;i<80&&t<most;i++){const f=at(t);if(f>=FAR-.01)return NaN;if(f<.004){if(fine&&f<-.006)for(let k=0;k<9;k++){const m=(t0+t)/2;if(at(m)<0)t=m;else t0=m;}return t;}t0=t;t+=max(.01,f*.8);}return Infinity;}
+  let phase=0,at=0,gaps=0,col=0;
   // (A place where there is no rock: straight from the last one to the next.)
   function bridge(){for(let i=0;i<N;i++){const q=line[i];if(q.c)continue;let a=i,b=i;while(!line[on(a)].c||line[on(a)].gap)a--;while(!line[on(b)].c||line[on(b)].gap)b++;const k=(i-a)/(b-a),A=line[on(a)],B=line[on(b)];q.c=mix3(A.c,B.c,k);q.g=unit(mix3(A.g,B.g,k));q.gap=true;}}
   // First the middle of each row and how the rock leans there; then the soft line and its ways; then the places across.
   // (wait: his rock is not made there yet.)
   function find(n=6){
-    W.wait=false;
-    while(n-->0&&!W.ready){
-      if(phase===0){const q=line[at];let d=Infinity;for(const h of [7,5,3,1.8]){const a=add(q.p,q.o,h);if(F(...a)<.2)continue;d=down(a,q.o,h+6);if(d===d&&d<Infinity){d-=h;break;}}if(d!==d){W.wait=true;return false;}if(d===Infinity){q.c=null;gaps++;}else{q.c=add(q.p,q.o,-d);q.g=grad(q.c,.5);}if(++at===N){if(gaps>N*.12){W.none=true;return false;}if(gaps)bridge();at=0;phase=1;soft();}}
-      else{const q=line[at],b=q.bend;for(let i=0;i<COLS;i++){let c=OFF[i];if(b&&c*b>0)c=Math.sign(c)*min(abs(c),max(.5,.86/abs(b)));const a0=add(q.p,q.x,c);let d=Infinity,h=1.1;for(h of [1.1,2,3.2])if(F(...add(a0,q.n,h))>.05){d=down(add(a0,q.n,h),q.n,h+1.9);break;}if(d!==d){W.wait=true;return false;}const ok=d<Infinity,z=ok?h-d:-.4,k=at*COLS+i,p=add(a0,q.n,z);W.P.set(p,k*3);W.H[k]=z;W.ok[k]=ok?1:0;}
-        if(++at===N){shells();W.ready=true;W.changed++;}}
+    W.wait=false;let left=n*17;/* (so many places: wide rows have more of them) */
+    while(left>0&&!W.ready){
+      if(phase===0){left-=17;const q=line[at];let d=Infinity;for(const h of [7,5,3,1.8]){const a=add(q.p,q.o,h);if(F(...a)<.2)continue;d=down(a,q.o,h+6);if(d===d&&d<Infinity){d-=h;break;}}if(d!==d){W.wait=true;return false;}if(d===Infinity){q.c=null;gaps++;}else{q.c=add(q.p,q.o,-d);q.g=grad(q.c,.5);}if(++at===N){if(gaps>N*.12){W.none=true;return false;}if(gaps)bridge();at=0;phase=1;soft();if(TIMES>1)meets();}}
+      else if(phase===2){lanes(at);left-=COLS;if(++at===N){W.ready=true;W.changed++;}}
+      else{const q=line[at],b=q.bend;for(;col<COLS;col++){if(left--<=0)return false;const i=col;let c=OFF[i];if(TIMES>1)c=Math.sign(c)*min(abs(c),max(.5,q.cut[c>0?1:0]));else if(b&&c*b>0)c=Math.sign(c)*min(abs(c),max(.5,.86/abs(b)));const a0=add(q.p,q.x,c);let d=Infinity,h=1.1;for(h of [1.1,2,3.2])if(F(...add(a0,q.n,h))>.05){d=down(add(a0,q.n,h),q.n,h+1.9,TIMES>1);break;}if(d!==d){W.wait=true;return false;}const ok=d<Infinity,z=ok?h-d:-.4,k=at*COLS+i,p=add(a0,q.n,z);W.P.set(p,k*3);W.H[k]=z;W.ok[k]=ok?1:0;W.C[k]=c;}
+        col=0;if(TIMES>1)ends(at);if(++at===N){shells();if(!PLAIN)rims();if(TIMES>1){phase=2;at=0;}else{W.ready=true;W.changed++;}}}
     }return W.ready;
   }
   const around=(i,r,f)=>{const s=[0,0,0];let w=0;for(let k=-r;k<=r;k++){const v=f(line[on(i+k)]),g=1-abs(k)/(r+1);for(let j=0;j<3;j++)s[j]+=v[j]*g;w+=g;}return s.map(v=>v/w);};
@@ -102,10 +109,44 @@ function snailWay(o){
     // (bend: how sharply it turns, 1/m, + to its right: there the rows would lie over one another.)
     line.forEach((q,i)=>{const a=line[on(i-5)],b=line[on(i+5)],l=len(sub(b.p,a.p));q.bend=l>.1?dot(sub(b.t,a.t),q.x)/l:0;});
   }
+  // ---------- SLIME: wider, or narrower, than ever ----------
+  // In a bend, and where the rock turns, the rows meet: there each of them ends: so no place lies in two of them. (cut: how far that is, to the left, to the right.)
+  function meets(){for(let i=0;i<N;i++){const q=line[i];q.cut=[1e3,1e3];for(let k=-12;k<=12;k++){if(!k)continue;const e=line[on(i+k)],w=dot(q.x,e.t);if(abs(w)<1e-6)continue;const c=dot(sub(e.p,q.p),e.t)/w,s=c>0?1:0;q.cut[s]=min(q.cut[s],abs(c)*.99);}}}
+  // How far it can run at row i: as far as there is rock without a step (STEEP: so much up or down for each metre aside), and to the rim of his armour (o.shut: metres into it).
+  const STEEP=3.2,shut=o.shut;
+  function ends(i){const q=line[i],near=!!shut&&shut(...q.p)>-MOST-1.5,mid=SIDE.length-1;for(const s of [0,1]){let e=1e3;const d=s?1:-1;for(let g=mid+d,a=i*COLS+mid;g>=0&&g<COLS;g+=d){const b=i*COLS+g,c0=abs(W.C[a]),w=abs(W.C[b])-c0;if(w<1e-4||c0>MOST)break;if(!W.ok[b]||abs(W.H[b]-W.H[a])>STEEP*w){e=max(FOOT,c0);break;}
+      if(near){const z=k=>shut(mix(W.P[a*3],W.P[b*3],k),mix(W.P[a*3+1],W.P[b*3+1],k),mix(W.P[a*3+2],W.P[b*3+2],k));if(z(1)>-.02){let u=0,v=1;for(let k=0;k<7;k++){const m=(u+v)/2;if(z(m)>-.02)v=m;else u=m;}e=c0+w*u;break;}}a=b;}
+    W.rim[i*4+s]=e;}}
+  // Its rims: not even; where the rock is steep it has sunk down, in tongues; round each corner of a hindrance. (Told once: the look and the picks have the same.)
+  function rims(){
+    const h=(i,s)=>{const v=Math.sin(i*127.1+s*311.7)*43758.5453;return v-floor(v);},wave=(w,s)=>{const n=max(3,round(W.length/w));return q=>{const x=q.s/W.length*n,i=floor(x),f=x-i,k=f*f*(3-2*f);return mix(h(i%n,s),h((i+1)%n,s),k)*2-1;};},E=W.rim;
+    // (turn: on the inner side of a bend about as tight as it is wide it stays short of where the rows meet, and that in one smooth line; in a tighter one, or a crease, the slime of both sides meets and covers all.)
+    const soft=(a,b,k)=>{const h=max(0,k-abs(a-b))/k;return min(a,b)-h*h*k/4;},turn=TIMES>1?[0,1].map(s=>{const M=max(4,round(.9*K/STEP)),l=line.map(q=>{const c=q.cut[s],x=max(0,min(1,(c/HALF-.42)/.18));return min(MOST*2,c*.82+(1-x)*3*HALF);}),near=f=>(v,i,l)=>{const r=[];for(let k=-M;k<=M;k++)r.push(l[on(i+k)]);return f(r);};return l.map(near(r=>min(...r))).map(near(r=>r.reduce((a,b)=>a+b,0)/r.length));}):[];
+    for(const s of [0,1]){const a=wave(.45,s+1),b=wave(2.3,s+3),c=wave(.65,s+5),t=wave(1.4,s+7);for(let i=0;i<N;i++){const q=line[i],down=s?-q.x[1]:q.x[1],lim=TIMES>1?E[i*4+s]:1e3;E[i*4+s]=min(lim,soft(MOST-.03,turn[s]?turn[s][i]:1e3,.6*K),HALF+.05*K*min(1,TIMES)*a(q)+MORE*(.16*b(q)+.02*c(q)+.13*down+.42*max(0,down)*max(0,t(q))**2));}
+      for(let k=0;k<2;k++){for(let i=0;i<N;i++)E[i*4+s]=min(E[i*4+s],E[on(i-1)*4+s]+STEP*2.5);for(let i=N-1;i>=0;i--)E[i*4+s]=min(E[i*4+s],E[on(i+1)*4+s]+STEP*2.5);}}
+  }
+  // Two lanes nearer than it is wide: of each place at row i: where it lies on the other one, too (the nearest): [row, aside], 1e3: on none. So the look draws it once.
+  function lanes(i){const q=line[i],D=(2*W.END+.5)**2,l=[];for(let j=0;j<N;j++){const g=abs(i-j);if(min(g,N-g)<4)continue;const e=line[j].p;if((e[0]-q.p[0])**2+(e[1]-q.p[1])**2+(e[2]-q.p[2])**2<D)l.push(j);}
+    for(let c=0;c<COLS;c++){const k=i*COLS+c,p=[W.P[k*3],W.P[k*3+1],W.P[k*3+2]];let row=i,x=1e3;for(const j of l){const A=line[j],B=line[on(j+1)],v=sub(p,A.p),u=dot(v,A.t);if(u<0||u>1)continue;const w=sub(p,B.p),e=dot(w,B.t);if(e>=0)continue;const f=u/(u-e),y=mix(dot(v,A.x),dot(w,B.x),f),s=y>0?1:0;if(abs(y)>=min(W.END,abs(x))||abs(y)>mix(A.cut[s],B.cut[s],f)+.03||abs(dot(v,A.n))>2)continue;x=y;row=j+f;}
+      // (Counted on over the seam: from the place before it.)
+      const o=i&&abs(W.other[(k-COLS)*2+1])<1e3?W.other[(k-COLS)*2]:c&&abs(W.other[k*2-1])<1e3?W.other[k*2-2]:row;if(x<1e3)row+=N*round((o-row)/N);W.other[k*2]=row;W.other[k*2+1]=x;}}
+  // So far it goes at row i, to the side of c, just now.
+  const reach=(i,c)=>{if(!W.rim)return HALF;const e=W.rim[i*4+(c>0?1:0)];return e<FOOT?e:FOOT+(e-FOOT)*W.rim[i*4+2];};
+  // It runs out to the sides: in SPREAD s at the earliest, and only as the foot goes on: behind its tail it grows over a body's length, rounded. (whole: as it lies at the beginning.)
+  function runs(tail,clock,speed,whole){if(TIMES<=1)return;const L=R.LONG*K,D=L+speed*R.SPREAD*1.3+1.7*K;let n=0;rows(tail-D,D,(r,d)=>{const b=W.born[r];if(b===BARE||b===UNDER)return;const t=min(1,(clock-b)/R.SPREAD),u=min(1,(D-d)/L),v=min(1-(1-t)**2,u*u*(3-2*u)),k=r*4+2,w=v>.985?1:whole?v:max(W.rim[k],v);if(w!==W.rim[k]){W.rim[k]=w;n++;}});if(n)W.changed++;}
+  // The wet slime at a place, by the same rims and the same net as one sees it: between which two rows the place lies, how far aside, and is that net there? (Of several lanes the wettest.)
+  function wets(p,clock,more){
+    const far=(MOST+1)**2,ahead=i=>{const q=line[i].p,t=line[i].t,x=p[0]-q[0],y=p[1]-q[1],z=p[2]-q[2];return x*x+y*y+z*z<far?x*t[0]+y*t[1]+z*t[2]:NaN;};let best=null,a=ahead(0);
+    for(let i=0;i<N;i++){const j=i+1===N?0:i+1,b=ahead(j),a0=a;a=b;if(!(a0>=0&&b<0))continue;const k=a0/(a0-b),r=k<.5?i:j,born=W.born[r],age=clock-born;if(born===UNDER||!(age<WET)||best&&best.age<=age)continue;
+      const A=line[i],B=line[j],v=sub(p,A.p),w=sub(p,B.p),c=mix(dot(v,A.x),dot(w,B.x),k),s=c>0?1:0;if(TIMES>1&&abs(c)>mix(A.cut[s],B.cut[s],k)+.01||abs(c)>=mix(reach(i,c),reach(j,c),k)+more)continue;
+      const C=m=>mix(W.C[i*COLS+m],W.C[j*COLS+m],k),H=m=>mix(W.H[i*COLS+m],W.H[j*COLS+m],k);let m=1;while(m<COLS-1&&C(m)<c)m++;if(!W.ok[i*COLS+m]||!W.ok[i*COLS+m-1]||!W.ok[j*COLS+m]||!W.ok[j*COLS+m-1])continue;
+      const e=C(m)-C(m-1),f=e>1e-4?max(0,min(1,(c-C(m-1))/e)):0,d=mix(dot(v,A.n),dot(w,B.n),k)-mix(H(m-1),H(m),f);/* (Over a crack it hangs as a film: what lies under that is as slippery.) */if(d<0?d>-.9:d<1&&d/hypot(1,e>1e-4?(H(m)-H(m-1))/e:0)<.25)best={row:r,aside:c,age};}
+    return best;
+  }
   // Under the shell: how it lies there, over whatever stands out.
   function shells(){
     // (Not on the highest bump: three quarters of what is under it lie lower: a small one it takes in with its mouth.)
-    const top=line.map((q,i)=>{const l=[];for(let k=-4;k<=4;k++)for(let c=0;c<COLS;c++){if(abs(OFF[c])>.65*K)continue;const j=(on(i+k)*COLS+c)*3;l.push(dot([W.P[j]-q.p[0],W.P[j+1]-q.p[1],W.P[j+2]-q.p[2]],q.n));}l.sort((a,b)=>a-b);return l[floor(l.length*.75)];});
+    const top=line.map((q,i)=>{const l=[];for(let k=-4;k<=4;k++)for(let c=0;c<COLS;c++){if(abs(OFF[c])>.65*K||!OLD[c])continue;const j=(on(i+k)*COLS+c)*3;l.push(dot([W.P[j]-q.p[0],W.P[j+1]-q.p[1],W.P[j+2]-q.p[2]],q.n));}l.sort((a,b)=>a-b);return l[floor(l.length*.75)];});
     line.forEach((q,i)=>{let s=0,w=0;for(let k=-6;k<=6;k++){const g=1-abs(k)/7;s+=top[on(i+k)]*g;w+=g;}q.lift=max(0,s/w);});
     line.forEach((q,i)=>{const a=line[on(i-6)],b=line[on(i+6)];q.N=unit(around(i,6,q=>q.n));const t=sub(b.p,a.p);q.X=unit(cross(t,q.N));q.T=unit(cross(q.N,q.X));});
   }
@@ -118,21 +159,22 @@ function snailWay(o){
   // From s0 on (m, along the way) for l m: f(row).
   function rows(s0,l,f){const [i]=where(s0);let done=0;for(let k=1;k<N&&done<=l;k++){const r=on(i+k),d=((line[r].s-s0)%W.length+W.length)%W.length;if(d>l)break;done=d;f(r,d);}}
   function slick(p,clock,half=R.HALF*K){
+    if(!PLAIN)return wets(p,clock,half-R.HALF*K);/* SLIME */
     let b=null,m=.45*.45+half*half;for(let i=0;i<N;i++){const e=clock-W.born[i];if(!(e<WET)||W.born[i]===UNDER)continue;const q=line[i],x=p[0]-q.p[0],y=p[1]-q.p[1],z=p[2]-q.p[2],d=x*x+y*y+z*z;if(d<m){m=d;b=i;}}
     if(b===null)return null;const q=line[b],v=sub(p,q.p),c=dot(v,q.x);return abs(c)<half&&abs(dot(v,q.t))<STEP*1.6&&abs(dot(v,q.n)-rock(b,0,c))<.25?{row:b,aside:c,age:clock-W.born[b]}:null;
   }
   // Does it lie well? 'rock': a piece of it hangs over nothing; 'edge': it goes over a sharp edge or a step, which its foot would cut through; 'bend': it turns too sharply. (Told once it is found.)
-  function fits(){let bad=0,sharp=0,edge=0;for(let i=0;i<N;i++){if(line[i].gap)bad++;if(abs(dot(sub(line[i].c,line[i].p),line[i].n))>.36*K)edge++;let m=0;for(let c=0;c<COLS;c++)if(abs(OFF[c])<.7*K&&!W.ok[i*COLS+c])m++;if(m>1)bad++;if(abs(line[i].bend)>.8/K)sharp++;}return bad>2?'rock':edge>3?'edge':sharp>8?'bend':'';}
+  function fits(){let bad=0,sharp=0,edge=0;for(let i=0;i<N;i++){if(line[i].gap)bad++;if(abs(dot(sub(line[i].c,line[i].p),line[i].n))>.36*K)edge++;let m=0;for(let c=0;c<COLS;c++)if(abs(OFF[c])<.7*K&&OLD[c]&&!W.ok[i*COLS+c])m++;if(m>1)bad++;if(abs(line[i].bend)>.8/K)sharp++;}return bad>2?'rock':edge>3?'edge':sharp>8?'bend':'';}
   // Washed away: all slime within r of p (a fall of water: idea 12), or all of it.
   function wash(p,r){let n=0;for(let i=0;i<N;i++)if(W.born[i]!==BARE&&W.born[i]!==UNDER&&(!p||len(sub(p,line[i].p))<r)){W.born[i]=BARE;n++;}if(n)W.changed++;return n;}
-  return Object.assign(W,{find,at:at_,where,rock,rows,slick,wash,fits,near:p=>{let d=1e9;for(const q of line)d=min(d,len(sub(p,q.c||q.p)));return d;}});
+  return Object.assign(W,{find,at:at_,where,rock,rows,slick,runs,reach,wash,fits,near:p=>{let d=1e9;for(const q of line)d=min(d,len(sub(p,q.c||q.p)));return d;}});
 }
 
 // The snails on one of his parts. o: {F, FAR, spots: [{way, at: 0..1}], free(c): may it be as it now stands (nobody and no pick in its way)}.
 // update(dt, you: {eye: [x, y, z]} or null, him: {on: he moves}). list: {st: 'off' (its rock is not made), 'crawls', 'in', 'comes', t, s: how far it has come (m), v, in: 0 out .. 1 drawn in, low: the same of its shell: 1: it lies on the rock, hug, eyes: 0 in .. 1 out, turn, nod: where its head looks (rad), O, X, Y, Z: its shell's place and ways, waits: s that something has been in its way}; events: {type, c, ..}: 'in', 'comes', 'crawls', 'waits', 'struck', 'lies' (its shell has sunk onto the rock).
 function snailHerd(o){
   const R=snailRules,{add,sub,dot,cross,len,unit,mix,ease}=R,{min,max,abs,hypot,exp,sqrt,floor,pow}=Math,free=o.free||(()=>true),S={clock:0},events=[],tell=(type,c,d)=>events.push({type,c,...d});
-  const list=o.spots.map((q,id)=>({id,spot:q,W:snailWay({F:o.F,FAR:o.FAR,way:q.way,size:(q.own||{}).size,wet:(q.own||{}).wet}),own:q.own||R.own({}),k:(q.own||R.own({})).size,st:'off',t:0,s:0,v:0,in:0,low:0,hug:0,eyes:1,turn:0,nod:0,waits:0,told:false,O:[0,0,0],X:[1,0,0],Y:[0,1,0],Z:[0,0,1],B:[],seed:id*2.7}));
+  const list=o.spots.map((q,id)=>({id,spot:q,W:snailWay({F:o.F,FAR:o.FAR,way:q.way,size:(q.own||{}).size,wet:(q.own||{}).wet,slime:(q.own||{}).slime,shut:q.shut}),own:q.own||R.own({}),k:(q.own||R.own({})).size,st:'off',t:0,s:0,v:0,in:0,low:0,hug:0,eyes:1,turn:0,nod:0,waits:0,told:false,O:[0,0,0],X:[1,0,0],Y:[0,1,0],Z:[0,0,1],B:[],seed:id*2.7}));
   // How it stands: its shell, and three thick pieces of its body before, under and behind it.
   const q0={p:[0,0,0],n:[0,0,0],t:[0,0,0],x:[0,0,0]},PIECES=[.10,.62,1.15,2.15,2.75,3.25];
   function stand(c){
@@ -152,11 +194,14 @@ function snailHerd(o){
   // Which one is at a place (within e m), and what of it: {c, what, d} or null.
   function whose(p,e=.16){let b=null;for(const c of list){const d=far(c,p[0],p[1],p[2],b?b.d:e);if(d<(b?b.d:e))b={c,d,what};}return b;}
   // ---------- each step ----------
-  const go=(c,st,d)=>{c.st=st;c.t=0;tell(st,c,d);},start=c=>{Object.assign(c,{st:'crawls',t:0,s:c.W.length*c.own.at,v:c.own.speed*.5,in:0,low:0,hug:0,eyes:1,waits:0,told:false});c.under=null;c.W.born.fill(c.W.BARE);c.W.changed++;/* (all of it, also what is under its foot) */cover(c,true);stand(c);};
+  const go=(c,st,d)=>{c.st=st;c.t=0;tell(st,c,d);},start=c=>{Object.assign(c,{st:'crawls',t:0,s:c.W.length*c.own.at,v:c.own.speed*.5,in:0,low:0,hug:0,eyes:1,waits:0,told:false});c.under=null;c.W.born.fill(c.W.BARE);if(c.W.rim)for(let i=2;i<c.W.rim.length;i+=4)c.W.rim[i]=1;c.W.changed++;/* (all of it, also what is under its foot) */cover(c,true);stand(c);};
   // The slime comes out from under its tail; what is under its foot is not laid yet. (whole: at the start: as if it had come this way for a while.)
   function cover(c,whole=false){
     const W=c.W,tail=c.s+R.reach(R.LONG,c.in)*c.k+.12,nose=c.s+R.reach(1.25,c.in)*c.k;if(whole){const v=c.own.speed*.8,T=min(c.own.wet+R.DULL,W.length*.8/v);W.rows(tail-v*T,v*T,(r,d)=>{W.born[r]=S.clock-T+d/v;});}
-    const was=c.under||[],now=[];W.rows(tail,nose-tail,r=>now.push(r));for(const r of was)if(!now.includes(r)){W.born[r]=S.clock;W.changed++;}for(const r of now)if(W.born[r]!==W.UNDER){W.born[r]=W.UNDER;W.changed++;}c.under=now;
+    const was=c.under||[],now=[];W.rows(tail,nose-tail,r=>now.push(r));// (SLIME: wide, it is there beside the foot, too: what still lies there stays as it is until the foot has gone over it.)
+    const lies=(r,s)=>W.wide&&S.clock-W.born[r]<s,runs=(r,k)=>{if(W.rim)W.rim[r*4+2]=k;};
+    for(const r of was)if(!now.includes(r)){if(!lies(r,c.own.wet))runs(r,0);W.born[r]=S.clock;W.changed++;}for(const r of now)if(W.born[r]!==W.UNDER&&!lies(r,c.own.wet+R.DULL)){W.born[r]=W.UNDER;runs(r,0);W.changed++;}c.under=now;
+    W.runs(tail,S.clock,c.own.speed,whole);
   }
   function step(c,dt,you,him){
     if(c.st==='off'){if(!c.W.none&&c.W.find(3))start(c);return;}
@@ -193,7 +238,7 @@ function snailHerd(o){
 
 function slimeSnail(level,list,o={}){
   // Nothing grows on its round: it eats all of it (look.js, air.js, journey-vines.js: bare, beds; giant-grow.js: barren).
-  const R=snailRules,S=level.snails=level.snails||{list:[],holds:null,F:null,play:null},wall=S.wall=e=>!level.walls?null:e.wall?level.walls.find(w=>w.id===e.wall):level.walls[0],lane=e=>{const l=R.round(e),r=1.05*R.own(e).size,q=[];l.forEach((a,i)=>{const b=l[(i+1)%l.length],n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/.8);for(let k=0;k<n;k++)q.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,r]);});return q;};
+  const R=snailRules,S=level.snails=level.snails||{list:[],holds:null,F:null,play:null},wall=S.wall=e=>!level.walls?null:e.wall?level.walls.find(w=>w.id===e.wall):level.walls[0],lane=e=>{const l=R.round(e),n0=R.own(e),r=n0.slime>1?Math.max(1.05*n0.size,R.HALF*n0.size*n0.slime+.15)/* SLIME: nor in wide slime */:1.05*n0.size,q=[];l.forEach((a,i)=>{const b=l[(i+1)%l.length],n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/.8);for(let k=0;k<n;k++)q.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,r]);});return q;};
   const lanes=list.map(e=>[wall(e),lane(e)]);S.list.push(...list);S.o=o;S.lanes=(S.lanes||[]).concat(lanes);
   if(level.walls){for(const [q,l] of lanes)(q.beds=q.beds||[]).push(...l);
     const bare=level.bare;level.bare=(part,x,y,z,...a)=>{for(const [q,l] of lanes)if(q.part===part){const u=x*q.s[0]+z*q.s[1];for(const b of l)if(Math.abs(y-b[1])<b[2]&&Math.hypot(u-b[0],y-b[1])<b[2])return true;}return bare?bare(part,x,y,z,...a):0;};}
@@ -207,7 +252,7 @@ function slimeSnail(level,list,o={}){
   S.fits=e=>S.play?S.play.fits(e):'';S.set=l=>{S.list=l.slice();if(S.play)S.play.make();};S.wash=(p,r)=>S.play?S.play.wash(p,r):0;return level;
 }
 // (To try it on him: ?level=veteran&snail=1; ?level=journey&climb=knee&snail=1, also hip, core, head; snail=2: two of them.)
-slimeSnail.try=(level,n,id)=>{const q=level.walls.find(w=>w.id===id)||level.walls[0],l=q.camps?q.camps[0]:q.ledges[0],V=q.camps?[6,20]:[11,26],u=(v,a,b)=>q.camps?l.u+a:journeyRock.at(q).at0(v)+b;return slimeSnail(level,[{u:u(l.v+V[0],1,-1),v:l.v+V[0],wide:6.5,high:9,turn:q.camps?20:14,at:.6,wall:q.id},{u:u(l.v+V[1],10,2),v:l.v+V[1],wide:6.5,high:9,turn:q.camps?0:-20,size:.8,back:1,wall:q.id}].slice(0,n));};
+slimeSnail.try=(level,n,id)=>{const w=typeof location!=='undefined'&&/[?&]slime=([\d.]+)/.exec(location.search)/* SLIME */,slime=w?+w[1]:1,q=level.walls.find(w=>w.id===id)||level.walls[0],l=q.camps?q.camps[0]:q.ledges[0],V=q.camps?[6,20]:[11,26],u=(v,a,b)=>q.camps?l.u+a:journeyRock.at(q).at0(v)+b;return slimeSnail(level,[{u:u(l.v+V[0],1,-1),v:l.v+V[0],wide:6.5,high:9,turn:q.camps?20:14,at:.6,wall:q.id},{u:u(l.v+V[1],10,2),v:l.v+V[1],wide:6.5,high:9,turn:q.camps?0:-20,size:.8,back:1,wall:q.id}].slice(0,n).map(e=>({...e,slime})));};
 
 // ---------- in the game: where they are, what they do to you, what you do to them (browser only) ----------
 function snailPlay(scene,p,fight,level,o,room){
@@ -215,12 +260,14 @@ function snailPlay(scene,p,fight,level,o,room){
   const spot=(m,q)=>[m[0]*q[0]+m[4]*q[1]+m[8]*q[2]+m[12],m[1]*q[0]+m[5]*q[1]+m[9]*q[2]+m[13],m[2]*q[0]+m[6]*q[1]+m[10]*q[2]+m[14]],way=(m,q)=>[m[0]*q[0]+m[4]*q[1]+m[8]*q[2],m[1]*q[0]+m[5]*q[1]+m[9]*q[2],m[2]*q[0]+m[6]*q[1]+m[10]*q[2]];
   const place=o.place||((q,u,v)=>journeyRock.at(q).place(u,v,0)),outward=o.out||(q=>[q.n[0],0,q.n[1]]);
   // ---------- one herd for each part of him. H.to: your frame -> his part's metres, H.fro: back. (On the small leg both are the same: there it is he who stands still.) ----------
+  // (SLIME: metres into his armour: none of it lies there.)
+  const edge=q=>{if(!q||o.place||typeof journeyRock==='undefined')return null;const S=journeyRock.at(q);return S.shut&&S.uv?(x,y,z)=>{const [u,v]=S.uv(x,y,z);return max(S.shut(u,v),S.belts&&S.belts.length?S.belted(v):-9);}:null;};
   let herds=[];
   function make(){
     for(const H of herds)if(H.look)H.look.gone();const all=new Map();for(const e of S.list){const q=S.wall(e),k=q&&body?body.part(q.part):null;if(!all.has(k))all.set(k,[]);all.get(k).push([q,e]);}
     herds=[...all].map(([n,es])=>{
       const H={n,own:null,to:I,fro:I,on:n===null},wide=n!==null?giantSkin.wide(0):0,F=n===null?level.bareF||level.F:(x,y,z)=>H.own?near.own(H.own,x,y,z):giantSkin.FAR;
-      Object.assign(H,snailHerd({F,FAR:n===null?1e3:giantSkin.FAR,free:c=>free(H,c),spots:es.map(([q,e])=>({own:R.own(e),way:R.round(e).map(([u,v])=>({at:place(q,u,v),out:outward(q,u,v)}))}))}));
+      Object.assign(H,snailHerd({F,FAR:n===null?1e3:giantSkin.FAR,free:c=>free(H,c),spots:es.map(([q,e])=>({own:R.own(e),shut:edge(q),way:R.round(e).map(([u,v])=>({at:place(q,u,v),out:outward(q,u,v)}))}))}));
       H.rock=F;H.look=typeof snailLook!=='undefined'?snailLook(scene,level,H):null;return H;});
     solid();
   }

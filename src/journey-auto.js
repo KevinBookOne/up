@@ -64,7 +64,7 @@ function journeyAuto(level,o){
     const over=R.rests.filter(e=>e.v>low),got=[];for(const c of over){if(got.length&&(got.length>k||c.v-got[0][1].v>12)||c.v-v>45)break;const f=R.find.find(hands,(i,j)=>abs(i-c.u)<=c.w&&j>=c.v-2.4&&j<=c.v-.4,{up:max(8,c.v-v+3)});if(f.way)got.push([f,c]);else if(!got.length)A.seen=f.seen;}
     const [r,e]=got.length?got[min(k,got.length-1)]:[null,null];
     A.way=r&&r.way;A.no='';A.lift=null;
-    if(!r){const here=rest(),b=here&&R.find.lift(here);if(b)A.lift={e:here,i:b[0],j:b[1]};else if(over.length){let top=v;if(A.seen)for(const c of A.seen.values())top=max(top,c.j);A.no=`stuck ${Math.max(0,round(top-q.ledges[0].v))} m up: nothing to hold on to above`;}return null;}
+    if(!r){const here=rest(),b=here&&!B.quiet/* CALM: from his hip up he throws nobody up */&&R.find.lift(here);if(b)A.lift={e:here,i:b[0],j:b[1]};else if(over.length){let top=v;if(A.seen)for(const c of A.seen.values())top=max(top,c.j);A.no=`stuck ${Math.max(0,round(top-q.ledges[0].v))} m up: nothing to hold on to above`;}return null;}
     if(aside){const c=R.cell(...aside);return spot(c.at||R.K.place(...aside,.2),{w:1,no:true,i:'n'+aside});}
     // As far on as one gets straight, at most some metres: then it looks again.
     let m=0;for(let i=1;i<r.way.length;i++){const w=r.way[i];if(hypot(w[0]-u,w[1]-v-1.2)>6.5||!R.find.free(r.way[0],w))break;m=i;}

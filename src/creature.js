@@ -17,7 +17,7 @@ function flipperKind({scale=1,time=1,stance='high'}={}){
   // WIDE: feet this far left/right of the line; STEP_TIME: one vault; PAUSE: all feet down between
   // steps; LOW: hub height with all feet down; FADE: the airborne leg's flush fades this long after touchdown;
   // LIFT: the model and hit volumes sit this far off the ground (the foot's tip). The low stance's wider
-  // zigzag costs ground, so its STEP is a little longer to keep about 2.3 m/s.
+  // zigzag costs ground, so its STEP is a little longer (2.5 m/s as the high one steps, 2.7 as this one does; some 4 % less along the line).
   const REACH=(LOWS?1.05:.8)*S,STEP=(LOWS?.86:.8)*S,WIDE=(LOWS?.5:.18)*S,STEP_TIME=.28*time,PAUSE=.04*time,LOW=(LOWS?.14:.4)*S,FADE=.12*time,ZIG=15,JITTER=6;
   const LIFT=(LOWS?.012:.045)*S;
   // The drawing's six frames as step phases: all down, rear leg lifting, straight up, the tall stalk

@@ -8,6 +8,8 @@ const frameRules=(()=>{
   // CHAIN: what the bird goes along; the ride comes before it and ends with a leap onto his foot.
   const CHAIN=['foot','shin','knee','hip','back','core','hand','shoulder'],ORDER=['ride',...CHAIN];
   const NAMES={ride:'The ride',foot:'His foot',shin:'His shin',knee:'His knee',hip:'His hip',back:'His back',core:'His core',hand:'His hand',shoulder:'His shoulder'};
+  // CALM: from his hip up nothing of his walk reaches the climber (the owner, 1 January 2027: only below the waist; 2 January: "no draggin in hips"): he walks on, one sees the land go by and hears his steps, but nothing pulls one along and nothing throws one up. Below it all is as it was. Who asks: journey.js (rules).
+  const CALM=['hip','back','core','hand','shoulder','head'],calm=id=>CALM.includes(id);
   // THE LIGHT of each part. k: 0 day .. .36 the sun goes down .. 1 deep night (night.js: T); sun: [to his left, up, ahead]: where it stands by day; storm: 0..1. A part may tell its own (light).
   const NOON=[.44,.50,.76],LIGHT={foot:{k:0,sun:[-.62,.50,.42]},shin:{k:0,sun:[-.46,.80,.38]},knee:{k:.12},hip:{k:.36},back:{k:.85},core:{k:.9},hand:{k:1},shoulder:{k:.8,storm:.5}};
   const unit=v=>{const l=hypot(...v)||1;return v.map(x=>x/l);},light=(id,own)=>{const l={...LIGHT[id]||{k:0},...own||{}};return {k:cl(+l.k||0),sun:unit(l.sun||NOON),storm:cl(+l.storm||0)};};
@@ -126,6 +128,6 @@ const frameRules=(()=>{
   function about(q,i=0){const c=q.camps[i];if(c.at)return spot(q,c);const w=smooth(q)(c.u,c.v)-1;return {part:q.part,at:[q.n[0]*w+q.s[0]*c.u,c.v+.05,q.n[1]*w+q.s[1]*c.u],yaw:atan2(q.n[0],q.n[1]),pitch:.42};}
   // A camp that is told as a place: {at, out, yaw}.
   function spot(q,c){const o=c.out||q.n||[0,1];return {part:c.part||q.part,at:[c.at[0],c.at[1]+.05,c.at[2]],yaw:c.yaw??atan2(-o[0],-o[1]),pitch:c.pitch??.05};}
-  return {CHAIN,ORDER,LATER,NAMES,LIGHT,FLY,FAR,MAP,KEY,ease,mix,unit,light,between,sheet,fill,plain,floor0,parts,clean,keep,begins,next,upto,way,brink,flight,turn,dawns,time,card,ways,sum,bare,smooth,about,spot};
+  return {CHAIN,ORDER,LATER,CALM,calm,NAMES,LIGHT,FLY,FAR,MAP,KEY,ease,mix,unit,light,between,sheet,fill,plain,floor0,parts,clean,keep,begins,next,upto,way,brink,flight,turn,dawns,time,card,ways,sum,bare,smooth,about,spot};
 })();
 if(typeof module!=='undefined')module.exports={frameRules};

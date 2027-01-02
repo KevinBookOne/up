@@ -84,9 +84,9 @@ function climbRoom(scene,p,fight,level){
       if(gun.strikes){const d=ray.direction,[x,y,z]=level.normal?level.normal(at.x,at.y,at.z):[-d.x,-d.y,-d.z],n={x,y,z};iron=!!level.surface&&(level.surface(at,n)||{}).kind==='bronze';gun.strikes(fx,{x:at.x,y:at.y,z:at.z},n,h.dist,iron);}
       fight.spark(at,'rock',iron?16:8);if(level.stabs)level.stabs.prod(at.x,at.y,at.z);}
   }
-  const climb=climbSystem(p,{revolver:level.revolver,space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
+  const climb=climbSystem(p,{revolver:level.revolver,holds:level.holds/* journey.js */,space:level.space,rayHit:level.rayHit,surface:level.surface,tiles:level.tiles,on,beside:level.beside,
     bubble:()=>{const c=typeof game!=='undefined'&&game?game.crystal:null,h=c&&c.hold;return h&&h.active?h:null;},
-    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.tug?level.tug(level.moves&&level.moves.drag):level.moves&&level.moves.drag/* VINES: they pull as well */,blow:level.moves&&level.moves.blow,heave:level.moves&&level.moves.heave,share:level.moves&&level.moves.share,tires:level.moves&&level.moves.tires||(level.tug&&!level.moves?()=>1:undefined)/* VINES */,front:level.moves&&level.moves.front,mayEdge:level.mayEdge,water:level.falls&&level.falls.water/* FALL */});
+    keys:()=>typeof game!=='undefined'&&game?game.keys:null,carry:level.tug?level.tug(level.moves&&level.moves.drag):level.moves&&level.moves.drag/* VINES: they pull as well */,blow:level.moves&&level.moves.blow,heave:level.moves&&level.moves.heave,far:level.moves&&level.moves.far/* MOVES */,share:level.moves&&level.moves.share,tires:level.moves&&level.moves.tires||(level.tug&&!level.moves?()=>1:undefined)/* VINES */,front:level.moves&&level.moves.front,mayEdge:level.mayEdge,water:level.falls&&level.falls.water/* FALL */});
   const S=()=>climb.state;
 
   // ---------- the screen (hud.js) and one hint line ----------

@@ -30,9 +30,9 @@ function kitOnHim(level,name,machines,o={}){
   const STILL=[0,0,0],picks=()=>base?base.climb.state.hands.filter(h=>h.st==='stuck'):[],held=()=>picks().some(h=>h.deep&&h[name]);
   (level.grips=level.grips||[]).push(v=>{const {drag,blow,heave,front}=v;v.drag=()=>held()?STILL:drag();v.blow=()=>held()?STILL:blow();v.heave=()=>held()?0:heave();v.front=()=>{const l=picks();return l.length>0&&l.every(h=>h[name]||h.wood)||!!front&&front();};});
   // The same moves of his other foot: half a stride apart.
-  const walk2=carryMotion();let next2=-Infinity;m.walk2=walk2;function otherFoot(dt){
+  const walk2=carryMotion();let next2=-Infinity,was2=-Infinity;m.walk2=walk2;function otherFoot(dt){
     const w=body.S.walk,S=2*fullRules.OWN;if(!body.BEATS||w.rate<=0){walk2.S.moves.length=0;next2=-Infinity;return;}
-    if(w.go&&w.rate>.9){const t=((w.u%S)+S)%S,own=/R$/.test(o.part)?fullRules.OWN:0,d=(((t-own+fullRules.OWN)%S)+S)%S;for(const [a,n,far] of body.BEATS){const u=w.u-d+a,wait=(u-w.u)/(body.PACE*w.rate);if(wait<=0||wait>carryRules.WARN||u<=next2+1e-6)continue;next2=u;walk2.add(carryRules.go(n,far),wait);break;}}
+    if(w.u<was2-1e-3)next2=-Infinity;was2=w.u;/* (as in full-room.js) */if(w.go&&w.rate>.9){const t=((w.u%S)+S)%S,own=/R$/.test(o.part)?fullRules.OWN:0,d=(((t-own+fullRules.OWN)%S)+S)%S;for(const [a,n,far] of body.BEATS){const u=w.u-d+a,wait=u>w.u?body.secs(w.u,u)/w.rate:0;/* MOVES */if(wait<=0||wait>carryRules.WARN||u<=next2+1e-6)continue;next2=u;walk2.add(carryRules.go(n,far),wait);break;}}
     walk2.step(dt);
   }
   // ---------- the play ----------

@@ -144,7 +144,7 @@ body.straight main{opacity:0;transition:none}body.begins.nocard #notice{display:
 
   // ---------- the film, the hole ----------
   const orbit=()=>{let t=0;const f={LENGTH:22,mist:0,colour:[.02,.03,.05],place:'him',get done(){return t>=22;},end(){},step(dt){t=min(22,t+dt);const a=.8+t/22*6.28;cam.position.set(sin(a)*15000,2500+3000*sin(t*.14),cos(a)*15000);cam.up.set(0,1,0);cam.lookAt(0,4800,0);cam.fov=40;f.mist=max(R.ease(1,0,t),R.ease(20.8,22,t));if(hour)hour.set(1);}};return f;};// (a plain one, if start-film.js is not there)
-  const pace=dt=>{B.walk.go=true;B.walk.to=null;G.walk(B.walk,dt,'');const s=body.now().s;body.place();if(near.left)near.feed(1);him.start={t:B.walk.u/him.walk.slow,s};};
+  const pace=dt=>{B.walk.go=true;B.walk.to=null;G.walk(B.walk,dt*G.STEP/14/* STAND18: in the film he goes at the pace it is made for, a step in 14 s: the camera's way beside him, his steps' sounds and the seam are told in its seconds */,'');const s=body.now().s;body.place();if(near.left)near.feed(1);him.start={t:B.walk.u/him.walk.slow,s};};
   // (The film's first picture stands from the beginning; where it ends is known once the mountain is there.)
   function begin(){
     // (His left foot has just come down, as the camera's way in the grass beside it is made for.)

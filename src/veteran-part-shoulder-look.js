@@ -16,7 +16,7 @@ const towerRims=(()=>{
         last=e;if(e<0){was=-1;continue;}
         const deep=w(e)-w(e-1),part=min(1,FLOOR/max(.01,deep)),at=P.length/3,up=v-D*(e-part);
         for(const [h,far,y] of [[S.high(u,up),min(FLOOR,deep),up],...ROWS.map(r=>[w(e+r),-r*D,v-D*(e+r)])]){const p=place(u,y,h+.04);if(!o)o=p;P.push(p[0]-o[0],p[1]-o[1],p[2]-o[2]);E.push(far,much,run+u-a);}
-        if(was>=0)for(let r=0;r<ROWS.length;r++)I.push(was+r,at+r,at+r+1,was+r,at+r+1,was+r+1);was=at;got.push([u,v-D*e,w(e)]);}
+        if(was>=0&&Math.abs(w(e)-got[got.length-1][2])<1/* (not straight across the cleft) */)for(let r=0;r<ROWS.length;r++)I.push(was+r,at+r,at+r+1,was+r,at+r+1,was+r+1);was=at;got.push([u,v-D*e,w(e)]);}
       // The bulge under it: from below, which is the last stone before the sky?
       was=-1;let past=0;for(let i=0;i<got.length;i+=2){const [u,v]=got[i],y0=v-BULGE[0],w0=S.high(u,y0)+BULGE[1];let k=(got[i][2]-w0)/BULGE[0],d=0;for(let e=.75;e<=6;e+=.5){const j=(S.high(u,v-e)-w0)/(BULGE[0]-e);if(j>k+.012){k=j;d=e;}}
         if(!d||was>=0&&Math.abs(d-past)>1.3){was=-1;past=d;if(!d)continue;}past=d;const at=P.length/3,much=min(1,(u-a)*.8+.2,(b-u)*.8+.2);for(const r of BACK){const p=place(u,v-d+r,S.high(u,v-d+r)+.05);P.push(p[0]-o[0],p[1]-o[1],p[2]-o[2]);E.push(20+r,much,run+u-a);}

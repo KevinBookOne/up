@@ -103,7 +103,7 @@ partRooms.tendon=(()=>{
     });
   }
   function stays(M){for(const q of STAYS){const l=points(M,q.name,6),b=M.b[NETS[q.i].id].y;for(let j=0;j<6;j++){const u=j/5;l[j][0]=q.x;l[j][1]=b+(q.y+q.up-b)*u-.35*4*u*(1-u)*(1+(b-q.y));l[j][2]=q.z+(.1-q.z)*u;}}}
-  const his=M=>M.walk?M.walk.tell():null,say=(M,...a)=>{if(M.say)M.say(...a);};
+  const his=M=>M.walk?(M.walk.his?M.walk.his()/* CALM: from his hip up the climber feels nothing of his walk, his tendons do: full-room.js */:M.walk).tell():null,say=(M,...a)=>{if(M.say)M.say(...a);};
   function step(M,dt,you){
     const A=M.any,m=his(M),on=you.on||[],w=you.weight||1,hit=you.hit||{},ear=A.cable>=0?C[A.cable].id:'c1';
     A.me=[you.x,you.y,you.z];

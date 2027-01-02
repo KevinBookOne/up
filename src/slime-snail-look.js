@@ -114,7 +114,7 @@ const snailStuff=(()=>{
         else{float a=min(${(snailForm.FRAMES-1.001).toFixed(3)},max(0.,position.y)/${snailForm.BIT.toFixed(5)});int i=int(floor(a));float k=a-float(i);vec4 P=mix(fP[i],fP[i+1],k),X=mix(fX[i],fX[i+1],k),N=mix(fN[i],fN[i+1],k),H=mix(fH[i],fH[i+1],k);vec3 Y=cross(N.xyz,X.xyz);float u=q.x,h=u<-.5?mix(H.x,H.y,(u+1.)*2.):u<0.?mix(H.y,0.,(u+.5)*2.):u<.5?mix(0.,H.z,u*2.):mix(H.z,H.w,(u-.5)*2.);
           p=P.xyz+X.xyz*position.x*P.w+N.xyz*(position.z*X.w+h*(1.-min(1.,position.z/.34)))-Y*min(0.,position.y);n=normalize(X.xyz*normal.x-Y*normal.y+N.xyz*normal.z);}
         vec4 f=modelMatrix*vec4(p,1.);vF=f.xyz;vW=(here*f).xyz;vN=mat3(here)*normalize(mat3(modelMatrix)*n);vP=position;vQ=q;gl_Position=projectionMatrix*viewMatrix*f;}`,
-    ground:`attribute vec4 q;uniform mat4 here;varying vec3 vF,vW,vN,vP;varying vec4 vQ;void main(){vec4 f=modelMatrix*vec4(position,1.);vF=f.xyz;vW=(here*f).xyz;vN=mat3(here)*normalize(mat3(modelMatrix)*normal);vP=position;vQ=q;gl_Position=projectionMatrix*viewMatrix*f;}`};
+    ground:`attribute vec4 q;attribute vec2 o;uniform mat4 here;varying vec3 vF,vW,vN,vP;varying vec4 vQ;varying vec2 vO;void main(){vO=o;vec4 f=modelMatrix*vec4(position,1.);vF=f.xyz;vW=(here*f).xyz;vN=mat3(here)*normalize(mat3(modelMatrix)*normal);vP=position;vQ=q;gl_Position=projectionMatrix*viewMatrix*f;}`};
   // The light that a wet skin throws back: k: sun there, w: how wet.
   const GLOSS=`vec3 sGloss(vec3 n,vec3 to,vec3 S,float k,float open,float w){vec3 r=reflect(-to,n);float f=pow(1.-max(0.,dot(n,to)),4.),y=smoothstep(-.3,.7,r.y),s=max(0.,dot(r,S));return w*((.055+.75*f)*mix(vec3(.16,.14,.11),SKYC*2.1,y)*open+SUNC*k*(1.5*pow(s,150.)+.20*pow(s,22.)));}`;
   const SHELL=env=>HEAD(env)+GLOSS+`void main(){vec3 n=normalize(vN),to=normalize(cameraPosition-vW);float away=distance(vW,cameraPosition),fine=1.-smoothstep(6.,20.,away),near=1.-smoothstep(1.5,6.,away),open=vQ.z,t=vQ.y,f=vQ.x;vec3 P=vP;
@@ -158,7 +158,11 @@ const snailStuff=(()=>{
       // (Light goes a little way into it: its edge glows where the sun is behind it.)
       vec3 c=col*light(nl,open,k)+col*SUNC*k*.35*pow(max(0.,1.-abs(dot(n,to))),2.)+sGloss(nl,to,sun,k,open,w*.95);gl_FragColor=vec4(finish(c*LIT),1.);}`.replace('uniform vec3 sunF;','uniform vec3 sunF;uniform mat4 here2;');
   // THE SLIME, and its shadow: one mesh on the rock. vQ: [aside (m), along (m), row, rock there]. born: when each row was laid. wide: half as wide (m).
-  const GROUND=env=>HEAD(env)+GLOSS+`uniform vec3 sunF;uniform highp sampler2D born;uniform float sWide,WET,DULL,rows,sDay;uniform vec4 foot;
+  // SLIME: sRims 1: wider or narrower than ever (slime-snail.js: rims): how far each row goes to the left and to the right, and how much of that it has run already; sFoot: as it comes out from under the foot; vO: where this place lies on another lane, too (row, aside): only one of the two is drawn.
+  const GROUND=env=>HEAD(env)+GLOSS+`uniform vec3 sunF;uniform highp sampler2D born;uniform float sWide,WET,DULL,rows,sDay,sRims,sFoot,sEnd;uniform highp sampler2D rims;uniform vec4 foot;varying vec2 vO;
+    // (So far inside its rim a place is, m.)
+    float sGoes(float r,float c){vec4 v=texelFetch(rims,ivec2(int(mod(r,rows)+.5),0),0);float e=c>0.?v.y:v.x;return e<sFoot?e:sFoot+(e-sFoot)*v.z;}
+    float sInside(float r,float k,float c){return mix(sGoes(r,c),sGoes(r+1.,c),k)-abs(c);}
     float sLaid(float r){return texelFetch(born,ivec2(int(mod(r,rows)+.5),0),0).r;}
     // x: how wet, y: how much of it is still there.
     vec2 sState(float b,float j){float t=sTime-b;if(t<0.)return vec2(1.);t+=j;return vec2(1.-smoothstep(WET-.5,WET+.5,t),1.-smoothstep(WET+1.5,WET+DULL,t));}
@@ -167,18 +171,23 @@ const snailStuff=(()=>{
       vec2 s=mix(sState(sLaid(r0),(g1.a-.5)*5.),sState(sLaid(r0+1.),(g1.a-.5)*5.),k0);
       // The dark under it: its foot on the rock, its shell between the rock and the sun.
       vec3 S=normalize(sunF);float shade=sUnder(vF,S)*sDay*max(0.,min(1.,dot(n,sun)*2.4))*.50,ao=foot.w*.55*(1.-smoothstep(.10,1.35*sSize,length(vF-foot.xyz)-.15*sSize));float dark=1.-(1.-shade)*(1.-ao);
-      float x=abs(q.x)+(G(vec3(sign(q.x)*3.+2.,q.y*1.2,2.),.55).a-.5)*.26,in_=1.-smoothstep(.90,.98,x),wet=s.x*in_,film=s.y*in_;if(wet+film<.004){if(dark<.004)discard;gl_FragColor=vec4(0.,0.,0.,dark);return;}
+      float x=abs(q.x)+(G(vec3(sign(q.x)*3.+2.,q.y*1.2,2.),.55).a-.5)*.26,in_=1.-smoothstep(.90,.98,x),wet=s.x*in_,film=s.y*in_,ran=0.,over=0.,bead=0.;
+      if(sRims>.5){float d=sInside(r0,k0,vQ.x);x=1.-d/sWide;in_=smoothstep(.0,.03,d);wet=s.x*in_;film=s.y*in_;ran=smoothstep(.02,.45,abs(vQ.x)-sFoot);
+        float far=abs(vO.y);if(far<sEnd){float r2=floor(vO.x),k2=vO.x-r2,a=sEnd-abs(vQ.x),mine=smoothstep(.35,.65,a/max(1e-3,a+sEnd-far));vec2 t=mix(sState(sLaid(r2),(g1.a-.5)*5.),sState(sLaid(r2+1.),(g1.a-.5)*5.),k2)*smoothstep(.0,.03,sInside(r2,k2,vO.y));wet*=1.-t.x*(1.-mine);over=t.x;film*=1.-t.y*(1.-mine);dark*=mine;}}
+      if(wet+film<.004){if(dark<.004)discard;gl_FragColor=vec4(0.,0.,0.,dark);return;}
       // Thicker at both edges, where the foot has pressed it out, and there not even; in between drawn in long threads, the way it went.
       float lump=G(vec3(vQ.x*3.,vQ.y*2.2,9.),.30).a,ridge=exp(-pow((x-.85)/.085,2.))*smoothstep(.30,.70,lump),thread=smoothstep(.42,.68,st.a)*(1.-smoothstep(.70,.95,x));
-      vec3 T=normalize(dFdx(vW)*dFdy(vQ.x)-dFdy(vW)*dFdx(vQ.x)+1e-6),X=normalize(cross(T,n)+1e-5),nl=normalize(n+X*(st.x*.46+(x-.85)*ridge*2.4*sign(q.x))*(.4+.6*fine)-(g2.xyz*.34+g1.xyz*.26));
+      // Wide: where it has run out to the sides its threads go that way, too, and it is thinner; where the foot went the two edges stay.
+      vec4 sd=vec4(0.);if(sRims>.5&&sFoot>sWide*.99){bead=exp(-pow((x-.84)/.13,2.))*smoothstep(.0,.03,in_)*(.35+.65*smoothstep(.30,.62,lump))*(1.-over);if(ran>0.){vec3 a=dFdx(vF),b=dFdy(vF),e=cross(a,b),c=cross(b,e)*dFdx(vQ.y)+cross(e,a)*dFdy(vQ.y);/* (on the inner side of a bend the rows come together: no pleats) */float some=smoothstep(.45,.66,G(vec3(vQ.xy*.45,6.),.9).a)*(1.-smoothstep(1.3,2.6,length(c)/max(1e-12,dot(e,e))));sd=G(vec3(q.y*2.1+g1.x*.9+g2.x*.25,vQ.x*.8+g1.y*.5,3.),.7)*some;thread=mix(thread,smoothstep(.42,.68,sd.a)*(1.-smoothstep(.70,.95,x)),ran);}ridge=max(ridge,.30*exp(-pow((abs(q.x)-.85)/.14,2.))*smoothstep(.30,.70,lump));st=mix(st,vec4(0.,0.,0.,sd.a),ran);}
+      vec3 T=normalize(dFdx(vW)*dFdy(vQ.x)-dFdy(vW)*dFdx(vQ.x)+1e-6),X=normalize(cross(T,n)+1e-5),nl=normalize(n+(X*(st.x*.46+(x-.85)*ridge*2.4*sign(q.x))+T*sd.x*.30*ran)*(.4+.6*fine)-(g2.xyz*.34+g1.xyz*.26));
       if(dot(nl,to)<0.05)nl=normalize(nl+to*.3);float k=sunny(n)*(1.-sUnder(vF,S)*sDay),thick=clamp(.40+.5*ridge+.45*thread,0.,1.3);
       vec3 l=light(nl,1.,k),r=reflect(-to,nl);float fr=pow(1.-max(0.,dot(nl,to)),3.),sp=max(0.,dot(r,sun));
       // Wet: clear as water, thinner to its edges: one sees the rock through it, darker, as rock is when it is wet; over it only glints: the sky where one looks along it, the sun in broken streaks.
-      float thin=1.-smoothstep(.48,.97,x),lines=.22+.70*thread+.45*ridge;
-      vec3 add=wet*((.022+.40*fr)*mix(vec3(.18,.19,.16),SKYC*2.2,smoothstep(-.3,.6,r.y))*lines*(.45+.75*thick)*(.40+.60*thin)+SUNC*k*(2.8*pow(sp,190.)+.10*pow(sp,34.))*(.10+.90*thread+.6*ridge)+vec3(.52,.60,.42)*l*(.004+.028*ridge+.010*thread));
-      float a=wet*(.16+.26*thin+.10*ridge);
+      float thin=1.-smoothstep(.48,.97,x),lines=.22+.70*thread+.45*ridge+.30*ran;
+      vec3 add=wet*((.022+.40*fr)*mix(vec3(.18,.19,.16),SKYC*2.2,smoothstep(-.3,.6,r.y))*lines*(.45+.75*thick)*(.40+.60*thin)+SUNC*k*(2.8*pow(sp,190.)+.10*pow(sp,34.))*(.10+.90*thread+.6*ridge+.35*ran)+vec3(.52,.60,.42)*l*(.004+.028*ridge+.010*thread+.075*bead+.022*thread*ran)+bead*(.05+.35*fr)*SKYC*.9);
+      float a=wet*(.16+.26*thin+.10*ridge)*(1.-.22*ran);
       // Dull: a pale skin that cracks and flakes off.
-      float dry=film*(1.-s.x),gone=1.-s.y,crack=sCells(vec2(vQ.x*7.,vQ.y*6.)).x,hole=smoothstep(gone*1.1-.12,gone*1.1+.05,g2.a*.5+g1.a*.3+.12+crack*.25);dry*=hole;float c2=.40*dry*(.55+.45*smoothstep(.02,.10,crack))*(.6+.5*ridge+.3*st.a);
+      float dry=film*(1.-s.x)*(1.-over),gone=1.-s.y,crack=sCells(vec2(vQ.x*7.,vQ.y*6.)).x,hole=smoothstep(gone*1.1-.12,gone*1.1+.05,g2.a*.5+g1.a*.3+.12+crack*.25);dry*=hole;float c2=.40*dry*(.55+.45*smoothstep(.02,.10,crack))*(.6+.5*ridge+.3*st.a);
       vec3 zero=finish(vec3(0.)),lit=max(vec3(0.),finish(add*LIT)-zero)*(1.-ao*.5),pale=finish(vec3(.50,.51,.40)*light(n,1.,k)*LIT*(1.-ao*.6));
       float A=1.-(1.-a)*(1.-dark);gl_FragColor=vec4(lit*1.05+pale*c2+zero*a*.6,1.-(1.-A)*(1.-c2));}`;
   const one=()=>({sTime:{value:0},sSize:{value:1},hull:{value:new THREE.Vector4(0,0,0,.01)},seen:{value:1},sunF:{value:new THREE.Vector3(.5013,.6016,-.6217)},noiseMap:{value:noise()}});
@@ -200,18 +209,21 @@ function snailLook(scene,level,H){
   const mesh=(g,m,order,name)=>{const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.matrixAutoUpdate=false;o.renderOrder=order;o.visible=false;o.name=name;scene.add(o);all.push(o);return o;};
   const shine=typeof shotShine!=='undefined'?shotShine(scene,H.list.length):null;
   const bodies=H.list.map((c,i)=>{
-    const f=F.make(),list=(A,n)=>({value:A}),born=new THREE.DataTexture(c.W.born,c.W.N,1,THREE.RedFormat,THREE.FloatType);born.needsUpdate=true;
-    const sm=S.material('shell',host),bm=S.material('body',host,{fP:list(f.P),fX:list(f.X),fN:list(f.N),fH:list(f.H),eS:list(f.S),eB:list(f.B),eC:list(f.C)}),gm=S.material('ground',host,{born:{value:born},sWide:{value:R.HALF*c.k},WET:{value:c.own.wet},DULL:{value:R.DULL},rows:{value:c.W.N},sDay:{value:1},foot:{value:new THREE.Vector4()}},{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    const f=F.make(),list=(A,n)=>({value:A}),born=new THREE.DataTexture(c.W.born,c.W.N,1,THREE.RedFormat,THREE.FloatType);born.needsUpdate=true;const rims=c.W.rim?new THREE.DataTexture(c.W.rim,c.W.N,1,THREE.RGBAFormat,THREE.FloatType):null;if(rims)rims.needsUpdate=true;/* SLIME */
+    const sm=S.material('shell',host),bm=S.material('body',host,{fP:list(f.P),fX:list(f.X),fN:list(f.N),fH:list(f.H),eS:list(f.S),eB:list(f.B),eC:list(f.C)}),gm=S.material('ground',host,{born:{value:born},sWide:{value:R.HALF*c.k},WET:{value:c.own.wet},DULL:{value:R.DULL},rows:{value:c.W.N},sRims:{value:rims?1:0},rims:{value:rims},sFoot:{value:c.W.FOOT},sEnd:{value:c.W.END},sDay:{value:1},foot:{value:new THREE.Vector4()}},{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
     for(const m of [bm,gm])for(const k of ['sTime','sSize','hull','seen','sunF'])m.uniforms[k]=sm.uniforms[k];sm.uniforms.sSize.value=c.k;
-    return {c,f,born,sm,bm,gm,shell:mesh(shapes.shell,sm,0,'snail shell'),body:mesh(shapes.body,bm,0,'snail body'),ground:null,O:[0,0,0],at:0,had:-1,t:i*4.7,lit:1,look:0};});
+    return {c,f,born,rims,sm,bm,gm,shell:mesh(shapes.shell,sm,0,'snail shell'),body:mesh(shapes.body,bm,0,'snail body'),ground:null,O:[0,0,0],at:0,had:-1,t:i*4.7,lit:1,look:0};});
   // What lies on the rock: its own net along the way (snailWay), each row twice at the seam.
   function lay(q){
     const W=q.c.W,N=W.N,C=W.COLS;q.O=W.line[0].p.map(Math.round);const n=(N+1)*C,P=new Float32Array(n*3),Q=new Float32Array(n*4),I=new Uint32Array(N*(C-1)*6);
-    for(let i=0,k=0;i<=N;i++)for(let c=0;c<C;c++,k++){const r=i%N,j=(r*C+c)*3,g=W.line[r].n;for(let m=0;m<3;m++)P[k*3+m]=W.P[j+m]-q.O[m]+g[m]*.025;Q[k*4]=W.OFF[c];Q[k*4+1]=i===N?W.length:W.line[r].s;Q[k*4+2]=i;Q[k*4+3]=W.ok[r*C+c];
+    for(let i=0,k=0;i<=N;i++)for(let c=0;c<C;c++,k++){const r=i%N,j=(r*C+c)*3,g=W.line[r].n;for(let m=0;m<3;m++)P[k*3+m]=W.P[j+m]-q.O[m]+g[m]*.025;Q[k*4]=W.wide?W.C[r*C+c]:W.OFF[c];Q[k*4+1]=i===N?W.length:W.line[r].s;Q[k*4+2]=i;Q[k*4+3]=W.ok[r*C+c];
       // (Beside the slime its shadow ends at a step: it does not hang over it in the air.)
-      if(abs(W.OFF[c])>.6*q.c.k){const e=c+(W.OFF[c]<0?1:-1),u=(r*C+e)*3;let h=0;for(let m=0;m<3;m++)h+=(W.P[j+m]-W.P[u+m])*g[m];if(abs(h)>1.2*abs(W.OFF[c]-W.OFF[e]))Q[k*4+3]=0;}}
+      if(abs(W.OFF[c])>.6*q.c.k){const e=c+(W.OFF[c]<0?1:-1),u=(r*C+e)*3;let h=0;for(let m=0;m<3;m++)h+=(W.P[j+m]-W.P[u+m])*g[m];if(abs(h)>(W.wide&&abs(W.C[r*C+c])<W.rim[r*4+(c*2<C?0:1)]+.3?3.2:1.2)*abs(W.OFF[c]-W.OFF[e]))Q[k*4+3]=0;}}
     for(let i=0,k=0;i<N;i++)for(let c=0;c<C-1;c++){const a=i*C+c,b=a+C;I[k++]=a;I[k++]=a+1;I[k++]=b;I[k++]=a+1;I[k++]=b+1;I[k++]=b;}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('q',new THREE.BufferAttribute(Q,4));g.setIndex(new THREE.BufferAttribute(I,1));g.computeVertexNormals();
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('q',new THREE.BufferAttribute(Q,4));
+    // (SLIME: where the lanes lie over one another; the last row is the first again, counted on.)
+    if(W.rim){const O=new Float32Array(n*2).fill(1e3);if(W.other){O.set(W.other);for(let c=0;c<C;c++){const k=N*C+c,a=W.other[c*2],b=O[(k-C)*2];O[k*2]=a+(O[(k-C)*2+1]<1e3?N*Math.round((b-a)/N):0);O[k*2+1]=W.other[c*2+1];}}g.setAttribute('o',new THREE.BufferAttribute(O,2));}
+    g.setIndex(new THREE.BufferAttribute(I,1));g.computeVertexNormals();
     // (Told out of the rock, whichever way round the corners go.)
     {const A=g.attributes.normal.array;for(let i=0,k=0;i<=N;i++)for(let c=0;c<C;c++,k++){const n=W.line[i%N].n;if(A[k*3]*n[0]+A[k*3+1]*n[1]+A[k*3+2]*n[2]<0)for(let m=0;m<3;m++)A[k*3+m]*=-1;}}
     q.ground=mesh(g,q.gm,1,'snail slime');
@@ -226,13 +238,13 @@ function snailLook(scene,level,H){
       q.shell.visible=q.body.visible=wait||show&&far<SHOW;if(q.ground)q.ground.visible=wait||show&&far<SHOW+20;if(shine)shine.set(i,here?[v0.x,v0.y,v0.z]:[0,-1e4,0],.75*c.k,show&&far<60?.7*(1-c.in):0);if(!q.shell.visible)continue;
       const k=c.k,m=q.shell.matrix.set(c.X[0]*k,c.Y[0]*k,c.Z[0]*k,c.O[0],c.X[1]*k,c.Y[1]*k,c.Z[1]*k,c.O[1],c.X[2]*k,c.Y[2]*k,c.Z[2]*k,c.O[2],0,0,0,1).premultiply(FRO);if(!here){m.multiply(X.makeScale(1e-4,1e-4,1e-4));q.body.matrix.copy(m);continue;}
       q.t+=dt;F.frames(c,q.O,q.t,q.f);q.body.matrix.copy(FRO).multiply(X.makeTranslation(...q.O));q.ground.matrix.copy(q.body.matrix);
-      if(q.had!==W.changed){q.had=W.changed;q.born.needsUpdate=true;}
+      if(q.had!==W.changed){q.had=W.changed;q.born.needsUpdate=true;if(q.rims)q.rims.needsUpdate=true;}
       const u=q.sm.uniforms;u.sTime.value=H.stats.clock;v0.set(-.05,.02,.78).applyMatrix4(m);u.hull.value.set(v0.x,v0.y,v0.z,.84*k);q.gm.uniforms.sDay.value=1-night;v0.set(0,0,-.05).applyMatrix4(m);q.gm.uniforms.foot.value.set(v0.x,v0.y,v0.z,.7+.3*c.in);
       if(sun)u.sunF.value.set(...sun);else{if((q.look-=dt)<=0){q.look=.2;q.lit=sunAt(c.O,c.Z);}u.seen.value+=(q.lit-u.seen.value)*min(1,dt*5);}
     }
     if(shine)shine.view(camera,H.stats.clock);
   }
-  function gone(){for(const o of all){scene.remove(o);if(o.geometry!==shapes.shell&&o.geometry!==shapes.body)o.geometry.dispose();o.material.dispose();}for(const q of bodies)q.born.dispose();if(shine)scene.remove(shine.mesh);}
+  function gone(){for(const o of all){scene.remove(o);if(o.geometry!==shapes.shell&&o.geometry!==shapes.body)o.geometry.dispose();o.material.dispose();}for(const q of bodies){q.born.dispose();if(q.rims)q.rims.dispose();}if(shine)scene.remove(shine.mesh);}
   return {view,gone,bodies};
 }
 if(typeof module!=='undefined')module.exports={snailForm,snailLook};

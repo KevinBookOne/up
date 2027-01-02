@@ -11,7 +11,7 @@ const foeRules = (() => {
   // Metres and seconds. DRAIN: stamina a second for each one on you; AGAIN: from shaken off to coming again;
   // LEAP: jumps from this close; CROUCH: before the jump; GRAB: this near your body it holds on.
   const WAKE=6,WARN=1,GIVE=12,DRAIN=12,AGAIN=3,LEAP=2.3,CROUCH=.25,GRAB=.6;
-  // SIZE, TIME: flipper's lengths and times by these (about 2.3 m/s); APART: between two bodies; HIT: hit sphere (m);
+  // SIZE, TIME: flipper's lengths and times by these (2.57 m/s at most, 2.5 along its line); APART: between two bodies; HIT: hit sphere (m);
   // LOW: the body over the rock, awake and asleep.
   const SIZE=.72,TIME=.7,APART=.65,HIT=.36,LOW=.16,CURLED=.2,GRAVITY=14;
   // Where: bearing (0 north, 90 east) and height. Three of the six crystals have a guard (at: crystal, off: bearing, height).

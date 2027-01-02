@@ -4,18 +4,19 @@ const giantMore=[];   // what the files of his rocks (more-*.js) put into him, r
 const fullRules=(()=>{
   const {min,max,abs,floor,ceil,sqrt,round,hypot}=Math;
   // HIGH: how high he is by his measure (m), PEAK: the top of his head as he stands upright (his rock there, measured). STEP: one step while you are on him (s); his own walk has 3 of his seconds for it (giantWalk.STEP).
-  const HIGH=10000,PEAK=9871,STEP=14,OWN=3,PACE=OWN/STEP;
+  const HIGH=10000,PEAK=9871,STEP=17.6/* STAND18: was 14: between DOWN and the next UP he now stands still for 18 s (was 13.5), a whole step is 35.2 s; the three pulls are as strong as they were (carry.js) */,OWN=3,PACE=OWN/STEP;
 
   // ---------- he walks, he stops ----------
   // He can only stop with both feet down: DOWN: so long after a heel lands (his seconds) that foot lies flat, and the leg over it stands straight. BRAKE: he slows down over so much of his time; START: s to be back at his pace.
   const DOWN=.115*2*OWN,BRAKE=.9,START=5;
   // walk: {u: his time, rate: 0 .. 1, go: he shall walk, to: where he stops, or null}. leg: 'L', 'R': only on that foot, '': on either (his left heel lands at 0, 6 .., the right one at 3, 9 ..).
   const stop=(u,leg='')=>{const T=leg?2*OWN:OWN,o=DOWN+(leg==='R'?OWN:0);return o+T*ceil((u+BRAKE*.8-o)/T);};
+  const goes=(w,dt)=>w.tempo?w.tempo.ahead(w.u,w.rate*dt):w.u+PACE*w.rate*dt;// MOVES: w.tempo: his walk of this part (his-moves.js)
   function walk(w,dt,leg=''){
-    if(w.go){w.to=null;w.rate=min(1,w.rate+dt/START);w.u+=PACE*w.rate*dt;return w;}
+    if(w.go){w.to=null;w.rate=min(1,w.rate+dt/START);w.u=goes(w,dt);return w;}
     if(w.rate<=0){w.to=null;return w;}
     if(w.to===null)w.to=stop(w.u,leg);
-    const left=w.to-w.u;w.rate=left>BRAKE?min(1,w.rate+dt/START):min(w.rate,max(.012,sqrt(max(0,left)/BRAKE)));w.u+=PACE*w.rate*dt;
+    const left=w.to-w.u;w.rate=left>BRAKE?min(1,w.rate+dt/START):min(w.rate,max(.012,sqrt(max(0,left)/BRAKE)));w.u=goes(w,dt);
     if(w.to-w.u<2e-4){w.u=w.to;w.rate=0;w.to=null;}
     return w;
   }

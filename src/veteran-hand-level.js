@@ -3,7 +3,7 @@
 // The wound and its three ways: veteran-hand-walls.js; its rock: veteran-hand-rock.js; how he raises it: veteran-hand.js; his light: veteran-hand-light.js. All else is the journey's (journey.js) with two climbs: 'hand' (it hangs), 'handUp' (it is raised).
 // handTurn: how one goes along with rock that turns (pure, Node-tested); handLevel: the level; handPlay: its play.
 // (In the whole level: a part among the others: the end of this file.) FRAME
-if(/[?&]level=hand\b/.test(typeof location==='undefined'?'level=hand':location.search)||typeof veteranFrame==='undefined')Object.assign(veteranTrip,{walls:veteranHandWalls,ALL:2,STEPS:[{id:'hand',climb:1,name:'His hand',more:'Climb. He does not know that you are there'},{id:'handUp',climb:2,name:'Before his face',more:'Up is down now. His light shows you the way'}],
+if(/[?&]level=hand\b/.test(typeof location==='undefined'?'level=hand':location.search)||typeof veteranFrame==='undefined')Object.assign(veteranTrip,{walls:veteranHandWalls,ALL:2,STEPS:[{id:'hand',part:'hand'/* CALM: veteran-frame.js */,climb:1,name:'His hand',more:'Climb. He does not know that you are there'},{id:'handUp',part:'hand',climb:2,name:'Before his face',more:'Up is down now. His light shows you the way'}],
   // (Both climbs are the same rock: all of it is made at the beginning, told as the hand hangs.)
   cubes:(own=>{const had=new Map();return (q,w)=>had.get(w)||had.set(w,own(veteranHandWalls[0],w)).get(w);})(veteranTrip.cubes)});
 

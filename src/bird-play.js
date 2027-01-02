@@ -170,7 +170,8 @@ function birdOnHim(scene,p,fight,level,room,w){
   const more=typeof location!=='undefined'&&/[?&]birds=([123])/.exec(location.search);// (&birds=3: two more circle there: to look at them)
   const routes=[...w.rings,...(level.birdWays||[])/* {name: in bigBirdRules.POINTS, step, goal, open()}: ways of other parts */].map(q=>Object.assign(R.onHim(q.name,level.walls,journeyRock),{step:q.step,goal:q.goal,open:q.open},more?{others:{n:more[1]-1,at:[0,44,75],wide:34}}:{}));
   // As he will stand t s after it set out. (Asked for the same moment several times: found out once.)
-  function tellAt(r,t){if(r.tell)return r.tell;const u0=BS.walk.u+F.PACE*(R.JOIN-t),M=new Map();return (part,t)=>{const k=Math.round(t*1e5);let s=M.get(k);if(!s){if(M.size>90)M.clear();const q=w.clear.see(r.frame,u0+F.PACE*t);M.set(k,s=n=>({spot:v=>q.inC(n,v),way:v=>q.dirC(n,v)}));}return s(part);};}
+  const walks=t0=>{const u=BS.walk.u,T=BS.walk.tempo,s=R.JOIN-t0;return t=>T?T.ahead(u,s+t):u+F.PACE*(s+t);};// MOVES: his time then, as he walks on this part
+  function tellAt(r,t){if(r.tell)return r.tell;const at=walks(t),M=new Map();return (part,t)=>{const k=Math.round(t*1e5);let s=M.get(k);if(!s){if(M.size>90)M.clear();const q=w.clear.see(r.frame,at(t));M.set(k,s=n=>({spot:v=>q.inC(n,v),way:v=>q.dirC(n,v)}));}return s(part);};}
   // What of him goes by, near and fast: asked ten times a second.
   const near={t:0,d:1e9,fast:0,way:[0,0,1],q:null},ask=e=>w.clear.last(e);
   function by(){if((near.t-=1/120)>0)return near.q;near.t=.1;const e=[p.x,p.y,p.z],q=ask(e);if(!q||!/^(arm|fore|hand|upper|elbow|index|thumb|finger)/.test(q.part)||q.d>220){near.d=1e9;return near.q=null;}
@@ -181,7 +182,7 @@ function birdOnHim(scene,p,fight,level,room,w){
   // (As birds.js: far off it is drawn with his world, near you before the rock near you.)
   const mats=[m=>m,m=>new THREE.ShaderMaterial({uniforms:m.uniforms,side:m.side,vertexShader:giantCubes.eyes(m.vertexShader).replace('R>=ball.w','R<ball.w').replace('mat3(viewMatrix)*mat3(here)*r','mat3(viewMatrix)*r'),fragmentShader:giantCubes.eyes(m.fragmentShader)})];
   const ringed=on=>{if(typeof document!=='undefined')document.body.classList.toggle('ringed',on);};
-  const out=bigBird(level,routes,{scene,p,fight,room,open:true,frame:n=>w.from(w.part(n)),tellAt,freeAt:(r,t)=>r.tell?r.free:w.clear.shape?R.freeOf(journeyClear,w.clear.shape,W.walk,r.frame,BS.walk.u+F.PACE*(R.JOIN-t),F.PACE):null,paint,scenes:[world.scene,scene],mats,near:by,calm:()=>BS.wait||w.S.to!==null||w.S.done,ready:()=>body.near.ready(8,0)&&body.near.ready(30,1),
+  const out=bigBird(level,routes,{scene,p,fight,room,open:true,frame:n=>w.from(w.part(n)),tellAt,freeAt:(r,t)=>r.tell?r.free:w.clear.shape?R.freeOf(journeyClear,w.clear.shape,W.walk,r.frame,walks(t),F.PACE):null,paint,scenes:[world.scene,scene],mats,near:by,calm:()=>BS.wait||w.S.to!==null||w.S.done,ready:()=>body.near.ready(8,0)&&body.near.ready(30,1),
     see:(r,t)=>{const l=journeyFly.WAYS[r.name];if(!l)return null;/* FRAME: a way told by points looks ahead */const e=F.spot(w.from(w.part(l.look[0])),l.look.slice(1));return {at:e,w:l.gaze*R.ease(5,10,t)*(1-R.ease(r.long-11,r.long-7,t))};},
     fell:(r,q)=>q===r.to/* (from there on he is on the next climb: journey.js knows) */,
     back(c){w.S.falls++;room.climb.reset();body.put(w.part(c.part),c.at,c.yaw,.1);},

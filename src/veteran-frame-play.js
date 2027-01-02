@@ -167,7 +167,7 @@ const veteranFrame=(()=>{
       out.push(...[...l.values()].sort((a,b)=>a.d-b.d).map(q=>q.k));
     }
     // The bird sets out only if it will pass, 9.4 s later, between two of his moves: who stands there with the stick in his hand has none to hold on, and as he goes down he throws off whoever does not. (10 s more to wait, at most.)
-    const quietly=()=>{const J=level.body.jolts;if(!(level.body.S.walk.rate>0))return true;/* (he stands: with his hand before his face) */return ['forward','down'].every(n=>{const t=J.until([n])-max(0,bird.S.rest);return t<5||t>11;});};
+    const quietly=()=>{const J=level.body.jolts;if(level.body.S.quiet/* CALM: from his hip up he throws nobody */||!(level.body.S.walk.rate>0))return true;/* (he stands: with his hand before his face) */return ['forward','down'].every(n=>{const t=J.until([n])-max(0,bird.S.rest);return t<5||t>11;});};
     // The way of the bird to part i (frameRules.flight).
     function* route(i){
       const id=chain[i],a=M.get(chain[i-1]),b=M.get(id),body=level.body,V4=THREE.Matrix4,known=new Map();if(a.last.outline&&!level.walls.includes(a.last))return;while(!T.clear.shape)yield 'wait';

@@ -16,12 +16,12 @@ function backEmbers(level,q){
     for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){if(max(T[j*nu+i],T[j*nu+i+1],T[(j+1)*nu+i],T[(j+1)*nu+i+1])<.05)continue;for(let b=0;b<3;b++)for(let a=0;a<3;a++){const A=at(i*3+a,j*3+b),C=at(i*3+a+1,j*3+b),D=at(i*3+a,j*3+b+1),E=at(i*3+a+1,j*3+b+1),l=[w(A),w(C),w(D),w(E)];if(max(...l)-min(...l)>.62)continue;/* (not from one floor's edge to the next) */I.push(A,C,E,A,E,D);}}
     // The EDGES of his floors: a strip on the stone right under each, from its brink on (where the floor turns down), so that one sees from below where one can stand. E: [metres from the brink (below it: less than 0), how much], for all that is no edge 0.
     const K=new Float32Array(P.length/3*2),E=[...K],ROWS=[0,-.16,-.38,-.72,-1.2],RIM=.3/* (so far onto the floor itself) */;
-    for(const l of q.ledges){const L=l.pts;if(!L||L.length<2)continue;const a=L[0][0],b=L[L.length-1][0],n=ceil((b-a)/.3);let was=-1;for(let i=0;i<=n;i++){const u=a+(b-a)*i/n;let k=0;while(k<L.length-2&&u>L[k+1][0])k++;const f=(u-L[k][0])/(L[k+1][0]-L[k][0]),v=L[k][1]+(L[k+1][1]-L[k][1])*f,deep=L[k][2]+(L[k+1][2]-L[k][2])*f,much=min(1,max(0,deep-.35)*1.6)*min(1,(u-a)*.9,(b-u)*.9),at=P.length/3;let ok=much>.02&&S.shut(u,v)<-.5&&S.shut(u,v-2)<-.5,e0=0,in0=0,w0=0,rim=0;
+    for(const l of q.ledges){const L=l.pts;if(!L||L.length<2)continue;const a=L[0][0],b=L[L.length-1][0],n=ceil((b-a)/.3);let was=-1,w1=0;for(let i=0;i<=n;i++){const u=a+(b-a)*i/n;let k=0;while(k<L.length-2&&u>L[k+1][0])k++;const f=(u-L[k][0])/(L[k+1][0]-L[k][0]),v=L[k][1]+(L[k+1][1]-L[k][1])*f,deep=L[k][2]+(L[k+1][2]-L[k][2])*f,much=min(1,max(0,deep-.35)*1.6)*min(1,(u-a)*.9,(b-u)*.9),at=P.length/3;let ok=much>.02&&S.shut(u,v)<-.5&&S.shut(u,v-2)<-.5,e0=0,in0=0,w0=0,rim=0;
       // (Its brink: a floor is where the stone comes forward by more than it goes down: to the end of that.)
       if(ok){const W=[];for(let j=0;j<18;j++)W.push(S.high(u,v+.3-.1*j));let m=0;for(let j=1;j<17;j++)if(W[j+1]-W[j]>W[m+1]-W[m])m=j;let e=m+1,b=m;while(e<17&&W[e+1]-W[e]>.1)e++;while(b>0&&W[b]-W[b-1]>.1)b--;ok=W[e]-W[b]>.35;e0=.3-.1*e;in0=e0+.1;w0=W[e];rim=W[e-1];}
       if(!ok){was=-1;continue;}const part=w0-rim>.001?min(1,RIM/(w0-rim)):0,top=[e0+(in0-e0)*part,min(RIM,w0-rim)];
       for(const [e,far] of [top,...ROWS.map(e=>[e0+e,e])]){const p=S.place(u,v+e,.04);P.push(p[0]-o[0],p[1]-o[1],p[2]-o[2]);H.push(u-F.u,v+e-F.v,0);E.push(far,much);}
-      if(was>=0)for(let r=0;r<ROWS.length;r++)I.push(was+r,at+r,at+r+1,was+r,at+r+1,was+r+1);was=at;}}
+      if(was>=0&&abs(w0-w1)<1/* (not straight across where a piece broke out of it: the cleft) */)for(let r=0;r<ROWS.length;r++)I.push(was+r,at+r,at+r+1,was+r,at+r+1,was+r+1);was=at;w1=w0;}}
     return {P,H,I,E,o};
   }
   level.demo=(scene,p,fight)=>{

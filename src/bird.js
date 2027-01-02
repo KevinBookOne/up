@@ -251,7 +251,7 @@ const bigBirdRules=(()=>{
   // How far it is from a place of the part frame to all of him, t s after it set out, and which way is away (planning: free). J: journeyClear, S: his shape, walk: giantWalk, u0: the moment of his step as it sets out, pace: how fast that goes on.
   function freeOf(J,S,walk,frame,u0,pace){
     const f=S.names.indexOf(frame)*12,E=[0,0,0];
-    return (t,p)=>{const o=J.stand(S,walk,u0+pace*t),a=[p[0]-o[f+9],p[1]-o[f+10],p[2]-o[f+11]],X=[0,1,2].map(i=>o[f+i]*a[0]+o[f+3+i]*a[1]+o[f+6+i]*a[2]),d=J.near(S,o,...X);if(d>AWAY+60)return {d,n:[0,1,0]};const v=J.out(S,o,...X,d<0?30:14,E);return {d,n:[0,1,2].map(i=>o[f+i*3]*v[0]+o[f+i*3+1]*v[1]+o[f+i*3+2]*v[2])};};
+    return (t,p)=>{const o=J.stand(S,walk,typeof u0==='function'?u0(t)/* MOVES */:u0+pace*t),a=[p[0]-o[f+9],p[1]-o[f+10],p[2]-o[f+11]],X=[0,1,2].map(i=>o[f+i]*a[0]+o[f+3+i]*a[1]+o[f+6+i]*a[2]),d=J.near(S,o,...X);if(d>AWAY+60)return {d,n:[0,1,0]};const v=J.out(S,o,...X,d<0?30:14,E);return {d,n:[0,1,2].map(i=>o[f+i*3]*v[0]+o[f+i*3+1]*v[1]+o[f+i*3+2]*v[2])};};
   }
   return {onHim,freeOf,AWAY,turned,ON,POINTS,byPoints,circling,ROPE,SHORT,FULL,HAND,KEEL,CATCH,LIFT,HELP,MOST,JOIN,ENTER,AGAIN,STAYS,BEAT,WITH,G,soft,ease,law,round,plan,planning,make,PASS,STAY,unit,cross,add,len,dot};
 })();

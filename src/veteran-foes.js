@@ -6,7 +6,7 @@
 const giantFoeRules=(()=>{
   // Fair on a wall. MOST: never more of them than this on you, or about to be. CALM: s without an attack once he has thrown you or you have caught yourself after a fall: FELL: falling faster than this counts as one (m/s).
   const MOST=2,CALM=2,FELL=6;
-  // Their pace. On level rock their own (2.3 m/s): there you run away from them. On a wall a climber makes 1.1 m/s for a long while, up to 1.9 for some seconds (measured on his foot): there they go at WALL of it, so whoever goes on climbing gets away. (On a wall that stands still, in the Climbing Room, they are faster than you: here you must also stop for each of his moves.)
+  // Their pace. On level rock their own (one STEP in STEP_TIME and PAUSE, creature.js: 2.57 m/s): there you run away from them. On a wall a climber makes 1.1 m/s for a long while, up to 1.9 for some seconds (measured on his foot): there they go at WALL of it, so whoever goes on climbing gets away. (On a wall that stands still, in the Climbing Room, they are faster than you: here you must also stop for each of his moves.)
   // LEVEL, STEEP: |up| of the rock's way out: from here on it is level, from here on a wall.
   const WALL=.4,LEVEL=.75,STEEP=.4,pace=y=>{const k=Math.max(0,Math.min(1,(y-STEEP)/(LEVEL-STEEP)));return WALL+(1-WALL)*k*k*(3-2*k);};
   // As he moves they stop and cling, all through UP, FORWARD and DOWN: one rule for them and for you. FINISH: a step they are in is ended so much quicker; HUG: so far they press themselves down (m), within HOLDS s.

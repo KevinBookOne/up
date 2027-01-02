@@ -113,7 +113,7 @@ const pistonMachine=(o)=>{
   function start(M){
     const A=M.any=Object.assign(M.any||{},{sag:{},you:null,mood:0,shot:0,tossed:true,loud:[],legs:LEGS.map(()=>({E:R.engine(),near:0,ticks:0}))});for(const b of bodies)M.b[b.id]={x:0,y:0,z:0,turn:[0,1,0],a:0};A.E=A.legs[0].E;/* (his own foot's) */place(M);return A;
   }
-  const walkOf=(M,leg=0)=>leg&&M.walk2||M.walk||null,walk=(M,leg=0)=>{const w=walkOf(M,leg);return w?w.tell():null;},OF=Object.fromEntries(PISTONS.map(q=>[q.id,q]));
+  /* (his: CALM: from his hip up the climber feels nothing of his walk, his pistons do: full-room.js) */const walkOf=(M,leg=0)=>leg&&M.walk2||(M.walk&&M.walk.his?M.walk.his():M.walk)||null,walk=(M,leg=0)=>{const w=walkOf(M,leg);return w?w.tell():null;},OF=Object.fromEntries(PISTONS.map(q=>[q.id,q]));
   // How high piston q stands now (m over where it is when it is down).
   const lifted=(A,q)=>q.g==='king'?E_(A,q).king.x*KING:E_(A,q).at[q.g]*H,speed=(A,q)=>q.g==='king'?E_(A,q).king.v*KING:E_(A,q).v[q.g]*H;
   function place(M){
@@ -158,7 +158,7 @@ const pistonMachine=(o)=>{
   const EARLY=.12;
   const HIGH=()=>carryRules.height(carryRules.go('down',12),1);
   function fling(M,q){
-    if(!q.jumped||!OF[q.body]||OF[q.body].leg&&M.walk2)return null;/* (His other foot does not move the climber: only the piston's own speed goes along.) */const A=M.any,m=walk(M),y=A.you||{vx:0,vz:0};if(!m)return null;
+    if(!q.jumped||!OF[q.body]||OF[q.body].leg&&M.walk2||M.walk&&walkOf(M)!==M.walk/* CALM: there his DOWN throws nobody, off a piston neither */)return null;/* (His other foot does not move the climber: only the piston's own speed goes along.) */const A=M.any,m=walk(M),y=A.you||{vx:0,vz:0};if(!m)return null;
     if(m.name==='down'&&OF[q.body].g!=='up'&&OF[q.body].g!=='forward'){const d=m.on?m.t:-(1-m.near)*carryRules.WARN,k=d<-EARLY?0:carryRules.timed(max(0,d));if(k>.05){A.shot++;const h=HIGH()*k;return {v:[clamp(y.vx,-5,5),sqrt(2*20.5*max(1.5,h)),clamp(y.vz,-5,5)],free:.4+1.4*k};}}
     if(m.name==='up'&&m.on)return {v:[clamp(y.vx,-5,5),0,clamp(y.vz,-5,5)],free:.2};return null;
   }
@@ -236,7 +236,7 @@ partRooms.pistons=(()=>{
   // Few words, only what one needs just there. (Which way is which: only as long as he is below.)
   const HINT='Left: the lifts, slow. Right: the great pistons, quick',GOAL='Up to the light, from piston to piston';
   function line(M,you){
-    if(this){const up=M.any.you&&M.any.you.y>2;this.hint=up?'':HINT;this.goal=up?'':GOAL;}const A=M.any,m=M.walk?M.walk.tell():null,K=A.E.king,s=you.stands||(you.on[0]&&you.on[0].body)||'';if(s==='king'){if(K.s==='stuck'||K.s==='creep')return m&&m.name==='down'?'Now: hold on, or jump with him: <kbd>Space</kbd>':'He is stuck. As the foot comes down he breaks loose';if(K.s==='low')return 'The old one. Hold on to his post';if(K.s==='high')return 'Off, before he sinks';}
+    if(this){const up=M.any.you&&M.any.you.y>2;this.hint=up?'':HINT;this.goal=up?'':GOAL;}const A=M.any,m=walk(M),K=A.E.king,s=you.stands||(you.on[0]&&you.on[0].body)||'';if(s==='king'){if(K.s==='stuck'||K.s==='creep')return m&&m.name==='down'?'Now: hold on, or jump with him: <kbd>Space</kbd>':'He is stuck. As the foot comes down he breaks loose';if(K.s==='low')return 'The old one. Hold on to his post';if(K.s==='high')return 'Off, before he sinks';}
     if(s==='g3'&&A.E.at.down<.3)return 'DOWN lifts this one. Jump with it (<kbd>Space</kbd>), and you fly';if((s==='g1'||s==='le')&&A.E.at.up<.5)return 'UP lifts this one. Change before it sinks';if(s==='re'&&A.E.at.down<.5)return A.you&&A.you.y>L(2)+1?'Half a floor: hold on to its post':'DOWN lifts this one';if(s==='g2'&&A.E.at.forward<.5)return 'FORWARD lifts this one';if(s==='g1'&&A.E.at.up>.9)return 'On to the next one, before FORWARD';if(s==='g2'&&A.E.at.forward>.9)return 'On to the next one, before DOWN';return '';
   }
   // Where one begins again. (r: how far round it counts, also on the piston's head beside it: who only rides past has reached it, too. There his step throws nobody. The one on the fourth goes along with it.)

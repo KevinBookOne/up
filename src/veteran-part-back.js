@@ -20,6 +20,8 @@ veteranPart.back=(()=>{
     ...RIBS.map(pts=>({pts,hard:.55})),
     // THE SHAFT of the old lift: worn smooth, straight up.
     {pts:[[14.4,17,2.5,-.4],[14.4,20,2.5,-2.2],[14.3,34,2.5,-2.2],[15,38.5,2.6,-1.9],[17.4,42.6,2.6,-1.1],[20.4,46,2.4,-.2]],hard:.8},
+    // The nose under the roof: it leans out, more and more, up to the cleft.
+    {pts:[[7.3,27.4,2.6,0],[7.3,30.4,2.6,.4],[7.3,32.8,2.4,1.1]],hard:.45,top:32.6},
     // The crack from the burning hollow to the top.
     {pts:[[3.2,75.5,2,-.4],[3.2,79.6,2.6,-3.4],[3.5,83,2.6,-3.8],[3.8,88,1.8,-2.8],[2.6,94,1.7,-2],[1.6,101,1.7,-1]],hard:.7}];
   // BARK: his rock stands in upright flakes there, as the skin of an old tree: high up, under a roof.
@@ -44,12 +46,17 @@ veteranPart.back=(()=>{
     T([[-13.6,52.4,1.6],[-9,55.4,2.6],[-4,59.6,2.8],[0,62.4,1.7],[3.2,63.4,1.1],[5,63.8,.7]],{run:5,keep:2.6,soft:2.6}),
     F(3.8,82.6,1.2,1.2,{run:6}),F(1.6,99,1.2,1.3,{run:4})];
   const below=[F(-5,-7,2.6,2.2),F(6,-10.5,3,2.4)];
-  // THE ROOF under the first crossing: only he throws one past.
+  // THE ROOF under the first crossing: past it only through the cleft (holes) or round it.
   const brows=[{pts:[[1,33.6,1.5],[4,33.9,1.9],[9,34,1.9],[12,33.9,1.8]],top:34.7},/* over the gallery */{pts:[[-12,59.8,1],[-8,62.6,1.3],[-6,64.4,1]],up:4},/* over the bark */{pts:[[12.4,103.2,.9],[16,103.8,1.7],[20,103.4,1.5]],up:5}];
   const hollows=[/* THE FIRE: three, one in the other */{u:3.2,v:74.2,ru:5.8,rv:6.2,d:5,floor:69.4},{u:-1.4,v:75.6,ru:4.4,rv:3.6,d:3.4,floor:70.6},{u:7.6,v:72.4,ru:4.6,rv:3.6,d:3.8,floor:69.6},{u:7,v:29.5,ru:6,rv:4,d:.5,floor:25}];
   // The chimney out of the fire into the crack.
-  const holes=[{pts:[[1.9,77.6,-4.6,1.5],[1.8,80.5,-4.2,2],[1.9,83,-4.2,2],[2.4,85.6,-4.2,1.5]]}];
-  const stones=[/* a fallen piece of a rib before the gallery's mouth: it hides it */[-10.6,55.6,.9,2.7,1.7,1],[-7.4,58,.7,1.3,1,.8],[24.4,54.5,-1.4,1.7,1,1],[-1.6,69.9,-3.6,1.3,.8,1]];
+  const holes=[{pts:[[1.9,77.6,-4.6,1.5],[1.8,80.5,-4.2,2],[1.9,83,-4.2,2],[2.4,85.6,-4.2,1.5]]},
+    // THE CLEFT through the roof under the first crossing: from his hip up nothing throws one past it. A block broke out of the roof long ago: a jagged crack up the nose under it, open to the front, widest where the block lay; what is left of it lies on the ledge below (stones).
+    {pts:[[6.9,29.6,-.75,.35],[7.3,31,-.85,.65],[7.5,32.7,-.9,.85]]},{pts:[[6.9,29.8,-.1,.4],[7.3,31,0,.75],[7.5,32.5,.1,.9]]},
+    {broken:.25,pts:[[7.5,32.9,-.75,.75],[7.3,34.2,-.45,.95],[7,36,.1,1.15]]},{broken:.3,pts:[[7.5,32.9,.3,.85],[7.3,34,.7,1.05],[7,35.8,1.2,1.2]]},{broken:.3,pts:[[7.5,32.8,1.2,.9],[7.2,34.2,1.9,1.1],[7,35.8,2.4,1.2]]},
+    // (Where its corner went: the lip is broken to the left, too.)
+    {broken:.35,pts:[[5.2,33.5,1.9,.5],[6.3,34.6,1,.75]]}];
+  const stones=[/* a fallen piece of a rib before the gallery's mouth: it hides it */[-10.6,55.6,.9,2.7,1.7,1],[-7.4,58,.7,1.3,1,.8],[24.4,54.5,-1.4,1.7,1,1],[-1.6,69.9,-3.6,1.3,.8,1],/* of the block that broke out of the roof: on the ledge under the cleft; one stuck in it, worn by hands */[3.7,25.6,-.9,.75,.6,.65],[9.9,25.5,-1,.6,.5,.6],[4.9,25.35,-.3,.35,.28,.35],[8.5,32.3,-1.2,.55,.38,.55],[6.5,28.3,-1.85,.62,.2,.36]];
   const camps=[{x:0,y:0,name:'his back'},{x:-20,y:34.5,name:'the long bone'},{x:20,y:54,name:'over the lift'},{x:-18,y:90,name:'the high rib'},{x:0,y:107,name:'the top'}];
   // PLACES that fit what is planned here (only a list: nothing of it stands there): [x, y, name, why].
   const spots=[

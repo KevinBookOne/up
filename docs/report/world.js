@@ -8,7 +8,7 @@ const WORLD={
   // id, name, what it is, picture ('': a piece of the map: view), state (r ready, b being built, h half there, x not begun), words for the state, what it gives the world when it is beaten. pages: it has a dev page and a bible.
   levels:[
     {id:'giant',name:'The giant',text:'An old war giant on his round. You climb him while he walks.',pic:'docs/concepts/giant-veteran/new/hand.jpg',state:'b',how:'8 of 10 parts in the game',pages:1},
-    {id:'city',name:'The big buildings',text:'A forgotten city. One tower is higher than all the others: you climb it.',pic:'docs/report/pics/city-v1-hill.jpg',state:'h',how:'the first version can be climbed',pages:1},
+    {id:'city',name:'The big buildings',text:'A forgotten city. One tower is higher than all the others: you climb it.',pic:'docs/report/pics/city-v2-hill.jpg',state:'h',how:'the fourth version can be climbed',pages:1},
     {id:'tree',name:'The big old tree',text:'As high as a mountain, in the middle of the jungle.',pic:'docs/concepts/world/tree.jpg',view:'935 130 560 315',state:'x',how:'not begun'},
     {id:'flood',name:'The bug flood',text:'Alien bugs rise like water in an old temple. You climb from safe room to safe room, faster than they do.',pic:'docs/report/pics/swarm.jpg',state:'h',how:'half there: no temple yet',pages:1}],
   steps:[['Begin in the mountain','In its cave you learn to climb. Then you come out and see the whole world.','journey','cave'],['Go where you like','Four levels, in any order.'],['Beat one, the others change','So you go back: new ways, new dangers.'],['Return to the mountain','All four beaten: the last level opens where you began.']],

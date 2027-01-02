@@ -347,7 +347,7 @@ function watchLamp(level,list,o={}){
     const aims=()=>S.told<4&&on()&&all.some(b=>b.S.st==='sign'||b.S.st==='fires'&&b.S.burst<2),atBelt=()=>on()&&all.some(b=>{if(b.S.mute)return false;const q=b.own(at({x:p.x,y:p.y+1.3,z:p.z}));return R.toBelt(q)<1.9;});let hint=null;
     level.part=a=>{const h=atBelt()?1:S.out>0?4:aims()?0:S.rings>0?2:S.dark>0?3:-1;return h<0?part(a):own+h;};const urgent=level.urgent;level.urgent=()=>!!(urgent&&urgent())||atBelt()||aims()||S.dark>0||S.out>0;
     let clock=0,last=typeof performance!=='undefined'?performance.now():0;
-    return Object.assign(Object.create(base),{lamp:level.lamp,update(dt){base.update(dt);step(dt);S.dark=max(0,S.dark-dt);S.out=max(0,S.out-dt);},
+    return Object.assign(Object.create(base),{lamp:level.lamp,off(){if(typeof lampLight!=='undefined')lampLight.off();}/* BEAM: (veteran-layers.js calls it) */,update(dt){base.update(dt);step(dt);S.dark=max(0,S.dark-dt);S.out=max(0,S.out-dt);},
       key(code){if(code==='Minus'){S.out=0;for(const b of all){R.again(b.S);if(b.look)b.look.tell({type:'again'});}for(const c of covers)if(c.hits)c.hits=0,c.off=false,mended(c);}return base.key(code);},
       view(camera){base.view(camera);const now=performance.now(),dt=min(.1,max(0,now-last)/1000);last=now;clock+=dt;if(S.shake>.01){const k=S.shake,t=clock*47;camera.position.x+=sin(t)*k*.02;camera.position.y+=sin(t*1.31+1)*k*.026;camera.rotation.z+=sin(t*.9)*k*.010;}
         const q=body?near.parts.get(mine):null,is=body?on()||body.S.here>=0:true;if(scales)scales.view(dt,q,is);for(const b of all)if(b.look)b.look.view(camera,dt,q,is);lampLight.view(camera,level,all,q,is);}});

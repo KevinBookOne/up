@@ -10,10 +10,10 @@ const airRules=(()=>{
   // The torn leaves: AIR: how the wind takes them (1/s), SINK: how fast they fall (m/s); they come loose from FAST m/s on, in UP s, and are gone DOWN s later.
   const LEAF={AIR:2.4,SINK:1.1,FAST:1.2,UP:.25,DOWN:2.2};
   // The stones that come loose before he moves: STONE: how fast they trickle the way it will go, at last (m/s), how soon they take on a speed (1/s), how fast they come loose and are gone (1/s).
-  const STONE={FAST:4.5,TAKE:6,UP:7,GONE:1.7};
+  const STONE={FAST:4.5,TAKE:6,UP:7,GONE:1.7,DRIP:2.2/* m/s: those of a step far below */};
   function make(){
     // at: how far the air has come past you, sift: the grit along the rock, leaf: the leaves (m, in your frame, each round WRAP); u, us, ul: how fast those go. to: which way the wind goes or will go, 0..1; stir: how all shivers, 0..1; torn: how many leaves fly, 0..1; stone, vs, loose: the stones: how far, how fast, how many.
-    const S={at:[0,0,0],sift:[0,0,0],leaf:[0,0,0],stone:[0,0,0],vs:[0,0,0],loose:0,u:[0,0,0],us:[0,0,0],ul:[0,0,0],to:[0,0,0],stir:0,torn:0,t:0,near:0,name:''},spring=LEAN.map(()=>({at:[0,0,0],v:[0,0,0]})),LONG=ceil((N-1)*BACK/H)+4,past=new Float64Array(LONG*6);let head=0,rest=0;
+    const S={at:[0,0,0],sift:[0,0,0],leaf:[0,0,0],stone:[0,0,0],vs:[0,0,0],loose:0,u:[0,0,0],us:[0,0,0],ul:[0,0,0],to:[0,0,0],stir:0,torn:0,t:0,near:0,name:'',drop:0},spring=LEAN.map(()=>({at:[0,0,0],v:[0,0,0]})),LONG=ceil((N-1)*BACK/H)+4,past=new Float64Array(LONG*6);let head=0,rest=0;
     const wrap=v=>v-WRAP*floor(v/WRAP);
     // tug: what tugs at him (carryMotion.tug), v: his speed, tell: his next move or the one that is on (carryMotion.tell), or null.
     function step(dt,tug,v,tell){
@@ -21,19 +21,20 @@ const airRules=(()=>{
       const speed=hypot(v[0],v[1],v[2]),x=[0,1,2].map(i=>-v[i]/HALF+TUG*tug[i]/G),l=hypot(...x),k=l>1e-6?tanh(l)/l:0;
       for(let j=0;j<n;j++){LEAN.forEach((K,s)=>{const q=spring[s],w=2*PI*K.HZ;for(let i=0;i<3;i++){q.v[i]+=(w*w*(x[i]*k-q.at[i])-2*K.DAMP*w*q.v[i])*h;q.at[i]+=q.v[i]*h;}});}
       rest+=dt;while(rest>=H){rest-=H;head=(head+1)%LONG;for(let i=0;i<3;i++){past[head*6+i]=spring[0].at[i];past[head*6+3+i]=spring[1].at[i];}}
-      const near=S.near*S.near,a=1-exp(-dt*5),wind=min(1,speed/5.4);
+      S.drop=max(0,S.drop-dt);const near=S.near*S.near,drip=S.drop>0/* CALM */,a=1-exp(-dt*5),wind=min(1,speed/5.4);
       for(let i=0;i<3;i++){
         S.u[i]=-v[i];S.us[i]=-v[i]+(near?tell.to[i]*near*WARN:0);S.ul[i]+=((-v[i]-(i===1?LEAF.SINK:0))-S.ul[i])*(1-exp(-dt*LEAF.AIR));
-        S.at[i]=wrap(S.at[i]+S.u[i]*dt);S.sift[i]=wrap(S.sift[i]+S.us[i]*dt);S.leaf[i]=wrap(S.leaf[i]+S.ul[i]*dt);S.vs[i]+=((near?tell.to[i]*near*STONE.FAST:-v[i])-S.vs[i])*(1-exp(-dt*STONE.TAKE));S.stone[i]=wrap(S.stone[i]+S.vs[i]*dt);
+        S.at[i]=wrap(S.at[i]+S.u[i]*dt);S.sift[i]=wrap(S.sift[i]+S.us[i]*dt);S.leaf[i]=wrap(S.leaf[i]+S.ul[i]*dt);S.vs[i]+=((near?tell.to[i]*near*STONE.FAST:drip&&i===1?-STONE.DRIP:-v[i])-S.vs[i])*(1-exp(-dt*STONE.TAKE));S.stone[i]=wrap(S.stone[i]+S.vs[i]*dt);
         S.to[i]+=((speed>.4?-v[i]/speed*max(wind,near):tell&&!tell.on?tell.to[i]*S.near:0)-S.to[i])*a;}
-      S.loose+=((S.near>.12?1:0)-S.loose)*(1-exp(-dt*(S.near>.12?STONE.UP*S.near:STONE.GONE)));S.stir+=(max(near,.75*wind)-S.stir)*(1-exp(-dt*9));const fly=min(1,max(0,(speed-LEAF.FAST)/2.5));S.torn+=(fly-S.torn)*(1-exp(-dt/(fly>S.torn?LEAF.UP:LEAF.DOWN)));return S;
+      S.loose+=((S.near>.12?1:drip?.5:0)-S.loose)*(1-exp(-dt*(S.near>.12?STONE.UP*S.near:drip?STONE.UP*.6:STONE.GONE)));S.stir+=(max(near,.75*wind)-S.stir)*(1-exp(-dt*9));const fly=min(1,max(0,(speed-LEAF.FAST)/2.5));S.torn+=(fly-S.torn)*(1-exp(-dt/(fly>S.torn?LEAF.UP:LEAF.DOWN)));return S;
     }
     // How it leans now, and as it did `ago` s before: k: 0 crowns, 1 twigs and grass. out [x,y,z]; 1: as far as ever.
     function lean(k,ago=0,out=[0,0,0]){const f=max(0,min(LONG-2,ago/H)),i=floor(f),w=f-i,a=((head-i+LONG)%LONG)*6+k*3,b=((head-i-1+LONG)%LONG)*6+k*3;for(let j=0;j<3;j++)out[j]=past[a+j]*(1-w)+past[b+j]*w;return out;}
     // Another frame (full-room.js: moves; m: old -> new, by columns): the grit stays where it is.
     function turn(m){const way=q=>{const [x,y,z]=q;for(let i=0;i<3;i++)q[i]=m[i]*x+m[4+i]*y+m[8+i]*z;},spot=q=>{way(q);for(let i=0;i<3;i++)q[i]=wrap(q[i]+m[12+i]);};
       for(const q of [S.at,S.sift,S.leaf,S.stone])spot(q);for(const q of [S.u,S.us,S.ul,S.vs,S.to])way(q);for(const s of spring){way(s.at);way(s.v);}for(let i=0;i<LONG*2;i++){const q=[past[i*3],past[i*3+1],past[i*3+2]];way(q);past.set(q,i*3);}}
-    return {S,step,lean,turn};
+    // CALM (full-room.js: steps): one of his feet has come down, far below: for s seconds some small stones trickle down.
+    return {S,step,lean,turn,drop(s){S.drop=max(S.drop,s);}};
   }
   return {G,LEAN,HALF,TUG,N,BACK,WARN,WRAP,LEAF,STONE,make};
 })();
@@ -154,7 +155,7 @@ const giantAir=(world,scene,o)=>{
     P.copy(eye).add(U.wallAt.value);const p=U.wallR.value,u=U.wallU.value,WR=airRules.WRAP;[S.sift,S.stone].forEach((q,k)=>{const o=lie[k],B=k?STONES[1]*20:65;if(was){for(let i=0;i<3;i++)w[i]=mod(q[i]-was[k*3+i]+WR/2,WR)-WR/2;const a=w[0]-P.x+was[6],b=w[1]-P.y+was[7],c=w[2]-P.z+was[8];o[0]=mod(o[0]+a*p.x+b*p.y+c*p.z,B);o[1]=mod(o[1]+a*u.x+b*u.y+c*u.z,B);o[2]=mod(o[2]+w[0]*v.x+w[1]*v.y+w[2]*v.z,4);}});
     was=was||[];for(let i=0;i<3;i++){was[i]=S.sift[i];was[3+i]=S.stone[i];O[i].fromArray(lie[0]);}was[6]=P.x;was[7]=P.y;was[8]=P.z;O[I].fromArray(lie[1]);
   }
-  return {step,view,S,rules,U,vines,BOX,ALL,meshes:[air,vines.mesh]};
+  return {step,view,drop:rules.drop,S,rules,U,vines,BOX,ALL,meshes:[air,vines.mesh]};
 };
 // ---------- the common lean ----------
 // gust: how all leans (his world's axes, 1: as far as ever): the crowns now and at the N-1 moments before, then the twigs and the grass; gustTo: which way the wind goes, 0..1; stir: how all shivers.

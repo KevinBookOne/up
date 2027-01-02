@@ -268,30 +268,43 @@ const lampLight=(()=>{
     }
     vec3 watch(vec3 p,vec3 N){return watchOne(p,N,lampM[0],lampP[0],lampO[0],lampT[0],lampC[0],lampS0)+watchOne(p,N,lampM[1],lampP[1],lampO[1],lampT[1],lampC[1],lampS1);}
 `;
+  // BEAM: on him the edge of a shadow is looked up softly, in 16 places of its map in place of 4: his rock bends away from the lamp, and there each place of the map was a tooth as long as a hand, a saw all along the edge.
+  const SOFT=`float lampSoft(sampler2D S,vec3 q,float l,float give){vec2 c=lampCell(q/l,S)-.5,i=floor(c),f=c-i,g=1.-f;ivec2 k=ivec2(i);
+      vec4 X=vec4(g.x*g.x*g.x,4.+3.*f.x*f.x*(f.x-2.),4.+3.*g.x*g.x*(g.x-2.),f.x*f.x*f.x)/6.,Y=vec4(g.y*g.y*g.y,4.+3.*f.y*f.y*(f.y-2.),4.+3.*g.y*g.y*(g.y-2.),f.y*f.y*f.y)/6.;
+      float s=0.;for(int b=0;b<4;b++){float r=0.;for(int a=0;a<4;a++)r+=X[a]*step(l-give,lampFar(S,k+ivec2(a-1,b-1)));s+=Y[b]*r;}return s;}
+    `,SOFTLY=FALLS.replace('vec3 watchOne(',()=>SOFT+'vec3 watchOne(').replace('float s=lampOpen(','float s=lampSoft(');
   const V3=()=>new THREE.Vector3(),make=()=>{const blank=new THREE.DataTexture(new Float32Array([1e3]),1,1,THREE.RedFormat,THREE.FloatType);blank.needsUpdate=true;return {lampM:{value:[new THREE.Matrix4(),new THREE.Matrix4()]},lampP:{value:[new THREE.Vector4(),new THREE.Vector4()]},lampO:{value:[new THREE.Vector4(),new THREE.Vector4()]},lampT:{value:[V3(),V3()]},lampC:{value:[V3(),V3()]},lampS0:{value:blank},lampS1:{value:blank}};};
   let U=null,near=null,lit=0;
   // In its room: sky.glsl's lamps (kit-sky.js); on him: giantLight (night.js).
-  const ROOM='vec3 lamps(vec3 p,vec3 N){vec3 c=vec3(0.);',HIM='vec3 giantLight(vec3 p,vec3 n,float open,float seen){';
+  const ROOM='vec3 lamps(vec3 p,vec3 N){vec3 c=vec3(0.);',HIM='vec3 giantLight(vec3 p,vec3 n,float open,float seen){',ROCK='gl_FragColor=vec4(show(air(seen,vW)+shines';// BEAM: ROCK: the last line of his own rock near you (giant.js): it has a sum of its own, without giantLight: not one ray of the lamp fell on it
+  // BEAM: how much of it there is on him. Its strength (colour, below) is made for its own room: a dark rock (of what falls on it 4 % comes back) by night. What is on him sends back two to ten times as much, by day the sun is there, too, and by night his eye opens (night.js, eyeWide): all of it burned to white. Red stays strong: it is the sign, and red alone does not burn.
+  const HIS=(red,N)=>{const k=N.night.value,w=.14+.20*k;return (w+(.60-w)*red)/N.eyeWide.value;};
   function into(scene,level){
-    U=make();let n=0;const seen=new Set(),put=m=>{if(!m||seen.has(m)||!m.isShaderMaterial||/uniform mat4 lampM/.test(m.fragmentShader))return;seen.add(m);const f=m.fragmentShader;
-      if(f.includes(ROOM))m.fragmentShader=f.replace(ROOM,FALLS+'vec3 lamps(vec3 p,vec3 N){vec3 c=watch(p,N);');
-      else if(f.includes(HIM)&&f.split('giantLight(').length>2){const i=f.indexOf(HIM),j=f.indexOf('if(night>0.)l+=',i);if(j<0)return;m.fragmentShader=f.slice(0,i)+FALLS+f.slice(i,j)+'l+=watch(p,n);'+f.slice(j);}
+    const falls=level.world?SOFTLY:FALLS;U=U||make();/* BEAM: (his rock is one for all his parts, and keeps what it was given) */let n=0;const seen=new Set(),put=m=>{if(!m||seen.has(m)||!m.isShaderMaterial||/uniform mat4 lampM/.test(m.fragmentShader))return;seen.add(m);const f=m.fragmentShader;
+      if(f.includes(ROOM))m.fragmentShader=f.replace(ROOM,falls+'vec3 lamps(vec3 p,vec3 N){vec3 c=watch(p,N);');
+      else if(f.includes(HIM)&&f.split('giantLight(').length>2){const i=f.indexOf(HIM),j=f.indexOf('if(night>0.)l+=',i);if(j<0)return;m.fragmentShader=f.slice(0,i)+falls+f.slice(i,j)+'l+=watch(p,n);'+f.slice(j);}
+      else if(f.includes(ROCK)&&f.split('void main(){').length===2)m.fragmentShader=f.replace('void main(){',()=>falls+'void main(){').replace(ROCK,()=>'seen+=col*watch(vW,N)*mix(.45,1.,open);'+ROCK);/* BEAM */
       else return;Object.assign(m.uniforms,U);m.needsUpdate=true;n++;};
-    scene.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])put(m);});return lampLight.count=n;
+    scene.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])put(m);});const K=level.world&&level.world.cubes;if(K){for(const m of [K.mat,K.fast&&K.fast.mat])put(m);Object.assign(K.U,U);}/* BEAM: his rock near you: it is put into the scene later. K.U: who makes something of its text later (the walls of the listener's den) finds the lamp's numbers there, too */return lampLight.count=n;
   }
   // The colour of its light: white fire, or through the red glass; how strong.
   const colour=(S,o)=>o.set(1,.80+(.052-.80)*S.red,.50+(.014-.50)*S.red).multiplyScalar(21-13*S.red);
+  // BEAM: your frame -> his world, as this picture is going to have it (full-room.js, paint, works it out after this: cubes.U.here is still the last picture's; while he takes a step the light lay metres beside its beam).
+  const H4=new (typeof THREE!=='undefined'?THREE.Matrix4:Object)(),here=B=>{B.now();return H4.makeTranslation(0,0,B.S.along).multiply(B.frame());};
   const M4=new (typeof THREE!=='undefined'?THREE.Matrix4:Object)(),v=typeof THREE!=='undefined'?V3():null;
   function view(camera,level,all,part,on){
     if(!U)return;const l=[...all];if(l.length>TWO){for(const b of l)b.off=b.look?v.copy(b.look.at).distanceTo(camera.position):1e9;l.sort((a,b)=>a.off-b.off);}lit=0;
     for(let i=0;i<TWO;i++){const b=l[i],s=b&&b.S;if(!b||!b.look||!b.eye||!on){U.lampP.value[i].w=U.lampO.value[i].w=0;continue;}
       const q=b.look;if(!b.map){const e=b.eye;b.map=new THREE.DataTexture(e.D,e.NU,e.NV,THREE.RedFormat,THREE.FloatType);b.map.needsUpdate=true;e.dirty=false;b.sent=0;}else if(b.eye.dirty&&++b.sent>(b.ahead===null?3:10)){b.sent=0;b.eye.dirty=false;b.map.needsUpdate=true;}
-      U['lampS'+i].value=b.map;M4.copy(q.A);if(level.world)M4.premultiply(level.world.cubes.U.here.value);U.lampM.value[i].copy(M4).invert();const P=q.head;U.lampP.value[i].set(P.x,P.y,P.z,s.glow<.01?0:q.shine);U.lampO.value[i].set(...s.P,1);U.lampT.value[i].copy(q.D);colour(s,U.lampC.value[i]);
+      U['lampS'+i].value=b.map;M4.copy(q.A);if(level.world)M4.premultiply(here(level.body));U.lampM.value[i].copy(M4).invert();const P=q.head;U.lampP.value[i].set(P.x,P.y,P.z,s.glow<.01?0:q.shine);U.lampO.value[i].set(...s.P,1);U.lampT.value[i].copy(q.D);colour(s,U.lampC.value[i]);if(level.world)U.lampC.value[i].multiplyScalar(HIS(s.red,level.world.world.night.uniforms));/* BEAM */
       // In its light your hands are lit, too.
       const c=v.copy(camera.position).applyMatrix4(q.back),k=R.inLight([P.x,P.y,P.z],[q.D.x,q.D.y,q.D.z],[c.x,c.y,c.z]);if(k<1.1&&q.open)lit=Math.max(lit,q.shine*Math.min(1,(1.1-k)*5));}
-    if(typeof shaders!=='undefined'&&shaders.uniforms&&shaders.uniforms.handLight){const h=shaders.uniforms.handLight.value;near=near||V3();const s=l[0]&&l[0].S,r=s?s.red:0;near.lerp(v.set(1.25*lit,(1.12-.80*r)*lit,(.92-.75*r)*lit),.3);h.set(Math.max(h.x,near.x),Math.max(h.y,near.y),Math.max(h.z,near.z));}
+    if(typeof shaders!=='undefined'&&shaders.uniforms&&shaders.uniforms.handLight){near=near||V3();const s=l[0]&&l[0].S,r=s?s.red:0;near.lerp(v.set(1.25*lit,(1.12-.80*r)*lit,(.92-.75*r)*lit),.3);}// (BEAM: hands, below, lays it on them)
   }
-  return {TWO,COLUMN,FALLS,into,view,colour,get U(){return U;},count:0};
+  // BEAM: h: the light of the place on your hands: as bright as the lamp makes them, and where it is bright already (by day) plainly brighter and warmer than beside its light. Once a picture (hand-light.js).
+  const hands=h=>{if(near)h.set(Math.max(h.x*(1+.50*near.x),near.x),Math.max(h.y*(1+.40*near.y),near.y),Math.max(h.z*(1+.14*near.z),near.z));};
+  const off=()=>{if(U)for(let i=0;i<TWO;i++)U.lampP.value[i].w=U.lampO.value[i].w=0;if(near)near.set(0,0,0);};// BEAM: its part of him is taken away (veteran-layers.js): no light stays behind on his rock
+  return {TWO,COLUMN,FALLS,into,view,colour,hands,off,get U(){return U;},count:0};
 })();
 
 // ==================== one of them, each picture ====================

@@ -12,7 +12,7 @@ function fullBody(p,o){
   const twin=o.twin||[-9,-9],bone=n=>n===twin[0]?twin[1]:n,who=n=>twin.includes(n)&&twin.includes(S.here)?S.here:n;
   const near=giantNear({index:o.index,names:o.parts,home:o.home,build:o.build,show:o.show,hide:o.hide,limbs:(n,...a)=>giantRoots.limbs(o.parts[n],...a),root:(n,q,r)=>giantRoots.near(o.parts[n],q,r)||!!o.metal&&o.metal.near(n,q,r),metal:o.metal&&o.metal.at,wall:o.wall});
   // here: the part you are on, -1: the plain. at: the origin, in that part's metres. walk: rules.js. want: he shall walk (your key). seam: another part of him is near: he stands. wait: the rock round you is not there yet.
-  const S={here:-1,at:new V3(),walk:{u:R.DOWN,rate:0,go:false,to:null},want:true,seam:false,wait:true,roll:0,off:new V3(),on:0,air:0,other:0,moved:0,turns:0,list:[],along:0,base:0,low:true,free:false,always:false,calm:false};
+  const S={here:-1,at:new V3(),walk:{u:R.DOWN,rate:0,go:false,to:null},want:true,seam:false,wait:true,roll:0,off:new V3(),on:0,air:0,other:0,moved:0,turns:0,list:[],along:0,base:0,low:true,free:false,always:false,calm:false,quiet:false/* CALM */};
   let pose=null,poseAt=NaN;const P=new Map(),scale=o.walk.size;
   // A part as he stands now: part metres -> his own place on the plain (metres; he goes along z). (As scene.js: the ground gives way under a foot, and his shin gets longer for it.)
   function put1(q,n,u){
@@ -84,7 +84,7 @@ function fullBody(p,o){
   const leg=n=>{const s=n<0?'':o.parts[n];return /^(thigh|shin|foot|toes)/.test(s)?s.slice(-1):/^(pelvis|waist|chest)$/.test(s)?'L':'';};   // (Round his open middle: the left one, for only then the root there reaches the stone below.)
   function step(dt,held,bites){
     // Is the rock there?
-    if(S.wait){near.update(middle(),24);if(near.ready(8,0)&&near.ready(30,1)&&(!S.whole||S.whole())/* JOURNEY: a whole climb */&&(!o.painted||o.painted())/* START: and no picture has to wait for a shader any more */){S.wait=false;if(o.deep)o.deep(2);if(!(held&&bites.length)){const y=o.space().floorAt(p.x,p.z,p.y+.8,.8);if(y>p.y-6)p.y=y;}/* who hangs on a pick stays there */}return;}
+    if(S.wait){near.update(middle(),24);if(near.ready(8,0)&&near.ready(30,1)&&(!S.whole||S.whole())/* JOURNEY: a whole climb */&&(!o.painted||o.painted())/* START: and no picture has to wait for a shader any more */){S.wait=false;if(o.deep)o.deep(2);if(!(held&&bites.length)){const y=o.space().floorAt(p.x,p.z,p.y+.8,.8);if(y>p.y-6&&(held||p.ground||y>p.y)/* AIR: who is in the air (thrown by his DOWN) flies on from where he was; only out of fresh rock he is lifted */)p.y=y;}/* who hangs on a pick stays there */}return;}
     // (JOURNEY: nobody waits in the middle of a climb: its rock is there; a thigh that swings by has none yet, and that is no matter. Only where his own rock is missing one is lost: far outside.)
     if(S.lost){if(near.S.own<2.2)S.lost();}else if(!near.ready(2.2,0)){S.wait=true;S.hold=true;return;}
     along();
@@ -110,38 +110,46 @@ function fullBody(p,o){
   // His real acceleration is far too much for a climber (at his shin 240 m/s2, for seconds). So you get carry.js's three moves, each one way only: UP, FORWARD, DOWN, as his own foot begins to do it, and then he STANDS on it.
   // BEATS: [when (his time after that foot has come down), which, how far (m)]; on his trunk, his arms and his head it is his left foot. As strong everywhere, and nothing added: the rules of the practice leg (giant-room.js), exactly. SWAY: what is left of his real way: never more than this (m/s2).
   const M=carryMotion(),C3=carryRules,STRIDE=2*R.OWN,BEATS=[[giantWalk.LIFT*STRIDE,'up',12],[giantWalk.STANCE*STRIDE,'forward',17],[4.7,'down',12]],SWAY=0,SPEED=R.PACE,drag=[0,0,0],air=[0,0,0];
-  const J={M,...C3.afoot(),pull:C3.NEAR,next:-Infinity,sign:{name:'',near:0,on:false,to:null,left:1,soft:false},foot:{y:0,ahead:0,y2:0}};
+  // MOVES: s from one moment of his time to another, as he walks on this part; S.drag: so many times as far as carry.js alone he drags you here (his-moves.js).
+  const secs=(a,b)=>S.walk.tempo?S.walk.tempo.secs(a,b):(b-a)/SPEED,DR=()=>S.drag===undefined?1:S.drag,DR1=()=>DR()>0?1:0;
+  const J={M,...C3.afoot(),pull:C3.NEAR,next:-Infinity,was:-Infinity,sign:{name:'',near:0,on:false,to:null,left:1,soft:false},foot:{y:0,ahead:0,y2:0}};
+  // CALM: from his hip up (S.quiet: journey.js, rules) he walks as ever, but M, all that reaches the climber and what hangs loose, makes no move. HIS: the same walk for what he drives himself (his tendons, his waterfall): they ask M.his().
+  // hush(now): what of M is under way fades within FADE s and is over (now: at once: in the dark, or as the bird sets one down); nobody is thrown by it any more.
+  const HIS=carryMotion(),FADE=.5;let fade=0,hushed=false;M.his=()=>S.quiet?HIS:M;
+  J.hush=(now=false)=>{M.clear();C3.placed(J,M.S);if(now||!M.S.moves.length){fade=0;still();}else if(!(fade>0))fade=FADE;};
+  const still=()=>{const q=M.S;q.moves.length=0;q.base=[...q.at];q.heave=0;for(const v of [q.v,q.drag,q.air,q.blow])v.fill(0);};
+  const fades=dt=>{fade-=dt;if(fade<=0){fade=0;still();return;}const k=fade/FADE,q=M.S;for(const v of [q.drag,q.air,q.blow])for(let i=0;i<3;i++)v[i]*=k;q.heave*=k;};
   const own=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]),spotAt=(u,c)=>{const q=o.walk.pose(u/o.walk.slow),v=R.spot(put1(q,S.here,u).elements,c);v[2]+=q.s;return v;};
   // The foot that counts: 'L' or 'R'; how long it has been down (his time).
   const its=()=>/^(thigh|shin|foot|toes)/.test(o.parts[S.here])?leg(S.here):'L',down=(l,u=S.walk.u)=>(((u-(l==='R'?R.OWN:0))%STRIDE)+STRIDE)%STRIDE;
   // The next of his moves is told WARN s before; it goes on until he stands still again (carry.js: go).
-  function beat(){
-    const w=S.walk,t=down(its());for(const [at,name,far] of BEATS){const u=w.u-t+at,wait=(u-w.u)/(SPEED*w.rate);if(wait<=0||wait>C3.WARN||u<=J.next+1e-6)continue;
+  function beat(M){
+    const w=S.walk,t=down(its());if(w.u<J.was-1e-3)J.next=-Infinity;J.was=w.u;/* (his time was set back: without this none of his moves came until he had walked as far as before) */for(const [at,name,far] of BEATS){const u=w.u-t+at;if(u<=w.u)continue;const wait=secs(w.u,u)/w.rate;/* MOVES */if(wait<=0||wait>C3.WARN||u<=J.next+1e-6)continue;
       const q=C3.go(name,far),f=own(stand(S.here).elements,[0,0,1]),l=hypot(f[0],f[2])||1,X=f[0]/l,Z=f[2]/l;/* JOURNEY: up and down are yours, as you stand on him, and forward is level, however his foot or his shin is tilted just then: each move one way only, as on the practice leg (tests/bots/same.js) */for(const c of q.changes){const [x,y,z]=c.dv;c.dv=[-x*Z-z*X,y,x*X-z*Z];}J.next=u;M.add(q,wait);return;}
   }
   function ride(dt){
     const w=S.walk;drag[0]=drag[1]=drag[2]=0;air.fill(0);if(S.here<0||w.rate<=0){if(M.S.moves.length)M.S.moves.length=0;M.S.v.fill(0);M.S.drag.fill(0);M.S.air.fill(0);M.S.blow.fill(0);M.S.heave=0;J.next=-Infinity;return;}
-    if(w.go&&w.rate>.9&&!S.calm)beat();/* JOURNEY: calm: a place where he makes no move at all */M.step(dt);
-    if(!SWAY){for(let i=0;i<3;i++){drag[i]=M.S.drag[i];air[i]=M.S.air[i];}return;}   // FAST: nothing is left of his real way: no need to find it out (three whole poses a step)
+    if(S.quiet!==hushed){hushed=S.quiet;if(hushed)J.hush();else{HIS.S.moves.length=0;HIS.S.v.fill(0);}}/* CALM */if(w.go&&w.rate>.9){if(S.quiet)beat(HIS);else if(!S.calm)beat(M);}/* JOURNEY: calm: a place where he makes no move at all */M.step(dt);if(S.quiet){HIS.step(dt);if(fade>0)fades(dt);}
+    if(!SWAY){const k=DR1();/* MOVES */for(let i=0;i<3;i++){drag[i]=M.S.drag[i]*k;air[i]=M.S.air[i]*k;}return;}   // FAST: nothing is left of his real way: no need to find it out (three whole poses a step)
     const h=.03,c=[S.at.x+p.x,S.at.y+p.y+.9,S.at.z+p.z],a=spotAt(w.u-h,c),b=spotAt(w.u,c),e=spotAt(w.u+h,c),k=(SPEED*w.rate/h)**2,v=own(stand(S.here).elements,[0,1,2].map(i=>-(a[i]-2*b[i]+e[i])*k)),l=hypot(...v)||1,q=SWAY*(1-exp(-l/60))/l;
     for(let i=0;i<3;i++){const s=v[i]*q*w.rate;drag[i]=s+M.S.drag[i];air[i]=s+M.S.air[i];}
   }
   // s until he moves again (JOURNEY: for autoplay: what the gauge shows).
-  J.until=(only=null/* FRAME: these of them alone: ['down'] */)=>{const t=down(its());let u=1e9;for(const [at,name] of BEATS)if(!only||only.includes(name))u=min(u,((at-t)%STRIDE+STRIDE)%STRIDE);return u/(SPEED*max(.05,S.walk.rate));};
+  J.until=(only=null/* FRAME: these of them alone: ['down'] */)=>{if(S.quiet)return 1e9;/* CALM */const t=down(its());let u=1e9;for(const [at,name] of BEATS)if(!only||only.includes(name))u=min(u,((at-t)%STRIDE+STRIDE)%STRIDE);return secs(S.walk.u,S.walk.u+u)/* MOVES */ /max(.05,S.walk.rate);};
   // For the gauge (giant-gauge.js): what he does, as carryCourse.sign; and his foot as it really is: J.foot: y: how high (m of the gauge), ahead: before the other one, y2: the other's (at its toes: with those on the ground and its heel up it still stands).
   const LOW3=[627,1305],TOES=[107,647],AHEAD=3001;
   function sign(){
     const G=J.sign,w=S.walk,q=S.here>=0&&w.rate>0?M.tell():null,l=its(),t=down(l),first=BEATS[0][0];Object.assign(G,{name:q?q.name:'',near:q?q.near:0,on:!!q&&q.on,to:q?q.to:null,soft:false,left:1,t:q?q.t:0});
-    if(!q&&w.rate>0&&w.go){if(t<first){const all=(first+STRIDE-BEATS[2][0])/SPEED-4;G.left=max(0,min(1,((first-t)/SPEED-C3.WARN)/all));}else{const n=BEATS.find(b=>b[0]>t);if(n)G.name=n[1];}}
+    if(!q&&w.rate>0&&w.go&&!S.quiet/* CALM */){if(t<first){const u=w.u-t+first,all=secs(u-first+BEATS[2][0]-STRIDE,u)-4;/* MOVES */G.left=max(0,min(1,(secs(w.u,u)-C3.WARN)/all));}else{const n=BEATS.find(b=>b[0]>t);if(n)G.name=n[1];}}
     const foot=l=>stand(part('foot'+l)).elements,a=foot(l),b=foot(l==='L'?'R':'L'),y=(e,[u,o])=>max(0,(e[13]-u)/(o-u))*13;J.foot.y=y(a,LOW3);J.foot.y2=y(stand(part('toes'+(l==='L'?'R':'L'))).elements,TOES);J.foot.ahead=(a[14]-b[14])/AHEAD*12;return G;
   }
   // In the air, on your feet: carryRules.feet. low: over this height nothing throws you off.
   const ways={drag,air,out(){const F=near.F,x=p.x,y=p.y+1,z=p.z,h=.4;return [F(x+h,y,z)-F(x-h,y,z),0,F(x,y,z+h)-F(x,y,z-h)];},blocked:(x,z)=>o.space().insideBody(p.x+x*.3,p.y+.25,p.z+z*.3,1.5),edge:(x,z)=>!(o.space().floorAt(p.x+x*C3.EDGE,p.z+z*C3.EDGE,p.y+.4,.2)>p.y-.5),low:true,glides:()=>!!o.glides&&o.glides(),thrown(){if(o.thrown)o.thrown();}};
-  function free(dt){if(!ways.aside)ways.aside=carryAside(p,o.space());ways.low=high()<R.PEAK-9;carryRules.feet(p,M.S,J,ways,dt);}
+  function free(dt){if(!ways.aside)ways.aside=carryAside(p,o.space());ways.low=high()<R.PEAK-9;ways.far=DR();/* MOVES */if(!ways.camp)ways.camp=()=>{const q=S.wall;if(!q||!q.camps||S.wait||S.here!==part(q.part)||typeof hisMoves==='undefined')return false;const [u,v]=journeyRock.at(q).uv(p.x+S.at.x,p.y+S.at.y,p.z+S.at.z);return hisMoves.camp(q,u,v);};/* CAMP: there he throws nobody off */carryRules.feet(p,M.S,J,ways,dt);}
   // From the climbing: torn off.
   function swept(why){const C=carryRules;J.torn=why==='edge'?0:C.CATCH;J.pull=C.NEAR;if(why==='stand'){J.been=C.BALANCE+1;J.ripe=true;J.at=M.S.t;}}
-  const carry=()=>drag,blow=()=>M.S.blow,heave=()=>M.S.heave,share=d=>S.walk.rate>0?carryRules.share(M.throws(d)):1;
-  return {S,near,F:near.F,rest,stand,frame,neighbours,place,put,over,along,step,ride,high,carry,blow,heave,share,free,swept,BEATS/* PISTONS */,PACE:SPEED,jolts:J,sign,moves,land,middle,part,rigid,now,turn,bone,who,/* HAND */get trodden(){return fresh;}};
+  const carry=()=>drag,blow=()=>{const k=DR1();return k<1?M.S.blow.map(v=>v*k):M.S.blow;},heave=()=>M.S.heave*DR1(),far=()=>M.S.moves.some(m=>m.t0<=M.S.t)?DR():1/* MOVES: (what else pulls at you stays as it is) */,share=d=>S.walk.rate>0?carryRules.share(M.throws(d)):1;
+  return {S,near,F:near.F,rest,stand,frame,neighbours,place,put,over,along,step,ride,high,carry,blow,heave,far/* MOVES */,secs/* MOVES */,share,free,swept,BEATS/* PISTONS */,PACE:SPEED,jolts:J,sign,moves,land,middle,part,rigid,now,turn,bone,who,/* HAND */get trodden(){return fresh;}};
 }
 
 // ==================== the level ====================
@@ -226,7 +234,7 @@ function fullPlay(scene,p,fight,level){
   if(typeof giantFast!=='undefined'){giantFast.asleep(fight.layer);level.warm=[[fight.layer,fight.camera,null]];}   // FAST
   level.setField(body.F);level.eye=p;
   // What his walk does to you (carry.js; climb.js asks for it).
-  level.moves={drag:body.carry,blow:body.blow,heave:body.heave,share:body.share,on(e,d){if(e==='swept')body.swept(d.why);if(e!=='launch')rides(e,d);},scratch(d){if(base.fx&&Math.random()<.5){base.fx.chips(d.to,d.n,2,{speed:1.8});if(Math.random()<.4)base.fx.dust(d.to,d.n,1);}}};
+  level.moves={drag:body.carry,blow:body.blow,heave:body.heave,far:body.far/* MOVES */,share:body.share,on(e,d){if(e==='swept')body.swept(d.why);if(e!=='launch')rides(e,d);},scratch(d){if(base.fx&&Math.random()<.5){base.fx.chips(d.to,d.n,2,{speed:1.8});if(Math.random()<.4)base.fx.dust(d.to,d.n,1);}}};
   if(level.crabs)level.crabs.holds(level.moves);// CRAB: whoever hangs on it is safe from his moves (crab.js)
   if(level.bolts)level.bolts.holds(level.moves);// VET: a firm pick in the wood of a giant bolt (veteran-bolts.js)
   if(level.banners)level.banners.holds(level.moves);// BANNER: .. and by the cloth of a banner (war-banner.js)
@@ -283,9 +291,11 @@ function fullPlay(scene,p,fight,level){
   if(nav)nav.innerHTML='<span><kbd>3</kbd> Next place on him</span><span><kbd>2</kbd> The place before</span><span><kbd>T</kbd> Your last place again</span><span><kbd>B</kbd> He stops, he walks on</span><span>Falling: click at the wall to catch it</span>'+nav.innerHTML.replace(/<span><kbd>(2|\[|-|T)<.*?<\/span>/g,'');
   // ---------- how his walk is heard and felt (as in giant-room.js) ----------
   // jolt: the view shakes, slowly; lean: how far it gives way to the pull; wind: he is under way. far: s until the thud of his foot has come up to you.
-  const F={jolt:0,lean:[0,0,0],hum:0,grit:0,wind:0,last:null,clock:0,landed:0,far:0,fast:0,sink:0},BEFORE={up:'rise',down:'sink'},AS={up:'lift',down:'drop'},side=to=>to[0]*Math.cos(p.yaw)-to[2]*Math.sin(p.yaw);
+  const F={jolt:0,lean:[0,0,0],hum:0,grit:0,wind:0,last:null,clock:0,landed:0,far:0,fast:0,sink:0,foot:null},BEFORE={up:'rise',down:'sink'},AS={up:'lift',down:'drop'},side=to=>to[0]*Math.cos(p.yaw)-to[2]*Math.sin(p.yaw);
   const rides=(e,d)=>{if(e==='bump'){say('ropeBump',min(1,d.v/2.4));F.jolt=max(F.jolt,.9);if(base.fx)for(const h of C.hands)if(h.st==='stuck')base.fx.dust(h.at,h.n,5);}else F.jolt=max(F.jolt,1);};
   const flesh=carryBody();
+  // CALM: from his hip up one only hears him walk: each of his feet as it comes down, some tenths of a second later up here; the view trembles a little, and some small stones trickle down the rock.
+  function steps(){const n=R.footfall(S.walk.u,-1).step;if(F.foot===null)F.foot=n;if(n!==F.foot){F.foot=n;if(S.walk.rate>0)F.far=min(3,.3+body.high()/2500);}}
   function feel(dt){
     const M=body.jolts.M,q=M.tell(),v=hypot(...M.S.v),h=C.carry,big=q?min(1,q.v/11):0;
     if(q&&(!F.last||F.last.q!==q.q)){F.last={q:q.q,name:q.name,on:false};say('giant',BEFORE[q.name]||'creak',.75+.25*big,-.85*side(q.to));}
@@ -293,7 +303,7 @@ function fullPlay(scene,p,fight,level){
     F.hum+=((q?q.on?.7:q.near:0)*big-F.hum)*(1-exp(-dt*8));
     const k=!q?0:q.on?max(min(1,hypot(...M.S.drag)/26),.42*min(1,v/6)):.42*q.near*big,D=body.carry(),calm=safe()?.25:1/* CRYSTALS */;for(let i=0;i<3;i++)F.lean[i]+=((q?q.to[i]*k:D[i]*.05)*calm-F.lean[i])*(1-exp(-dt*(q&&q.on?12:5)));
     if(M.S.landed!==F.landed){F.landed=M.S.landed;F.jolt=max(F.jolt,.5+1.2*max(big,.4));F.far=min(3,.3+body.high()/2500);}
-    if(F.far>0&&(F.far-=dt)<=0)say('giant','land',max(.35,1-body.high()/14000));
+    if(S.quiet)steps();else F.foot=null;/* CALM */if(F.far>0&&(F.far-=dt)<=0){say('giant','land',max(.35,1-body.high()/14000));if(S.quiet){F.jolt=max(F.jolt,.22);level.air.drop(1.3);}}
     if(F.fast>3&&v<.3&&F.last&&F.last.name){if(F.last.name!=='down'){say('giant','thud',.5);F.jolt=max(F.jolt,.35);}F.last.name='';}F.fast=v<.3?0:max(F.fast,v);
     if(h&&h.drags&&(F.grit-=dt)<=0){F.grit=.11;say('giant','drag',min(1,.35+hypot(h.u,h.w)*.13));}
     F.jolt*=exp(-dt*4.6);F.wind+=(S.walk.rate*(S.here<0?0:1)-F.wind)*(1-exp(-dt*1.5));level.air.step(dt,M,body);/* AIR (it also drives level.sway) */
@@ -310,7 +320,7 @@ function fullPlay(scene,p,fight,level){
   // The gauge low in the picture: only while you are on him. (No marks in the middle of the picture: what comes to you, the grass, the vines, the dust, the view and the sound tell. The owner's wish.)
   const gauge=giantGauge(),n0={x:0,z:1};let hidden=null;
   function tellMove(dt){
-    const off=S.here<0||S.wait;if(off!==hidden){hidden=off;document.getElementById('giantGauge').style.visibility=off?'hidden':'';}if(off)return;
+    const off=S.here<0||S.wait||S.quiet/* CALM: nothing to hold on for: no sign */;if(off!==hidden){hidden=off;document.getElementById('giantGauge').style.visibility=off?'hidden':'';}if(off)return;
     const q=body.sign(),l=C.hands.filter(h=>h.st==='stuck'),n=C.n||l[0]&&l[0].n;if(n){n0.x=n.x;n0.z=n.z;}else{const g=level.normal(p.x,p.y+1,p.z,.4),h=hypot(g[0],g[2]);if(h>.2){n0.x=g[0]/h;n0.z=g[2]/h;}}
     gauge.draw(dt,{sign:q,word:carryCourse.WORD[q.name]||'',y:body.jolts.foot.y,ahead:body.jolts.foot.ahead,y2:body.jolts.foot.y2,lean:0,f:Math.atan2(n0.x,n0.z)});
   }

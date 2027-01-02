@@ -225,7 +225,7 @@ function siegeArm(level,list,o={}){
       if(aboard(b))return b.arcs[1]&&soon()?'He rises! Strike it now: it throws you higher':'Strike the rope: it throws you to the pale rock';
       if(d<9*b.k&&b.m.st!=='set'&&b.m.st!=='cracks'&&!climb().active)return b.m.stuck?'You are in its way: step back':`${l===1?'One more of his steps winds':'His steps wind'} it again${l>1?': '+N(l)+' more':''}`;
       if(d<7*b.k&&b.m.st==='set'&&!climb().active&&S.stats.throws<2)return 'Stand in its spoon';}
-    if(S.landed&&!S.landed.strong&&S.landed.t>1.2&&S.landed.t<8&&S.stats.strong<1&&S.landed_b())return 'Strike the rope as he RISES: it throws you higher';
+    if(S.landed&&!S.landed.strong&&S.landed.t>1.2&&S.landed.t<8&&S.stats.strong<1&&!(body&&body.S.quiet)/* CALM: up there he does not rise under one */&&S.landed_b())return 'Strike the rope as he RISES: it throws you higher';
     return '';
   }
   S.landed_b=()=>all.some(b=>here_(b)&&b.arcs[1]);

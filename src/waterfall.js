@@ -195,7 +195,7 @@ function fallPlay(scene,p,fight,level,o,room){
   // ---------- each step ----------
   const him={pull:0,down:null},api={k:0,dry:false,behind:false,washed:0,slips:0};let load=null;
   function step(dt){
-    if(body&&body.S.wait)return;const M=body?body.jolts.M:room.course&&room.course.M;him.pull=M?M.S.drag[1]:0;him.down=M?M.S.moves.find(m=>m.m.heave>0&&m.t0<=M.S.t&&M.S.t-m.t0<m.m.lands)||null:null;
+    if(body&&body.S.wait)return;const M0=body?body.jolts.M:room.course&&room.course.M,M=M0&&M0.his?M0.his()/* CALM: from his hip up, too, it stops as he puts his foot down */:M0;him.pull=M?M.S.drag[1]:0;him.down=M?M.S.moves.find(m=>m.m.heave>0&&m.t0<=M.S.t&&M.S.t-m.t0<m.m.lands)||null:null;
     let k=0;api.dry=api.behind=false;api.at=null;
     for(const f of falls){
       f.t.step(dt,him);if(!f.H.turn()){f.k=0;continue;}if(!f.C.ready){f.C.next();continue;}
