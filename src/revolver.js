@@ -3,15 +3,23 @@
 // Its sounds take a quarter of a second each to work out: a worker does it, once the page has loaded. As long as one is not there (or the file is not) today's handgun is heard.
 // revolverSound (revolver-sound.js): make() -> {shot(place, i): one of KINDS, hand(what, place, n)}: each [left, right] at 48,000. HAND: what the hands do, and how many kinds of each.
 const revolverEar=(()=>{
-  // SHOT2. THE SHOT, one number: 1: a real .44 Magnum (the owner, 2 January 2027), four shots, never the same twice in a row, each with its echo from the trees as it was recorded (assets/revolver-shot.js: whose it is); 2: the same, its echo gone softly right after the bang (END: from .. to, s); 0: the computed one before it (4c).
-  const SHOT=1,END=[.14,.45],real=()=>SHOT&&typeof revolverShot!=='undefined'&&typeof OfflineAudioContext!=='undefined'?revolverShot.flac.length:0;
+  // SHOT3. THE SHOT, one number: 3: a real .44 Magnum (the owner, 2 January 2027) taken apart and built anew: crack and body near, heavy and dense, the echo from the trees a piece of its own (assets/revolver-shot.js: whose it is); 1: the same .44 as it was recorded, four shots with their echo (assets/revolver-shot-recorded.js, fetched only then); 2: as 1, its echo gone softly right after the bang (END: from .. to, s); 0: the computed one before it (4c).
+  // LOUDER, HIGHER: no two alike: up to so many dB louder or softer, so much higher or lower.
+  const SHOT=3,END=[.14,.45],LOUDER=1,HIGHER=.02,real=()=>SHOT&&typeof OfflineAudioContext!=='undefined';
+  const file=()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/revolver-shot-recorded.js';s.onload=ok;s.onerror=()=>no('its file is not there');document.head.append(s);});
+  const unpack=(l,k)=>Promise.all(l.map(async t=>(await new OfflineAudioContext(1,1,48000).decodeAudioData(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer)).getChannelData(0).map(v=>v*k)));
   // They are unpacked by the browser, at once; whatever goes wrong: the computed one.
   async function shots(){
-    const q=revolverShot,l=await Promise.all(q.flac.map(async t=>{const b=await new OfflineAudioContext(1,1,48000).decodeAudioData(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer),x=b.getChannelData(0).map(v=>v*q.gain);return SHOT===2?cut(x):x;}));
-    l.forEach((x,i)=>keep(['shot',i],[x,x]));
+    if(SHOT===3){
+      const q=revolverShot,[f,e]=await Promise.all([unpack(q.front,q.gain[0]),unpack(q.echo,q.gain[1])]),n=e.length,w=q.wide,k=1/Math.sqrt(1+w*w);
+      // (Wide: on each side a little of another shot's echo.)
+      const side=(i,d)=>e[i].map((v,j)=>k*(v+w*e[(i+d)%n][j]));f.forEach((x,i)=>keep(['shot',i],[x,x]));e.forEach((x,i)=>keep(['echo',i],w?[side(i,1),side(i,2)]:[x,x]));echoes=n;after=q.after;return f.length;
+    }
+    await file();const l=await unpack(revolverShotRecorded.flac,revolverShotRecorded.gain);l.forEach((x,i)=>keep(['shot',i],(x=>[x,x])(SHOT===2?cut(x):x)));return l.length;
   }
   const cut=x=>{const [a,b]=END.map(s=>s*48000|0);return x.slice(0,b).map((v,i)=>i<a?v:v*Math.cos(Math.PI/2*(i-a)/(b-a))**2);};
-  let kinds=0;// (how many shots there are)
+  let kinds=0,echoes=0,after=0,lastEcho=-1;// (how many shots there are, how many echoes; the echo begins so many s after its shot)
+  const roll=()=>(dice=Math.imul(dice,1664525)+1013904223>>>0)>>>8,other=(was,k)=>was<0?roll()%k:(was+1+roll()%(k-1))%k;// (never the same twice in a row)
   const HAND={cock:[0,1,2],down:[0],dry:[0],latch:[0],out:[0],gate:[0],rod:[0],shells:[1,2,3,4,5],bullet:[0,1,2,3,4],shut:[0],spin:[0],draw:[0],away:[0],iron:[0,1,2]},PLACE='open',WAIT=1200,made=new Map();let last=-1,dice=77;
   const jobs=()=>typeof revolverSound==='undefined'?[]:[...Array.from({length:kinds?0:revolverSound.KINDS},(_,i)=>['shot',i])/* (SHOT2: the real ones are there already) */,...Object.keys(HAND).filter(w=>typeof revolverPieces==='undefined'||!revolverPieces.there()||!/^(latch|out|gate|rod|shells|bullet|shut|spin)$/.test(w))/* (REALRELOAD: recorded, if they are there) */.flatMap(w=>HAND[w].map(n=>[w,n]))],one=(q,[w,n])=>w==='shot'?q.shot(PLACE,n):q.hand(w,PLACE,n),keep=([w,n],x)=>made.set(w+n,x);
   // (Without workers: here, one after another with rests between.)
@@ -26,12 +34,14 @@ const revolverEar=(()=>{
   // what: 'shot', or one of HAND (n: which kind: revolver-sound.js); wait: s until then. False: it is not there yet; else a function that breaks it off.
   function play(what,{n=0,v=1,wait=0}={}){
     if(typeof audio==='undefined'||!audio.pair)return true;if(!made.size)return false;
-    if(what==='shot'){dice=Math.imul(dice,1664525)+1013904223>>>0;const k=kinds||revolverSound.KINDS;n=last=last<0?dice%k:(last+1+(dice>>>8)%(k-1))%k;}
+    if(what==='shot')n=last=other(last,kinds||revolverSound.KINDS);
     const x=made.get(what+n);if(!x)return false;
+    // SHOT3: a shot and the echo of another, each a little higher or lower.
+    if(what==='shot'&&echoes){const r=()=>2*(roll()%4096)/4095-1,pitch=1+HIGHER*r(),k=v*10**(LOUDER*r()/20),l=[audio.pair(x,48000,{v:k,wait,pitch}),audio.pair(made.get('echo'+(lastEcho=other(lastEcho,echoes))),48000,{v:k,wait:wait+after/pitch,pitch:1+HIGHER*r()})];return ()=>l.forEach(f=>f&&f());}
     return audio.pair(x,48000,{v,wait})||true;
   }
   // SHOT2: first the real shots (at once), then the hands' (after WAIT).
-  const ready=real()?shots().then(()=>{kinds=real();},e=>console.warn('the real shot: '+e)):Promise.resolve();
+  const ready=real()?shots().then(n=>{kinds=n;},e=>console.warn('the real shot: '+e)):Promise.resolve();
   return {begin:()=>ready.then(begin),play,made,jobs,WAIT,SHOT,ready};
 })();
 
