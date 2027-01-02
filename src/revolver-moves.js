@@ -24,6 +24,11 @@ const revolverMoves=(()=>{const V=THREE.Vector3,add=(p,...q)=>p.map((x,i)=>x+(q[
     toss:{along:[0,0,1.05],v:[-.10,.12,.05],wild:.26,turn:9},
     // what is heard, and when it happens [second of the movement, what (revolver-sound.js)]; the bullets: as the rules count them
     sound:{draw:[[.165,'draw']],away:[[.170,'away']],open:[[.045,'latch'],[.095,'out'],[.203,'shells']],down:[[.180,'gate'],[.300,'shells']],shut:[[.122,'shut'],[.122,'spin']],up:[[.180,'shut'],[.180,'spin']],snap:[[.060,'shut']],pop:[[.125,'shut']]},
+    // what touches what, and when [second of the movement, what (revolver-touch.js)], read off the moving model to the millisecond (out of sight: what is not seen, as it is in sight). At .5 a bullet's rim is on the drum: that is the rules' moment.
+    // latch: it gives; out: the drum's arm at its stop; palm: on the rod; rod: at its end, the empty ones (brass) out; back: it springs home; turned: the drum, to the next chamber; take: his fingers have a bullet; tip: at the chamber's mouth; slide: it goes in;
+    // heel: of the hand, on the open drum; shut: the drum in the frame, the latch snaps; tick: one chamber on; catch: the drum stops; grip: the gun settles in the hand
+    touch:{open:[[.051,'latch'],[.094,'out'],[.183,'palm'],[.203,'rod'],[.289,'back'],[.336,'take'],[.430,'tip'],[.461,'slide']],load:[[.169,'turned'],[.201,'take'],[.390,'tip'],[.457,'slide']],
+      shut:[[.092,'heel'],[.122,'shut'],[.171,'tick'],[.286,'catch'],[.320,'grip']],down:[[.122,'latch'],[.180,'out'],[.300,'rod'],[.430,'tip'],[.461,'slide']],wait:[[.169,'turned'],[.390,'tip'],[.457,'slide']],up:[[.150,'heel'],[.180,'shut'],[.229,'tick'],[.270,'grip'],[.344,'catch']],snap:[[.030,'heel'],[.060,'shut']],pop:[[.095,'heel'],[.125,'shut']]},
     soft:{rest:.14,draw:.02,shot:.02,last:.02,dry:.04,away:.09,down:.05,wait:.05,up:.03,pop:.03,open:.05,load:.03,shut:.05,snap:.05},moves:{rest:base(),
     // a pull out of the holster: the arm first, the long barrel hangs behind and swings up after it, a little too far
     draw:{T:.2,p:[[0,[.190,-.420,-.270,-.85,.06,.22]],[.05,[.185,-.375,-.275,-.80,.06,.20],'i'],[.155,add(R,.001,.012,.006,.05,0,-.02),'o'],[.2,add(R,0,.006,.004,.03,0,-.01)]],spin:[[0,-.55],[.07,-.62],[.165,.10,'i'],[.2,.05]],grip:[[0,.55],[.10,.7],[.17,1]]},

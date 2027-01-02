@@ -13,7 +13,7 @@ const revolverEar=(()=>{
   const cut=x=>{const [a,b]=END.map(s=>s*48000|0);return x.slice(0,b).map((v,i)=>i<a?v:v*Math.cos(Math.PI/2*(i-a)/(b-a))**2);};
   let kinds=0;// (how many shots there are)
   const HAND={cock:[0,1,2],down:[0],dry:[0],latch:[0],out:[0],gate:[0],rod:[0],shells:[1,2,3,4,5],bullet:[0,1,2,3,4],shut:[0],spin:[0],draw:[0],away:[0],iron:[0,1,2]},PLACE='open',WAIT=1200,made=new Map();let last=-1,dice=77;
-  const jobs=()=>typeof revolverSound==='undefined'?[]:[...Array.from({length:kinds?0:revolverSound.KINDS},(_,i)=>['shot',i])/* (SHOT2: the real ones are there already) */,...Object.keys(HAND).flatMap(w=>HAND[w].map(n=>[w,n]))],one=(q,[w,n])=>w==='shot'?q.shot(PLACE,n):q.hand(w,PLACE,n),keep=([w,n],x)=>made.set(w+n,x);
+  const jobs=()=>typeof revolverSound==='undefined'?[]:[...Array.from({length:kinds?0:revolverSound.KINDS},(_,i)=>['shot',i])/* (SHOT2: the real ones are there already) */,...Object.keys(HAND).filter(w=>typeof revolverPieces==='undefined'||!revolverPieces.there()||!/^(latch|out|gate|rod|shells|bullet|shut|spin)$/.test(w))/* (REALRELOAD: recorded, if they are there) */.flatMap(w=>HAND[w].map(n=>[w,n]))],one=(q,[w,n])=>w==='shot'?q.shot(PLACE,n):q.hand(w,PLACE,n),keep=([w,n],x)=>made.set(w+n,x);
   // (Without workers: here, one after another with rests between.)
   function here(l){const q=revolverSound.make();(function next(){const j=l.shift();if(!j)return;keep(j,one(q,j));setTimeout(next,250);})();}
   function begin(){
@@ -41,8 +41,18 @@ function climbRevolver(layer,arms){
   const go=(a,to,k)=>a.pose.forEach((s,j)=>{s.x+=(to[j]-s.x)*k;s.v=0;});
   // What the hands do is heard with the movement it belongs to: revolver-moves.js (sound) says at which second of it. LEAD: how far into its sound each thing happens (revolver-sound.js). What has not been heard yet when he breaks off is not heard at all.
   const ear=(w,o)=>revolverEar.play(w,o),LEAD={latch:.004,out:.060,gate:.038,rod:.012,shells:.012,shut:.035,spin:0,draw:.160,away:.168};let hammer=null,kind=0,clock=0,due=[];
+  // REALRELOAD: the recordings (revolver-touch.js), as soon as they are there. A movement begins: each of its contacts at its moment; what is in another piece already is not heard by itself. A bullet's rim is heard ahead of the rules (toGo: s until they count it), so that what leads to it is heard, too; broken off, it is not heard at all.
+  const real=()=>typeof revolverPieces!=='undefined'&&revolverPieces.there();let toGo=.5,struck=9e9;
+  function touched(what,from,gate,fired){
+    // (gate: how far the drum is out; struck: when the rod is, or was: once for each opening)
+    const out=gate>.5;if(!out)struck=9e9;const done=struck<=clock+.001;
+    const l=(RV.set.touch[what]||[]).filter(([t,w])=>t>=from&&!(gate>.02&&w==='latch'||gate>.97&&w==='out'||(done||out&&!fired)&&/^(rod|palm)$/.test(w)||!out&&/^(shut|heel|tick|catch)$/.test(w))).map(([t,w])=>[t-from,w]);
+    if(what==='open'&&!out&&from>.094)l.push([0,'out']);// (in sight after all: the picture has it out at once)
+    if(/^(open|load|down|wait)$/.test(what))l.push([toGo,RV.st.ch.filter(c=>c===1).length===4?'last':'bullet']);if(fired)for(const [t,w] of l)if(w==='rod'){l.push([t,'brass']);break;}
+    const has=new Set(),first=w=>/^(bullet|last|shut|rod|out)$/.test(w)?0:1;for(const [t,w] of l.sort((a,b)=>first(a[1])-first(b[1]))){if(has.has(w))continue;const q=revolverPieces.play(w,{wait:t});if(q){q.has.forEach(n=>has.add(n));due.push([clock+t,q.stop]);if(w==='rod')struck=clock+t;}}
+  }
   RV.told=(what,from)=>{
-    for(const [t,stop] of due)if(t>clock&&typeof stop==='function')stop();due=[];const out=(RV.shown.s.gate||0)>.5,n=RV.st.ch.filter(c=>c===2).length;
+    for(const [t,stop] of due)if(t>clock+(!real()?0:/^(snap|pop)$/.test(what)?-.001:.001)&&typeof stop==='function')stop();due=[];if(real()&&!/^(draw|away)$/.test(what))return touched(what,from,RV.shown.s.gate||0,RV.st.ch.includes(2));const out=(RV.shown.s.gate||0)>.5,n=RV.st.ch.filter(c=>c===2).length;
     for(let [t,w] of RV.set.sound[what]||[]){if(t<from||(w==='latch'||w==='out'||w==='gate')&&out||(w==='shut'||w==='spin')&&!out)continue;if(w==='shells'&&!n)w='rod';due.push([clock+t-from,ear(w,{n:w==='shells'?n:0,wait:max(0,t-from-LEAD[w])})]);}};
   // (climb-room.js: what the rules say has happened. False: today's sound for it.)
   function says(e,g){
@@ -50,17 +60,17 @@ function climbRevolver(layer,arms){
     if(e==='haul')return !!(hammer=ear('cock',{n:kind=(kind+1)%3}));
     // (Let go: the hammer that goes back is not heard to its end.)
     if(e==='ease'){if(typeof hammer==='function')hammer();return !!ear('down');}
-    if(e==='shot'||e==='dry')return !!ear(e);if(e==='load'||e==='loaded')return !!ear('bullet',{n:min(4,max(0,g.ammo-1))});
+    if(e==='shot'||e==='dry')return !!ear(e);if((e==='load'||e==='loaded')&&real())return true;if(e==='load'||e==='loaded')return !!ear('bullet',{n:min(4,max(0,g.ammo-1))});
     return e==='open'||e==='draw'||e==='holster';
   }
-  if(typeof addEventListener==='function'){const begin=()=>setTimeout(revolverEar.begin,revolverEar.WAIT);if(document.readyState==='complete')begin();else addEventListener('load',begin,{once:true});}
+  if(typeof addEventListener==='function'){const begin=()=>setTimeout(()=>typeof revolverPieces!=='undefined'?revolverPieces.begin(revolverEar.begin):revolverEar.begin(),revolverEar.WAIT);if(document.readyState==='complete')begin();else addEventListener('load',begin,{once:true});}
   // side: the hand that had it last; hung: s since the other pickaxe went to the belt (-1: it is in the hand), back: s since it came again; warm: pictures in which it is drawn as nothing, so that the graphics card has it before he draws it.
   const fog=revolverFire.smoke(layer),CALM=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches,mouth=new THREE.Vector3(),ahead=new THREE.Vector3(),spot=new THREE.Vector3(),out=new THREE.Vector3(),view=new THREE.Quaternion();let shots=0,eye=null;
   let last=1,hung=-1,back=9,warm=3;const V=THREE.Vector3,REST=new V(-.10,-1,-.06).normalize(),down=new V(),way=new V(),turn=new THREE.Quaternion(),end={at:REST.clone(),v:new V(),t:0};
   function step(S,i,dt,camera){
     clock+=dt;const g=S.gun;if(g.hand>=0)last=g.hand;const o=S.hands[1-last],own=arms.arms[last],other=arms.arms[1-last],moved=[i.dx,i.dy,i.landed];
     camera.updateMatrixWorld();camera.getWorldQuaternion(camQ);
-    RV.step({gun:g,camQ,shaking:S.warn||S.carry&&S.carry.drags?.5:0,need:o.st!=='free'||o.down||!i.ground},i,dt);
+    toGo=g.load>0?g.load:.5;RV.step({gun:g,camQ,shaking:S.warn||S.carry&&S.carry.drags?.5:0,need:o.st!=='free'||o.down||!i.ground},i,dt);
     // His own pickaxe is down before the gun is up, and comes when it has gone.
     if(RV.st.name==='draw'&&g.t<.1){go(own,[LOW[0],-.66,...LOW.slice(2)],1-exp(-dt*34));if(g.t>.075)own.root.visible=false;}
     if(RV.st.name==='away'&&S.hands[last].st==='free'){own.root.visible=false;own.pose.forEach((s,j)=>{s.x=LOW[j];s.v=0;});}

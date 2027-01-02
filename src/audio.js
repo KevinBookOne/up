@@ -362,12 +362,12 @@ const audio = (() => {
     s.buffer=barks.get(x);g.gain.value=v;s.connect(g);if(pan){to=ctx.createStereoPanner();to.pan.value=pan;g.connect(to);}to.connect(bus);
     if(wait)s.start(ctx.currentTime+Math.max(0,wait),Math.max(0,-wait));else s.start();
   }
-  // A sound for both ears, [left, right] at so many samples a second (revolver.js); v: how loud, wait: s until then. Gives back what breaks it off.
+  // A sound for both ears, [left, right] at so many samples a second (revolver.js); v: how loud, wait: s until then; pitch: so much faster; from: so far into it (s) it begins. Gives back what breaks it off.
   const pairs=new Map();
-  function pair(x,rate,{v=1,wait=0}={}){
+  function pair(x,rate,{v=1,wait=0,pitch=1,from=0}={}){
     if(!ctx||!playing||muted)return;
     if(!pairs.has(x)){const n=x[0]===x[1]?1:2,b=ctx.createBuffer(n,x[0].length,rate);for(let i=0;i<n;i++)b.getChannelData(i).set(x[i]);pairs.set(x,b);}
-    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=pairs.get(x);g.gain.value=v;s.connect(g).connect(bus);s.start(ctx.currentTime+wait);return ()=>g.gain.setTargetAtTime(0,ctx.currentTime,.004);
+    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=pairs.get(x);g.gain.value=v;if(pitch!==1)s.playbackRate.value=pitch;const t=ctx.currentTime+wait;if(from){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.003);}s.connect(g).connect(bus);s.start(t,from);return ()=>{if(from)g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setTargetAtTime(0,ctx.currentTime,.004);};
   }
   // The swarm's wet feet, level 0..1; muffle 0..1: far off, or heard through a shield. stageSea: STAGE 1's ocean (stage.js);
   // stageCrawl: the bugs on a safe room; crowd: those walking near you.
