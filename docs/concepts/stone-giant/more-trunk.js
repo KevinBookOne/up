@@ -2,6 +2,7 @@
 // He was made for a war that is long over. Two scars are left of it: a shot in the middle of his chest, aimed at the core (a melted bowl, cracks run out from it), and one long straight cut across his back.
 // All else is ten thousand years of weather: layers that break off in ledges, a slab that has slipped and its heap below, blocks stuck in the split, outcrops at the edges of his shoulders,
 // crags at the top and the foot of his back, crumbling rims with splinters round the open waist. Kept free for his machines (tech.js): the outer tops of both shoulders, the middle of his back.
+{const all=()=>{   // (KEEP: all: its own text, for kept.js and the workers)
 giantMore.push({name:'trunk',seed:202,rocks({rnd,ground,stone,carve,lump,tree}){
   const {sin,cos,hypot,PI,min,max}=Math,D=PI/180,C='chest',P='pelvis',Y=[0,1,0],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],neg=a=>a.map(v=>-v),unit=a=>{const l=hypot(...a);return a.map(v=>v/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],any=k=>[rnd(-k,k),rnd(-k,k),rnd(-k,k)];
   // What stands here already, so that the next stone lies on it: [part, planes].
@@ -107,3 +108,4 @@ giantMore.push({name:'trunk',seed:202,rocks({rnd,ground,stone,carve,lump,tree}){
   for(const [part,x,y,z,kind,high] of [[C,44,165,76,'dead',7],[C,74,142,84,'grove'],[C,-62,150,74,'bush'],[C,84,232,24,'grove'],[C,4,182,-88,'dead',8],[C,-60,150,-98,'grove'],[C,52,150,-86,'bush'],[C,10,92,-90,'bush'],[P,58,30,72,'dead',6],[P,-36,40,74,'bush'],[P,108,50,4,'grove',4],[P,-4,50,-90,'grove',4]]){
     const g=cast(part,[x,y,z],[0,-1,0]);if(g&&g.n[1]>.35)tree(part,g.p,g.n,{kind,...(high?{high}:{})});}
 }});
+};(giantMore.source=giantMore.source||[]).push(all);all();}

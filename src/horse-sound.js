@@ -2,7 +2,7 @@
 // THE WIND HORSE'S SOUNDS (horse-ride.js), all of wind: call: a whistle that makes it; hoof: a soft dull gust for each hoof; breath: it snorts; burst: a rush of wind; mount: up or down; leap: off the saddle;
 // gone: it blows away; air: the wind of speed, a loop; shade: something very large comes down out of the air (horse-room.js). Plain arithmetic on samples, no files (Node-tested); audio.js plays them.
 // ready(): works them all out (about .15 s), as the room is made.
-const horseSound=(()=>{
+const horseSound=(()=>{const all=()=>{/* JERKS: source: for a worker (sound-worker.js) */
   const {sin,cos,exp,sqrt,PI,max,min,round,pow}=Math,RATE=24000;
   // What: seconds, how many different ones, how loud: the rms of its loudest 50 ms (air: of all of it).
   const KINDS={call:[1.7,2,.055],hoof:[.22,6,.032],breath:[.75,3,.03],burst:[1.5,2,.085],mount:[.42,2,.03],leap:[.7,2,.055],gone:[1.5,2,.05],shade:[3.2,1,.06],air:[5,1,.045]};
@@ -43,6 +43,9 @@ const horseSound=(()=>{
   // One of them, never the same twice in a row; its samples stay the same array.
   function next(what){const l=made[what]||(made[what]=[]),n=KINDS[what][1],i=last[what]=((last[what]??-1)+1+(n>2?rnd()*(n-1)|0:0))%n;return l[i]||(l[i]=make(what));}
   const ready=()=>{for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++)(made[k]||(made[k]=[]))[i]||(made[k][i]=make(k));};
-  const more=()=>{for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++){const l=made[k]||(made[k]=[]);if(!l[i]){l[i]=make(k);return true;}}return false;};/* VET: one at a time; false: all are there */
-  return {RATE,KINDS,next,ready,more,loud};
-})();
+  const one=()=>{for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++){const l=made[k]||(made[k]=[]);if(!l[i]){l[i]=make(k);return true;}}return false;};/* VET: one at a time; false: all are there */
+  // (JERKS: a worker makes them (sound-worker.js), all in this order: 'more' stays true until they are there; what is asked for before that is made here, at once. No worker: one at a time, here, as before.)
+  let asked=0;const names=Object.keys(KINDS).flatMap(k=>Array.from({length:KINDS[k][1]},(_,i)=>[k,i])),all=()=>{while(one());return names.map(([k,i])=>made[k][i]);};
+  function more(){if(asked===1)return true;if(asked===2||typeof soundWorker==='undefined')return one();asked=1;soundWorker(`const S=(${horseSound.source})(),l=S.all()`,l=>{asked=2;if(l)names.forEach(([k,i],n)=>{const o=made[k]||(made[k]=[]);o[i]=o[i]||l[n];});});return true;}
+  return {RATE,KINDS,next,ready,more,all,loud};
+};return {...all(),source:all.toString()};})();

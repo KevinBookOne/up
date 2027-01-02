@@ -5,7 +5,7 @@
 // (kinds: turret-sound.js), as the guns' shots are. audio.js plays them, burst.js says when and where.
 //   popTakes.set(id,{takes,creaks})   the bytes of .wav files (16 bits, one channel); next(id,dice): which take is next, never the same twice in a row
 //   popTakes.make(id,{size:1,seed:7,take:2,rate:48000})   one channel; size: 1 a small one, about 2.5 the big one; creak:false: without the swelling
-const popTakes=(()=>{
+const popTakes=(()=>{const all=()=>{/* JERKS: source: for a worker (sound-worker.js) */
   const {sin,cos,exp,tanh,sqrt,pow,PI,min,max,abs,round,floor,ceil}=Math,SWELL=.2,LEVEL=.0417,LEAD=.003,sets={};
   // A .wav of 16 bits and one channel.
   function wav(b){
@@ -42,13 +42,16 @@ const popTakes=(()=>{
     return o;
   }
   return {set,next,make,level,count:id=>sets[id].takes.length,SWELL,LEVEL};
+};return {...all(),source:all.toString()};
 })();
-const popSound=(()=>{
+const popSound=(()=>{const all=()=>{/* JERKS: source: for a worker (sound-worker.js) */
   const RATE=48000,KINDS=9,BIGS=4,BIG=2.4,{kinds}=shotParts(1);let ready=false,seed=20261225;
   const bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
   function make(size){
     if(!ready){ready=true;popTakes.set(POP_SOUND.id,{takes:POP_SOUND.takes.map(bytes),creaks:POP_SOUND.creaks.map(bytes)});}
     seed+=7919;return popTakes.make(POP_SOUND.id,{size,seed,take:popTakes.next(POP_SOUND.id,seed*.6180339%1),rate:RATE});
   }
-  return {RATE,KINDS,BIGS,BIG,SWELL:popTakes.SWELL,small:{RATE,...kinds(KINDS,()=>make(1),3600)},big:{RATE,...kinds(BIGS,()=>make(BIG),4900)}};
-})();
+  // (JERKS: one worker makes both sets, the small ones first.)
+  let both=null;const apart=(a,b)=>then=>(both=both||new Promise(r=>soundWorker(`const shotParts=${shotParts},popTakes=(${popTakes.source})(),POP_SOUND=${JSON.stringify(POP_SOUND)},S=(${popSound.source})(),l=[...Array.from({length:S.KINDS},(_,i)=>S.small.shot(i)),...Array.from({length:S.BIGS},(_,i)=>S.big.shot(i))]`,r))).then(l=>then(l&&l.slice(a,b)));
+  return {RATE,KINDS,BIGS,BIG,SWELL:popTakes.SWELL,small:{RATE,...kinds(KINDS,()=>make(1),3600,apart(0,KINDS))},big:{RATE,...kinds(BIGS,()=>make(BIG),4900,apart(KINDS,KINDS+BIGS))}};
+};return {...all(),source:all.toString()};})();

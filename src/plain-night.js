@@ -176,7 +176,7 @@ function plainNight(level){
         for(int i=1;i<=40;i++){float f=float(i),d=.28*f*(1.+.13*f);vec2 p=q+s*d;float o=y+d*r-ground(p)-texture2D(tall,p/${SIDE}.+.5).r,w=.05+.035*d;lit=min(lit,smoothstep(-w,w,o+w*.55));if(lit<.004)break;}gl_FragColor=vec4(lit,0.,0.,1.);}`}));q.frustumCulled=false;S.add(q);T.scissorTest=true;own.castMap.value=T.texture;
     // One piece of it (or all at once).
     let next=0;const work=(renderer,whole)=>{const was=renderer.getRenderTarget(),h=ceil(N/STRIPS);T.scissor.set(0,whole?0:next*h,N,whole?N:h);renderer.setRenderTarget(T);renderer.render(S,C);renderer.setRenderTarget(was);next=whole?0:(next+1)%STRIPS;dirty-=whole?STRIPS:1;};
-    return {raise,work};
+    return {raise,work,list:[S,C]};
   }
 
   // ---------- its hooks in wind-plain.js: the uniforms, then what is made, then each picture ----------
@@ -207,9 +207,9 @@ function plainNight(level){
     // (The first picture: only now he has his place. And all that will ever be seen is drawn once, so that nothing stops later.)
     if(all)rise=moonA=null;if(k>0&&(all||k>R.FIX))put();
     things.stars.m.visible=things.stars.U.show.value>0||all;things.flies.m.geometry.instanceCount=k>.45?things.flies.N:0;if(giant.eye){giant.eye();giant.mist(dt,his());}
-    if(renderer){things.stars.U.dots.value=max(.6,renderer.domElement.height/1080)/U.fine.value;if(all||k>0&&dirty>0)cast.work(renderer,all);all=false;}
+    if(renderer){things.stars.U.dots.value=max(.6,renderer.domElement.height/1080)/U.fine.value;if((all||k>0&&dirty>0)&&!(typeof giantFast!=='undefined'&&giantFast.making()<1)/* AHEAD: behind the bar, while the shaders are made, no picture at all: this one stood 5 s in their line */){cast.work(renderer,all);all=false;}}
   }
-  const api={UNI,AIR,SKY,U:own,giant,lend,build,view,set,at:R.at,follow(d,dt){set(R.next(k,d,dt));return k;},jump(){all=jumped=true;dirty=STRIPS;},raise(){},renderer:null,rules:R,get k(){return k;},get things(){return things;}};
+  const api={UNI,AIR,SKY,U:own,giant,lend,build,view,set,at:R.at,follow(d,dt){set(R.next(k,d,dt));return k;},jump(){all=jumped=true;dirty=STRIPS;},raise(){},renderer:null,rules:R,get casts(){return cast.list;}/* AHEAD: veteran-part-ride.js */,get k(){return k;},get things(){return things;}};
   return level.night=api;
 }
 // ?level=horse&night=1 .. 0: this hour; ?level=horse&ride: from the far end of the plain at night to his foot, which waits for you.

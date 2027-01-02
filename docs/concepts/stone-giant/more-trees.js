@@ -5,12 +5,14 @@
 // How: a crown is a heap of leafy balls. Each ball is a six-sided shield that always faces you, bulges towards you and is lit as a ball; a tree far off is one ball (or one pointed shield, for a conifer), nearer its small balls grow out of it, so nothing jumps.
 // All of them lie in one table (book); each picture gets only a list of the numbers of those in sight: 4 draws, and one more for each shadow map.
 const giantPlants=(THREE,o)=>{
-  const {sin,cos,PI,abs,max,min,floor,hypot,round,sqrt,atan2}=Math,TAU=2*PI,{pos,nor,info,idx,rest,PARTS,size,big:BIG,uniforms:U,joints:J}=o,V3=THREE.Vector3,UP=[0,1,0];
+  const {sin,cos,PI,abs,max,min,floor,hypot,round,sqrt,atan2}=Math,TAU=2*PI,{pos,nor,info,idx,rest,PARTS,size,big:BIG,uniforms:U,joints:J}=o,V3=THREE&&THREE.Vector3,UP=[0,1,0],plain=typeof giantGap==='undefined'||giantGap.bare===giantGap.own;
+  // KEEP: had (below, as soon as his grain is there): where what grows (2., below) is known from the last time (had), or from a worker, which comes as far as that and no farther (THREE: null; grain: his grain as numbers). plain: no level has taken something away from him before (giantGap.bare).
   let seed=90125;const rnd=(a=0,b=1)=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296);};
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l];},plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],ease=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);},shake=k=>[rnd(-k,k),rnd(-k,k),rnd(-k,k)];
 
   // ==================== 1. his rock as the graphics card draws it (the same grain, the same relief as in giant.js) ====================
-  const G=(()=>{const d=U.grainMap.value.image.data,g=new Float32Array(64**3),f=THREE.DataUtils.fromHalfFloat;for(let i=0;i<g.length;i++)g[i]=f(d[i*4+3]);return g;})();
+  const G=o.grain||(()=>{const d=U.grainMap.value.image.data,g=new Float32Array(64**3),f=THREE.DataUtils.fromHalfFloat;for(let i=0;i<g.length;i++)g[i]=f(d[i*4+3]);return g;})();
+  const had=THREE&&BIG&&plain&&typeof keptShapes!=='undefined'&&keptShapes.take('plants',[o.first,size],()=>giantPlants.from(o,G))||null;
   const grain=(x,y,z)=>{x=x*4-.5;y=y*4-.5;z=z*4-.5;const X=floor(x),Y=floor(y),Z=floor(z),u=x-X,v=y-Y,w=z-Z,a=X&63,b=X+1&63,c=(Y&63)<<6,d=(Y+1&63)<<6,e=(Z&63)<<12,f=(Z+1&63)<<12,U=1-u,V=1-v;
     return ((G[e|c|a]*U+G[e|c|b]*u)*V+(G[e|d|a]*U+G[e|d|b]*u)*v)*(1-w)+((G[f|c|a]*U+G[f|c|b]*u)*V+(G[f|d|a]*U+G[f|d|b]*u)*v)*w;};
   const tight=PARTS.map((n,i)=>i>=PARTS.indexOf('indexL')||/^hand/.test(n)?3:n==='head'?2:1);
@@ -25,14 +27,14 @@ const giantPlants=(THREE,o)=>{
   const BOX=12,SLOTS=1<<17,slot=(j,x,y,z)=>(Math.imul(j+1,73856093)^Math.imul(x,19349663)^Math.imul(y,83492791)^Math.imul(z,49979693))>>>0&SLOTS-1;let boxes;
   let holds=[];   // [part, place]: only the rock within 75 of these is sorted
   const sorted=()=>{const start=new Uint32Array(SLOTS+1),by=PARTS.map(n=>holds.filter(h=>h[0]===n).map(h=>h[1])),each=f=>{for(let t=0;t<WHOLE;t++){const A=idx[t*3],l=by[info[A*4]],k=A*3;if(!l.length||!l.some(p=>{const x=p[0]-pos[k],y=p[1]-pos[k+1],z=p[2]-pos[k+2];return x*x+y*y+z*z<5600;}))continue;const [a0,b0,c0]=ends(t),a=a0*3,b=b0*3,c=c0*3,j=info[A*4],x0=floor((min(pos[a],pos[b],pos[c])-3)/BOX),x1=floor((max(pos[a],pos[b],pos[c])+3)/BOX),y0=floor((min(pos[a+1],pos[b+1],pos[c+1])-3)/BOX),y1=floor((max(pos[a+1],pos[b+1],pos[c+1])+3)/BOX),z0=floor((min(pos[a+2],pos[b+2],pos[c+2])-3)/BOX),z1=floor((max(pos[a+2],pos[b+2],pos[c+2])+3)/BOX);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)f(slot(j,x,y,z),t);}};
-    each(s=>start[s+1]++);for(let i=0;i<SLOTS;i++)start[i+1]+=start[i];const fill=start.slice(),list=new Uint32Array(start[SLOTS]);each((s,t)=>{list[fill[s]++]=t;});return {start,list};};
+    const met=[];each((s,t)=>{met.push(s,t);start[s+1]++;});/* KEEP: looked for once, not twice */for(let i=0;i<SLOTS;i++)start[i+1]+=start[i];const fill=start.slice(),list=new Uint32Array(start[SLOTS]);for(let i=0;i<met.length;i+=2)list[fill[met[i]]++]=met[i+1];return {start,list};};
   function touch(part,from,dir,far){boxes=boxes||sorted();const j=PARTS.indexOf(part),[dx,dy,dz]=unit(dir),[ox,oy,oz]=from,seen=new Set();let d=far,at=-1;
     for(let s=0;s<=far;s+=4){const k=slot(j,floor((ox+dx*s)/BOX),floor((oy+dy*s)/BOX),floor((oz+dz*s)/BOX));if(seen.has(k))continue;seen.add(k);for(let i=boxes.start[k];i<boxes.start[k+1];i++){const whole=boxes.list[i];if(info[idx[whole*3]*4]!==j)continue;for(const o of bits(whole)){const t=o/3,a=real(idx[t*3]),b=real(idx[t*3+1]),c=real(idx[t*3+2]),ax=D[a],ay=D[a+1],az=D[a+2],ux=D[b]-ax,uy=D[b+1]-ay,uz=D[b+2]-az,vx=D[c]-ax,vy=D[c+1]-ay,vz=D[c+2]-az,
         px=dy*vz-dz*vy,py=dz*vx-dx*vz,pz=dx*vy-dy*vx,q=ux*px+uy*py+uz*pz;if(abs(q)<1e-9)continue;const tx=ox-ax,ty=oy-ay,tz=oz-az,u=(tx*px+ty*py+tz*pz)/q;if(u<0||u>1)continue;const sx=ty*uz-tz*uy,sy=tz*ux-tx*uz,sz=tx*uy-ty*ux,v=(dx*sx+dy*sy+dz*sz)/q;if(v<0||u+v>1)continue;const e=(vx*sx+vy*sy+vz*sz)/q;if(e>0&&e<d){d=e;at=t;}}}}
     if(at<0)return null;const n=[0,0,0];for(let i=0;i<3;i++)for(let q=0;q<3;q++)n[q]+=nor[idx[at*3+i]*3+q];return {p:[ox+dx*d,oy+dy*d,oz+dz*d],n:unit(n),d};}
 
   // The same for a long line, through all of a part (its triangles lie in a few runs).
-  const runs=PARTS.map(()=>[]);{let j=-1;for(let t=0;t<WHOLE;t++){const k=info[idx[t*3]*4];if(k!==j){if(j>=0)runs[j][runs[j].length-1][1]=t;runs[k].push([t,WHOLE]);j=k;}}}
+  const runs=PARTS.map(()=>[]);if(!had){let j=-1;for(let t=0;t<WHOLE;t++){const k=info[idx[t*3]*4];if(k!==j){if(j>=0)runs[j][runs[j].length-1][1]=t;runs[k].push([t,WHOLE]);j=k;}}}
   const ground=(part,from,dir)=>{const d=unit(dir);let best=1e9;for(const [s,e] of runs[PARTS.indexOf(part)])for(let t=s;t<e;t++){const l=ends(t),A=l[0]*3,B=l[1]*3,C=l[2]*3,ax=pos[A],ay=pos[A+1],az=pos[A+2],u=[pos[B]-ax,pos[B+1]-ay,pos[B+2]-az],v=[pos[C]-ax,pos[C+1]-ay,pos[C+2]-az],p=cross(d,v),q=dot(u,p);if(abs(q)<1e-9)continue;const w=[from[0]-ax,from[1]-ay,from[2]-az],a=dot(w,p)/q;if(a<0||a>1)continue;const x=cross(w,u),b=dot(d,x)/q;if(b<0||a+b>1)continue;const f=dot(v,x)/q;if(f>0&&f<best)best=f;}return best<1e9?plus(from,d,best):null;};
 
   // ==================== 2. where what grows ====================
@@ -46,16 +48,16 @@ const giantPlants=(THREE,o)=>{
   const PLACES=[[104,872,0,64,.30],[-104,872,0,60,.24],[68,40,70,95,.24],[-68,40,70,95,.24],[70,300,46,44,.22],[-70,322,46,40,.20],[230,500,0,70,.16],[-230,500,0,70,.12],[0,570,40,90,.10],[0,800,-70,90,.10]];   // his shoulders, feet, knees, forearms, hips, back: [x, y, z, how far round, how much more]
   const wooded=(x,y,z)=>{let k=.5+1.5*(grain(x/34+21,y/34+21,z/34+21)-.5)+.75*(grain(x/13+13,y/13+13,z/13+13)-.5)-.05;for(const p of PLACES){const a=x-p[0],b=y-p[1],c=z-p[2],d=(a*a+b*b+c*c)/(p[3]*p[3]);if(d<2.56)k+=p[4]*(1-ease(.6,1.6,sqrt(d)));}return k;};
   // Does the next part roll over this place at some moment of his walk? (Its shapes from giantShapes, his walk from giantWalk.) Nothing grows there.
-  const crushed=(()=>{const near={pelvis:['thighL','thighR'],chest:['armL','armR'],armL:['chest','foreL'],foreL:['armL'],thighL:['pelvis','shinL'],shinL:['thighL','footL'],footL:['shinL','toesL'],toesL:['footL']},flip=n=>n.replace(/L$/,'R'),all={},shapes=[1,-1].map(m=>{const s=giantShapes(giantWalk.SIZE,m);return typeof giantGap==='undefined'?s:giantGap.shapes(s);});
+  const crushed=had?null:(()=>{const near={pelvis:['thighL','thighR'],chest:['armL','armR'],armL:['chest','foreL'],foreL:['armL'],thighL:['pelvis','shinL'],shinL:['thighL','footL'],footL:['shinL','toesL'],toesL:['footL']},flip=n=>n.replace(/L$/,'R'),all={},shapes=[1,-1].map(m=>{const s=giantShapes(giantWalk.SIZE,m);return typeof giantGap==='undefined'?s:giantGap.shapes(s);});
     for(const n in near){all[n]=near[n];if(/L$/.test(n))all[flip(n)]=near[n].map(flip);}
     const poses=Array.from({length:8},(_,i)=>giantWalk.pose(i*giantWalk.STRIDE/8).at),links=PARTS.map(n=>(all[n]||[]).map(k=>({solid:shapes[/R$/.test(k)?1:0][k.replace(/[LR]$/,'')],ways:poses.map(p=>{const a=p[n],b=p[k],back=[-b[3],-b[4],-b[5],b[6]],o=giantWalk.spin(back,[a[0]-b[0],a[1]-b[1],a[2]-b[2]]),e=[[1,0,0],[0,1,0],[0,0,1]].map(v=>giantWalk.spin(back,giantWalk.spin(a.slice(3),v)));return [...o,...e.flat()];})})));
     return (j,p,by=0)=>{for(const {solid,ways} of links[j])for(const w of ways){const x=w[0]+w[3]*p[0]+w[6]*p[1]+w[9]*p[2],y=w[1]+w[4]*p[0]+w[7]*p[1]+w[10]*p[2],z=w[2]+w[5]*p[0]+w[8]*p[1]+w[11]*p[2];
       for(const s of solid){if(s.tube){const R=s.ring,v=s.tube==='down'?-y:s.tube==='up'?y:z,q=s.tube==='ahead'?y:z;if(abs(x)>75||v<R[0][0]||v>R[R.length-1][0])continue;let i=1;while(i<R.length-1&&v>R[i][0])i++;const k=(v-R[i-1][0])/(R[i][0]-R[i-1][0]),m=c=>R[i-1][c]+(R[i][c]-R[i-1][c])*k;if((abs(x-m(1))/(m(3)+by))**2.8+(abs(q-m(2))/(m(4)+by))**2.8<1)return true;}
         else if(s.rock&&((x-s.rock[0])/(s.half[0]+by))**2+((y-s.rock[1])/(s.half[1]+by))**2+((z-s.rock[2])/(s.half[2]+by))**2<1)return true;}}return false;};})();
-  const trees=[],hangs=[],bark={p:[],n:[],g:[],s:[],i:[]},groups=new Map();
+  const {trees,hangs,bark,dark,logs,balls}=had?giantPlants.unpack(had):{trees:[],hangs:[],bark:{p:[],n:[],g:[],s:[],i:[]},dark:[],logs:[],balls:[]},groups=new Map();
   // trees: {j,p,h: high,r: crown's half width,kind: 0 round, 1 conifer, 2 bush,tone,lean,ao}
   const plant=(j,p,h,kind,o={})=>trees.push({j,p,h,kind,r:kind===1?h*rnd(.15,.21):kind===2?h*.6:h*rnd(.30,.42),tone:rnd(),lean:[0,0,0],...o});
-  {const faces=[],of=[],high=[],kinds=[],FOUR=BIG?4:1,spot=(f,h,k)=>{of.push(f);high.push(h);kinds.push(k);};
+  if(!had){const faces=[],of=[],high=[],kinds=[],FOUR=BIG?4:1,spot=(f,h,k)=>{of.push(f);high.push(h);kinds.push(k);};
     for(let w=0;w<WHOLE;w++){const t=w*3,a=idx[t],b=idx[t+1],c=idx[t+2],j=info[a*4];if(BARE[j])continue;const A=a*3,B=b*3,C=c*3,ny=(nor[A+1]+nor[B+1]+nor[C+1])/3,open=(info[a*4+1]+info[b*4+1]+info[c*4+1])/3;if(ny<-.6||open<.42)continue;
       let up=a,low=a;if(pos[B+1]>pos[up*3+1])up=b;if(pos[C+1]>pos[up*3+1])up=c;if(pos[B+1]<pos[low*3+1])low=b;if(pos[C+1]<pos[low*3+1])low=c;const bend=nor[up*3+1]-nor[low*3+1],rim=ny>.18&&ny<.52&&bend>.09&&open>.6,under=ny<-.05&&bend>.14&&open>.6,crack=ny>-.05&&open<.74;if(ny<.24&&!rim&&!under&&!crack)continue;
       const h=rest[PARTS[j]],x=(pos[A]+pos[B]+pos[C])/3,y=(pos[A+1]+pos[B+1]+pos[C+1])/3,z=(pos[A+2]+pos[B+2]+pos[C+2])/3,X=x+h[0],Y=y+h[1],Z=z+h[2],nz=(nor[A+2]+nor[B+2]+nor[C+2])/3,n=[(nor[A]+nor[B]+nor[C])/3,ny,nz];if(heart(j,X,Y,Z,n)||o.bare(PARTS[j],[x,y,z]))continue;
@@ -76,15 +78,15 @@ const giantPlants=(THREE,o)=>{
 
   // ---------- wood of the ancient ones: a limb along a line of points [x,y,z,half thickness], gnarled ----------
   // tone: 0 old bark, 1 dead and white, .4 roots.
-  const dark=[];   // [j, place, half width]: only for the shadow map: their wood throws shadows too
-  const logs=[];   // (every limb of the ancient ones, [part, line of x y z radius]: src/giant/roots.js makes them climbable)
+  // dark: [j, place, half width]: only for the shadow map: their wood throws shadows too
+  // logs: (every limb of the ancient ones, [part, line of x y z radius]: src/giant/roots.js makes them climbable)
   const limb=(j,line,sides,tone,high,foot)=>{logs.push([j,line]);const b=bark,o0=b.p.length/3,n=line.length;let t=unit(plus(line[1],line[0],-1)),u=unit(cross(t,abs(t[1])>.9?[1,0,0]:UP)),along=0;const twist=rnd(-.5,.5),own=rnd(0,50),ph=rnd(0,6);
     for(let i=0;i<n;i++){const T=unit(plus(line[min(n-1,i+1)],line[max(0,i-1)],-1));u=unit(plus(u,T,-dot(u,T)));const v=cross(T,u),r=line[i][3];if(i){const d=hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1],line[i][2]-line[i-1][2]),n=min(4,Math.ceil(d/max(.5,r*1.3)));along+=d;if(r>.22)for(let k=0;k<n;k++)dark.push([j,[0,1,2].map(q=>line[i-1][q]+(line[i][q]-line[i-1][q])*(k+.5)/n),r*1.1]);}
       for(let k=0;k<=sides;k++){const a=k/sides*TAU,c=cos(a),s=sin(a),g=1+(sides>5?.20*sin(3*a+ph+along*twist*.4)+.10*sin(5*a-along*twist*.3+own):0)+(i===n-1?-.6:0),d=[u[0]*c+v[0]*s,u[1]*c+v[1]*s,u[2]*c+v[2]*s];b.p.push(line[i][0]+d[0]*r*g,line[i][1]+d[1]*r*g,line[i][2]+d[2]*r*g);b.n.push(...d);b.g.push(c*r*1.5+own,s*r*1.5+own,along*.22,j);b.s.push(tone,max(0,line[i][1]-foot),high,min(1,r));}}
     for(let i=0;i<n-1;i++)for(let k=0;k<sides;k++){const a=o0+i*(sides+1)+k,c=a+sides+1;b.i.push(a,a+1,c,a+1,c+1,c);}};
   // A line that grows: from p along d, n steps, len long in all; bend(i) is added to its way; it wanders by crook.
   const grow=(p,d,n,len,r0,r1,bend,crook)=>{const l=[[...p,r0]];let w=shake(1);for(let i=0;i<n;i++){w=unit(plus(w,shake(1.3)));d=unit(plus(plus(d,bend(i)),w,crook));p=plus(p,d,len/n);l.push([...p,r0+(r1-r0)*((i+1)/n)**.8]);}l.d=d;return l;};
-  const balls=[];   // the leaves of the ancient ones: [j, p, half width, tone, height above the root, normal, sky, its tree, 1: seen only from near]
+  // balls: the leaves of the ancient ones: [j, p, half width, tone, height above the root, normal, sky, its tree, 1: seen only from near]
   // One ancient tree. n: how the rock looks where it stands: out of a wall it first grows sideways, then up. Its boughs carry heaps no bigger than the trees of the woods, and young trees of their own: that is how one sees how big it is.
   function old(part,p,n,{high=26,wide=1,autumn=0,tone=.4}={}){const j=PARTS.indexOf(part),was=seed;seed=Math.imul(round(p[0])*73+round(p[1])*179+round(p[2])*283+j*997,2654435761);   // (each has its own chance: none changes another)
     const H=high,wall=n[1]<.62,flat=unit([n[0]+1e-6,0,n[2]]),id=p.join(),r0=H*rnd(.076,.090),foot=p[1];
@@ -114,7 +116,7 @@ const giantPlants=(THREE,o)=>{
   const bush=(part,p,n,{high=1.6}={})=>{for(let i=0;i<5;i++)plant(PARTS.indexOf(part),plus(p,[rnd(-1,1)*high,-.2,rnd(-1,1)*high]),high*rnd(.6,1.1),2,{ao:.8});};
 
   // ---------- his landmarks: [part, from where, in which direction the rock is looked for, how high, how broad] ----------
-  const places=!BIG?[]:[
+  const places=!BIG||had?[]:[
     ['chest',[86,250,4],[0,-1,0],34,{wide:.95,tone:.42}],            // on the left shoulder, between neck and machine: seen from the hill
     ['chest',[-74,110,-150],[0,-.1,1],33,{tone:.35}],                 // out of the back
     ['foreL',[90,34,-16],[-1,-.25,.1],27,{tone:.6}],                  // over the bend of the left elbow
@@ -130,7 +132,9 @@ const giantPlants=(THREE,o)=>{
   ].flatMap(([part,from,dir,high,more])=>{const p=ground(part,from,dir);return p&&!o.wishes.some(w=>w.part===part&&(w.kind||'old')==='old'&&hypot(...plus(w.p,p,-1))<70)?[{part,p,d:unit(dir),high,more}]:[];});   // (where another part wishes for an old one, in a crater or a cut, that one stands)
   holds=places.map(w=>[w.part,w.p]).concat(o.wishes.map(w=>[w.part,w.p]));
   for(const w of places){const q=touch(w.part,plus(w.p,w.d,-9),w.d,18);if(q)old(w.part,q.p,q.n,{high:w.high,...w.more});}
-  for(const w of o.wishes){const h=w.high>60?w.high/10:w.high,q=touch(w.part,plus(w.p,w.n,9),w.n.map(v=>-v),18)||w,k=h?{high:h}:{};({old,dead,grove,bush}[w.kind]||old)(w.part,q.p,q.n,{...k,...(w.wide?{wide:w.wide}:{})});}
+  if(!had)for(const w of o.wishes){const h=w.high>60?w.high/10:w.high,q=touch(w.part,plus(w.p,w.n,9),w.n.map(v=>-v),18)||w,k=h?{high:h}:{};({old,dead,grove,bush}[w.kind]||old)(w.part,q.p,q.n,{...k,...(w.wide?{wide:w.wide}:{})});}
+
+  if(!THREE)return ({...giantPlants.pack({trees,hangs,bark,dark,logs,balls,seed}),from:giantPlants.from(o,G)});/* KEEP */if(had)seed=had.seed;
 
   // ==================== 3. the table: three rows of four numbers for each leafy ball, then for each tree ====================
   // ball: x y z, half width | joint + 64 * kind (0 a round tree far off, 1 a conifer far off, 2 a ball seen from near, 3 always, 4 only from far), tone (above 1: autumn), height above its root, how high its tree is | which way the crown looks there, how much sky it sees.
@@ -248,3 +252,12 @@ const giantPlants=(THREE,o)=>{
     map.needsUpdate=true;gHang.attributes.how.needsUpdate=gWood.index.needsUpdate=true;stats.hidden=hidden.length/2;}
   return {meshes:[leaves,stems,wood,curtains],shades:[shade],live,woods,free,stats,trees,logs,wood,balls,lots,own/* MIDDLE: for src/giant/trees.js, which draws them as trees */};
 };
+// KEEP: from: what they are made from, all of it, as it is handed in (G: his grain): one number for all of it. Kept plants are taken only where it is the same: whoever calls this with other rocks, other joints, other wishes gets others.
+giantPlants.from=({pos,nor,info,idx,rest,PARTS,size,big,wishes,bare},G)=>{let h=5381;const on=a=>{const w=new Uint32Array(a.buffer,a.byteOffset,a.byteLength>>2),n=w.length;h=Math.imul(h^n,16777619);for(let i=0;i<n;i++){h=Math.imul(h^w[i],16777619);h^=h>>>15;}};
+  for(const a of [pos,nor,info,idx,G])on(a);const t=JSON.stringify([rest,PARTS,size,big,wishes,String(bare)]);for(let i=0;i<t.length;i++){h=Math.imul(h^t.charCodeAt(i),16777619);h^=h>>>15;}return h>>>0;};
+// KEEP: what grows, in rows, and back again. trees: 13 numbers each (fall: 0 no, 1 yes, 2 not said); balls: 11 and the number of their tree. What is few stays as it is.
+giantPlants.pack=({trees,hangs,bark,dark,logs,balls,seed})=>{const T=new Float64Array(trees.length*13),B=new Float64Array(balls.length*12),ids=[],D=new Float64Array(dark.length*5);
+  trees.forEach((t,i)=>T.set([t.j,...t.p,t.h,t.kind,t.r,t.tone,...t.lean,t.ao,t.fall===undefined?2:+t.fall],i*13));balls.forEach(([j,p,r,tone,up,n,ao,id,near],i)=>{if(ids[ids.length-1]!==id)ids.push(id);B.set([j,...p,r,tone,up,...n,ao,(ids.length-1)*2+near],i*12);});dark.forEach(([j,p,r],i)=>D.set([j,...p,r],i*5));
+  const b={};for(const k in bark)b[k]=(k==='i'?Uint32Array:Float64Array).from(bark[k]);return {T,B,ids,D,hangs,logs,bark:b,seed};};
+giantPlants.unpack=({T,B,ids,D,hangs,logs,bark})=>{const trees=[],balls=[],dark=[];for(let i=0;i<T.length;i+=13){const t={j:T[i],p:[T[i+1],T[i+2],T[i+3]],h:T[i+4],kind:T[i+5],r:T[i+6],tone:T[i+7],lean:[T[i+8],T[i+9],T[i+10]],ao:T[i+11]};if(T[i+12]<2)t.fall=T[i+12]>0;trees.push(t);}
+  for(let i=0;i<B.length;i+=12)balls.push([B[i],[B[i+1],B[i+2],B[i+3]],B[i+4],B[i+5],B[i+6],[B[i+7],B[i+8],B[i+9]],B[i+10],ids[B[i+11]>>1],B[i+11]&1]);for(let i=0;i<D.length;i+=5)dark.push([D[i],[D[i+1],D[i+2],D[i+3]],D[i+4]]);const b={};for(const k in bark)b[k]=Array.prototype.slice.call(bark[k]);/* (lists: the dead trunks are added to them) */return {trees,hangs,bark:b,dark,logs,balls};};

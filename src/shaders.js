@@ -255,6 +255,7 @@ const shaders = (() => {
     scene.add(sparks);
   }
   // front: the hands' picture; camera: for how far things are.
+  let last=null;
   function composite(frame,front,camera){
     const screen=new THREE.Scene();uniforms.rockDepth.value=frame.depthTexture;uniforms.rockRange.value.set(camera.near,camera.far);// PICK
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
@@ -265,8 +266,8 @@ const shaders = (() => {
       fragmentShader:post
     }));
     mesh.frustumCulled=false;
-    screen.add(mesh);
+    screen.add(mesh);last=screen;
     return screen;
   }
-  return {uniforms,build,composite};
+  return {uniforms,build,composite,get screen(){return last;}/* AHEAD: full-room.js */};
 })();

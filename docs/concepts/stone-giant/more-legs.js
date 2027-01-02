@@ -2,6 +2,7 @@
 // MORE for his legs and feet: two old wounds of the war, and what ten thousand years of wind, rain and walking did to them since. The left leg: a crater on the thigh, what fell out of it caught
 // beside the knee, a bastion of ledges down the outside of the shin. The right leg: a cliff in columns with a corner shot away, over broken stairs; a crag beside the knee; a shin split down to the ankle.
 // Feet: terraces, talus, earth pushed up by the toes. The ledges follow each other from the foot to the hip: who climbs him can rest on each and see the next. The front of both knees stays free (tech.js).
+{const all=()=>{   // (KEEP: all: its own text, for kept.js and the workers)
 giantMore.push({name:'legs',seed:101,rocks({ground,stone,tree,Z}){
   const {sin,cos,PI,abs,max,min,hypot,floor}=Math,D=PI/180,Y=[0,1,0],SHAPE=[giantShapes(Z,-1),0,giantShapes(Z,1)];let group='',luck=1;
   // Each group has a chance of its own, so that a change to one never moves another; its name also tells a check whose a stone is.
@@ -125,3 +126,4 @@ giantMore.push({name:'legs',seed:101,rocks({ground,stone,tree,Z}){
   // ---------- wishes for trees ----------
   grow(shelf[1],.4,.5,'grove');grow(cliff[1],.55,.5,'grove');grow(cliff[1],.1,.6,'grove');grow(ramp[0],.5,.6,'grove');grow(cliff[5],.6,.5,'grove');grow(crag[1],.6,.5,'grove');grow(crag[0],.1,.8,'dead');grow(steps[2],.5,.6,'grove');grow(steps[0],.8,.6,'bush');grow(stop[1],.7,.6,'dead');grow(foot[1],.2,.5,'bush');grow(band[1],.4,.6,'bush');grow(bowl,.5,.5,'old');grow(pipes[1],.2,.3,'old');grow(lip,.5,.5,'bush');grow(rest[1],.6,.6,'bush');
 }});
+};(giantMore.source=giantMore.source||[]).push(all);all();}

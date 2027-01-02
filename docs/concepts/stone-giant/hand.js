@@ -1,6 +1,6 @@
 // The stone giant's hands. Loaded before giant.js, which asks here for: the parts, where their joints are, how they turn as he walks, their rocks.
 // All is laid out as his left hand, seen from the wrist: x to the back of the hand, y up the arm, z to the thumb side; the right hand is its mirror.
-const giantHand=(()=>{
+const giantHand=(all=>Object.assign(all(),{source:all}))(()=>{
   const {sin,cos,hypot,PI}=Math,D=PI/180,SIZE=.83;   // SIZE: change the whole hand here
   const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>hypot(...a),unit=a=>{const l=len(a);return a.map(v=>v/l);},mid=(a,b)=>a.map((v,i)=>(v+b[i])/2),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
@@ -69,5 +69,5 @@ const giantHand=(()=>{
   }
   const of=Object.fromEntries(PARTS.flatMap(n=>['L','R'].map(L=>[n+L,'hand'+L])));   // the hand each finger belongs to
   return {PARTS,SIZE,of,turn,root,flex,shapes};
-})();
+});   // (KEEP: source: its own text, for kept.js and the workers)
 if(typeof module!=='undefined')module.exports=giantHand;

@@ -1,7 +1,7 @@
 'use strict';
 // THE CAMP FIRE (camp-fire.js), heard: strike: the pick on a stone of the ring, short and dry; kindle: grass and twigs catch; whoof: the logs do, soft and deep; fizz: broken off before that; burn: it burns, a loop: a low breath, small snaps, now and then a loud one.
-// Plain arithmetic on samples, no files (Node-tested); audio.js plays them. ready(): works them all out, as a level with fires is made.
-const fireSound=(()=>{
+// Plain arithmetic on samples, no files (Node-tested); audio.js plays them. ready(): has them all worked out, as a level with fires is made.
+const fireSound=(()=>{const all=()=>{/* JERKS: source: for a worker (sound-worker.js) */
   const {sin,cos,exp,sqrt,PI,max,min,round,pow,tan}=Math,RATE=24000;
   // What: seconds, how many different ones, how loud: the rms of its loudest 50 ms (the loop: of all of it).
   const KINDS={strike:[.34,3,.130],kindle:[.8,2,.058],whoof:[1.6,1,.190],fizz:[.7,1,.060],burn:[11,1,.044]},LOOPS=['burn'];
@@ -39,10 +39,12 @@ const fireSound=(()=>{
     return o;
   }
   const made={},last={};
-  function next(what){const l=made[what]||(made[what]=[]),n=KINDS[what][1],i=last[what]=((last[what]??-1)+1)%n;return l[i]||(l[i]=make(what));}
-  const ready=()=>{for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++)(made[k]||(made[k]=[]))[i]||(made[k][i]=make(k));};
+  function next(what){if(asked&&!full)now();const l=made[what]||(made[what]=[]),n=KINDS[what][1],i=last[what]=((last[what]??-1)+1)%n;return l[i]||(l[i]=make(what));}
+  // (JERKS: .1 s: a worker does it (sound-worker.js); now: here, all at once: what is asked for before they are there, or if there is no worker. Always in the same order: so they are always the same.)
+  let asked=false,full=false;const names=Object.keys(KINDS).flatMap(k=>Array.from({length:KINDS[k][1]},(_,i)=>[k,i])),now=()=>{full=true;for(const [k,i] of names)(made[k]||(made[k]=[]))[i]||(made[k][i]=make(k));};
+  const ready=()=>{if(asked||full)return;if(typeof soundWorker==='undefined')return now();asked=true;soundWorker(`const S=(${fireSound.source})(),l=S.all()`,l=>{if(full)return;if(!l)return now();full=true;names.forEach(([k,i],n)=>{const o=made[k]||(made[k]=[]);o[i]=o[i]||l[n];});});},all=()=>{now();return names.map(([k,i])=>made[k][i]);};
   // How loud it burns for one d metres away: beside it as it is, at 14 m nothing.
   const heard=d=>max(0,1-d/14)**1.7;
-  return {RATE,KINDS,LOOPS,next,ready,loud,heard};
-})();
+  return {RATE,KINDS,LOOPS,next,ready,all,loud,heard};
+};return {...all(),source:all.toString()};})();
 if(typeof module!=='undefined')module.exports=fireSound;

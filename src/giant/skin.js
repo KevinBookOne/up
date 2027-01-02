@@ -197,48 +197,74 @@ const giantSkin=(()=>{const all=()=>{
     // (weld: his head has its points once for each face: those at one place are one.)
     if(o.weld){const M=new Map();for(let i=0;i<n;i++){const k=(Math.round(pos[i*3]*500)*2097152+Math.round(pos[i*3+1]*500))*2097152+Math.round(pos[i*3+2]*500),j=M.get(k);if(j===undefined)M.set(k,i);else stone[i]=j;}}
     const root=i=>{while(stone[i]!==i)i=stone[i]=stone[stone[i]];return i;};
-    for(let i=0;i<idx.length;i+=3){const a=root(idx[i]),b=root(idx[i+1]),c=root(idx[i+2]),m=min(a,b,c);stone[a]=stone[b]=stone[c]=m;}
+    for(let i=0;i<idx.length;i+=3){const a=root(idx[i]),b=root(idx[i+1]),c=root(idx[i+2]),m=min(a,b,c);stone[a]=stone[b]=stone[c]=m;}for(let i=0;i<n;i++)stone[i]=root(i);
     const real=o.real||(i=>{const j=info[i*4],h=home[j],k=i*3,l=o.relief(pos[k]+h[0],pos[k+1]+h[1],pos[k+2]+h[2],info[i*4+2],tight[j])*(.35+.65*info[i*4+1]);return [pos[k]+nor[k]*l,pos[k+1]+nor[k+1]*l,pos[k+2]+nor[k+2]*l];});
     const place=i=>{if(!known[i]){known[i]=1;const p=real(i);for(let k=0;k<3;k++)D[i*3+k]=p[k]*10;}return i*3;};
-    // By cubes: first count, then fill.
-    const key=(j,x,y,z)=>(((j*64+x+32)*128+y+64)*64+z+32),cells=parts.map(()=>new Map()),PAD=3.5;   // PAD: his units; so far the relief may move a point
-    for(let i=0;i<idx.length;i+=3){if(o.skip&&o.skip(idx[i]))continue;const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,M=cells[info[idx[i]*4]],s=10/BOX,lo=k=>floor((min(pos[a+k],pos[b+k],pos[c+k])-PAD)*s),hi=k=>floor((max(pos[a+k],pos[b+k],pos[c+k])+PAD)*s);
-      const x0=lo(0),x1=hi(0),y0=lo(1),y1=hi(1),z0=lo(2),z1=hi(2);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const q=key(0,x,y,z),l=M.get(q);if(l)l.push(i);else M.set(q,[i]);}}
+    // KEEP: by cubes. A triangle lies in a dozen of them: all those lists together were 40 million numbers and most of the work, and only those near you are ever asked for. So each triangle is put down once, at its first cube, and a cube's list is gathered when it is first asked for (cell): from that cube and the two before it each way. WIDE ones, that go on for more than two (one in a hundred), lie in each of their cubes.
+    // rows, part by part: b: its room in cubes (least x y z, most x y z, how many more one of its own goes on, x y z, 2 at most), ny, nz; list, more: the triangles by their first cube, and how many cubes each goes on (x, y, z: two bits each), start: where a cube's begin; wide, from: the same for the wide ones. cells: which cubes there are, in the order in which they were met; 0: not gathered yet.
+    const key=(j,x,y,z)=>(((j*64+x+32)*128+y+64)*64+z+32),cells=parts.map(()=>new Map()),PAD=3.5,s=10/BOX,T=idx.length/3,WIDE=2;   // PAD: his units; so far the relief may move a point
+    const rows=parts.map(()=>null);{const Q=new Int32Array(6),pack=new Uint32Array(T),LEFT=4294967295,far=7,own=parts.map(()=>[1e9,1e9,1e9,-1e9,-1e9,-1e9,0,0,0]);
+      const span=t=>{const i=t*3,a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;for(let k=0;k<3;k++){const u=pos[a+k],v=pos[b+k],w=pos[c+k];Q[k]=floor((min(u,v,w)-PAD)*s);Q[k+3]=floor((max(u,v,w)+PAD)*s);}};
+      for(let t=0,i=0;t<T;t++,i+=3){if(o.skip&&o.skip(idx[i])){pack[t]=LEFT;continue;}const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,ax=pos[a],ay=pos[a+1],az=pos[a+2],bx=pos[b],by=pos[b+1],bz=pos[b+2],cx=pos[c],cy=pos[c+1],cz=pos[c+2],
+          x=floor(((ax<bx?ax<cx?ax:cx:bx<cx?bx:cx)-PAD)*s),y=floor(((ay<by?ay<cy?ay:cy:by<cy?by:cy)-PAD)*s),z=floor(((az<bz?az<cz?az:cz:bz<cz?bz:cz)-PAD)*s),X=floor(((ax>bx?ax>cx?ax:cx:bx>cx?bx:cx)+PAD)*s),Y=floor(((ay>by?ay>cy?ay:cy:by>cy?by:cy)+PAD)*s),Z=floor(((az>bz?az>cz?az:cz:bz>cz?bz:cz)+PAD)*s),e=X-x,f=Y-y,g=Z-z,w=own[info[idx[i]*4]];
+        if(x<w[0])w[0]=x;if(y<w[1])w[1]=y;if(z<w[2])w[2]=z;if(X>w[3])w[3]=X;if(Y>w[4])w[4]=Y;if(Z>w[5])w[5]=Z;const big=e>WIDE||f>WIDE||g>WIDE;if(!big){if(e>w[6])w[6]=e;if(f>w[7])w[7]=f;if(g>w[8])w[8]=g;}
+        pack[t]=(x+64<<24|y+128<<16|z+64<<9|(big?far:g<<4|f<<2|e))>>>0;}
+      own.forEach((b,j)=>{if(b[0]<1e9){const ny=b[4]-b[1]+1,nz=b[5]-b[2]+1,m=(b[3]-b[0]+1)*ny*nz;rows[j]={b,ny,nz,start:new Uint32Array(m+1),from:new Uint32Array(m+1),met:new Uint8Array(m),list:null,more:null,wide:null};}});
+      // (far: a wide one: as if it went on for 3 in x, which none of the others does.)
+      const first=(r,p)=>(((p>>>24)-64-r.b[0])*r.ny+(p>>>16&255)-128-r.b[1])*r.nz+(p>>>9&127)-64-r.b[2],had=new Uint32Array(65536),of=new Uint8Array(65536);/* (most lie in the same cubes as one shortly before: those are all there already) */
+      const all=(r,f)=>{const {b,ny,nz}=r;for(let x=Q[0];x<=Q[3];x++)for(let y=Q[1];y<=Q[4];y++)for(let z=Q[2],q=((x-b[0])*ny+y-b[1])*nz+z-b[2];z<=Q[5];z++,q++)f(q,x,y,z);};
+      for(let t=0;t<T;t++){const p=pack[t];if(p===LEFT)continue;const j=info[idx[t*3]*4],r=rows[j],big=(p&63)===far;if(big)span(t);else{r.start[first(r,p)+1]++;const h=Math.imul(p,0x9E3779B1)>>>16;if(had[h]===p&&of[h]===j+1)continue;had[h]=p;of[h]=j+1;Q[3]=(Q[0]=(p>>>24)-64)+(p&3);Q[4]=(Q[1]=(p>>>16&255)-128)+(p>>>2&3);Q[5]=(Q[2]=(p>>>9&127)-64)+(p>>>4&3);}
+        all(r,(q,x,y,z)=>{if(big)r.from[q+1]++;if(!r.met[q]){r.met[q]=1;cells[j].set(key(0,x,y,z),0);}});}
+      const next=rows.map(r=>{if(!r)return null;for(const l of [r.start,r.from])for(let q=1;q<l.length;q++)l[q]+=l[q-1];const n=r.start[r.start.length-1];r.list=new Uint32Array(n);r.more=new Uint8Array(n);r.wide=new Uint32Array(r.from[r.from.length-1]);r.met=null;return [r.start.slice(),r.from.slice()];});
+      for(let t=0;t<T;t++){const p=pack[t];if(p===LEFT)continue;const j=info[idx[t*3]*4],r=rows[j],[a,b]=next[j];if((p&63)===far){span(t);all(r,q=>{r.wide[b[q]++]=t;});}else{const k=a[first(r,p)]++;r.list[k]=t;r.more[k]=p&63;}}}
+    let bag=new Uint32Array(8192);
+    const cell=(j,q)=>{let c=cells[j].get(q);if(c!==0)return c;const {b,ny,nz,start,list,more,from,wide}=rows[j],x=floor(q/8192)-32,y=floor(q/64)%128-64,z=q%64-32;let n=0;
+      for(let X=max(b[0],x-b[6]);X<=x;X++)for(let Y=max(b[1],y-b[7]);Y<=y;Y++)for(let Z=max(b[2],z-b[8]);Z<=z;Z++){const r=((X-b[0])*ny+Y-b[1])*nz+Z-b[2],end=start[r+1],dx=x-X,dy=y-Y,dz=z-Z;let e=start[r];if(n+end-e>bag.length){const o=bag;bag=new Uint32Array((n+end-e)*2);bag.set(o);}
+        for(;e<end;e++){const v=more[e];if((v&3)>=dx&&(v>>2&3)>=dy&&v>>4>=dz)bag[n++]=list[e]*3;}}
+      const r=((x-b[0])*ny+y-b[1])*nz+z-b[2],w=wide.subarray(from[r],from[r+1]);c=new Uint32Array(n+w.length);c.set(bag.subarray(0,n));for(const t of w)c[n++]=t*3;
+      cells[j].set(q,c.sort());return c;};
     const seen=new Uint32Array(idx.length/3);let turn=0;
     // Each stone's room (m), by part.
-    const rooms=parts.map(()=>new Map());for(let i=0;i<idx.length;i++){const v=idx[i],j=info[v*4],r=root(v);let b=rooms[j].get(r);if(!b)rooms[j].set(r,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let k=0;k<3;k++){const c=pos[v*3+k]*10;if(c-PAD*10<b[k])b[k]=c-PAD*10;if(c+PAD*10>b[k+3])b[k+3]=c+PAD*10;}}
+    const rooms=parts.map(()=>new Map()),met=new Uint8Array(n);for(let i=0;i<idx.length;i++){const v=idx[i];if(met[v])continue;met[v]=1;const M=rooms[info[v*4]],r=stone[v];let b=M.get(r);if(!b)M.set(r,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let k=0;k<3;k++){const c=pos[v*3+k]*10;if(c-PAD*10<b[k])b[k]=c-PAD*10;if(c+PAD*10>b[k+3])b[k+3]=c+PAD*10;}}
     // Sheets: stones without any room in them, only two faces back to back.
-    const sheets=new Set(),full=new Map();for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,r=root(idx[i]);full.set(r,(full.get(r)||0)+(pos[a]*(pos[b+1]*pos[c+2]-pos[b+2]*pos[c+1])-pos[a+1]*(pos[b]*pos[c+2]-pos[b+2]*pos[c])+pos[a+2]*(pos[b]*pos[c+1]-pos[b+1]*pos[c]))/6);}
-    for(const m of rooms)for(const [r,b] of m)if(abs(full.get(r))*1e3<(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2])*.01)sheets.add(r);
+    const sheets=new Set(),full=new Float64Array(n);for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;full[stone[idx[i]]]+=(pos[a]*(pos[b+1]*pos[c+2]-pos[b+2]*pos[c+1])-pos[a+1]*(pos[b]*pos[c+2]-pos[b+2]*pos[c])+pos[a+2]*(pos[b]*pos[c+1]-pos[b+1]*pos[c]))/6;}
+    for(const m of rooms)for(const [r,b] of m)if(abs(full[r])*1e3<(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2])*.01)sheets.add(r);
     // The triangles of a part within r of the box [x0,y0,z0]..[x0+w ..] (m), TRI numbers each.
     function near(part,[x0,y0,z0],w,r){
-      const M=cells[part],l=[];turn++;const lo=v=>floor((v-r)/BOX),hi=v=>floor((v+w+r)/BOX);
-      for(let x=lo(x0);x<=hi(x0);x++)for(let y=lo(y0);y<=hi(y0);y++)for(let z=lo(z0);z<=hi(z0);z++){const c=x>-33&&x<32&&z>-33&&z<32&&y>-65&&y<64?M.get(key(0,x,y,z)):null;if(c)for(const i of c){if(seen[i/3]===turn)continue;seen[i/3]=turn;const a=place(idx[i]),b=place(idx[i+1]),d=place(idx[i+2]);
+      const l=[];turn++;const lo=v=>floor((v-r)/BOX),hi=v=>floor((v+w+r)/BOX);
+      for(let x=lo(x0);x<=hi(x0);x++)for(let y=lo(y0);y<=hi(y0);y++)for(let z=lo(z0);z<=hi(z0);z++){const c=x>-33&&x<32&&z>-33&&z<32&&y>-65&&y<64?cell(part,key(0,x,y,z)):null;if(c)for(const i of c){if(seen[i/3]===turn)continue;seen[i/3]=turn;const a=place(idx[i]),b=place(idx[i+1]),d=place(idx[i+2]);
         let ok=true;for(let k=0;k<3&&ok;k++){const v=k?k>1?z0:y0:x0;ok=min(D[a+k],D[b+k],D[d+k])<v+w+r&&max(D[a+k],D[b+k],D[d+k])>v-r;}if(!ok)continue;
         for(let q=0;q<3;q++){const p=idx[i+q];for(let k=0;k<3;k++)l.push(D[p*3+k]);for(let k=0;k<3;k++)l.push(nor[p*3+k]);l.push(info[p*4+1],info[p*4+2],info[p*4+3]);}l.push(root(idx[i]));}}
       return new Float32Array(l);
     }
     // The stones a box's middle lies in: from there up, such a stone's skin is crossed an odd number of times.
     function deep(part,[x0,y0,z0],w){
-      const x=x0+w*.5013,y=y0+w*.4987,z=z0+w*.5009,M=cells[part],X=floor(x/BOX),Z=floor(z/BOX);let l=null;if(X<-32||X>31||Z<-32||Z>31)return [];
+      const x=x0+w*.5013,y=y0+w*.4987,z=z0+w*.5009,X=floor(x/BOX),Z=floor(z/BOX);let l=null;if(X<-32||X>31||Z<-32||Z>31)return [];
       for(const [r,b] of rooms[part])if(x>b[0]&&x<b[3]&&y>b[1]&&y<b[4]&&z>b[2]&&z<b[5]&&!sheets.has(r))(l=l||new Map()).set(r,0);if(!l)return [];turn++;
-      for(let Y=max(-64,floor(y/BOX));Y<64;Y++){const c=M.get(key(0,X,Y,Z));if(c)for(const i of c){if(seen[i/3]===turn)continue;seen[i/3]=turn;const r=root(idx[i]);if(!l.has(r))continue;
+      // (KEEP: from rows: all that stands over that cube, without the lists of those cubes: up to a hundred of them would be gathered for it.)
+      const over=i=>{const r=root(idx[i]);if(!l.has(r))return;
         const a=place(idx[i]),b=place(idx[i+1]),d=place(idx[i+2]),ax=D[a]-x,az=D[a+2]-z,bx=D[b]-x,bz=D[b+2]-z,dx=D[d]-x,dz=D[d+2]-z,u=bx*dz-bz*dx,v=dx*az-dz*ax,q=ax*bz-az*bx;
-        if((u<0||v<0||q<0)&&(u>0||v>0||q>0))continue;const s=u+v+q;if(s&&(D[a+1]*u+D[b+1]*v+D[d+1]*q)/s>y)l.set(r,l.get(r)+1);}}
+        if((u<0||v<0||q<0)&&(u>0||v>0||q>0))return;const s=u+v+q;if(s&&(D[a+1]*u+D[b+1]*v+D[d+1]*q)/s>y)l.set(r,l.get(r)+1);};
+      if(!rows[part])return [];const {b,ny,nz,start,list,more,from,wide}=rows[part],low=max(-64,floor(y/BOX)),top=min(63,b[4]),at=(x,y,z)=>((x-b[0])*ny+y-b[1])*nz+z-b[2];
+      if(X<b[0]||X>b[3]||Z<b[2]||Z>b[5])return [];
+      for(let x=max(b[0],X-b[6]);x<=X;x++)for(let y=max(b[1],low-b[7]);y<=top;y++)for(let z=max(b[2],Z-b[8]);z<=Z;z++){const q=at(x,y,z),dx=X-x,dy=low-y,dz=Z-z;for(let e=start[q],n=start[q+1];e<n;e++){const v=more[e];if((v&3)>=dx&&(v>>2&3)>=dy&&v>>4>=dz)over(list[e]*3);}}
+      for(let y=max(low,b[1]);y<=top;y++){const q=at(X,y,Z);for(let e=from[q],n=from[q+1];e<n;e++){const t=wide[e];if(seen[t]===turn)continue;seen[t]=turn;over(t*3);}}
       return [...l].filter(q=>q[1]&1).map(q=>q[0]);
     }
     // What a cube is made from: {T, deep, sheets}; T null: it is full, deep in a stone of which nothing is near.
     function about(part,at,w,r){const T=near(part,at,w,r),l=deep(part,at,w);for(const q of l){let has=false;for(let t=27;t<T.length&&!has;t+=TRI)has=T[t]===q;if(!has)return {T:null,deep:l};}const s=new Set();for(let t=27;t<T.length;t+=TRI)if(sheets.has(T[t]))s.add(T[t]);return {T,deep:l,sheets:s.size?[...s]:null};}
     // FAST: the same bit by bit (a coarse cube takes many milliseconds): bits(..) -> f(until: performance.now()): null while there is more to do, then what about() tells.
-    let seen2=null,turn2=0;const bits=(part,[x0,y0,z0],w,r)=>{const M=cells[part],l=[],box=[],lo=v=>floor((v-r)/BOX),hi=v=>floor((v+w+r)/BOX),s=new Set();let n=0,turn=0;for(let x=lo(x0);x<=hi(x0);x++)for(let y=lo(y0);y<=hi(y0);y++)for(let z=lo(z0);z<=hi(z0);z++)if(x>-33&&x<32&&z>-33&&z<32&&y>-65&&y<64){const c=M.get(key(0,x,y,z));if(c)box.push(c);}
+    let seen2=null,turn2=0;const bits=(part,[x0,y0,z0],w,r)=>{const l=[],box=[],lo=v=>floor((v-r)/BOX),hi=v=>floor((v+w+r)/BOX),s=new Set();let n=0,turn=0;for(let x=lo(x0);x<=hi(x0);x++)for(let y=lo(y0);y<=hi(y0);y++)for(let z=lo(z0);z<=hi(z0);z++)if(x>-33&&x<32&&z>-33&&z<32&&y>-65&&y<64){const q=key(0,x,y,z);if(cells[part].has(q))box.push(q);}
       return until=>{if(!seen2)seen2=new Uint32Array(idx.length/3);if(!turn)turn=++turn2;else if(turn!==turn2){turn=++turn2;n=0;l.length=0;s.clear();}/* (another one came in between) */
-        while(n<box.length){if(performance.now()>until)return null;for(const i of box[n++]){if(seen2[i/3]===turn)continue;seen2[i/3]=turn;const a=place(idx[i]),b=place(idx[i+1]),d=place(idx[i+2]);let ok=true;for(let k=0;k<3&&ok;k++){const v=k?k>1?z0:y0:x0;ok=min(D[a+k],D[b+k],D[d+k])<v+w+r&&max(D[a+k],D[b+k],D[d+k])>v-r;}if(!ok)continue;
+        while(n<box.length){if(performance.now()>until)return null;for(const i of cell(part,box[n++])/* KEEP: gathered bit by bit too */){if(seen2[i/3]===turn)continue;seen2[i/3]=turn;const a=place(idx[i]),b=place(idx[i+1]),d=place(idx[i+2]);let ok=true;for(let k=0;k<3&&ok;k++){const v=k?k>1?z0:y0:x0;ok=min(D[a+k],D[b+k],D[d+k])<v+w+r&&max(D[a+k],D[b+k],D[d+k])>v-r;}if(!ok)continue;
           for(let q=0;q<3;q++){const p=idx[i+q];l.push(D[p*3],D[p*3+1],D[p*3+2],nor[p*3],nor[p*3+1],nor[p*3+2],info[p*4+1],info[p*4+2],info[p*4+3]);}const o=root(idx[i]);l.push(o);s.add(o);}}
         const q=deep(part,[x0,y0,z0],w);for(const o of q)if(!s.has(o))return {T:null,deep:q};const e=[...s].filter(o=>sheets.has(o));return {T:new Float32Array(l),deep:q,sheets:e.length?e:null};};};
-    return {near,deep,about,bits,sheets,place,D,root,cells,BOX,part:n=>parts.indexOf(n)};
+    // KEEP: gathers the lists that near(part, place, w, r) will ask for, one after the other, until then (performance.now()), one in any case: are they all there? (near.js: no picture has to gather many at once.)
+    const ahead=(part,[x0,y0,z0],w,r,until)=>{const lo=v=>floor((v-r)/BOX),hi=v=>floor((v+w+r)/BOX),M=cells[part];let n=0;for(let x=max(-32,lo(x0));x<=min(31,hi(x0));x++)for(let y=max(-64,lo(y0));y<=min(63,hi(y0));y++)for(let z=max(-32,lo(z0));z<=min(31,hi(z0));z++){const q=key(0,x,y,z);if(M.get(q)!==0)continue;if(n++&&performance.now()>until)return false;cell(part,q);}return true;};
+    return {near,deep,about,bits,ahead,sheets,place,D,root,cells,BOX,part:n=>parts.indexOf(n)};
   }
   // His head is a mesh of its own (head.js): two indexes as one; head: the number of that part.
-  const both=(a,b,head)=>({BOX:a.BOX,cells:a.cells.map((c,i)=>i===head?b.cells[i]:c),near:(n,...r)=>(n===head?b:a).near(n,...r),about:(n,...r)=>(n===head?b:a).about(n,...r),bits:(n,...r)=>(n===head?b:a).bits(n,...r)/* FAST */});
+  const both=(a,b,head)=>({BOX:a.BOX,cells:a.cells.map((c,i)=>i===head?b.cells[i]:c),near:(n,...r)=>(n===head?b:a).near(n,...r),about:(n,...r)=>(n===head?b:a).about(n,...r),bits:(n,...r)=>(n===head?b:a).bits(n,...r)/* FAST */,ahead:(n,...r)=>(n===head?b:a).ahead(n,...r)/* KEEP */});
   return {CELLS,CELL,FAR,TRI,wide,round,make,index,both};
 };return {...all(),source:all.toString()};})();   // (source: for the workers, near.js)
 // How far from a place p on his far surface (part n, his units) the fine rock begins, looked for from outside along the way d (unit): his units, 0 if it is not told. (For what stands on him: trees.js.)

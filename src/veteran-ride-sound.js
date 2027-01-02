@@ -1,7 +1,7 @@
 'use strict';
 // WHAT ONE HEARS ON THE RIDE besides the night (night-sound.js) and the wind of speed (horse-sound.js: air): a gallop with weight, in earth, in water, on the old bridge; its breath; how it lands, stumbles, neighs; his steps, first the blow through the air, then the wave that comes over the land; rocks that whistle down.
 // rideTones: the samples, plain arithmetic, no files (pure, Node-tested); rideSound(): plays them: say(what, v, pan, ..), step(dt, S).
-const rideTones=(()=>{
+const rideTones=(()=>{const all=()=>{/* JERKS: source: for a worker (sound-worker.js) */
   const {sin,cos,exp,sqrt,PI,max,min,round,pow,abs}=Math,RATE=24000;
   // What: seconds, how many different ones, how loud: the rms of its loudest 50 ms.
   const KINDS={hoof:[.30,6,.085],hind:[.34,5,.095],wade:[.42,4,.070],clop:[.24,5,.075],land:[.62,3,.16],jump:[.55,2,.060],breath:[.62,5,.040],neigh:[1.55,2,.060],trip:[.95,3,.14],splash:[1.1,3,.12],rock:[2.6,2,.055],hit:[1.9,3,.19],wave:[3.4,2,.17],blow:[3.2,3,.20],leap:[1.9,1,.10],cleared:[.6,2,.045]};
@@ -44,9 +44,12 @@ const rideTones=(()=>{
   const made={},last={};
   function next(what){const l=made[what]||(made[what]=[]),n=KINDS[what][1],i=last[what]=((last[what]??-1)+1+(n>2?rnd()*(n-1)|0:0))%n;return l[i]||(l[i]=make(what));}
   // Makes one that is not there yet; false: all are.
-  function more(){for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++){const l=made[k]||(made[k]=[]);if(!l[i]){l[i]=make(k);return true;}}return false;}
-  return {RATE,KINDS,next,more,loud,ready(k){for(const q of k?[k]:Object.keys(KINDS))for(let i=0;i<KINDS[q][1];i++)(made[q]||(made[q]=[]))[i]||(made[q][i]=make(q));}};
-})();
+  function one(){for(const k in KINDS)for(let i=0;i<KINDS[k][1];i++){const l=made[k]||(made[k]=[]);if(!l[i]){l[i]=make(k);return true;}}return false;}
+  // (JERKS: a worker makes them (sound-worker.js), all in this order: 'more' stays true until they are there; what is asked for before that is made here, at once. No worker: one at a time, here, as before.)
+  let asked=0;const names=Object.keys(KINDS).flatMap(k=>Array.from({length:KINDS[k][1]},(_,i)=>[k,i])),all=()=>{while(one());return names.map(([k,i])=>made[k][i]);};
+  function more(){if(asked===1)return true;if(asked===2||typeof soundWorker==='undefined')return one();asked=1;soundWorker(`const S=(${rideTones.source})(),l=S.all()`,l=>{asked=2;if(l)names.forEach(([k,i],n)=>{const o=made[k]||(made[k]=[]);o[i]=o[i]||l[n];});});return true;}
+  return {RATE,KINDS,next,more,all,loud,ready(k){for(const q of k?[k]:Object.keys(KINDS))for(let i=0;i<KINDS[q][1];i++)(made[q]||(made[q]=[]))[i]||(made[q][i]=make(q));}};
+};return {...all(),source:all.toString()};})();
 
 function rideSound(){
   const T=rideTones,{min,max,hypot,sin,cos}=Math,kept=new Map(),tap=()=>{const q=typeof audio!=='undefined'&&audio.tap?audio.tap():null;return q&&(q.ctx.state!=='suspended'||q.ctx.startRendering)?q:null;};let ctx=null;

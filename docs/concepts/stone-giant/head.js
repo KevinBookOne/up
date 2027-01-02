@@ -178,8 +178,16 @@ const giantHead=(THREE,{kind='A',look})=>{
       for(const [q,g] of l)if(q.length&&rnd()<.62)pebble(plus(plus(q,g,.2),[rnd(-1,1),rnd(-1,1),rnd(-1,1)],.7),.35+.75*rnd()**2,{on:q,up:g,lift:.6*ease(0,-3,metal(...q)),kind:3,tone:rnd(.2,.9),lie:g,flat:.6,sky:.8});}
   }
 
+  // KEEP: head: known from the last time, or from a worker (THREE: null), which makes these rows and nothing else.
   function* build(id){
-    seed=9;const K=make[id](),pos=[],nor=[],info=[],tech=[],bit=[],link=[],more=[],idx=[],sees=K.all||K.f,S=rows(lay(K.f,K.seams)),C=rows([...lay(K.f,K.cracks,1.1),...lay(K.f,K.cross||[])]),L=rows(lay(K.level||K.f,K.lines)),J=rows(lay(K.level||K.f,K.links||[])),glass=(x,y,z)=>K.eyes.some(e=>{const [a,s]=about(e,x,y,z);return s<e.r+.3&&a<e.r*.5;});
+    seed=9;const K=make[id](),{pos,nor,info,tech,bit,link,more,idx}=THREE&&BIG&&typeof keptShapes!=='undefined'&&keptShapes.take('head',[id],()=>JSON.stringify(HOME)/* (made from that) */)||(yield* rowsOf(K));if(!THREE)return {pos,nor,info,tech,bit,link,more,idx,from:JSON.stringify(HOME)};
+    const g=new THREE.BufferGeometry(),put=function*(n,a,k){yield;g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));};for(const [n,a,k] of [['position',pos,3],['normal',nor,3],['info',info,4],['tech',tech,4],['bit',bit,3],['link',link,4],['more',more,4]])yield* put(n,a,k);yield;g.setIndex(Array.isArray(idx)?idx:new THREE.BufferAttribute(idx,1));yield;
+    // The big one: woods as on the rest of him, but not on metal, glass, seams and lines of light.
+    let trees=null;if(BIG)trees=(yield* body.wood(pos,nor,info,idx,{bare:a=>bit[a*3+1]>50||tech[a*4]>-3||tech[a*4+2]<2||bit[a*3+1]<1||link[a*4+1]<2,bit:a=>bit[a*3+2],glsl:MOVE,move:'p=hover(p,bit);',worn:'*worn',uniforms,material:trunks})).geometry;
+    return {...K,geometry:g,trees};
+  }
+  function* rowsOf(K){
+    const pos=[],nor=[],info=[],tech=[],bit=[],link=[],more=[],idx=[],sees=K.all||K.f,S=rows(lay(K.f,K.seams)),C=rows([...lay(K.f,K.cracks,1.1),...lay(K.f,K.cross||[])]),L=rows(lay(K.level||K.f,K.lines)),J=rows(lay(K.level||K.f,K.links||[])),glass=(x,y,z)=>K.eyes.some(e=>{const [a,s]=about(e,x,y,z);return s<e.r+.3&&a<e.r*.5;});
     const metal=(x,y,z)=>{let m=K.metal?K.metal(x,y,z):-9;for(const e of K.eyes){const [a,s]=about(e,x,y,z);if(a<-e.r||a>e.deep+9)continue;m=max(m,e.ring?e.r+e.ring+.2-s:min(e.r+.2-s,3-a));}return max(-9,min(9,m));};
     // rock is lumpy, as the rocks of his body are: how far out
     const lumpy=(p,m)=>{const k=K.rough*ease(1,-2.5,m);if(k<.01)return 0;const q=plus(p,HOME),a=lump(q[0]/46+5,q[1]/46,q[2]/46)-.5,c=lump(q[0]/17,q[1]/17+5,q[2]/17)-.5,l=(q[1]+14*lump(q[0]/60,q[1]/90,q[2]/60+5))/17,s=l-floor(l),step=(s<.82?s/.82:(1-s)/.18)-.5;return k*(4.2*a+1.7*c+1.1*step);};
@@ -196,11 +204,9 @@ const giantHead=(THREE,{kind='A',look})=>{
     if(K.detail)yield* loose(K,{pos,nor,info,tech,bit,link,more,idx,rockEnd,metal,lumpy,sees});
     // A few small trees on top, like those on his shoulders (giant.js): they show how big he is.
     if(!BIG)for(const [x,z,k=1] of K.trees||[]){const y=meet(K.f,[x,150,z],[x,0,z])[1]-2,h=TREE*k*rnd(.7,1.25),t=2+rnd(0,.9);for(const [y0,y1,r] of [[.05,.66,.25],[.38,1,.16]])for(let j=0;j<5;j++){const o=pos.length/3,a=j/5*TAU,e=(j+1)/5*TAU;pos.push(x+cos(a)*r*h,y+y0*h,z+sin(a)*r*h,x,y+y1*h,z,x+cos(e)*r*h,y+y0*h,z+sin(e)*r*h);nor.push(cos(a),.3,sin(a),0,1,0,cos(e),.3,sin(e));for(let q=0;q<3;q++){info.push(bone,1,t,.85);tech.push(-9,9,9,0);bit.push(9,9,0);link.push(9,9,9,9);more.push(0,0,0,0);}idx.push(o,o+1,o+2);}}
-    const g=new THREE.BufferGeometry(),put=function*(n,a,k){yield;g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));};for(const [n,a,k] of [['position',pos,3],['normal',nor,3],['info',info,4],['tech',tech,4],['bit',bit,3],['link',link,4],['more',more,4]])yield* put(n,a,k);yield;g.setIndex(idx);yield;
-    // The big one: woods as on the rest of him, but not on metal, glass, seams and lines of light.
-    let trees=null;if(BIG)trees=(yield* body.wood(pos,nor,info,idx,{bare:a=>bit[a*3+1]>50||tech[a*4]>-3||tech[a*4+2]<2||bit[a*3+1]<1||link[a*4+1]<2,bit:a=>bit[a*3+2],glsl:MOVE,move:'p=hover(p,bit);',worn:'*worn',uniforms,material:trunks})).geometry;
-    return {...K,geometry:g,trees};
+    const f=(a,F=Float64Array)=>BIG?new F(a):a;return {pos:f(pos),nor:f(nor),info:f(info),tech:f(tech),bit:f(bit),link:f(link),more:f(more),idx:f(idx,Uint32Array)};
   }
+  if(!THREE){const r=build(kind);let q;do q=r.next();while(!q.done);return q.value;}/* KEEP */
 
   // ==================== how it looks: the rock of his body (its own shader, giant.js), and on it metal, glass, seams, lines of light ====================
   const V4=THREE.Vector4,V3=THREE.Vector3,list=n=>({value:Array.from({length:n},()=>new V4(0,0,0,0))});

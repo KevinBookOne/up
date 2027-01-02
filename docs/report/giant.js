@@ -17,7 +17,7 @@ const GIANT={
     ['Thief bird, new','Really steals, your crystal lies in its nest, three hits and it is dead. Not on his foot yet||Really steals, your crystal lies in its nest, three hits and it is dead','b','','/thief-new'],
     ['The revolver\'s reload sound','None of the five felt real. Next try: real recordings of a revolver||It shall feel like really loading it','b'],
     ['The secret door','A path behind cracked rock: only a bomb opens it. With its own test room, and a thing in the level editor','b'],
-    ['Four lavas','All four can be looked at: the wave, new rock where it cools, hot air that throws you up, and a fall that never stops pouring. Being mended now: who misses the ledge in the hot air can die||Each is a mechanism of its own: the wave, new rock where it cools, hot air that throws you up, and a fall that never stops pouring','b','','/lava'],
+    ['Four lavas','All four are in the game and in the editor: the wave, new rock where it cools, hot air that throws you up, and a fall that never stops pouring||Each is a mechanism of its own: the wave, new rock where it cools, hot air that throws you up, and a fall that never stops pouring','b','','/lava'],
     ['Faster and smoother','Shorter loading, no freezes at the start, no jerks while you climb','b'],
     ['New level editor','Faster, with more rock and all creatures and machines. New since 22:54: rings show all you have put there, and from how far a thing comes for you||For building the giant by hand, on this computer','b'],
     ['The chat in the level editor','Write, paste a picture, point at a place or circle an area: Claude builds it there at once||Write, point at a place or circle an area: Claude builds it there at once','b'],

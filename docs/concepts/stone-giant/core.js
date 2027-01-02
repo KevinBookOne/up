@@ -9,7 +9,7 @@ const giantCores=[
   {id:'F',name:'Machine and stones',line:'The old machine, with the stones of his waist floating round it.'}];
 
 // ==================== 1. the gap ====================
-const giantGap=(()=>{
+const giantGap=(all=>{const g=all();return Object.assign(g,{source:all,own:g.bare});})(()=>{
   const {sin,cos,atan2,hypot,abs,max,min,PI}=Math,D=PI/180,add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=hypot(...a);return a.map(v=>v/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   // A vault: its corners at the height y0, hollowed by hx (seen from the front) and hz (from the side); side 1: up into the chest, -1: down into the hips. rx, rz: his half width and depth there; front: how high its front rim is in the middle, and how much more at its corners; gate: a second low place: where round him, how much lower.
   const vault=(side,y0,hx,hz,rx,rz,front,gate)=>{const Q=.6,soft=k=>{k=max(0,min(1,k));return k*k*(3-2*k);},f=(x,z)=>{const h=y0+side*(hx*(1-(x/rx)**2)+hz*(1-(z/rz)**2))+(gate?gate[1]*soft(1.6-abs(atan2(x/rx,z/rz)/D-gate[0])/22)*soft(hypot(x/rx,z/rz)*2.5):0);return h+(front[0]+front[1]*(x/rx)**2-h)*soft((z/rz+.05)/.6);},top=y0+side*(hx+hz+Q*Q*hx);
@@ -66,7 +66,7 @@ const giantGap=(()=>{
       float rough=1.;if(night>0.&&deep+vein>.01){float q=grain(rest/2.6+2.).a*.55+grain(rest/.71+5.).a*.45;rough=mix(1.,.12+1.7*q*q+.42*(1.-deep),smoothstep(0.,.5,night));}   // NIGHT: from near, too, what glows in there is rock
       return mix(c+col*vec3(.32,.30,.25)*light*day,c*.15,min(1.,vein*1.9))+coreAt.w*(col*vec3(4.4,.26,.10)*(lit+edge*.24)*(.35+1.3*grain(rest/7.+5.).a)+vec3(.6,.012,.006)*rough/* NIGHT */*deep*over*smoothstep(150.,60.,m)+vec3(1.5,.030,.014)*vein*vein*rough);}
     `};
-})();
+});   // (KEEP: source: its own text, for kept.js and the workers)
 
 // ==================== 2. the core ====================
 const giantCore=(THREE,{kind='A',look,big=false}={})=>{   // big: he is thousands of metres high: finer grain on all of it

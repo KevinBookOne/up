@@ -2,6 +2,7 @@
 // between the slabs and along them; only a few edges stand out, by about 4 at most. Left: a crag at the elbow, and a long broken ledge that climbs once round the forearm.
 // Right: a slab split into leaves above the elbow, and the straight old cut of a war across the forearm; all else is weather. Places: y from the part's joint, a round the arm in degrees (0 front, 90 his left, 180 back), r from the arm's middle line.
 // Six pieces of work, each with its own chance: change the seed of one and the others stay as they are.
+{const all=()=>{   // (KEEP: all: its own text, for kept.js and the workers)
 {const armTools=({ground,stone,rnd})=>{
   const {sin,cos,PI,abs,min,max,sign}=Math,D=PI/180,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);},sum=(...l)=>[0,1,2].map(i=>l.reduce((s,[v,k])=>s+v[i]*k,0)),spot=(y,a,r)=>[sin(a*D)*r,y,cos(a*D)*r];
   const skin=(part,y,a)=>{const g=ground(part,spot(y,a,150),[-sin(a*D),0,-cos(a*D)]);return g?150-g.d:0;};   // how far out his rock is there
@@ -76,3 +77,4 @@ giantMore.push(
   {name:'left hand',seed:315,rocks(kit){const {skin,worn}=armTools(kit);for(const [y,a,h] of [[-14,96,3],[-17,110,2.3],[-19,88,1.9],[-16,76,2.2]])worn('handL',y,a,skin('handL',y,a)+h*1.1,[h*1.2,h*.85,h],{fine:2.2,name:'hand L'});}},
   // Right: a crack across the back of the hand, its edges lifted.
   {name:'right hand',seed:316,rocks(kit){const {skin,block}=armTools(kit);for(const [y,a,w,roll] of [[-24,262,3.4,62],[-30,266,3,68],[-36,269,3.6,58]])block('handR',y,a,skin('handR',y,a)+1.7,[w,2.2,2.6],{roll,lean:16,fine:2.2,name:'hand R'});}});}
+};(giantMore.source=giantMore.source||[]).push(all);all();}

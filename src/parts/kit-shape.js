@@ -184,7 +184,7 @@ function partRock(room){
       // (Under its slab it is rough, stands back a little, and runs back into the wall.)
       const under=(l.y-l.h-y+.62*l.h*max(0,min(1,(z-.2)/max(.6,l.z+l.c-.2))))*.85,g=e<1.2&&e>-1.2?max(e,under,y-l.y+.02)+.10+.07*noise(x*1.1,y*1.2,z*1.1)+.03*noise(x*2.7,y*2.7,z*2.7):e;if(g<d)d=g;const t=slab(l,x,y,z);if(t<d)d=t;}}
     if(room.carve&&d<1.3){const e=-room.carve(x,y,z);if(e>d)d=e;}// SECRET
-    return d;
+    return room.cut?room.cut(x,y,z,d):d;// LAVA: a room may cut into it, or add to it
   }
   // (The grid is coarse: near a slab the slab itself counts.)
   const fine=(x,y,z,d)=>{for(const l of L)if(y<l.y+.4&&y>l.y-.8&&abs(x-l.x)<l.a+.4&&abs(z-l.z)<l.c+.4){const e=slab(l,x,y,z);if(e<d)d=e;}return d;};

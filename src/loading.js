@@ -9,6 +9,7 @@ const loadingRules = (() => {
   // yet. EACH: about how many ms a script works, HEAVY: the long ones; SHADERS, VIEW: the shaders, the first view. WIDE: the
   // bar in letter pixels.
   const DOWN=.7,GUESS=4e4,EACH=10,HEAVY={'src/world.js':1000,'src/game.js':3000},SHADERS=2500,VIEW=800,WIDE=176;
+  // (HEAVY.shaders: in place of SHADERS, for a level that has many: the giant, index.html.)
   const cost=src=>HEAVY[src]||EACH;
   // files: [{src, size (0: not known), got, here}]. How much of them is here, by bytes: 1 only when all are.
   function down(files){
@@ -16,7 +17,7 @@ const loadingRules = (() => {
     return files.every(f=>f.here)?1:got/all;
   }
   // The bar, 0..1; work: ms of work done, before: where it was. It never goes back, and is not full before the end.
-  const bar=(files,work,before=0)=>max(before,min(.99,DOWN*down(files)+(1-DOWN)*work/files.reduce((s,f)=>s+cost(f.src),SHADERS+VIEW)));
+  const bar=(files,work,before=0)=>max(before,min(.99,DOWN*down(files)+(1-DOWN)*work/files.reduce((s,f)=>s+cost(f.src),(HEAVY.shaders||SHADERS)+VIEW)));
   const pixels=v=>v>=1?WIDE:floor(WIDE*v);
   // While a long script works the page cannot draw, so the way of the bar is told before: from pixel a to just before b, one
   // by one, ever slower, most of it in ms. -> [[pixel, at ms]...]
@@ -66,6 +67,15 @@ const loading = (() => {
     for(let n;(n=all.filter(q=>q.isReady()).length)<all.length&&Date.now()<end;){part(n/all.length);await frame(100);}
   }
 
+  // AHEAD. How far the giant is with the shaders of his first picture (src/giant/fast.js), 0..1; 1: it is there, and in every other level.
+  // (45 s without one step: something broke: the bar goes all the same.)
+  let told=-1,stood=0,last=0;const making=()=>{let k=1;try{k=(typeof cityAhead!=='undefined'?cityAhead/* CITY */:giantFast).making();}catch{}const t=Date.now();stood=k===told?stood+Math.min(1e3,t-last):0;told=k;last=t;return stood>45e3?1:k;};
+  // From the disk (index.html), once all scripts have run: the bar shows this last part alone; then over().
+  function until(over){
+    if(making()>=1)return over();
+    const see=view(),look=()=>{const k=making();if(k>=1){document.querySelector('main').inert=false;return over();}see.set(k);requestAnimationFrame(look);};look();
+  }
+
   // false: not here, use the plain tags.
   function start(){
     if(location.protocol==='file:'||!window.fetch||!window.TextDecoder||!window.AbortController||!('body' in Response.prototype))return false;
@@ -110,13 +120,17 @@ const loading = (() => {
       const texts=files.map(bring);let pictures=null,loader=null,rest=Date.now();
       while(next<files.length){
         const f=files[next],s=await texts[next];texts[next]=null;
-        await step(R.cost(f.src),()=>run(f,s));
+        await step(R.cost(f.src),async()=>{if(f.src==='src/game.js'&&typeof keptShapes!=='undefined')await keptShapes.ready;/* KEEP: him, kept or made by the workers (giant/kept.js) */run(f,s);});
         if(!loader&&window.THREE){loader=THREE.DefaultLoadingManager;loader.onStart=()=>pictures=new Promise(r=>loader.onLoad=r);}
         // A moment for the page to draw the bar.
         if(Date.now()-rest>50){await frame(100);rest=Date.now();}
       }
       clearInterval(watch);
-      const from=work;try{await shade(q=>{work=from+q*R.SHADERS;show();});}catch(e){console.warn('loading bar: ',e);}work=from+R.SHADERS;show();draw();
+      const from=work,all=R.HEAVY.shaders||R.SHADERS,part=q=>{work=from+q*all;show();};
+      // (AHEAD: the giant begins his own, and tells: what he asks to draw waits by itself.)
+      if(making()<1){draw();for(let k;(k=making())<1;){part(k);await frame(1e3);}}
+      else{try{await shade(part);}catch(e){console.warn('loading bar: ',e);}draw();}
+      part(1);
       // (A page in the background draws nothing.)
       if(document.hidden)await new Promise(r=>document.addEventListener('visibilitychange',r,{once:true}));
       await step(R.VIEW,async()=>{await frame(2e4);await atMost(2e4,pictures);free();await frame(2e4);await frame(2e4);});
@@ -129,5 +143,5 @@ const loading = (() => {
     });
     return true;
   }
-  return {start};
+  return {start,until};
 })();

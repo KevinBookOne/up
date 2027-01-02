@@ -50,8 +50,8 @@ const giantNear=o=>{
   // What is missing round you (at: your middle, in the frame) is asked for, nearest first; what lies behind is dropped. most: so many at once under way.
   // (now: so many are asked for at once; the others one step after the other: feed. It takes half a millisecond each to find what a cube is made of.)
   let missing=[],room=12;
-  // (FAST: at most .7 ms at a time, but one in any case.)
-  function feed(n=2){const t=performance.now();while(n>0&&missing.length&&S.waiting<room&&(room>16||performance.now()-t<.7)){const c=missing.shift()[1];if(c.gone||c.asked)continue;ask(c);n--;if(!c.done)S.waiting++;}}
+  // (FAST: at most .7 ms at a time, but one in any case. KEEP: the lists it is found with are gathered first, in the same .7 ms; what is left of them in the next picture: skin.js: ahead.)
+  function feed(n=2){const t=performance.now();while(n>0&&missing.length&&S.waiting<room&&(room>16||performance.now()-t<.7)){const c=missing[0][1];if(room<=16&&I.ahead&&!c.gone&&!c.asked&&!I.ahead(c.part,[c.x,c.y,c.z],CELLS*CELL[c.level],K.round(c.level),t+.7))return;missing.shift();if(c.gone||c.asked)continue;ask(c);n--;if(!c.done)S.waiting++;}}
   // EACH PART (his head turns against his chest: that goes by you): far: metres to the nearest rock of it that is missing, by level; fast: how fast it goes by (m/s); told: when that was told (ms). What is missing of one part takes nothing from another.
   // One that goes by faster than RUSH m/s is not asked for its finest cubes any more: they were always made too late, and all the workers were busy with them; ONCE it is slower than half of that, it is again.
   const RUSH=9,JUMP=130;

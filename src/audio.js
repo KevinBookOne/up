@@ -79,7 +79,7 @@ const creatureMade=(()=>{
   });
   // The two quiet ones (creature-sounds.js).
   const buffer=l=>{const b=new AudioBuffer({numberOfChannels:l.length,length:l[0].length,sampleRate:RATE});l.forEach((a,c)=>b.getChannelData(c).set(a));return b;};
-  const slowly=async g=>{for(;;){const q=g.next();if(q.done)return buffer(q.value);await new Promise(r=>setTimeout(r,8));}},skin=()=>slowly(creatureQuiet.skin()),meal=()=>slowly(creatureQuiet.hold());
+  const slowly=async g=>{for(;;){const q=g.next();if(q.done)return buffer(q.value);await new Promise(r=>setTimeout(r,8));}},quiet=async(i,g)=>{const l=await creatureQuiet.apart();return l?buffer(l[i]):slowly(g());}/* JERKS: a worker makes both */,skin=()=>quiet(0,creatureQuiet.skin),meal=()=>quiet(1,creatureQuiet.hold);
   // Forty copies of the one, each with its own speed, side and loudness, as on the samples' page, all the time equally near.
   // The last second runs over into the first: no seam.
   async function feet(){

@@ -37,15 +37,16 @@ const shotParts=seed=>{
   function finish(o,level){const n=round(.05*RATE);for(let i=0;i<n;i++)o[o.length-1-i]*=i/n;const k=level/loud(o);return o.map(v=>v*k);}
   // n kinds of a shot: shot(i): kind i, worked out now if it is not yet; next(dice 0..1): which one to play. All are worked out one by
   // one from `after` ms on, once the page has loaded.
-  function kinds(n,make,after){
-    const shots=[];let last=-1;
-    const next=dice=>last=last<0?dice*n|0:(last+1+(dice*(n-1)|0))%n,shot=i=>{while(shots.length<=i)shots.push(make());return shots[i];};
-    if(typeof addEventListener==='function')addEventListener('load',()=>{let i=0;const go=()=>{shot(i++);if(i<n)setTimeout(go,120);};setTimeout(go,after);});
+  // JERKS: apart(then): a worker makes them all, in the same order, so they are the same (then(list), or then(null)); what is asked for before is made here at once.
+  function kinds(n,make,after,apart=null){
+    const shots=[];let last=-1,own=0;
+    const next=dice=>last=last<0?dice*n|0:(last+1+(dice*(n-1)|0))%n,shot=i=>{while(!shots[i]){const x=make();shots[own]=shots[own]||x;own++;}return shots[i];};
+    if(typeof addEventListener==='function')addEventListener('load',()=>{const here=()=>{let i=0;const go=()=>{shot(i++);if(i<n)setTimeout(go,120);};setTimeout(go,after);};if(apart&&typeof soundWorker!=='undefined')apart(l=>{if(l)l.forEach((x,i)=>{shots[i]=shots[i]||x;});else here();});else here();});
     return {next,shot};
   }
   return {RATE,R,buf,add,high,blast,roar,snap,thump,iron,cave,loud,finish,kinds};
 };
-const turretSound=(()=>{
+const turretSound=(()=>{const all=()=>{/* JERKS: source: for a worker (sound-worker.js) */
   const {tanh}=Math,KINDS=6,LONG=.8,{RATE,R,buf,add,high,blast,roar,snap,thump,iron,cave,loud,finish,kinds}=shotParts(20261224);
   // All as loud as each other to an ear: loud() of each comes to LEVEL.
   const LEVEL=.15813;
@@ -58,5 +59,5 @@ const turretSound=(()=>{
     add(x,iron(R(.95,1.05),.03),.052*R(.95,1.05),.16);add(x,iron(R(.8,.88),.035),.112*R(.95,1.05),.13);
     return finish(cave(x,LONG,.27,.42),LEVEL);
   }
-  return {RATE,KINDS,LONG,LEVEL,loud,...kinds(KINDS,make,900)};
-})();
+  return {RATE,KINDS,LONG,LEVEL,loud,...kinds(KINDS,make,900,then=>soundWorker(`const shotParts=${shotParts},S=(${turretSound.source})(),l=Array.from({length:S.KINDS},(_,i)=>S.shot(i))`,then))};
+};return {...all(),source:all.toString()};})();

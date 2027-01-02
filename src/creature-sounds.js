@@ -3,7 +3,7 @@
 // over rock (Q2), EACH steps of each of its three legs, SLOT s apart, one channel; hold(): grit that rubs on your clothes while it
 // holds you (Q3), LOOP s without a seam, two channels. Plain arithmetic on samples, as loud as audio.js expects, a little at a
 // time: they are generators, a yield between two pieces.
-const creatureQuiet=(()=>{
+const creatureQuiet=(()=>{const all=()=>{/* JERKS: source: for a worker (sound-worker.js) */
   const {sin,cos,exp,tan,PI,pow,round,sqrt}=Math,RATE=48000,SLOT=.4,EACH=8,LOOP=12,TWO=2*PI;
   let seed=20261224;
   const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),R=(a,b)=>a+(b-a)*rnd();
@@ -67,5 +67,7 @@ const creatureQuiet=(()=>{
     }
     yield;return finish(o,.856);
   }
-  return {skin,hold,RATE,SLOT,EACH,LOOP};
-})();
+  // JERKS: both, in this order, by a worker (sound-worker.js): then a promise of [skin, hold], or of null: no worker; else null: as before.
+  const whole=g=>{for(;;){const r=g.next();if(r.done)return r.value;}};let asked=null;const apart=()=>typeof soundWorker==='undefined'?null:asked=asked||new Promise(r=>soundWorker(`const S=(${creatureQuiet.source})(),l=[S.whole(S.skin()),S.whole(S.hold())]`,r));
+  return {skin,hold,whole,apart,RATE,SLOT,EACH,LOOP};
+};return {...all(),source:all.toString()};})();

@@ -38,8 +38,9 @@ function rideFace(giant){
     buildScene(scene,shared,renderer){
       const r=giant.buildScene(scene,shared,renderer);
       try{plain=rideLevel();Object.assign(plain,{places:giant.places,scene:new THREE.Scene(),climbScene:scene});const own={...shared};for(const k of ['partBounce','partHaze'])own[k]={value:own[k].value.clone()};look=rideLook(plain,giant,own,renderer);
-        // (For a picture that is not the screen's: three.js makes other shaders for that; the dust's, made as it first rose, stopped the page for .4 s.)
-        const was=renderer.getRenderTarget(),to=new THREE.WebGLRenderTarget(1,1);renderer.setRenderTarget(to);renderer.compile(plain.scene,new THREE.PerspectiveCamera(70,1,.035,3400));renderer.setRenderTarget(was);to.dispose();}catch(e){console.error(e);plain=null;}
+        if(typeof giantFast!=='undefined'&&giantFast.side(renderer))giantFast.early(renderer,plain.scene,new THREE.PerspectiveCamera(70,1,.035,3400));/* AHEAD: the shaders of the plain, the dust's too, are begun here; those of what comes into it later: warm, below */
+        // (Else for a picture that is not the screen's: three.js makes other shaders for that; the dust's, made as it first rose, stopped the page for .4 s.)
+        else{const was=renderer.getRenderTarget(),to=new THREE.WebGLRenderTarget(1,1);renderer.setRenderTarget(to);renderer.compile(plain.scene,new THREE.PerspectiveCamera(70,1,.035,3400));renderer.setRenderTarget(was);to.dispose();}}catch(e){console.error(e);plain=null;}
       return r;
     },
     demo:(scene,p,fight)=>plain?ridePart(scene,p,fight,face,giant,plain,look):giant.demo(scene,p,fight)});
@@ -139,7 +140,7 @@ function ridePart(scene,p,fight,face,giant,plain,look){
   function before(on){if(flat===on)return;flat=on;Object.setPrototypeOf(face,on?plain:giant);const c=game.camera;c.near=on?.05:.035;c.far=on?3400:giant.sight||80;c.updateProjectionMatrix();}
   function there(f){const was={...p};Object.assign(p,from);try{return f();}finally{for(const k in p)if(!(k in was))delete p[k];Object.assign(p,was);}}
   // His rock at the first camp is made meanwhile, a little for each picture; once on the last stretch that climb is drawn as it will be seen, under the picture of the ride (each time costs a picture drawn twice).
-  function build(){there(()=>{body.rest(1.2);W.builders.work(1);if(W.cubes.fast)giantFast.work(1);});if(near.left)near.feed(1);}
+  function build(){const busy=typeof giantFast!=='undefined'&&giantFast.making()<1;/* AHEAD: behind the bar what the workers bring stays with them: the card is at its shaders, and the page would wait for it (4 s) */there(()=>{body.rest(1.2);if(busy)return;W.builders.work(1);if(W.cubes.fast)giantFast.work(1);});if(near.left)near.feed(1);}
   function sees(renderer,frame,camera){size.aspect=camera.aspect;size.updateProjectionMatrix();size.rotation.set(from.pitch,from.yaw,0,'YXZ');size.position.set(from.x,from.y+from.eye,from.z);there(()=>giant.paint(renderer,scene,size,frame));}
   // (Meanwhile, and in the menu, the sounds: one for each picture; made as first heard, each was a picture of 20 to 75 ms.)
   let mute=typeof audio!=='undefined';const tones=()=>{if(mute)mute=rideTones.more()||typeof horseSound!=='undefined'&&horseSound.more();};
@@ -147,7 +148,7 @@ function ridePart(scene,p,fight,face,giant,plain,look){
   let drawn=performance.now();
   plain.paint=(renderer,s,camera,frame)=>{
     const now=performance.now(),dt=min(.1,(now-drawn)/1e3);drawn=now;
-    if(first){first=false;const u=B.walk.u;sees(renderer,frame,camera);B.walk.u=u;renderer.setRenderTarget(frame);renderer.compile(plain.scene,camera);/* (what came into it since: the horse) */veil.ahead(renderer,camera);}
+    if(first){first=false;const u=B.walk.u;sees(renderer,frame,camera);B.walk.u=u;if(!(typeof giantFast!=='undefined'&&giantFast.side())){renderer.setRenderTarget(frame);renderer.compile(plain.scene,camera);/* (what came into it since: the horse) */veil.ahead(renderer,camera);}}
     else if((peek-=dt)<0&&world.near<900&&!H.state.leap&&world.near>330){peek=1e9;look.end();sees(renderer,frame,camera);}
     // (The night of his world: a little lighter than the plain's: one has to see him from the first moment on.)
     plain.crystals=plain.crystals||(c=>{const q=climb.room.crystals;if(q&&q.draw)q.draw(c);});plain.campEye=plain.campEye||new THREE.Vector3(from.x,from.y+from.eye,from.z);
@@ -173,7 +174,7 @@ function ridePart(scene,p,fight,face,giant,plain,look){
       fragmentShader:`uniform float k,t,wide,edge;uniform vec3 colour,dim;uniform sampler2D tiles;varying vec2 v;float n(vec2 q){return texture2D(tiles,q).r;}void main(){vec2 q=v*vec2(wide,1.);q*=1.-.35*k;float a=n(q*.10+vec2(.02,-.11)*t)*.55+n(q*.23+vec2(-.05,-.17)*t+.3)*.30+n(q*.61+vec2(.04,-.21)*t+.7)*.15,b=n(q*.17+vec2(-.03,-.14)*t+.5);
           float o=smoothstep(0.,.55,k*2.1-.55-.42*length(v)*(k-1.)*-1.-(1.-a)*1.1);vec3 c=colour*(.62+.75*smoothstep(.25,.75,a*.6+b*.4)+.10*v.y);// (From the leap: only at the rim: one has to see the wall and the blow.)
           if(edge>0.)o=smoothstep(.62,1.42,length(v)+.45*(a-.5))*k*(.55+.45*a);gl_FragColor=vec4(c*dim*o,o);}`}));
-    m.frustumCulled=false;q.add(m);return {ahead(renderer,camera){renderer.compile(q,camera);},draw(renderer,camera){if(!(S.veil>.002))return;u.k.value=S.veil;u.edge.value=S.edge;u.wide.value=camera.aspect;u.dim.value.set(1,1,1).divide(shaders.uniforms.handLight.value);const was=renderer.autoClear;renderer.autoClear=false;renderer.render(q,camera);renderer.autoClear=was;}};
+    m.frustumCulled=false;q.add(m);if(giant.warm&&typeof giantFast!=='undefined'&&giantFast.side())giant.warm.push([plain.scene,fight.camera],[q,fight.camera],hour.casts);/* AHEAD (full-room.js): what came into the plain since (the horse), this, and what the moon's shadows are worked out with: with all the others behind the bar */return {ahead(renderer,camera){renderer.compile(q,camera);},draw(renderer,camera){if(!(S.veil>.002))return;u.k.value=S.veil;u.edge.value=S.edge;u.wide.value=camera.aspect;u.dim.value.set(1,1,1).divide(shaders.uniforms.handLight.value);const was=renderer.autoClear;renderer.autoClear=false;renderer.render(q,camera);renderer.autoClear=was;}};
   })();
 
   // ---------- each key, each step, each picture ----------

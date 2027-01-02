@@ -73,7 +73,7 @@ const prints=(THREE,{walk:W,way:first=s=>[0,s,0],river=null}={})=>{
       for(let k=0;k<12;k++){const p=some(),g=rough(p[0]/30,p[1]/30,seed+90)>.5||rnd()<.35,d=big?rnd(3,6.5):kind===0?rnd(1,g?12:5):kind===1?(rnd()<.6?rnd(2,20):-rnd(6,16)):-rnd(6,24);[u,v]=out(...p);x=p[0]+u*d+rnd(-3,3);z=p[1]+v*d+rnd(-3,3);if(steep(x,z)<(kind?.55:.8))break;}
       lie.set([x,z,size,Math.atan2(u,v)+rnd(-.5,.5),big?rnd(.45,.95):kind===0?(rnd()<.78?rnd(.15,.8):-rnd(.3,1.1)):rnd(-1,1),big?rnd(.2,.3):kind===0?rnd(.22,.42):rnd(.5,.9),spot(H,x,z),kind===0&&rnd()<.8?1:kind===1&&rnd()<.35?1:0],i*8);}
     return {H,worn,soil,D:far,tilt,wear:slopes(worn),seen,lie};};
-  const feet=[1,2].map(bake),KINDS=feet.length;
+  if(W.only)return [1,2].map(bake);/* KEEP: all that a worker is asked for */const feet=THREE&&typeof keptShapes!=='undefined'&&keptShapes.take('prints',[])||[1,2].map(bake),KINDS=feet.length;
 
   // ---------- what each print is like now ----------
   // One print: where [x, z, turn], left 1 or right -1, which shape, how far it is pressed in at the heel and at the toes, how worn, how high its water stands (his sizes), how green, fresh or very old, how deep all in all.

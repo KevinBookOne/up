@@ -5,7 +5,7 @@
 if(typeof module!=='undefined')globalThis.giantHand=require('./hand.js');   // HAND
 
 // ==================== 1. the walk ====================
-const giantWalk=(()=>{
+const giantWalk=(all=>Object.assign(all(),{source:all}))(()=>{   // (KEEP: source: its own text, for kept.js and the workers)
   const {sin,cos,sqrt,acos,floor,PI,min}=Math,D=PI/180,TAU=2*PI;
   // ---------- his sizes: each joint seen from the one before it ----------
   const SIZE={pelvis:565,hip:[68,-15,0],thigh:242,shin:236,ankle:72,heel:-46,ball:[92,-52],toe:66,waist:[0,46,-4],chest:[0,76,0],head:[0,196,12],shoulder:[144,142,-4],arm:174,fore:178};
@@ -86,7 +86,7 @@ const giantWalk=(()=>{
     return {s,at,knee,reach};
   }
   return {pose,watch,THIN,LOOP,straight,gone,foot,spin,SIZE,LEG,PARTS,STEP,LENGTH,LEAD,STANCE,STRIDE,FLAT,LIFT,GO};
-})();
+});
 
 // The same walk for a giant of another size: metres and seconds. Something bigger moves slower: ten times bigger, one step takes a good twice as long.
 // pose(t, way): as giantWalk.pose, but s and way are in metres (the joints stay in his own sizes: his group is scaled).
@@ -124,12 +124,15 @@ const giantHangs=[['chest',[66,120,86],300,8,0],['foreL',[46,-70,30],190,6,0],['
     ['chest',[108,70,52],74],['chest',[-112,64,48],88],['chest',[-80,40,78],50],['chest',[60,80,-80],84],['chest',[-70,90,-82],66],['thighL',[56,-90,36],60],['thighR',[-58,-80,30],66],['shinL',[52,-70,44],58],['shinL',[-20,-60,64],44],['shinR',[-56,-76,30],70],['shinR',[10,-70,-66],60],['footL',[54,-4,30],34],['footR',[-55,-6,24],36]].map(([p,o,l])=>[p,o,l,4,1])];
 
 // Grain: soft lumps in a cube of 64 x 64 x 64 with their slopes (rgb) and height (a, 0..1), without an edge; all patterns on him are made of it.
-const giantGrain=THREE=>{
-  const N=64,C=16,{floor}=Math,half=THREE.DataUtils.toHalfFloat,d=new Uint16Array(N*N*N*4);let k=7,o=0;const h=new Float32Array(C*C*C).map(()=>{k=k+0x6D2B79F5|0;let t=Math.imul(k^k>>>15,1|k);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;});
+let giantGrained=null;   // (KEEP: its numbers, worked out once: many a thing asks for a texture of its own)
+const giantGrains=THREE=>{if(giantGrained)return giantGrained;
+  const N=64,C=16,{floor}=Math,half=THREE.DataUtils.toHalfFloat,d=giantGrained=new Uint16Array(N*N*N*4);let k=7,o=0;const h=new Float32Array(C*C*C).map(()=>{k=k+0x6D2B79F5|0;let t=Math.imul(k^k>>>15,1|k);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;});
   const H=(x,y,z)=>h[(z&15)*256+(y&15)*16+(x&15)],f=t=>t*t*t*(t*(t*6-15)+10),g=t=>30*t*t*(t*(t-2)+1),l=(p,q,t)=>p+(q-p)*t;
   for(let c=0;c<N;c++)for(let b=0;b<N;b++)for(let a=0;a<N;a++){const s=C/N,x=(a+.5)*s,y=(b+.5)*s,z=(c+.5)*s,X=floor(x),Y=floor(y),Z=floor(z),u=x-X,v=y-Y,w=z-Z,n=[0,1,2,3,4,5,6,7].map(q=>H(X+(q&1),Y+(q>>1&1),Z+(q>>2))),e=(p,q,r)=>l(l(l(n[0],n[1],p),l(n[2],n[3],p),q),l(l(n[4],n[5],p),l(n[6],n[7],p),q),r),A=f(u),B=f(v),G=f(w);
     d[o++]=half((e(1,B,G)-e(0,B,G))*g(u));d[o++]=half((e(A,1,G)-e(A,0,G))*g(v));d[o++]=half((e(A,B,1)-e(A,B,0))*g(w));d[o++]=half(e(A,B,G));}
-  const t=new THREE.Data3DTexture(d,N,N,N);t.format=THREE.RGBAFormat;t.type=THREE.HalfFloatType;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.unpackAlignment=4;t.needsUpdate=true;return t;
+  return d;};
+const giantGrain=THREE=>{
+  const N=64,t=new THREE.Data3DTexture(giantGrains(THREE),N,N,N);t.format=THREE.RGBAFormat;t.type=THREE.HalfFloatType;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.unpackAlignment=4;t.needsUpdate=true;return t;
 };
 
 // The big one has no vines to be seen, only falls, thin as hairs, from ledges all over him.
@@ -137,7 +140,8 @@ const giantFalls=[['chest',[106,120,58],330,3.2],['chest',[62,128,82],70,2],['ar
 
 // look: {uniforms, glsl}: the light and air of the world he stands in (grain, sunlight, air, show: see giantLook and scene.js).
 // size: 1: 1000 m high. Bigger: the same rocks, with cracks, ledges, gullies and trees that stay as big as real ones.
-const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof giantGap!=='undefined';
+// KEEP: his rocks by themselves: numbers only, no THREE, so that a worker can make them (kept.js). bare: his old head is left out (head.js makes one). -> {pos, nor, info, idx, wishes: for giantPlants, rest: where each joint is, seed: how far his chance has come}
+const giantStones=(first=20261,size=1,bare=typeof giantHead!=='undefined')=>{const BIG=size>2,CORE=typeof giantGap!=='undefined';
   const {sin,cos,PI,abs,max,min,exp,log,floor,sign,hypot,round}=Math,W=giantWalk,Z=W.SIZE,PARTS=W.PARTS;
   let seed=first;const rnd=(a=0,b=1)=>{seed=Math.imul(seed^seed>>>15,2246822519)+0x9e3779b9|0;let t=Math.imul(seed^seed>>>13,3266489917);return a+(b-a)*(((t^t>>>16)>>>0)/4294967296);};
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=hypot(...a);return a.map(v=>v/l);},plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
@@ -155,29 +159,41 @@ const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof 
   function cut(faces,n,d){const rim=[],next=[];for(const f of faces){const g=[];for(let i=0;i<f.length;i++){const a=f[i],b=f[(i+1)%f.length],p=dot(n,a)-d,q=dot(n,b)-d;if(p<=0)g.push(a);if(p<0&&q>0||p>0&&q<0){const c=plus(a,plus(b,a,-1),p/(p-q));g.push(c);rim.push(c);}}if(g.length>2)next.push(g);}
     if(rim.length>2){const c=rim.reduce((s,p)=>plus(s,p),[0,0,0]).map(v=>v/rim.length),u=unit(plus(rim[0],c,-1)),v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]],ang=p=>{const q=plus(p,c,-1);return Math.atan2(dot(q,v),dot(q,u));};
       const s=rim.map(p=>[ang(p),p]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]),r=s.filter((p,i)=>hypot(...plus(p,s[(i+1)%s.length],-1))>1e-3);if(r.length>2)next.push(r);}return next;}
+  // KEEP: one stone at a time in rows of numbers, used again for the next (each point was a list of its own, each side had a word for its name: two thirds of the work). The same sums in the same order.
+  // P: its points, deep: how deep each lies; Q: where wear takes it, N: which way it looks, used: its number in him; from, to -> at: the middle of each side (had: in which turn it was put there); todo, long: the triangles still to be halved and their sides; done: those short enough.
+  const grind=(()=>{let room=0,turn=0,mask=0,top=0,sp=0,n=0,P=new Float64Array(0),deep=new Float64Array(0),Q,N,used,had=null,from,to,at,todo=new Int32Array(3072),long=new Float64Array(3072),done=new Int32Array(12288),O=new Float64Array(0);const key=new Map(),others={};
+    const spot=(a,b)=>{const k=(Math.imul(a,0x9E3779B1)^Math.imul(b,0x85EBCA6B))>>>0;return (k^k>>>15)&mask;};
+    const more=()=>{room=room*2||8192;const p=new Float64Array(room*3),d=new Float64Array(room);p.set(P);d.set(deep);P=p;deep=d;Q=new Float64Array(room*3);N=new Float64Array(room*3);used=new Int32Array(room);const m=room*4,h=had,f=from,t=to,e=at;mask=m-1;had=new Int32Array(m);from=new Int32Array(m);to=new Int32Array(m);at=new Int32Array(m);
+      if(h)for(let i=0;i<h.length;i++)if(h[i]===turn){let k=spot(f[i],t[i]);while(had[k]===turn)k=k+1&mask;had[k]=turn;from[k]=f[i];to[k]=t[i];at[k]=e[i];}};more();
+    const depth=(x,y,z)=>{let k=-1e9;for(let q=0;q<O.length;q+=4){const e=O[q]*x+O[q+1]*y+O[q+2]*z-O[q+3];if(e>k)k=e;}return -k;};
+    const put=(x,y,z)=>{if(top===room)more();const o=top*3;P[o]=x;P[o+1]=y;P[o+2]=z;deep[top]=depth(x,y,z);return top++;},pt=p=>{const k=p.map(v=>round(v*20)).join();let i=key.get(k);if(i===undefined)key.set(k,i=put(p[0],p[1],p[2]));return i;};
+    const len=(a,b)=>{const A=a*3,B=b*3;return hypot(P[A]-P[B],P[A+1]-P[B+1],P[A+2]-P[B+2]);};
+    const mid=(a,b)=>{if(top===room)more();/* (room first: it lays the sides out anew) */if(a>b){const c=a;a=b;b=c;}let k=spot(a,b);while(had[k]===turn){if(from[k]===a&&to[k]===b)return at[k];k=k+1&mask;}had[k]=turn;from[k]=a;to[k]=b;const A=a*3,B=b*3;return at[k]=put((P[A]+P[B])/2,(P[A+1]+P[B+1])/2,(P[A+2]+P[B+2])/2);};
+    const push=(a,b,c,x,y,z)=>{if(sp===todo.length){const t=new Int32Array(sp*2),l=new Float64Array(sp*2);t.set(todo);l.set(long);todo=t;long=l;}todo[sp]=a;todo[sp+1]=b;todo[sp+2]=c;long[sp]=x;long[sp+1]=y;long[sp+2]=z;sp+=3;};
+    // Long edges halved until all are short.
+    const halve=fine=>{while(sp){sp-=3;const a=todo[sp],b=todo[sp+1],c=todo[sp+2],x=long[sp],y=long[sp+1],z=long[sp+2],l=max(x,y,z);if(deep[a]>46&&deep[b]>46&&deep[c]>46)continue;   // too deep in him to be seen
+      if(l<=fine){if(n+3>done.length){const d=new Int32Array(done.length*2);d.set(done);done=d;}done[n++]=a;done[n++]=b;done[n++]=c;}
+      else if(l===x){const m=mid(a,b),s=len(m,c);push(a,m,c,len(a,m),s,z);push(m,b,c,len(m,b),y,s);}else if(l===y){const m=mid(b,c),s=len(a,m);push(a,b,m,x,len(b,m),s);push(a,m,c,s,len(m,c),z);}else{const m=mid(c,a),s=len(b,m);push(a,b,m,x,s,len(m,a));push(m,b,c,s,y,len(c,m));}}};
+    // Wear: every point sinks to where the planes, melted together, are; then lumps, chips and flat layers.
+    const wear=(F,k,ax,ay,az,own,rough)=>{for(let i=0,end=top*3;i<end;i+=3){let x=P[i],y=P[i+1],z=P[i+2],gx=0,gy=0,gz=0;for(let t=0;t<3;t++){let s=0;gx=gy=gz=0;for(let o=0;o<F.length;o+=4){const e=(F[o]*x+F[o+1]*y+F[o+2]*z-F[o+3])*k;if(e<-30)continue;const v=exp(e<40?e:40);s+=v;gx+=F[o]*v;gy+=F[o+1]*v;gz+=F[o+2]*v;}gx/=s;gy/=s;gz/=s;const f=-log(s)/k/max(gx*gx+gy*gy+gz*gz,.25);x+=gx*f;y+=gy*f;z+=gz*f;}
+      const X=x+ax,Y=y+ay,Zz=z+az,b=lump(X/46+own,Y/46,Zz/46)-.5,c=lump(X/17,Y/17+own,Zz/17)-.5,h=(Y+14*lump(X/60,Y/90,Zz/60+own))/17,s=h-floor(h),step=(s<.82?s/.82:(1-s)/.18)-.5,f=rough*(4.6*b+1.5*c+1.1*step)/(hypot(gx,gy,gz)||1);
+      Q[i]=x+gx*f;Q[i+1]=y+gy*f;Q[i+2]=z+gz*f;}};
+    const look=()=>{N.fill(0,0,top*3);for(let t=0;t<n;t+=3){const a=done[t]*3,b=done[t+1]*3,c=done[t+2]*3,x=Q[a],y=Q[a+1],z=Q[a+2],ux=Q[b]-x,uy=Q[b+1]-y,uz=Q[b+2]-z,vx=Q[c]-x,vy=Q[c+1]-y,vz=Q[c+2]-z,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;N[a]+=nx;N[a+1]+=ny;N[a+2]+=nz;N[b]+=nx;N[b+1]+=ny;N[b+2]+=nz;N[c]+=nx;N[c+1]+=ny;N[c+2]+=nz;}};
+    const sky=(x,y,z,nx,ny,nz,B)=>{let sky=.5+.5*max(-.6,ny)*.7+.15;for(let q=0;q<B.length;q+=4){const X=B[q]-x,Y=B[q+1]-y,Z=B[q+2]-z,r=B[q+3],l=max(Math.sqrt(X*X+Y*Y+Z*Z),r*.8);sky*=1-.75*max(0,(X*nx+Y*ny+Z*nz)/l+.12)*min(1,(r/l)**2);}return max(.12,min(1,sky));};
+    const into=(pos,nor,info,idx,bone,tone,ax,ay,az,B)=>{let next=pos.length/3;used.fill(-1,0,top);for(let t=0;t<n;t++){const i=done[t];let j=used[i];if(j<0){used[i]=j=next++;const o=i*3,x=Q[o],y=Q[o+1],z=Q[o+2];let nx=N[o]+1e-9,ny=N[o+1]+1e-9*2,nz=N[o+2]+1e-9*3;const l=hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;pos.push(x,y,z);nor.push(nx,ny,nz);
+      info.push(bone,1-min(1,max(0,(depth(x,y,z)-2)/26)),tone,sky(x+ax,y+ay,z+az,nx,ny,nz,B));}idx.push(j);}};
+    return (part,planes,faces,fine,worn,rough)=>{top=sp=n=0;turn++;key.clear();O=new Float64Array(planes.filter(p=>p[2]).flatMap(([v,d])=>[v[0],v[1],v[2],d]));
+      for(const f of faces){const g=f.map(pt),c=pt(f.reduce((s,p)=>plus(s,p),[0,0,0]).map(v=>v/f.length));for(let i=0;i<g.length;i++){const a=g[i],b=g[(i+1)%g.length];if(a!==b&&a!==c&&b!==c)push(c,a,b,len(c,a),len(a,b),len(b,c));}}   // points shared by neighbours
+      halve(fine);const [x,y,z]=rest[part],own=rnd(0,900);wear(new Float64Array(planes.flatMap(([v,d])=>[v[0],v[1],v[2],d])),1/worn,x,y,z,own,rough);look();
+      into(pos,nor,info,idx,PARTS.indexOf(part),part==='head'?.55:rnd(),x,y,z,others[part]=others[part]||new Float64Array(balls.filter(b=>b.n!==(giantHand.of[part]||part)/* HAND */).flatMap(b=>[...b.p,b.r])));};})();   // LIGHT: others: as numbers in a row, four times as quick
+  let idle=false;/* KEEP: this part is thrown away (the old head): only its chance is drawn */
   function stone(part,planes,middle,{fine=6,worn=1.1,rough=1,chips=3}={}){
     if(typeof giantLight!=='undefined')giantLight.tick();/* LIGHT */let faces=[];{const B=400,c=[0,1,2,3,4,5,6,7].map(i=>plus(middle,[i&1?B:-B,i&2?B:-B,i&4?B:-B]));faces=[[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]].map(f=>f.map(i=>c[i]));}
     for(const [n,d] of planes){faces=cut(faces,n,d);if(!faces.length)return;}
     // Some corners have broken off.
     const skin=planes.filter(p=>p[2]),edge=[...new Set(faces.flat())].filter(p=>skin.some(([n,d])=>dot(n,p)>d-1)),wide=max(...edge.map(p=>hypot(...plus(p,middle,-1))),1);
     for(let i=0;i<chips&&edge.length;i++){const p=edge[floor(rnd(0,edge.length))],n=unit(plus(plus(p,middle,-1),[rnd(-1,1),rnd(-1,1),rnd(-1,1)],wide*.35)),d=dot(n,p)-wide*rnd(.03,.10);if(dot(n,middle)>d-wide*.2)continue;const f=cut(faces,n,d);if(f.length>3){faces=f;planes=[...planes,[n,d,0]];}}
-    // Points shared by neighbours, long edges halved until all are short.
-    const P=[],key=new Map(),pt=p=>{const k=p.map(v=>round(v*20)).join();let i=key.get(k);if(i===undefined){key.set(k,i=P.length);P.push(p);}return i;},half=new Map();
-    const mid=(a,b)=>{const k=a<b?a*1e6+b:b*1e6+a;let i=half.get(k);if(i===undefined){half.set(k,i=P.length);P.push(P[a].map((v,j)=>(v+P[b][j])/2));}return i;},len=(a,b)=>hypot(...plus(P[a],P[b],-1));
-    const todo=[],done=[];for(const f of faces){const g=f.map(pt),c=pt(f.reduce((s,p)=>plus(s,p),[0,0,0]).map(v=>v/f.length));for(let i=0;i<g.length;i++){const a=g[i],b=g[(i+1)%g.length];if(a!==b&&a!==c&&b!==c)todo.push([c,a,b]);}}
-    const out=planes.filter(p=>p[2]),deep=p=>{let k=-1e9;for(const [n,d] of out)k=max(k,dot(n,p)-d);return -k;};
-    while(todo.length){const [a,b,c]=todo.pop(),x=len(a,b),y=len(b,c),z=len(c,a),l=max(x,y,z);if(deep(P[a])>46&&deep(P[b])>46&&deep(P[c])>46)continue;   // too deep in him to be seen
-      if(l<=fine){done.push([a,b,c]);continue;}if(l===x){const m=mid(a,b);todo.push([a,m,c],[m,b,c]);}else if(l===y){const m=mid(b,c);todo.push([a,b,m],[a,m,c]);}else{const m=mid(c,a);todo.push([a,b,m],[m,b,c]);}}
-    // Wear: every point sinks to where the planes, melted together, are; then lumps, chips and flat layers.
-    const k=1/worn,at=rest[part],own=rnd(0,900),n=planes.length,F=new Float64Array(n*4),E=new Float64Array(n);planes.forEach(([v,d],i)=>F.set([...v,d],i*4));
-    const Q=P.map(p=>{let [x,y,z]=p,gx=0,gy=0,gz=0;for(let i=0;i<3;i++){let s=0;gx=gy=gz=0;for(let j=0,o=0;j<n;j++,o+=4){const e=(F[o]*x+F[o+1]*y+F[o+2]*z-F[o+3])*k;if(e<-30)continue;const v=exp(e<40?e:40);s+=v;gx+=F[o]*v;gy+=F[o+1]*v;gz+=F[o+2]*v;}gx/=s;gy/=s;gz/=s;const f=-log(s)/k/max(gx*gx+gy*gy+gz*gz,.25);x+=gx*f;y+=gy*f;z+=gz*f;}
-      const X=x+at[0],Y=y+at[1],Zz=z+at[2],b=lump(X/46+own,Y/46,Zz/46)-.5,c=lump(X/17,Y/17+own,Zz/17)-.5,h=(Y+14*lump(X/60,Y/90,Zz/60+own))/17,s=h-floor(h),step=(s<.82?s/.82:(1-s)/.18)-.5,f=rough*(4.6*b+1.5*c+1.1*step)/(hypot(gx,gy,gz)||1);
-      return [x+gx*f,y+gy*f,z+gz*f];});
-    const N=Q.map(()=>[0,0,0]);for(const [a,b,c] of done){const u=plus(Q[b],Q[a],-1),v=plus(Q[c],Q[a],-1),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const i of [a,b,c])for(let j=0;j<3;j++)N[i][j]+=n[j];}
-    const base=pos.length/3,used=new Map(),bone=PARTS.indexOf(part),tone=part==='head'?.55:rnd(),others=new Float64Array(balls.filter(b=>b.n!==(giantHand.of[part]||part)/* HAND */).flatMap(b=>[...b.p,b.r]));   // LIGHT: others: as numbers in a row, four times as quick
-    for(const f of done)for(const i of f){let j=used.get(i);if(j===undefined){used.set(i,j=base+used.size);const n=unit(N[i].map((v,q)=>v+1e-9*(q+1))),p=Q[i],w=plus(p,at);pos.push(...p);nor.push(...n);
-      let sky=.5+.5*max(-.6,n[1])*.7+.15;for(let q=0,O=others;q<O.length;q+=4){const x=O[q]-w[0],y=O[q+1]-w[1],z=O[q+2]-w[2],r=O[q+3],l=max(Math.sqrt(x*x+y*y+z*z),r*.8);sky*=1-.75*max(0,(x*n[0]+y*n[1]+z*n[2])/l+.12)*min(1,(r/l)**2);}
-      info.push(bone,1-min(1,max(0,(deep(Q[i])-2)/26)),tone,max(.12,min(1,sky)));}idx.push(j);}
+    if(idle)rnd(0,900);else grind(part,planes,faces,fine,worn,rough);
   }
   // ---------- a stretch of limb: slabs fitted to each other, each cut from the middle between it and its neighbours ----------
   const DIR={up:[[0,1,0],[1,0,0],[0,0,1]],down:[[0,-1,0],[1,0,0],[0,0,1]],ahead:[[0,0,1],[1,0,0],[0,1,0]]};
@@ -210,8 +226,8 @@ const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof 
   }
   // HAND: its stones come cut to measure and with their own chance; what the old hand drew of the common chance is still drawn, so that the rest of him stays stone by stone the same.
   const own=(part,o)=>{for(let i=o.draws;i>0;i--)rnd();const was=seed;seed=first+o.seed;stone(part,o.planes,o.middle,o);seed=was;};
-  for(const m of [1,-1]){let s=giantShapes(Z,m);if(CORE)s=giantGap.shapes(s);/* CORE: the waist opens */for(const n in s){const mid=/pelvis|waist|chest|head/.test(n);if(mid&&m<0)continue;const part=mid?n:n+(m>0?'L':'R'),was=[pos,nor,info,idx].map(a=>a.length);for(const o of s[n])if(o.planes)own(part,o);/* HAND */else if(o.vault){const was=seed;tube(part,o);seed=was;for(let i=o.draws;i>0;i--)rnd();}/* CORE: the open waist has its own chance too */else (o.tube?tube:boulder)(part,/foot|toes|shin/.test(n)?{fine:5,...o}:o);
-    if(n==='head'&&typeof giantHead!=='undefined')[pos,nor,info,idx].forEach((a,i)=>{a.length=was[i];});}}   // HEAD: head.js makes it. The old one is built and thrown away, so that every other rock stays as it was.
+  for(const m of [1,-1]){let s=giantShapes(Z,m);if(CORE)s=giantGap.shapes(s);/* CORE: the waist opens */for(const n in s){const mid=/pelvis|waist|chest|head/.test(n);if(mid&&m<0)continue;const part=mid?n:n+(m>0?'L':'R'),was=[pos,nor,info,idx].map(a=>a.length);idle=n==='head'&&bare;/* KEEP */for(const o of s[n])if(o.planes)own(part,o);/* HAND */else if(o.vault){const was=seed;tube(part,o);seed=was;for(let i=o.draws;i>0;i--)rnd();}/* CORE: the open waist has its own chance too */else (o.tube?tube:boulder)(part,/foot|toes|shin/.test(n)?{fine:5,...o}:o);
+    if(idle)[pos,nor,info,idx].forEach((a,i)=>{a.length=was[i];});idle=false;}}   // HEAD: head.js makes it. The old one is built and thrown away, so that every other rock stays as it was.
 
   // MORE: what is added to him from files of their own (more-*.js, loaded before this one): giantMore.push({name,seed,rocks(kit)}). Each draws from its own
   // chance and sees only the plain rocks, so that one of them never changes another. All places are a part's own, seen from its joint, as in giantShapes.
@@ -238,15 +254,20 @@ const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof 
     for(let i=0;i<idx.length;i+=3){const l=[N.get(idx[i]),N.get(idx[i+1]),N.get(idx[i+2])];if(!l[0]&&!l[1]&&!l[2])continue;const [p,q,r]=[at(idx[i]),at(idx[i+1]),at(idx[i+2])],u=plus(q,p,-1),v=plus(r,p,-1),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const m of l)if(m)for(let j=0;j<3;j++)m[j]+=n[j];}
     for(const [i,n] of N){const l=hypot(...n);if(l>1e-4)for(let j=0;j<3;j++)nor[i*3+j]=n[j]/l;}};
   if(typeof giantMore!=='undefined'&&giantMore.length){const ground=meeting();for(const m of giantMore){const was=seed;seed=Math.imul(first+m.seed,0x9E3779B1)|0;m.rocks({big:BIG,Z,PARTS,rest,rnd,lump,ground,carve,boulder,tube,stone:(part,o)=>stone(part,o.planes,o.middle,o),tree:(part,p,n,o={})=>wishes.push({part,p,n,...o})});seed=was;}}
-  const body={pos,nor,info,idx};
-
-  // Every triangle in four: the finer relief is pushed out of the rock on the graphics card (see relief).
-  // (LIGHT: into rows of a size known beforehand: at most one new point for each side of a triangle.)
-  if(BIG){const n0=pos.length/3,n=idx.length,size=1<<Math.ceil(Math.log2(n)),mask=size-1,slot=new Int32Array(size).fill(-1),ends=new Int32Array(n*2),F=(a,k)=>{const f=new Float64Array((n0+n)*k);f.set(a);return f;},P=F(pos,3),N=F(nor,3),Q=F(info,4),I=new Uint32Array(n*4);I.set(idx);let top=n0;
-    const m=(a,b)=>{if(a>b){const c=a;a=b;b=c;}let k=(Math.imul(a,0x9E3779B1)^Math.imul(b,0x85EBCA6B))>>>0;k=(k^k>>>15)&mask;let i;while((i=slot[k])>=0){const e=(i-n0)*2;if(ends[e]===a&&ends[e+1]===b)return i;k=k+1&mask;}
-      slot[k]=i=top++;const e=(i-n0)*2,A=a*3,B=b*3,C=i*3,u=a*4,v=b*4,w=i*4;ends[e]=a;ends[e+1]=b;const x=N[A]+N[B],y=N[A+1]+N[B+1],z=N[A+2]+N[B+2],l=hypot(x,y,z)||1;P[C]=(P[A]+P[B])/2;P[C+1]=(P[A+1]+P[B+1])/2;P[C+2]=(P[A+2]+P[B+2])/2;N[C]=x/l;N[C+1]=y/l;N[C+2]=z/l;Q[w]=Q[u];Q[w+1]=(Q[u+1]+Q[v+1])/2;Q[w+2]=Q[u+2];Q[w+3]=(Q[u+3]+Q[v+3])/2;return i;};
+  return {...BIG?{pos:new Float64Array(pos),nor:new Float64Array(nor),info:new Float64Array(info),idx:new Uint32Array(idx)}:{pos,nor,info,idx},wishes,rest,seed};};
+// Every triangle in four: the finer relief is pushed out of the rock on the graphics card (see relief).
+// (KEEP: first only which sides there are, each once, in the order they are met; then rows of just the right size, filled from front to back.)
+const giantFour=({pos,nor,info,idx})=>{const {log2,ceil,hypot}=Math,n0=pos.length/3,n=idx.length,size=1<<ceil(log2(n)),mask=size-1,slot=new Int32Array(size).fill(-1),ends=new Int32Array(n*2),I=new Uint32Array(n*4);I.set(idx);let top=0;
+    const m=(a,b)=>{if(a>b){const c=a;a=b;b=c;}let k=(Math.imul(a,0x9E3779B1)^Math.imul(b,0x85EBCA6B))>>>0;k=(k^k>>>15)&mask;let i;while((i=slot[k])>=0){if(ends[i*2]===a&&ends[i*2+1]===b)return n0+i;k=k+1&mask;}slot[k]=i=top++;ends[i*2]=a;ends[i*2+1]=b;return n0+i;};
     for(let i=0,o=n;i<n;i+=3){const a=I[i],b=I[i+1],c=I[i+2],x=m(a,b),y=m(b,c),z=m(c,a);I[i]=x;I[i+1]=y;I[i+2]=z;I[o++]=a;I[o++]=x;I[o++]=z;I[o++]=x;I[o++]=b;I[o++]=y;I[o++]=z;I[o++]=y;I[o++]=c;}
-    pos=body.pos=P.slice(0,top*3);nor=body.nor=N.slice(0,top*3);info=body.info=Q.slice(0,top*4);idx=body.idx=I;}
+    const F=(a,k)=>{const f=new Float64Array((n0+top)*k);f.set(a);return f;},P=F(pos,3),N=F(nor,3),Q=F(info,4);
+    for(let i=0,C=n0*3,w=n0*4;i<top;i++,C+=3,w+=4){const a=ends[i*2],b=ends[i*2+1],A=a*3,B=b*3,u=a*4,v=b*4,x=N[A]+N[B],y=N[A+1]+N[B+1],z=N[A+2]+N[B+2],l=hypot(x,y,z)||1;P[C]=(P[A]+P[B])/2;P[C+1]=(P[A+1]+P[B+1])/2;P[C+2]=(P[A+2]+P[B+2])/2;N[C]=x/l;N[C+1]=y/l;N[C+2]=z/l;Q[w]=Q[u];Q[w+1]=(Q[u+1]+Q[v+1])/2;Q[w+2]=Q[u+2];Q[w+3]=(Q[u+3]+Q[v+3])/2;}
+    return {pos:P,nor:N,info:Q,idx:I};};
+const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof giantGap!=='undefined',{sin,cos,PI,abs,min,floor,hypot}=Math,PARTS=giantWalk.PARTS;
+  const {wishes,rest,...body}=BIG&&typeof keptShapes!=='undefined'&&keptShapes.take('stones',[first,size])||giantStones(first,size);let {pos,nor,info,idx,seed}=body;delete body.seed;
+  const rnd=(a=0,b=1)=>{seed=Math.imul(seed^seed>>>15,2246822519)+0x9e3779b9|0;let t=Math.imul(seed^seed>>>13,3266489917);return a+(b-a)*(((t^t>>>16)>>>0)/4294967296);};
+
+  if(BIG)({pos,nor,info,idx}=Object.assign(body,giantFour(body)));
   // Small trees where turf lies flat: they show how big he is. (The big one has a hundred thousand real-sized ones instead: see woods.)
   if(!BIG){const spots=[];for(let i=0,n=pos.length/3;i<n;i+=7){const part=PARTS[info[i*4]];if(nor[i*3+1]>.80&&info[i*4+1]>.9&&info[i*4+3]>.62&&/chest|head|pelvis|foot|arm/.test(part)&&!(part==='armL'||part==='armR')&&!(CORE&&giantGap.bare(part,pos[i*3],pos[i*3+1],pos[i*3+2]))/* CORE */&&pos[i*3+1]>(part==='pelvis'?-30:part[0]==='f'?-60:-1e9))spots.push(i);}
     for(let k=0;k<100&&spots.length;k++){const i=spots[floor(rnd(0,spots.length))],head=info[i*4]===PARTS.indexOf('head');if(head&&rnd()<.75)continue;for(let c=0;c<1+3*rnd();c++){const h=rnd(11,21),x=pos[i*3]+rnd(-9,9)*(c?1:0),y=pos[i*3+1]-2.5,z=pos[i*3+2]+rnd(-9,9)*(c?1:0),t=2+rnd(0,.9);
@@ -338,7 +359,7 @@ const giantModel=(THREE,look,first=20261,size=1)=>{const BIG=size>2,CORE=typeof 
       fragmentShader:'#define HIM\n'+look.glsl+'varying vec3 vW,vN;varying float vT;void main(){vec3 n=normalize(vN);gl_FragColor=vec4(show(air(mix(vec3(.016,.032,.012),vec3(.050,.074,.024),vT)*(sunCol*(.25+.75*max(0.,dot(n,sun)))*sunlight(vW,vec3(0.,1.,0.))+skyCol*(.5+.4*n.y)),vW)),1.);}'}));mesh.frustumCulled=false;return mesh;}
   const woods=(...a)=>{const run=wood(...a);for(;;){const r=run.next();if(r.done)return r.value;}};
   // PLANTS (more-trees.js): giantPlants(THREE,o) -> {meshes, shades: the same for scene.js's shadow map, live(t)}.
-  const plants=typeof giantPlants==='undefined'?null:giantPlants(THREE,{...body,wishes,PARTS,rest,home,big:BIG,size,uniforms,glsl:look.glsl,soft:SOFT,relief:RELIEF,joints:J,bare:CORE?(part,p)=>giantGap.bare(part,...p):()=>false});if(plants)group.add(...plants.meshes);
+  const plants=typeof giantPlants==='undefined'?null:giantPlants(THREE,{...body,wishes,PARTS,rest,home,big:BIG,size,first,uniforms,glsl:look.glsl,soft:SOFT,relief:RELIEF,joints:J,bare:CORE?(part,p)=>giantGap.bare(part,...p):()=>false});if(plants)group.add(...plants.meshes);
   if(BIG)group.add(woods(pos,nor,info,idx,{many:plants?.10:0,bare:a=>CORE&&giantGap.bare(PARTS[info[a*4]],pos[a*3],pos[a*3+1],pos[a*3+2])||plants&&plants.woods(a)/* PLANTS: they have woods of their own */}));
 
 

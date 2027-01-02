@@ -1,6 +1,6 @@
 'use strict';
 // THE BIG OLD BIRD, heard: its call (hoarse, long, falling twice), each stroke of its wings, its breath, the ring, the air something large drags by. No files: plain arithmetic (bigBirdTones: pure, Node-tested); the levels are the rms of the loudest 50 ms, as in birds.js: under the game's other sounds.
-const bigBirdTones=(()=>{
+const bigBirdTones=(()=>{const all=()=>{/* JERKS: source: for a worker (sound-worker.js) */
   const {sin,cos,exp,sqrt,PI,max,min,round,pow,abs}=Math,KINDS={call:[24000,3,.050],soft:[24000,2,.026],beat:[12000,4,.036],up:[12000,3,.010],breath:[12000,3,.010],ring:[32000,2,.022],gust:[12000,2,.055],shake:[24000,2,.014]};
   let seed=20261229;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),R=(a,b)=>a+(b-a)*rnd(),buf=(s,r)=>new Float32Array(round(s*r)),bell=(t,a,b)=>t<0||t>b?0:t<a?sin(PI/2*t/a)**2:cos(PI/2*(t-a)/(b-a))**2;
   // Noise round f(t) Hz (q: how narrow), as loud as v(t), into o.
@@ -26,10 +26,12 @@ const bigBirdTones=(()=>{
     shake(r){const o=buf(.9,r);for(let k=0;k<13;k++){const p=R(.8,1.2);rush(o,r,.03+.052*k,.06,()=>1500*p,.9,t=>(1-k/15)*bell(t,.012,.055));}return o;}};
   const loud=(x,r)=>{const m=min(x.length,round(.05*r));let s=0,t=0;for(let i=0;i<x.length;i++){s+=x[i]*x[i];if(i>=m)s-=x[i-m]*x[i-m];t=max(t,s);}return sqrt(t/m);};
   function make(what,i){const [r,,v]=KINDS[what],x=MAKE[what](r,i),c=exp(-2*PI*38/r);let p=0,y=0;for(let q=0;q<x.length;q++){y=c*(y+x[q]-p);p=x[q];x[q]=y;}const k=v/loud(x,r),n=x.length;for(let q=0;q<n;q++)x[q]*=k*min(1,(n-1-q)/(r*.05),q/(r*.002));x.rate=r;return x;}
-  const made={},get=(what,i)=>made[what+i]||(made[what+i]=make(what,i)),count=what=>KINDS[what][1];
-  // (All at once, .8 s, as the level is made: so nothing stops when it first comes.)
-  return {KINDS,get,count,ready(){for(const w in KINDS)for(let i=0;i<count(w);i++)get(w,i);},loud};
-})();
+  let asked=false,full=false;const made={},count=what=>KINDS[what][1],get=(what,i)=>{if(asked&&!full)now();return made[what+i]||(made[what+i]=make(what,i));};
+  // (All, .8 s, as the level is made: so nothing stops when it first comes. JERKS: a worker does it (sound-worker.js); now: here, at once, always in the same order: what is asked for before they are there, or if there is no worker.)
+  const names=Object.keys(KINDS).flatMap(w=>Array.from({length:count(w)},(_,i)=>[w,i])),now=()=>{full=true;for(const [w,i] of names)get(w,i);};
+  function ready(){if(asked||full)return;if(typeof soundWorker==='undefined')return now();asked=true;soundWorker(`const S=(${bigBirdTones.source})(),l=S.all()`,l=>{if(full)return;if(!l)return now();full=true;names.forEach(([w,i],n)=>{if(!made[w+i]){made[w+i]=l[n];l[n].rate=KINDS[w][0];}});});}
+  return {KINDS,get,count,ready,all(){now();return names.map(([w,i])=>made[w+i]);},loud};
+};return {...all(),source:all.toString()};})();
 // Plays them. event(e, d, S): bird.js's; step(dt, B, camera, p): once a picture; halt(): silence.
 function bigBirdSound(level){
   const T=bigBirdTones,{min,max,hypot,random,floor,pow}=Math,tap=()=>typeof audio!=='undefined'&&audio.tap?audio.tap():null,kept=new Map();let ctx=null,cam=null,at=[0,0,0],breath=0,rest=0;const state={played:0,last:''};T.ready();
