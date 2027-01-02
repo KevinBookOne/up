@@ -145,7 +145,7 @@ const flowerRules=(()=>{
 })();
 // Puts flowers into a level: l: [{x, z, look, turn, side, y: near this height}], each on the floor there.
 function flowerPlant(level,l){
-  return level.flowers=l.map((o,i)=>flowerRules.plant({...o,y:level.floorAt(o.x,o.z,o.y??1.5),seed:i+1}));
+  return level.flowers=l.map((o,i)=>o.wall?flowerWall.plant({...o,...o.wall,seed:i+1}):/* FLOWERWALL: out of a wall: wall: {at, n, F} (flower-wall.js) */flowerRules.plant({...o,y:level.floorAt(o.x,o.z,o.y??1.5),seed:i+1}));
 }
 
 // ---------- the browser side ----------
@@ -156,20 +156,22 @@ function flowerPlant(level,l){
 function flowerBeds(scene,p,fight,level,room){
   const R=flowerRules,V=THREE.Vector3,{sin,cos,min,max,hypot}=Math,list=level.flowers,art=flowerArt(scene,level,list),stats={eaten:0,fed:0,missed:0,hits:0};
   const say=(k,...a)=>{if(typeof audio!=='undefined'&&audio[k])audio[k](...a);};
-  function heard(what,q){const x=q.x-p.x,y=q.y+R.UP-p.y-1.4,z=q.z-p.z,d=hypot(x,y,z);say('flower',what==='bite'?'eat':what,q.look,min(1,1.5/(1+d*.35)),max(-1,min(1,(x*cos(p.yaw)-z*sin(p.yaw))/(d+.5))));}
+  // FLOWERWALL: a place as the flower q has it, in the level's metres (on a floor: the same).
+  const real=(q,a)=>q.wall?flowerWall.back(q,a):a;
+  function heard(what,q){const c=real(q,[q.x,q.y+R.UP,q.z]),x=c[0]-p.x,y=c[1]-p.y-1.4,z=c[2]-p.z,d=hypot(x,y,z);say('flower',what==='bite'?'eat':what,q.look,min(1,1.5/(1+d*.35)),max(-1,min(1,(x*cos(p.yaw)-z*sin(p.yaw))/(d+.5))));}
   const jolt=k=>{if(room.shake)room.shake.k=max(room.shake.k,k);},crystal=()=>typeof game!=='undefined'&&game?game.crystal:null;
   // eaten: null, or {q: by which, t, yaw, pitch}; light: s until it is light again after it.
   let eaten=null,light=0;const way=new V(),from=new V(),hitAt=new V(),sight={origin:from,direction:way};
   // No rock between its head's place and a creature; your chest, or your eyes.
   function clear(q,e){
-    const h=R.place(q),a=e.at;from.set(...h);
+    e=e.real||e;const h=real(q,R.place(q)),a=e.at;from.set(...h);/* FLOWERWALL */
     for(const y of e.me?[a[1],e.eye[1]]:[a[1]]){way.set(a[0]-h[0],y-h[1],a[2]-h[2]);const d=way.length();way.divideScalar(d||1);if(level.rayDistance(sight)>=d-.45)return true;}
     return false;
   }
   function on(what,q,e){
     heard(what,q);
     if(what==='miss'){stats.missed++;if(q.who==='me'&&q.d<R.REACH+1)jolt(.8);}
-    else if(what==='bite'){stats.fed++;e.item.eaten();fight.spark(hitAt.set(...e.at),'flesh',9);}
+    else if(what==='bite'){stats.fed++;e.item.eaten();fight.spark(hitAt.set(...(e.real||e).at)/* FLOWERWALL */,'flesh',9);}
     else if(what==='eat')eat(q);
   }
   function eat(q){
@@ -191,9 +193,9 @@ function flowerBeds(scene,p,fight,level,room){
     if(room.go)room.go(0);else{const s=level.start;Object.assign(p,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,vx:0,vy:0,vz:0,ground:true});}
   }
   function update(dt){
-    const c=crystal(),prey=[{who:'me',me:true,at:R.chest(p),eye:[p.x,p.y+(p.eye||1.68),p.z]}],env={prey,clear,on,free:!eaten&&!(c&&c.bubble)};
+    const c=crystal(),prey=[{who:'me',me:true,at:R.chest(p),eye:[p.x,p.y+(p.eye||1.68),p.z]}],env={prey,clear,on,free:!eaten&&!(level.taken&&level.taken())/* FLOWERWALL: another flower has you */&&!(c&&c.bubble)};
     for(const o of level.prey?level.prey():[]){const a=o.eaten&&!o.still&&o.at;if(a)prey.push({who:o.foe,at:a,eye:a,item:o});}
-    for(const q of list)R.step(q,dt,env);
+    for(const q of list)R.step(q,dt,q.wall?{...env,prey:flowerWall.prey(q,prey)}:env);// FLOWERWALL
     if(eaten){
       // (Where you die of it: until you are at the start again.)
       const e=eaten;e.t+=dt;shake();
@@ -202,7 +204,7 @@ function flowerBeds(scene,p,fight,level,room){
     }else light=max(0,light-dt);
     room.update(dt);
     for(const q of list){
-      const s=eaten?null:R.solid(q,p);if(!s)continue;
+      const s=eaten?null:q.wall?room.climb&&room.climb.active?null:flowerWall.solid(q,p)/* FLOWERWALL: who hangs climbs over its roots */:R.solid(q,p);if(!s)continue;
       const x=p.x,z=p.z,d=hypot(s.x-x,s.z-z),k=min(1,.07/(d||1));p.x+=(s.x-x)*k;p.z+=(s.z-z)*k;if(level.insideBody(p.x,p.y,p.z,p.sliding||p.crouch?1.25:1.8)){p.x=x;p.z=z;}
     }
   }

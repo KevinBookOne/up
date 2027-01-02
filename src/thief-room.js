@@ -1,18 +1,19 @@
 'use strict';
-// THE THIEF BIRD's test room (?level=thief; thief.js): the small walking leg (giant-leg.js, giant-room.js); on its sunny side one bird, its nest over you, and three blue crystals in the rock beside you: only so that there is something to steal (crystal.js: three quick clicks; Q: a bubble). Two are at your belt from the start. Nobody is hurt; when all three are mined they grow again.
-// LIST: the birds, as in any list for thiefBirds; aside in metres round the leg (M: a degree of it), up from the ring at his foot. START: the bearing where one begins; LOOK: which way one looks then, and how far up (degrees). ROCK: the crystals: bearing, height.
-const thiefRoom={M:.1484,LIST:[{u:5.9,v:11.6,loot:1,rest:13,reach:60}],START:52,LOOK:[49,30],ROCK:[[60,1.9],[44,2.3],[66,5.6]],STOCK:2,AGAIN:15,LINE:'A thief: it wants your blue crystals. Shoot at it, and it drops what it has'};
+// THE THIEF BIRD's test room (?level=thief; thief.js): the small walking leg (giant-leg.js, giant-room.js); on its sunny side one bird, its nest over you, and three blue crystals in the rock beside you: only so that there is something to steal (crystal.js: three quick clicks; Q: a bubble). Two are at your belt from the start. Nobody is hurt; when all three are mined they grow again. Dead, a new bird comes to the nest (ANOTHER, s).
+// The way to its nest: STEP, a ledge half way, and REST, the ledge beside the nest: one stands there and takes back what is yours (the leg's own rest there is gone).
+// LIST: the birds, as in any list for thiefBirds; aside in metres round the leg (M: a degree of it), up from the ring at his foot. START: the bearing where one begins: one looks up to the nest. ROCK: the crystals: bearing, height.
+const thiefRoom={M:.1484,LIST:[{u:6.97,v:9.25,loot:1,reach:60}],STEP:{f:53,y:4,w:1.5,d:1.35},REST:{f:37.5,y:8,w:1.6,d:1.4,h:2,cut:true},START:64,ROCK:[[68,1.9],[40,1.8],[70,5.4]],STOCK:2,AGAIN:15,ANOTHER:12,LINE:'A thief: it wants your blue crystals. Three hits, and it is dead'};
 function thiefRoomLevel(){
-  const level=giantLevel(),{deg}=giantLeg,Q=thiefRoom,first=level.stand(Q.START*deg,0,6,11.4).at(.62);
-  first.yaw=Q.LOOK[0]*deg;first.pitch=Q.LOOK[1]*deg;level.LEDGES[level.SPOTS.ring]=first;
+  const Q=thiefRoom,level=giantLevel({shape({LIPS}){for(let i=LIPS.length;i--;)if(LIPS[i].f>10&&LIPS[i].f<62&&LIPS[i].y<14)LIPS.splice(i,1);LIPS.push({...Q.STEP},{...Q.REST});}}),{deg}=giantLeg,first=level.stand(Q.START*deg,0,6,11.4).at(.72);
+  {const n=level.wallAt(Q.LIST[0].u/Q.M,Q.LIST[0].v),x=n.x-first.x,z=n.z-first.z;first.yaw=Math.atan2(-x,-z)-.10;first.pitch=Math.atan2(n.y-first.y-1.68,Math.hypot(x,z))-.16;}level.LEDGES[level.SPOTS.ring]=first;
   level.clusters=Q.ROCK.map(([f,y])=>{const w=level.wallAt(f,y);return {x:w.x,y:w.y,z:w.z,n:w.n,gone:false};});
   // No pick holds in a crystal.
   const surface=level.surface;level.surface=(q,n)=>level.clusters.some(c=>!c.gone&&Math.hypot(q.x-c.x,q.y-c.y,q.z-c.z)<.42)?{kind:'gone',tile:-1,lean:n.y<level.LEANS}:surface(q,n);
-  Object.assign(level,{name:'thief',title:'THIEF BIRD',goal:'Keep your crystals',note:'Test room: a dark bird on the walking giant. It steals one blue crystal from your belt and flies off in a straight line. Shoot, a hit or close beside it: it drops the crystal, and it falls back to you. What it gets away with lies in its nest.',start:first,course:11/* his walk (giant-room.js) */,thornless:true,kit:['crystal'],noCrystals:false,crystalsCount:true,
+  Object.assign(level,{name:'thief',title:'THIEF BIRD',goal:'Keep your crystals',note:'Test room: a dark bird on the walking giant. It flies round you, cries twice, and steals one blue crystal from your belt. Hit it, and it drops the crystal; three hits, and it is dead. What it gets away with lies in its nest: climb up and take it back.',start:first,course:11/* his walk (giant-room.js) */,thornless:true,kit:['crystal'],noCrystals:false,crystalsCount:true,
     demo:(scene,p,fight)=>thiefRoomPlay(giantRoom(scene,p,fight,level),p,level)});
   // In a bubble his moves do nothing to you (as giant-crystals.js).
   const held=()=>{const c=typeof game!=='undefined'&&game?game.crystal:null;return !!c&&!!c.state.bubble&&c.hold.active;},NO=[0,0,0];level.shelter=m=>{const {drag,blow,heave,share}=m;m.drag=()=>held()?NO:drag();m.blow=()=>held()?NO:blow();m.heave=()=>held()?0:heave();m.share=d=>held()?1:share(d);};
-  return thiefBirds(level,Q.LIST,{taught:1e9,place:(q,u,v)=>{const w=level.wallAt(u/Q.M,v);return [w.x,w.y,w.z];},out:(q,u)=>[Math.sin(u/Q.M*deg),0,-Math.cos(u/Q.M*deg)]});
+  return thiefBirds(level,Q.LIST,{taught:1e9,again:Q.ANOTHER,place:(q,u,v)=>{const w=level.wallAt(u/Q.M,v);return [w.x,w.y,w.z];},out:(q,u)=>[Math.sin(u/Q.M*deg),0,-Math.cos(u/Q.M*deg)]});
 }
 function thiefRoomPlay(room,p,level){
   const css=document.createElement('style');css.textContent='#giantList{display:none}';document.head.appendChild(css);

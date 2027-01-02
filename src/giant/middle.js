@@ -14,7 +14,7 @@ const giantMiddle=(world,o)=>{
   const gap=(c,p,w)=>hypot(max(0,c.x-p.x,p.x-c.x-w),max(0,c.y-p.y,p.y-c.y-w),max(0,c.z-p.z,p.z-c.z-w)),p=new V3(),SCALE=new M4().makeScale(.1,.1,.1);
   if(cubes.fast)fast=giantFast.middle({world,top,vertex:mat.vertexShader,frag:mat.fragmentShader,uniforms:own,of:cubes.S.of});   // FAST
   function show(c,r){
-    if(fast){fast.add(c,r);c.mesh=c.fast;S.tris+=r.idx.length/3;if(S.meadow&&c.level===3)S.meadow.sow(c,r,c.part,true);return;}   // FAST
+    if(fast){if(!fast.add(c,r))return false;/* ROWS */c.mesh=c.fast;S.tris+=r.idx.length/3;if(S.meadow&&c.level===3)S.meadow.sow(c,r,c.part,true);return;}   // FAST
     const g=new THREE.BufferGeometry(),a=(n,v,k)=>g.setAttribute(n,new THREE.BufferAttribute(v,k));a('position',r.pos,3);a('normal',r.nor,3);a('base',r.base,3);a('gap',r.gap,1);a('info',r.info,4);g.setIndex(new THREE.BufferAttribute(r.idx,1));g.boundingSphere=new THREE.Sphere(new V3(1,1,1).multiplyScalar(c.w/2),c.w*.87+9);
     const m=new THREE.Mesh(g,mat),h=giant.uniforms.home.value[c.part],spot=new V3(h.x+c.x/10,h.y+c.y/10,h.z+c.z/10);m.matrixAutoUpdate=false;m.renderOrder=-1;
     m.onBeforeRender=()=>{const s=c.q.shown;own.ring.value.set(c.i?max(cubes.S.shown[2],s[0]):cubes.S.shown[2],s[c.i],c.level,c.i?14:9);own.spot.value.copy(spot);own.lie.value=max(s[0],s[1],1);own.bone.value=c.part;mat.uniformsNeedUpdate=true;};
@@ -24,17 +24,21 @@ const giantMiddle=(world,o)=>{
   function ask(c){if(fast&&index.bits){const f=index.bits(c.part,[c.x,c.y,c.z],c.w,K.round(c.level)),turn=c.turn;c.state=1;S.waiting++;giantFast.later(until=>{if(c.turn!==turn){S.waiting--;return true;}const q=f(until);if(!q)return false;S.waiting--;c.state=0;made(c,q);return true;},null,!c.first);return;}/* FAST */
     made(c,index.about(c.part,[c.x,c.y,c.z],c.w,K.round(c.level)));}
   function made(c,q){const w=c.w,at=[c.x,c.y,c.z];S.asked++;if(!q.T||!q.T.length){c.state=2;return;}c.state=1;S.waiting++;const turn=c.turn;
-    builders.build({level:c.level,at,home:o.home[c.part],T:q.T,deep:q.deep,sheets:q.sheets,limbs:null,metal:null,wall:o.wall?o.wall(c.part,at,w):null/* JOURNEY */},r=>{S.waiting--;if(c.turn!==turn)return;c.state=2;S.made++;if(r.V)show(c,r);},c.first);}
+    builders.build({level:c.level,at,home:o.home[c.part],T:q.T,deep:q.deep,sheets:q.sheets,limbs:null,metal:null,wall:o.wall?o.wall(c.part,at,w):null/* JOURNEY */},r=>{S.waiting--;if(c.turn!==turn)return;c.state=2;S.made++;if(r.V&&show(c,r)===false&&!(yields(c)&&show(c,r)!==false)){c.state=0;c.no=performance.now()+WAITS;}},c.first);}
+  // ROWS: no row is free on the card: the farthest one that is shown gives its own to c, if it is farther than c; else c waits. Whoever waits is asked for again after WAITS ms; till then the far body stays where it is missing (view: miss). e: metres from your eyes at the last look.
+  const WAITS=2000,rank=c=>c.e*(c.i?.5:1);function yields(c){let b=null,d=rank(c);for(const q of list)for(const m of q.cubes)for(const k of m.values())if(k.mesh&&rank(k)>d){d=rank(k);b=k;}if(!b)return false;hide(b);b.no=performance.now()+WAITS;return true;}
   let look=0,wanted=[],stood=null;
   // Once a picture, after he stands as he does (scene.js: moved). eye: your eyes in his world; near: giantNear; dt.
   function view(eye,near,dt){
+    // ROWS: eyes that are nowhere (not a number) are not far from anything: every cube of all of him was asked for, and none ever given back.
+    if(!Number.isFinite(eye.x+eye.y+eye.z))return;
     // (Stood somewhere else, or on another part: what is missing is looked for at once: until then the far body would be cut away as wide as at the old place: a hole.)
     const spot=near.S.on+','+(near.S.puts||0);if(spot!==stood){stood=spot;look=0;}
-    look-=dt;const again=look<=0;if(again){look=.3;wanted=[];}
+    look-=dt;const again=look<=0,now=performance.now();if(again){look=.3;wanted=[];}
     for(const q of list){if(fast&&!again&&!q.near)continue;/* FAST */
       q.at.multiplyMatrices(giant.group.matrixWorld,giant.uniforms.joints.value[q.n]).multiply(SCALE);
       if(again){q.back.copy(q.at).invert();p.copy(eye).applyMatrix4(q.back);const d=hypot(max(0,q.lo.x-p.x,p.x-q.hi.x),max(0,q.lo.y-p.y,p.y-q.hi.y),max(0,q.lo.z-p.z,p.z-q.hi.z));q.near=d<OUT[1]+KEEP[1];
-        LEVELS.forEach((l,i)=>{q.far[i]=OUT[i];q.miss[i].length=0;if(d>OUT[i]+KEEP[i]&&!q.live)return;for(const c of q.cubes[i].values()){const e=gap(c,p,c.w);if(e>OUT[i]+KEEP[i]){if(c.state)hide(c);continue;}if(c.state===2)continue;q.miss[i].push(c);if(e>OUT[i])continue;c.q=q;if(e<q.far[i])q.far[i]=e;if(!c.state)wanted.push([e*(i?.5:1),c]);}});q.live=q.near;}
+        LEVELS.forEach((l,i)=>{q.far[i]=OUT[i];q.miss[i].length=0;if(d>OUT[i]+KEEP[i]&&!q.live)return;for(const c of q.cubes[i].values()){const e=c.e=gap(c,p,c.w);if(e>OUT[i]+KEEP[i]){if(c.state)hide(c);continue;}if(c.state===2)continue;q.miss[i].push(c);if(e>OUT[i])continue;c.q=q;if(e<q.far[i])q.far[i]=e;if(!c.state&&!(c.no>now)/* ROWS */)wanted.push([e*(i?.5:1),c]);}});q.live=q.near;}
       const near2=cubes.S.of(q.n)[2];
       // (While pieces of it are missing: how near they are is seen anew in every picture: he moves. Also those up to KEEP beyond OUT: until the next look nothing comes nearer by more.)
       if(q.near&&!again&&(q.miss[0].length||q.miss[1].length)){p.copy(eye).applyMatrix4(M.copy(q.at).invert());for(let i=0;i<2;i++){let d=OUT[i];for(const c of q.miss[i])if(c.state!==2)d=min(d,gap(c,p,c.w));q.far[i]=d;}}

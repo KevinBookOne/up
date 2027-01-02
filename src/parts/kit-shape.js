@@ -169,7 +169,7 @@ function partShape(room,say=()=>{}){
 // The wall's face lies at z 0 (nowhere farther out, up to .8 m farther in), its ledges stand out of it. wall: {x0,x1,y0,y1, holes:[{x0,x1,y0,y1,d}], smooth:[{x0,x1,y0,y1}], rough:[..]}: rectangles, d: how deep; calm: 0..1: so much flatter; rough given: only there a pick holds in the wall (not on ledges, they always do).
 function partRock(room){
   const {min,max,abs,hypot}=Math,W={x0:-12,x1:12,y1:24,holes:[],smooth:[],...room.wall},ledges=room.ledges||[],forms=edgeRock.forms({size:4.4,out:.42,tilt:.10,soft:1.35,seed:room.seed||9}),noise=caveNoise(777);
-  const low=min(0,...ledges.map(q=>q.y-(q.h||1))),far=max(1.4,...ledges.map(q=>q.z+q.d/2)),deep=max(0,...W.holes.map(q=>q.d||2)),y0=W.y0??low-9;
+  const low=min(0,...ledges.map(q=>q.y-(q.h||1))),far=max(1.4,...ledges.map(q=>q.z+q.d/2)),deep=max(room.carve?room.carve.deep:0/* SECRET: a way inside the rock */,...W.holes.map(q=>q.d||2)),y0=W.y0??low-9;
   const box={x0:W.x0-3,x1:W.x1+3,y0,y1:W.y1+5,z0:-deep-1.6,z1:far+1.2,cell:.25};for(const k of ['x','y','z'])box[k+'1']=box[k+'0']+Math.ceil((box[k+'1']-box[k+'0'])/box.cell)*box.cell;
   const B=(x,y,z,a,b,c,r)=>{const u=abs(x)-a+r,v=abs(y)-b+r,w=abs(z)-c+r;return hypot(max(u,0),max(v,0),max(w,0))+min(0,max(u,v,w))-r;};
   // sunk: how far inside of what is dressed smooth (m), less than 0: outside. wild: how much of the rock's own faces there is: smooth parts are flat.
@@ -183,6 +183,7 @@ function partRock(room){
     for(const l of L){const e=B(x-l.x,y-l.y+l.h/2,z-l.z,l.a,l.h/2,l.c,min(.3,l.h*.3));if(e<d+.6){
       // (Under its slab it is rough, stands back a little, and runs back into the wall.)
       const under=(l.y-l.h-y+.62*l.h*max(0,min(1,(z-.2)/max(.6,l.z+l.c-.2))))*.85,g=e<1.2&&e>-1.2?max(e,under,y-l.y+.02)+.10+.07*noise(x*1.1,y*1.2,z*1.1)+.03*noise(x*2.7,y*2.7,z*2.7):e;if(g<d)d=g;const t=slab(l,x,y,z);if(t<d)d=t;}}
+    if(room.carve&&d<1.3){const e=-room.carve(x,y,z);if(e>d)d=e;}// SECRET
     return d;
   }
   // (The grid is coarse: near a slab the slab itself counts.)
@@ -190,7 +191,7 @@ function partRock(room){
   let G=null;const field=()=>G||(G=caveField(y=>(x,z)=>F(x,y,z),box));
   const at=(x,y,z)=>x>box.x0&&x<box.x1&&y>box.y0&&y<box.y1&&z>box.z0&&z<box.z1?fine(x,y,z,field().at(x,y,z)):z>=box.z1?max(z-far,1):F(x,y,z);
   // Smooth there: no pick holds.
-  const slick=(x,y,z,wide=0)=>{if(z>.35||ledges.some(q=>abs(x-q.x)<q.w/2+.1&&y<q.y+.1&&y>q.y-(q.h||1)-.1&&z>.08))return false;return sunk(x,y)>=-wide;};
+  const slick=(x,y,z,wide=0)=>{if(z>.35||room.carve&&z<-.9/* SECRET: inside, all holds */||ledges.some(q=>abs(x-q.x)<q.w/2+.1&&y<q.y+.1&&y>q.y-(q.h||1)-.1&&z>.08))return false;return sunk(x,y)>=-wide;};
   return {F,at,face,forms,slick,sunk,box,W,far,ledges,get field(){return field();}};
 }
 if(typeof module!=='undefined')module.exports={partForms,partShape,partRock,partRooms};

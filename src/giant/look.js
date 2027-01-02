@@ -32,7 +32,7 @@ const giantCubes=(world,scene,shared)=>{
   const all=new Set(),group=new THREE.Group(),shades=new THREE.Scene();scene.add(group);
   const S={shown:[0,0,0],bad,tris:0,tufts:null,meadow:null},fast=typeof giantFast!=='undefined'&&giantFast.on?giantFast.cubes({world,U,S,wide:K.wide,vertex,frag,masks,group,shades}):null;/* FAST */   // tufts: giantTufts, what grows on the finest cubes
   function show(c){
-    if(fast){const r=c.data,keep={pos:r.pos,nor:r.nor,info:r.info};fast.show(c,r);c.mesh=c.fast;all.add(c);S.tris+=r.idx.length/3;if(c.level===0&&S.tufts)S.tufts.grow(c,keep,true);else if(S.meadow)S.meadow.sow(c,keep,c.part,true);return;}   // FAST
+    if(fast){const r=c.data,keep={pos:r.pos,nor:r.nor,info:r.info};if(fast.show(c,r)===false)return false;/* ROWS: no row free */c.mesh=c.fast;all.add(c);S.tris+=r.idx.length/3;if(c.level===0&&S.tufts)S.tufts.grow(c,keep,true);else if(S.meadow)S.meadow.sow(c,keep,c.part,true);return;}   // FAST
     const g=new THREE.BufferGeometry(),r=c.data,a=(n,v,k)=>g.setAttribute(n,new THREE.BufferAttribute(v,k));a('position',r.pos,3);a('normal',r.nor,3);a('base',r.base,3);a('gap',r.gap,1);a('info',r.info,4);g.setIndex(new THREE.BufferAttribute(r.idx,1));
     g.boundingSphere=new THREE.Sphere(new V3(1,1,1).multiplyScalar(K.wide(c.level)/2),K.wide(c.level)*.9+3);
     const m=new THREE.Mesh(g,mat),h=giant.uniforms.home.value[c.part],spot=new V3(h.x+c.x/10,h.y+c.y/10,h.z+c.z/10);m.matrixAutoUpdate=false;

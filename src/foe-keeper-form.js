@@ -1,8 +1,8 @@
 'use strict';
 // THE LEDGE KEEPER'S BODY (foe-keeper.js), pure (Node-tested): worn stone, held together with iron. Each piece is a solid given as metres to its skin, in its own metres, made into triangles once (solid()).
-// BONES: 0 hips, 1 chest, 2 head, 3 4 upper arms (left, right), 5 6 forearms with the hands, 7 8 thighs, 9 10 shins, 11 12 feet, 13 his iron bar. Arms and legs hang down (-y) from their joint. LEG, ARM: how long the pieces are.
+// BONES: 0 hips, 1 chest, 2 head, 3 4 upper arms (left, right), 5 6 forearms with the hands, 7 8 thighs, 9 10 shins, 11 12 feet, 13 his shield (0: the middle of its foot; its face looks along +z). Arms and legs hang down (-y) from their joint. LEG, ARM: how long the pieces are.
 const keeperForm=(()=>{
-  const {imul,sin,cos,abs,min,max,hypot,floor,sqrt,exp,PI}=Math,THIGH=.40,SHIN=.40,UPPER=.35,FORE=.33,ANKLE=.115,HIP=.145,BAR=.92;
+  const {imul,sin,cos,abs,min,max,hypot,floor,sqrt,exp,PI}=Math,THIGH=.40,SHIN=.40,UPPER=.35,FORE=.33,ANKLE=.115,HIP=.145,WIDTH=.633,HIGH=2.16,GRIP=[.02,1.18,-.20],EDGE=[.42,1.24,-.24];
   const STONE=0,IRON=1,EYE=2,CLOTH=3;
   const hash=(x,y,z)=>{let h=imul(x,374761393)^imul(y,668265263)^imul(z,1274126177);h=imul(h^h>>>13,1103515245);return ((h^h>>>16)>>>0)/4294967296;};
   function noise(x,y,z){const i=floor(x),j=floor(y),k=floor(z);let u=x-i,v=y-j,w=z-k;u=u*u*(3-2*u);v=v*v*(3-2*v);w=w*w*(3-2*w);const L=(a,b,t)=>a+(b-a)*t,h=hash;return L(L(L(h(i,j,k),h(i+1,j,k),u),L(h(i,j+1,k),h(i+1,j+1,k),u),v),L(L(h(i,j,k+1),h(i+1,j,k+1),u),L(h(i,j+1,k+1),h(i+1,j+1,k+1),u),v),w)*2-1;}
@@ -40,11 +40,12 @@ const keeperForm=(()=>{
     else{const [a,b]=tilt(o-.01,y-.03,.24);let e=max(box(a,b,z,.140,.090,.160,.07),o-.045+.05*noise(y*12,z*12,3));d=min(d,e+worn(x,y,z,29));d=both(d,pole(x-.075*s,y+.02,z,.024,.115,.006),IRON);d=both(d,box(x-.085*s,y-.045,z,.055,.014,.020,.006),IRON);}
     d=both(d,max(abs(y+.215)-.028,hypot(x,z)-.110,.075-hypot(x,z)),IRON);return d;}});
   P[3]=upper(-1,false);P[4]=upper(1,true);
-  // The forearm, an iron cuff; the hand, closed round the bar (which goes through it along x).
-  const fore=s=>({box:[-.17,-FORE-.15,-.17,.17,.13,.17],s:.0225,f(x,y,z){who=STONE;const k=min(1,max(0,-y/FORE));let d=smin(box(x,y+FORE*.45,z,.082+.022*sin(PI*min(1,k*1.2)),FORE*.5,.085+.020*sin(PI*min(1,k*1.2)),.045),ball(x,y,z,.090,.085,.092),.04)+worn(x,y,z,33+s);
-    const q=y+FORE+.015;let h=box(x,q,z,.082,.080,.082,.035);for(const c of [-.054,-.018,.018,.054])h=min(h,box(x-c,q+.012,z-.040,.0165,.060,.058,.015));h=max(h,.006-abs(abs(x)-.036)*.0-(9));d=min(d,h+worn(x,y,z,36,.6));d=min(d,box(x+.05*s,q-.005,z+.075,.030,.050,.022,.018)+.004*noise(x*20,y*20,z*20));
+  // The forearm, an iron cuff; the left hand, closed round the grip of his shield (which goes through it along x); the right one is open: four thick fingers, a thumb: it grabs.
+  const fore=(s,grabs)=>({box:grabs?[-.19,-FORE-.30,-.19,.19,.13,.19]:[-.17,-FORE-.15,-.17,.17,.13,.17],s:.0225,f(x,y,z){who=STONE;const k=min(1,max(0,-y/FORE));let d=smin(box(x,y+FORE*.45,z,.082+.022*sin(PI*min(1,k*1.2)),FORE*.5,.085+.020*sin(PI*min(1,k*1.2)),.045),ball(x,y,z,.090,.085,.092),.04)+worn(x,y,z,33+s);
+    const q=y+FORE+.015;if(grabs){let h=box(x,q+.02,z-.01,.092,.085,.048,.03);for(const c of [-.072,-.024,.024,.072])h=min(h,smin(box(x-c*1.15,q+.135,z-.012-.05*(q+.10),.0195,.062,.026,.014),box(x-c*1.25,q+.205-.006*abs(c)*9,z-.050-.55*max(0,-q-.18),.0175,.048,.023,.013),.012));{const [a,b]=tilt(x+.11,q+.03,-.55);h=min(h,box(a,b,z-.035,.024,.070,.027,.016));}d=min(d,h+worn(x,y,z,38,.5));}
+    else{let h=box(x,q,z,.082,.080,.082,.035);for(const c of [-.054,-.018,.018,.054])h=min(h,box(x-c,q+.012,z-.040,.0165,.060,.058,.015));h=max(h,.006-abs(abs(x)-.036)*.0-(9));d=min(d,h+worn(x,y,z,36,.6));d=min(d,box(x+.05*s,q-.005,z+.075,.030,.050,.022,.018)+.004*noise(x*20,y*20,z*20));}
     for(const [a,h] of [[.115,.034],[.205,.022]])d=both(d,max(abs(y+a)-h,box(x,0,z,.122-.05*a,1,.122-.05*a,.055),-box(x,0,z,.08,2,.08,.05)),IRON);return d;}});
-  P[5]=fore(-1);P[6]=fore(1);
+  P[5]=fore(-1);P[6]=fore(1,true);
   const thigh=s=>({box:[-.19,-THIGH-.12,-.20,.19,.15,.20],s:.027,f(x,y,z){who=STONE;const k=min(1,max(0,-y/THIGH));let d=box(x,y+THIGH*.48,z,.120-.022*k,THIGH*.56,.130-.025*k,.055)+worn(x,y,z,40+s);return both(smin(d,ball(x,y+THIGH,z-.02,.098,.095,.105),.04),box(x,y+THIGH-.005,z-.098,.066,.060,.028,.022)+.003*noise(x*25,y*25,z*25),IRON);}});
   P[7]=thigh(-1);P[8]=thigh(1);
   const shin=s=>({box:[-.18,-SHIN-.06,-.19,.18,.12,.19],s:.026,f(x,y,z){who=STONE;const k=min(1,max(0,-y/SHIN));let d=box(x,y+SHIN*.50,z+.014*sin(PI*k),.094+.024*sin(PI*min(1,k*1.15)),SHIN*.54,.098+.030*sin(PI*min(1,k*1.15)),.05)+worn(x,y,z,50+s);
@@ -53,8 +54,18 @@ const keeperForm=(()=>{
   // The foot: 0 its ankle; the sole lies ANKLE under it.
   const foot=s=>({box:[-.18,-ANKLE-.03,-.21,.18,.11,.34],s:.025,f(x,y,z){who=STONE;let d=box(x,y+.045-.02*max(0,-z)*0,z-.060,.128-.05*max(0,-z)*2,.070,.205,.045);d=max(d,(y-.035)*.92+(z-.06)*.40);d=smin(d,box(x,y,z,.090,.075,.095,.045),.05);for(const c of [-.043,.043])d=max(d,.004-hypot(x-c,max(0,.13-z),max(0,-y-.08))*1.0);d+=worn(x,y,z,60+s,.7);d=max(d,-y-ANKLE);return both(d,max(box(x,y+.045,z-.215,.134,.062,.060,.03),-y-ANKLE),IRON);}});
   P[11]=foot(-1);P[12]=foot(1);
-  // His bar, along x: as long as a man, one end bent and torn, rings on it.
-  P[13]={box:[-BAR-.06,-.12,-.09,BAR+.06,.12,.09],s:.0195,f(x,y,z){who=IRON;const b=.055*max(0,x-.55)**2*9*.25,q=hypot(y-b,z);let d=max(q-.031-.004*noise(x*9,1,2),abs(x)-BAR+.03*noise(y*30,z*30,5));for(const [a,w,r] of [[-.86,.055,.052],[-.62,.020,.043],[.62,.020,.043],[.80,.030,.047]])d=min(d,max(abs(x-a)-w,hypot(y-.055*max(0,a-.55)**2*2.25,z)-r));return d+.002*noise(x*30,y*30,z*30);}};
+  // HIS SHIELD, as the owner drew it: pointed below, above two shallow curves that meet in a small point; stone, an old rim of iron, a band across, one down; on it the worn sign of the giant's watch: a ring, a stroke down through it, three short ones under it; a corner broken off. Behind: two straps of iron, a grip. (Its outline: foe-keeper.js, in the metres of this form.)
+  const K=1/keeperRules.SIZE,rim_=(x,y)=>keeperRules.outline(x/K,y/K)*K;
+  P[13]={box:[-.72,-.07,-.25,.72,2.25,.17],s:.0305,f(x,y,z){who=STONE;const bow=.06*(1-(x/WIDTH)**2),Z=z-bow+.035,side=rim_(x,y),half=.052,r_=.03;
+    let d;{const a=side+r_,b=abs(Z)-half+r_;d=min(max(a,b),0)+hypot(max(a,0),max(b,0))-r_;}if(d>.11&&z>-.05)return d;
+    // (The sign, cut into it, half washed away.)
+    if(Z>0){const v=y-1.26,r=hypot(x,v),w=.45+.55*max(0,min(1,.6+1.2*noise(x*3+5,y*3,2)));let s=min(abs(r-.30)-.026,max(abs(x)-.024,abs(v)-.46));for(const a of [-.15,0,.15])s=min(s,max(abs(x-a)-.022,abs(v+.64)-.085));d=max(d,min(Z-half+.028*w,-s));d=min(d,max(side,abs(Z)-half+.028*w));}
+    d+=worn(x,y,z,71,1.1);d=cut(d,x,y,z,[[.60,2.06,.03,.7,.8,.15],[-.60,1.52,.06,-.9,.1,.5],[-.36,.42,.03,-.8,-.5,.4]]);
+    // (Rim and bands, rust; here and there a piece of the rim is gone.)
+    if(noise(x*2.2+9,y*2.2,1)<.42)d=both(d,max(abs(side+.032)-.036,abs(Z)-half-.016)+.003*noise(x*25,y*25,z*25),IRON);
+    d=both(d,max(abs(y-1.74-.02*x)-.042,side+.02,abs(Z-half)-.018)+.003*noise(x*25,y*25,z*25),IRON);for(const a of [-.48,-.24,0,.24,.48])d=both(d,ball(x-a,y-1.74-.02*a,Z-half-.018,.024,.024,.019),IRON);
+    // (Behind: the straps, the grip.)
+    for(const a of [-.30,.22])d=both(d,box(x-a,y-1.25,Z+half+.008,.030,.55,.016,.006),IRON);return both(d,min(box(x-GRIP[0],y-GRIP[1],z-GRIP[2],.20,.022,.022,.012),box(x-GRIP[0]-.18,y-GRIP[1],z+.13,.020,.022,.075,.01),box(x-GRIP[0]+.18,y-GRIP[1],z+.13,.020,.022,.075,.01)),IRON);}};
   // ---------- triangles: one corner in each cell the skin goes through ----------
   function net(p){
     const [x0,y0,z0,x1,y1,z1]=p.box,s=p.s,nx=Math.ceil((x1-x0)/s)+1,ny=Math.ceil((y1-y0)/s)+1,nz=Math.ceil((z1-z0)/s)+1,D=new Float32Array(nx*ny*nz),at=(i,j,k)=>(k*ny+j)*nx+i,ids=new Int32Array(nx*ny*nz).fill(-1),pos=[],idx=[];
@@ -74,5 +85,5 @@ const keeperForm=(()=>{
       pos.push(x,y,z);nor.push(a,c,g);how.push(k,max(.12,open),max(-1,min(1,(v-.35)*.8)));bone.push(b);}for(const i of m.idx)idx.push(o+i);});
     return made={pos:new Float32Array(pos),nor:new Float32Array(nor),how:new Float32Array(how),bone:new Float32Array(bone),idx:new Uint32Array(idx)};
   }
-  return {THIGH,SHIN,UPPER,FORE,ANKLE,HIP,BAR,BONES:P.length,PARTS:P,noise,solid};
+  return {THIGH,SHIN,UPPER,FORE,ANKLE,HIP,WIDTH,HIGH,GRIP,EDGE,BONES:P.length,PARTS:P,noise,solid};
 })();

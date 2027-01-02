@@ -151,6 +151,6 @@ veteranPart.shoulder=(()=>{
   // (early: a trunk as thick as a house lay in his old rock just here: where one now climbs its bark would still be seen on the bare rock, as a dark square under the great roof. Its pieces in the wound are left out.)
   const early=()=>{if(typeof giantRoots==='undefined')return;const was=giantRoots.limbs,gone=(x,y,z)=>{const u=x*wall.s[0]+z*wall.s[1],w=x*wall.n[0]+z*wall.n[1];if(Math.abs(u-X)>42||v0(y))return false;const K=journeyRock.at(wall);return K.shut(u,y)<1&&Math.abs(w-K.base(u,y))<16;},v0=y=>y<Y-13||y>Y+144;
     giantRoots.limbs=(part,...a)=>{const l=was(part,...a);if(!l||part!==wall.part)return l;const o=[];for(let i=0;i<l.length;i+=8){const P=[...l.slice(i,i+8)];if(![0,.5,1].some(k=>gone(P[0]+(P[4]-P[0])*k,P[1]+(P[5]-P[1])*k,P[2]+(P[6]-P[2])*k)))o.push(...P);}return o.length?new Float32Array(o):null;};};
-  Object.defineProperty(wall,'hang',{value:hang});Object.defineProperty(wall,'early',{value:early});return [wall];
+  Object.defineProperty(wall,'hang',{value:hang});Object.defineProperty(wall,'before',{value:q=>towerLight.before(q)});/* JERKS: veteran-frame-play.js: open */Object.defineProperty(wall,'early',{value:early});return [wall];
 })();
 if(typeof module!=='undefined')module.exports={veteranPart};

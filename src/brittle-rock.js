@@ -6,7 +6,7 @@
 const brittleRules={W:1.7,H:2.0,OUT:.24,FILL:1.5,ROOF:1.2,P:2.6,MOST:44,PIECE:[.10,.75],G:15,LIFE:7,COMES:1.6,NEAR:5,RUN:.045};
 // o: {at, out, w, h, seed, rims: how high his rock stands round about it (m), or nothing: even}. F(x, y, z, most): metres to it. burst([x, y, z]): the blast; step(dt, {rock(x, y, z), clear(F)}); S.state: 'whole' 'bursts' 'gone' 'comes'. pieces: {a, b: their middle on its face, r: how large, poly: their outline, p, q: where each is now (place, quaternion)}. events: 'bursts', 'falls' {at}, 'whole'.
 function brittlePlug(o){
-  const R=brittleRules,{abs,min,max,hypot,pow,sqrt,sin,cos,exp,PI}=Math,w=o.w||R.W,h=o.h||R.H,out=o.out,side=[out[2],0,-out[0]],at=o.at;let seed=(o.seed||5)*7919+29;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),A=(a,b)=>a+(b-a)*rnd();
+  const R=o.rules?{...brittleRules,...o.rules}:brittleRules/* SECRET: a door has its own numbers */,{abs,min,max,hypot,pow,sqrt,sin,cos,exp,PI}=Math,w=o.w||R.W,h=o.h||R.H,out=o.out,side=[out[2],0,-out[0]],at=o.at;let seed=(o.seed||5)*7919+29;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),A=(a,b)=>a+(b-a)*rnd();
   // Its outline: 0 in the middle .. 1 at its rim; front: how far it stands out there.
   const g=(a,b)=>pow(pow(abs(a/w),R.P)+pow(abs(b/h),R.P),1/R.P),rims=o.rims||[0],flat=rims.reduce((a,b)=>a+b,0)/rims.length,
     // (At its rim it is as high as his rock there: rims: that, round about, from its right side on; so it lies in the wall, not on it.)
@@ -25,7 +25,7 @@ function brittlePlug(o){
     const m=mid(l);let xx=0,xy=0,yy=0;for(const p of l){const x=p[0]-m[0],y=p[1]-m[1];xx+=x*x;xy+=x*y;yy+=y*y;}const long=.5*Math.atan2(2*xy,xx-yy),g=long+A(-.62,.62),n=[cos(g),sin(g)],half=sqrt(max(xx,yy)/l.length),o=[m[0]+n[0]*A(-.5,.5)*half,m[1]+n[1]*A(-.5,.5)*half],r=[[],[]];
     for(let j=0;j<l.length;j++){const p=l[j],q=l[(j+1)%l.length],d=(p[0]-o[0])*n[0]+(p[1]-o[1])*n[1],e=(q[0]-o[0])*n[0]+(q[1]-o[1])*n[1];r[d<=0?0:1].push(p);if(d<=0!==e<=0){const t=d/(d-e),x=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];r[0].push(x);r[1].push(x);}}return r;
   }
-  const rim=Array.from({length:52},(_,j)=>{const t=j/52*2*PI,c=cos(t),s=sin(t),q=1/pow(pow(abs(c/w),R.P)+pow(abs(s/h),R.P),1/R.P),e=1-.05*rnd()-.07*abs(sin(t*5+(o.seed||5)));return [c*q*e,s*q*e];}),want=()=>R.PIECE[0]+(R.PIECE[1]-R.PIECE[0])*rnd()**1.5;let parts=[{l:rim,want:0}];
+  const rim=Array.from({length:52},(_,j)=>{const t=j/52*2*PI,c=cos(t),s=sin(t),q=1/pow(pow(abs(c/w),R.P)+pow(abs(s/h),R.P),1/R.P),e=o.rag?o.rag(t)/* SECRET: as ragged as it wants */:1-.05*rnd()-.07*abs(sin(t*5+(o.seed||5)));return [c*q*e,s*q*e];}),want=()=>R.PIECE[0]+(R.PIECE[1]-R.PIECE[0])*rnd()**1.5;let parts=[{l:rim,want:0}];
   while(parts.length<R.MOST){let b=null;for(const q of parts){const a=area(q.l)/max(q.want,.05);if(area(q.l)>q.want&&(!b||a>b.a))b={q,a};}if(!b)break;parts=parts.filter(q=>q!==b.q);for(const l of split(b.q.l))if(l.length>2)parts.push({l,want:want()});}
   const pieces=parts.map(({l},i)=>{l=l.filter((p,j)=>{const q=l[(j+1)%l.length];return hypot(p[0]-q[0],p[1]-q[1])>.025;});const [x,y]=mid(l.length?l:[[0,0]]),r=l.reduce((m,p)=>max(m,hypot(p[0]-x,p[1]-y)),0);
     return {i,a:x,b:y,r,poly:l,deep:A(.30,.62),lift:A(-.10,.09),lean:[A(-.20,.20),A(-.20,.20)],crack:A(.009,.036),p:[0,0,0],q:[0,0,0,1],v:[0,0,0],w:[0,0,0],wait:0,t:0,on:true};}).filter(q=>q.poly.length>2&&q.r>.06);pieces.forEach((q,i)=>q.i=i);
@@ -103,12 +103,13 @@ function brittleForm(P){
       F=(a,b)=>{let h=.09;for(const [x,y,o] of planes)h=min(h,o+x*(a-c[0])+y*(b-c[1]));return P.front(a,b)+q.lift+max(-.16,h)+q.lean[0]*.5*(a-c[0])+q.lean[1]*.5*(b-c[1])+.14*(noise(a*1.3+4,b*1.3,seed)-.5)+.035*(noise(a*4.7,b*4.7+9,seed+i)-.5);},way=(a,b)=>{const e=.022;return unit([F(a-e,b)-F(a+e,b),F(a,b-e)-F(a,b+e),2*e]);};
     // Its outline in finer steps, a little crooked.
     const l=[];q.poly.forEach((p,j)=>{const e=q.poly[(j+1)%q.poly.length],d=hypot(e[0]-p[0],e[1]-p[1]),n=max(1,Math.round(d/.13));for(let k=0;k<n;k++){const t=k/n;l.push(bend([p[0]+(e[0]-p[0])*t,p[1]+(e[1]-p[1])*t]));}});
+    const ccw=l.reduce((s,p,j)=>{const e=l[(j+1)%l.length];return s+p[0]*e[1]-e[0]*p[1];},0)>0;/* SECRET: every face is wound so that one sees it from outside: a look may leave out the inner sides */
     const n=l.length,ring=(k,dc,rough,cav)=>l.map((p,j)=>{const x=c[0]+(p[0]-c[0])*k,y=c[1]+(p[1]-c[1])*k,w=rough*(hash(i*31+j,k*7,seed)-.5);return [x+w,y+w*.7,F(x,y)+dc+w*.6,cav];}),gap=1-q.crack/max(.1,q.r),R=[ring(gap,-q.deep,.05,.05),ring(gap*1.0,-.16,.03,.12),ring(gap,-.045,.022,.45),ring(gap-.045/max(.12,q.r),-.002,.018,1),ring(.84,0,.012,1),ring(.62,0,.02,1),ring(.38,0,.02,1),ring(.17,0,.01,1)],mid=[...c,F(...c),1],pos=[...R.flat(),mid];
     // Each face its own way out: broken, not melted.
-    const tri=(a,b,d)=>{const A=pos[a],B=pos[b],D=pos[d],m=unit(cross(sub(B.slice(0,3),A.slice(0,3)),sub(D.slice(0,3),A.slice(0,3)))),cx=(A[0]+B[0]+D[0])/3-c[0],cy=(A[1]+B[1]+D[1])/3-c[1],s=m[2]*1.0+(cx*m[0]+cy*m[1])*2>=0?1:-1,w=m.map(x=>x*s),top=min(a,b,d)>=3*n;o.I.push(...[A,B,D].map(p=>v(p.slice(0,3),top?way(p[0],p[1]):w,[i,p[3],hash(i,3,seed),hash(a+i*77,b,2)])));};
+    const tri=(a,b,d,turn=false)=>{const die=hash(a+i*77,b,2);if(ccw===turn)[b,d]=[d,b];const A=pos[a],B=pos[b],D=pos[d],m=unit(cross(sub(B.slice(0,3),A.slice(0,3)),sub(D.slice(0,3),A.slice(0,3)))),cx=(A[0]+B[0]+D[0])/3-c[0],cy=(A[1]+B[1]+D[1])/3-c[1],s=m[2]*1.0+(cx*m[0]+cy*m[1])*2>=0?1:-1,w=m.map(x=>x*s),top=min(a,b,d)>=3*n;o.I.push(...[A,B,D].map(p=>v(p.slice(0,3),top?way(p[0],p[1]):w,[i,p[3],hash(i,3,seed),die])));};
     for(let r=1;r<R.length;r++)for(let j=0;j<n;j++){const e=(j+1)%n,a=(r-1)*n;tri(a+j,a+e,a+n+e);tri(a+j,a+n+e,a+n+j);}const a=(R.length-1)*n;for(let j=0;j<n;j++)tri(a+j,a+(j+1)%n,R.length*n);
     // (Its back: a blunt point.)
-    const b=pos.push([...c,F(...c)-q.deep-.18,.05])-1;for(let j=0;j<n;j++)tri(j,(j+1)%n,b);
+    const b=pos.push([...c,F(...c)-q.deep-.18,.05])-1;for(let j=0;j<n;j++)tri(j,(j+1)%n,b,true);
   });return o;
 }
 function brittleArt(scene,P,light,level){

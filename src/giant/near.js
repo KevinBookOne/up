@@ -10,7 +10,7 @@ const giantNear=o=>{
   const {floor,min,max,hypot,abs}=Math,M4=THREE.Matrix4,V3=THREE.Vector3,K=giantSkin,{CELLS,CELL,FAR}=K,N=CELLS+3,NN=N*N,OUT=[17,44,92],KEEP=10,I=o.index;
   // parts: number -> {part, at: frame -> part (Matrix4, metres), back, cubes: a Map for each level}. here: the part you are on, -1: the ground.
   const SOLE=(o.names||[]).map(n=>/^foot/.test(n)?-720:/^toes/.test(n)?-200:-1e9);
-  const parts=new Map(),S={on:-1/* JOURNEY: the part you are on; own: metres to the nearest missing rock of it */,own:0,here:-1,asked:0,made:0,waiting:0,ground:null,far:[0,0,0]},v=new V3();let last=null;
+  const parts=new Map(),me=new V3(),WAITS=2000/* ROWS */,S={on:-1/* JOURNEY: the part you are on; own: metres to the nearest missing rock of it */,own:0,here:-1,asked:0,made:0,waiting:0,ground:null,far:[0,0,0]},v=new V3();let last=null;
   const key=(i,j,k)=>((i+512)*1024+j+512)*1024+k+512;
   // JOURNEY: held: part -> the finest cubes of it (key -> [i, j, k]) that are made before you come and stay whatever you do: a whole climb, so that nobody ever waits in the middle of one. hold(list: {part, cubes: [[i, j, k] ..]}, first ones first): these and no others.
   const held=new Map();let after=[];S.held=0;
@@ -58,7 +58,7 @@ const giantNear=o=>{
   // You were put somewhere else (full-room.js: put): nothing goes by you until that is seen anew.
   const still=()=>{S.puts=(S.puts||0)+1;for(const q of parts.values()){q.was=null;q.fast=0;q.rush=false;}};
   function update(at,most=12,now=most){
-    const time=performance.now();missing=[];room=most;S.waiting=0;const q0=new Set();S.far=[OUT[0],OUT[1],OUT[2]];S.own=OUT[0];
+    const time=performance.now();me.copy(at);missing=[];room=most;S.waiting=0;const q0=new Set();S.far=[OUT[0],OUT[1],OUT[2]];S.own=OUT[0];
     for(const [n,q] of parts){
       const h=held.get(n);if(!q.e){for(const [l,m] of q.cubes.entries())for(const [k,c] of m)if(l||!h||!h.has(k)){drop(c);m.delete(k);}q.last=[null,null];if(!h)parts.delete(n);continue;}
       const p=v.copy(at).applyMatrix4(q.at);
@@ -69,10 +69,10 @@ const giantNear=o=>{
           let c=m.get(key(i,j,k));if(c&&c.done)continue;const x=i*w,y=j*w,z=k*w,d=hypot(max(0,x-p.x,p.x-x-w),max(0,y-p.y,p.y-y-w),max(0,z-p.z,p.z-z-w));if(d>r)continue;if(d<q.far[l])q.far[l]=d;if(!l&&q.rush&&!(c&&c.asked))continue;
           if(!c){c={i,j,k,x,y,z,level:l,part:n,done:false,asked:false,V:null,inside:false,mesh:null,gone:false};m.set(key(i,j,k),c);
             c.T=null;}
-          if(d<S.far[l])S.far[l]=d;if(!l&&n===S.on&&d<S.own)S.own=d;if(!c.asked)missing.push([d*(l?l>1?.35:.6:1),c]);else{S.waiting++;q0.add(c);}}}
+          if(d<S.far[l])S.far[l]=d;if(!l&&n===S.on&&d<S.own)S.own=d;if(!c.asked){if(!(c.no>time)/* ROWS */)missing.push([d*(l?l>1?.35:.6:1),c]);}else{S.waiting++;q0.add(c);}}}
     }
     // (What is held comes after all that is near you, in its own order.)
-    S.held=0;for(const [n,k,[i,j,l]] of after){const m=add(n).cubes[0],w=CELLS*CELL[0];let c=m.get(k);if(!c)m.set(k,c={i,j,k:l,x:i*w,y:j*w,z:l*w,level:0,part:n,done:false,asked:false,V:null,inside:false,mesh:null,gone:false,T:null});if(c.done)continue;S.held++;if(!c.asked){if(!missing.some(q=>q[1]===c)){c.late=true;missing.push([1e3+S.held,c]);}else c.late=false;}else if(!q0.has(c))S.waiting++;}
+    /* JERKS: a list asked 400 times took 11 ms of a picture */const asks=new Set(missing.map(q=>q[1]));S.held=0;for(const [n,k,[i,j,l]] of after){const m=add(n).cubes[0],w=CELLS*CELL[0];let c=m.get(k);if(!c)m.set(k,c={i,j,k:l,x:i*w,y:j*w,z:l*w,level:0,part:n,done:false,asked:false,V:null,inside:false,mesh:null,gone:false,T:null});if(c.done)continue;S.held++;if(c.no>time)continue;/* ROWS */if(!c.asked){if(!asks.has(c)){c.late=true;missing.push([1e3+S.held,c]);asks.add(c);}else c.late=false;}else if(!q0.has(c))S.waiting++;}
     missing.sort((a,b)=>a[0]-b[0]);
     feed(now);
   }
@@ -80,8 +80,12 @@ const giantNear=o=>{
     const w=CELLS*CELL[c.level],r=K.round(c.level),corner=[c.x,c.y,c.z],{T,deep,sheets}=I.about(c.part,corner,w,r),limbs=o.limbs?o.limbs(c.part,corner,w,3):null,metal=o.metal?o.metal(c.part,corner,w,K.round(c.level)):null,wall=o.wall?o.wall(c.part,corner,w):null;c.asked=true;S.asked++;
     if(!T){c.done=c.inside=true;return;}
     if(!T.length&&!(limbs&&limbs.length)&&!metal&&!wall){c.done=true;return;}
-    o.build({level:c.level,at:corner,home:o.home[c.part],sole:SOLE[c.part],T,deep,sheets,limbs,metal,wall},r=>{if(c.gone)return;c.done=true;c.V=r.V;c.inside=!!r.inside;S.made++;if(r.V&&o.show){c.data=r;o.show(c);c.data=null;}},c.level===0&&!c.late,()=>c.gone);
+    o.build({level:c.level,at:corner,home:o.home[c.part],sole:SOLE[c.part],T,deep,sheets,limbs,metal,wall},r=>{if(c.gone)return;c.done=true;c.V=r.V;c.inside=!!r.inside;S.made++;if(r.V&&o.show){c.data=r;const no=o.show(c)===false&&!(yields(c)&&o.show(c)!==false);c.data=null;if(no)waits(c);}},c.level===0&&!c.late,()=>c.gone);
   }
+  // ROWS: no row is free on the card (show: false): the farthest cube that is shown gives its own to c, if it is farther than c; else c waits. Whoever waits is missing (S.far) and is asked for again after WAITS ms. What is held stays.
+  const keeps=c=>{const h=c.level?null:held.get(c.part);return !!h&&h.has(key(c.i,c.j,c.k));},reach=c=>{const q=parts.get(c.part);return keeps(c)?0:q&&q.e?gap(c,v.copy(me).applyMatrix4(q.at),CELLS*CELL[c.level]):1e9;};
+  function waits(c){if(c.mesh&&o.hide)o.hide(c);c.done=c.asked=false;c.V=null;c.no=performance.now()+WAITS;const q=parts.get(c.part);if(q&&q.last[c.level]===c)q.last[c.level]=null;}
+  function yields(c){let b=null,d=reach(c);for(const q of parts.values())for(const m of q.cubes)for(const k of m.values()){if(!k.mesh)continue;const e=reach(k);if(e>d){d=e;b=k;}}if(!b)return false;waits(b);return true;}
   function drop(c){c.gone=true;c.V=null;if(c.mesh&&o.hide)o.hide(c);}
   // How far all rock of a part is there now, at level l: what it has moved since it was told may have brought a gap nearer.
   const there=(q,l,time)=>q.far[l]-(q.fast<1.5?0:q.fast*min(1,(time-q.told)/1e3));
@@ -96,7 +100,7 @@ const giantNear=o=>{
 // ---------- the workers ----------
 // They get the source of skin.js itself. Without workers (or if they fail) it is made here, one after another.
 const giantBuilders=(G,n=3)=>{
-  const src=(typeof journeyRock!=='undefined'?'const journeyRock=('+journeyRock.source+')();':'')/* JOURNEY */+(typeof veteranRock!=='undefined'?'const veteranRock=('+veteranRock.source+')();':'')/* VET */+(typeof rockForms!=='undefined'?'const rockForms={};'+Object.entries(rockForms).map(([k,f])=>'rockForms['+JSON.stringify(k)+']=('+f.source+')();').join(''):'')/* FRAME */+'const giantSkin=('+giantSkin.source+')();let S;onmessage=e=>{const m=e.data;if(m.G){S=giantSkin.make(m.G);return;}'+(typeof journeyRock!=='undefined'?'if(m.wall){journeyRock.forget(m.wall);journeyRock.at(m.wall);return;}if(m.shape){const M=journeyRock.at(m.shape).made||{};postMessage({id:m.id,r:{D:M.D&&M.D.slice(),Z:M.Z&&M.Z.slice()}});return;}if(m.forget){journeyRock.forget({id:m.forget});return;}':'')/* FRAME */+'const r=S.cube(m.job),l=[];for(const k in r)if(r[k]&&r[k].buffer)l.push(r[k].buffer);postMessage({id:m.id,r},l);};';
+  const src=(typeof journeyRock!=='undefined'?'const journeyRock=('+journeyRock.source+')();':'')/* JOURNEY */+(typeof veteranRock!=='undefined'?'const veteranRock=('+veteranRock.source+')();':'')/* VET */+(typeof rockForms!=='undefined'?'const rockForms={};'+Object.entries(rockForms).map(([k,f])=>'rockForms['+JSON.stringify(k)+']=('+f.source+')();').join(''):'')/* FRAME */+'const giantSkin=('+giantSkin.source+')();let S;onmessage=e=>{const m=e.data;if(m.G){S=giantSkin.make(m.G);return;}'+(typeof journeyRock!=='undefined'?'if(m.wall){journeyRock.forget(m.wall);journeyRock.at(m.wall);return;}if(m.shape){const M=journeyRock.at(m.shape).made||{};postMessage({id:m.id,r:{D:M.D&&M.D.slice(),Z:M.Z&&M.Z.slice(),W:M.W/* JERKS */}});return;}if(m.forget){journeyRock.forget({id:m.forget});return;}':'')/* FRAME */+'const r=S.cube(m.job),l=[];for(const k in r)if(r[k]&&r[k].buffer)l.push(r[k].buffer);postMessage({id:m.id,r},l);};';
   let own=null;const jobs=new Map(),line=[],crew=[];let id=0,url=null;
   const S={ms:0,failed:false,deep:2};
   function hire(){

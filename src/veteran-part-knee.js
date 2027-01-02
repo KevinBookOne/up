@@ -104,6 +104,6 @@ veteranPart.knee=(()=>{
     garden:U([[-7,4,3.5],[-16,11,4],[-23,20,4.5],[-23,34,4.5],[-27,45,4.5],[-26,57,3.5]]),camps:camps.map(c=>({...c,u:X+c.x,v:Y+c.y})),bolts:[],door:{u:X,v:Y+110.2},
     name:'His knee',light:{k:0,sun:[.24,.72,.62]},armour,spots:spots.map(s=>({name:s[0],u:X+s[1],v:Y+s[2],why:s[3]}))}];
   // (His worn edges: veteran-part-knee-look.js. Not among the numbers: they are copied to another thread, and a function cannot be.)
-  Object.defineProperty(list[0],'hang',{value:(level,q)=>{if(typeof kneeEdges!=='undefined')kneeEdges(level,q);}});return list;
+  Object.defineProperty(list[0],'hang',{value:(level,q)=>{if(typeof kneeEdges!=='undefined')kneeEdges(level,q);}});Object.defineProperty(list[0],'before',{value:q=>kneeEdges.before(q)});/* JERKS: veteran-frame-play.js: open */return list;
 })();
 if(typeof module!=='undefined')module.exports={veteranPart};

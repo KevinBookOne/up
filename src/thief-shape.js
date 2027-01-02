@@ -31,15 +31,17 @@ const thiefShape=(()=>{
   // Its foot in the air (its own metres, left side): drawn up; stretched out before it to land, or to grab; with something in it.
   const FEET={up:{p:[.030,-.118,-.125],n:[0,.55,-.8],f:[.05,-.55,-.8]},out:{p:[.050,-.205,.165],n:[0,.42,-.9],f:[.10,.72,.42]},hold:{p:[.030,-.262,-.060],n:[.1,.95,-.15],f:[.10,-.15,1]}};
   // q: {phase: 0 the wings are up, PI down; A: how much it beats (0 it glides .. 1), tuck: drawn in as it dives (0..1), fold: shut, as it sits (0..1), lift: held up (rad), flare: it brakes (0..1), warp: turning (-1..1, to its left: more than 0), tail: how wide (0..1), tailUp, tailTurn (rad),
-  //   look: [to its left, up, tilted] (rad): its head against its trunk, jaw (0..1), puff: its throat stands out (0..1), feet: [left, right]: each {p, n: up from what it stands on, f: which way its toes point} in its own metres, or none: legs: stretched out (0..1), hold (0..1): with something in them; grip: how shut its toes are (0..1), load: 0..1}.
-  const REST={phase:PI/2,A:0,tuck:0,fold:0,lift:0,flare:0,warp:0,tail:.35,tailUp:0,tailTurn:0,look:[0,0,0],jaw:0,puff:0,feet:null,legs:0,hold:0,grip:.5,load:0};
+  //   look: [to its left, up, tilted] (rad): its head against its trunk, jaw (0..1), puff: its throat stands out (0..1), feet: [left, right]: each {p, n: up from what it stands on, f: which way its toes point} in its own metres, or none: legs: stretched out (0..1), hold (0..1): with something in them; grip: how shut its toes are (0..1), load: 0..1, limp: of a dead one: the wing of that side (1 left, -1 right) hangs open so far, torn: that wing has lost feathers (.3: one, 1: many, and some of the tail)}.
+  const REST={phase:PI/2,A:0,tuck:0,fold:0,lift:0,flare:0,warp:0,tail:.35,tailUp:0,tailTurn:0,look:[0,0,0],jaw:0,puff:0,feet:null,legs:0,hold:0,grip:.5,load:0,limp:0,torn:0};
+  // The feathers that are gone after the first hit, and after the one before the last.
+  const GONE=m=>['p'+m+6],MORE=m=>['p'+m+2,'p'+m+4,'p'+m+5,'p'+m+8,'s'+m+1,'s'+m+4,'s'+m+5,'r3','r4','r8'];
   // Its stroke: down slowly, up faster. -> [the angle of it, its cos, how it presses down (0..1), how it is drawn up (0..1)]
   const DOWN=.56,stroke=p=>{const u=((p/(2*PI))%1+1)%1,a=u<DOWN?PI*u/DOWN:PI+PI*(u-DOWN)/(1-DOWN),s=sin(a);return [a,cos(a),max(0,s),max(0,-s)];};
   // Shut: how arm, forearm and hand lie on its flank, and the feathers over them (left side).
   const SHUT={arm:quat(along3([.17,-.17,-1],[.70,.72,0])),fore:quat(along3([.055,-.20,1],[.80,.60,.02])),hand:quat(along3([-.13,-.06,-1],[.90,.42,-.1])),
     p:k=>quat(along3([mix(-.145,-.165,k),mix(.050,-.012,k),-1],[mix(.88,.96,k),mix(.46,.26,k),-.1])),s:k=>quat(along3([mix(-.10,-.13,k),mix(-.045,.040,k),-1],[mix(.95,.70,k),mix(.32,.72,k),-.08])),t:k=>quat(along3([mix(-.12,-.13,k),mix(.02,-.01,k),-1],[mix(.60,.35,k),mix(.80,.93,k),0]))};
   function wing(q,side,set){
-    const [a,c,d,u]=stroke(q.phase),A=q.A,g=1-min(1,A),w=q.warp*side/* (the outer one of a turn is a little higher and carries more) */,f=cl(max(q.tuck,min(1,A)*.72*u*u)),fl=q.flare,o=q.fold;
+    const [a,c,d,u]=stroke(q.phase),A=q.A,g=1-min(1,A),w=q.warp*side/* (the outer one of a turn is a little higher and carries more) */,f=cl(max(q.tuck,min(1,A)*.72*u*u)),fl=q.flare,o=cl(q.fold-max(0,q.limp*side)*.55);
     // The stroke: more of it the farther out, and later: the hand goes after the arm.
     const e1=.10+.10*g+A*(.16+.62*c)+.12*fl-.10*w+.05*q.load+q.lift,e2=-.04-.07*g+A*.30*cos(a-.55)-.10*q.tuck,e3=-.05-.08*g+A*(.40*cos(a-1.05)-.34*u)-.03*w+.10*q.lift,t1=.06+A*(-.20*d+.16*u)+.24*fl+.10*w,t2=A*(-.14*d+.14*u)+.08*w,t3=A*(-.20*d+.20*u)+.08*w;
     const h1=-.34-.50*f+.24*fl,h2=.40+1.00*f-.12*fl,h3=-.20-1.25*f+.06*fl,no=m=>{const o=m.slice();o[3]=o[7]=o[11]=0;return o;};
@@ -73,7 +75,9 @@ const thiefShape=(()=>{
       const L=leg(h,t.p,s),n1=unit(t.n),f1=unit(add(t.f,n1,-dot(t.f,n1))),Z=v=>{const z=unit(v),x=unit(cross([0,1,.02],z));return [x,cross(z,x),z];},bone=(a,b)=>{const [x,y,z]=Z(add(a,b,-1));return frame(x,y,z,a);};/* (they run along -z) */
       set('shank'+n,bone(h,L.heel));set('tars'+n,bone(L.heel,L.foot));const g=q.grip,J=frame(cross(n1,f1),n1,f1,L.foot);set('foot'+n,J);
       set('tf'+n,put(J,lead(-.30*g+.10)));set('tg'+n,put(J,lead(-.30*g+.10),at(0,0,.034),lead(-1.15*g+.12)));set('bf'+n,put(J,lead(.35*g-.10)));set('bg'+n,put(J,lead(.35*g-.10),at(0,0,-.028),lead(1.05*g-.10)));}
-    wing(q,1,set);wing(q,-1,set);out.M=M;return out;
+    wing(q,1,set);wing(q,-1,set);
+    // (A feather that is gone is drawn as a point.)
+    if(q.torn){const m=q.torn>0?'L':'R';for(const n of abs(q.torn)>.9?[...GONE(m),...MORE(m)]:GONE(m)){const k=B[n]*16;for(const j of [0,1,2,4,5,6,8,9,10])out[k+j]=0;}}out.M=M;return out;
   }
   // What hangs on the bones of its trunk is told as it lies when it glides: from there each bone takes it along.
   const skin=n=>/^(body|neck|tail$|arm|fore|hand)/.test(n);{const m=pose({}).M;REST.of=m.map((q,i)=>skin(names[i])?back(q):at(0,0,0));REST.at=m;}

@@ -1,7 +1,7 @@
 'use strict';
 // THE OLD MINE BLOWS UP (old-mine.js; browser only): a flash, fire that is torn to smoke, dust that runs out along the rock, sparks, pieces of its iron that spin and stick in the rock, stones, soot, and a thin smoke from the place for a while.
 // mineBlast(scene, light, level, H) -> {boom(at, out, M), step(dt), view(camera, dt, on), clear(), dust(at, out, n, o), stones(at, out, n, o)}: one for each part of him: all of it lives in that part's metres (H: levelFrame), so it goes with him.
-function mineBlast(scene,light,level,H){
+function mineBlast(scene,light,level,H,tone=1/* SECRET: how bright its stones are */){
   const T=THREE,V=T.Vector3,{random,min,max,hypot,exp,sin,cos,PI,abs,floor,sqrt}=Math,{unit,cross,hash,ease,mix}=mineTools,grain={value:mineGrain()},A=(a,b)=>a+(b-a)*random();
   const all=new T.Group();all.matrixAutoUpdate=false;all.name='mine blast';scene.add(all);const sky=level.outside&&level.outside.sky,giant=level.world&&level.world.world&&level.body;
   const F=(x,y,z)=>H.F(x,y,z),slope=(x,y,z)=>{const e=.12;return unit([F(x+e,y,z)-F(x-e,y,z),F(x,y+e,z)-F(x,y-e,z),F(x,y,z+e)-F(x,y,z-e)]);};
@@ -41,7 +41,7 @@ function mineBlast(scene,light,level,H){
   const kinds=[['lump',lump,64,1],['plate',plate,30,0],['horn',horn,14,0]].map(([name,g,N,stone])=>{
     const heat=new T.InstancedBufferAttribute(new Float32Array(N*2),2).setUsage(T.DynamicDrawUsage);g.setAttribute('hot',heat);const mm=mineMaterial(light,level,{uniforms:{oldGrain:grain},vertex:`attribute vec2 hot;varying vec2 hh;void main(){hh=hot;vec3 p=(instanceMatrix*vec4(position,1.)).xyz,n=mat3(instanceMatrix)*normal;op=position;on=normal;vec4 v=modelMatrix*vec4(p,1.);wp=v.xyz;ey=cameraPosition-wp;wn=mat3(modelMatrix)*normalize(n);gl_Position=projectionMatrix*viewMatrix*v;}`,
       paint:`varying vec2 hh;${MINE_GLSL}void paint(out vec3 col,out vec3 N,out float rough,out float ao,out float met,out vec3 glow){vec3 n=normalize(wn);if(dot(n,ey)<0.)n=-n;vec3 w=pow(abs(on)+.01,vec3(4.));w/=w.x+w.y+w.z;vec4 a=gr(op*.4+hh.y,w),b=gr(op*1.3+hh.y,w);ao=.9;glow=vec3(0.);
-        ${stone?'col=mix(vec3(.120,.090,.060),vec3(.330,.250,.165),a.r*.6+b.r*.4)*(.6+.8*b.a);rough=.95;met=0.;':'float r=smoothstep(.42,.60,a.r*.6+b.r*.4),e=smoothstep(.55,1.05,length(op.xy));col=mix(vec3(.050,.050,.054),vec3(.110,.046,.018),r)*(.5+.9*b.r);col=mix(col,vec3(.36,.34,.32),e*.35*(1.-r));rough=mix(.45,.9,r);met=(1.-r)*.7;glow=(vec3(1.,.22,.03)*2.6*e+vec3(1.,.5,.12)*2.*e*e)*hh.x*(.4+.9*b.r);'}N=bent(n,a.r*1.5+b.r*.7,.06);}`});
+        ${stone?'col=mix(vec3(.120,.090,.060),vec3(.330,.250,.165),a.r*.6+b.r*.4)*(.6+.8*b.a)*'+tone.toFixed(2)+';rough=.95;met=0.;':'float r=smoothstep(.42,.60,a.r*.6+b.r*.4),e=smoothstep(.55,1.05,length(op.xy));col=mix(vec3(.050,.050,.054),vec3(.110,.046,.018),r)*(.5+.9*b.r);col=mix(col,vec3(.36,.34,.32),e*.35*(1.-r));rough=mix(.45,.9,r);met=(1.-r)*.7;glow=(vec3(1.,.22,.03)*2.6*e+vec3(1.,.5,.12)*2.*e*e)*hh.x*(.4+.9*b.r);'}N=bent(n,a.r*1.5+b.r*.7,.06);}`});
     const m=new T.InstancedMesh(g,mm.mat,N);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;all.add(m);return {name,m,N,heat,stone,next:0,l:Array.from({length:N},()=>({t:9,life:0,p:new V(),v:new V(),q:new T.Quaternion(),w:new V(),s:new V(1,1,1),trail:0,rest:0}))};});
   function toss(kind,at,v,s,life,o={}){const K=kinds[kind],i=K.next++%K.N,b=K.l[i];b.t=-(o.wait||0);b.life=life;b.p.set(...at);b.v.set(...v);b.q.set(A(-1,1),A(-1,1),A(-1,1),A(-1,1)).normalize();b.w.set(A(-1,1),A(-1,1),A(-1,1)).multiplyScalar(o.spin??16);b.s.set(...s);b.trail=o.trail||0;b.rest=0;b.hot=o.hot||0;b.stick=!!o.stick;K.heat.setX(i,0);K.heat.setY(i,random()*7);}
   // ---------- the flash, and its light on all that is round it ----------
@@ -110,6 +110,9 @@ function mineBlast(scene,light,level,H){
     lights.forEach((l,i)=>{if(l.t>1.6){slots.set(i,null);return;}const a=26*exp(-l.t*15)+4.2*exp(-l.t*3.4)*(1-l.t/1.6);slots.set(i,frameAt(H.fro,l.at),(13+4*exp(-l.t*6))*l.z,[a,a*.52*(.35+.65*exp(-l.t*5)),a*.20*(.2+.8*exp(-l.t*9))],H.part&&{part:H.part,at:l.at});});
   }
   function clear(){for(const q of puffs)q.t=q.life=0;for(const q of sparks)q.t=q.life=0;for(const K of kinds)for(const b of K.l)b.t=b.life=0;for(const s of scars.splice(0))wipe(s);later.length=sources.length=0;burn=9;for(const l of lights)l.t=99;}
-  clear();const api={boom,step,view,clear,dust,stones,puff,spark,toss,puffs,scars,struck:null};return api;
+  // SECRET: all its shaders are made once before it is needed (else the first blast waits half a second for them): drawn for one picture, with nothing to see of it. (Two rags of nothing keep those of the soot.)
+  const rag=new T.BufferGeometry();rag.setAttribute('position',new T.Float32BufferAttribute(9,3));rag.setAttribute('q',new T.Float32BufferAttribute(12,4));const rags=[soot,glowMat()].map(m=>{const e=new T.Mesh(rag,m);e.visible=false;e.frustumCulled=false;all.add(e);return e;});
+  function ahead(on){for(const e of rags)e.visible=on;if(!on)return;all.visible=true;smoke.visible=fire.visible=flash.visible=true;flash.material.uniforms.k.value=0;pb.fill(0);sa.fill(0);pg.instanceCount=sg.instanceCount=1;for(const g of [pg.attributes.look,sg.attributes.at])g.needsUpdate=true;for(const K of kinds)K.m.visible=true;}
+  clear();const api={ahead,boom,step,view,clear,dust,stones,puff,spark,toss,puffs,scars,struck:null};return api;
 }
 if(typeof module!=='undefined')module.exports={mineBlast};

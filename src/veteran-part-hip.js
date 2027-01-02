@@ -113,7 +113,7 @@ veteranPart.hip=(()=>{
     spots:spots.map(([name,x,y,why])=>({name,u:X+x,v:Y+y,why})),
     burst:[],sleepers:[],bolts:[],crystals:[],pits:[],roots:[],saplings:[],oldRopes:[]}];
   // (Its worn edges: veteran-part-hip-look.js. Not enumerable: a wall goes to the workers, a function cannot.)
-  Object.defineProperty(list[0],'hang',{value:(level,q)=>{if(typeof hipEdges!=='undefined')hipEdges(level,q);if(typeof ownLight!=='undefined')ownLight(level,q,{k:.13,stand:.22});}});
+  Object.defineProperty(list[0],'hang',{value:(level,q)=>{if(typeof hipEdges!=='undefined')hipEdges(level,q);if(typeof ownLight!=='undefined')ownLight(level,q,{k:.13,stand:.22});}});Object.defineProperty(list[0],'before',{value:q=>hipEdges.before(q)});// JERKS: veteran-frame-play.js: open
   return list;
 })();
 if(typeof module!=='undefined')module.exports={veteranPart};

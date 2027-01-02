@@ -66,18 +66,13 @@ const fireSeat=(S,q,c,anew=false)=>{
 // The places it has found for the camps of part 1, so that nobody waits for the search (1 to 2 s for all five): 'u v' of a camp -> [aside, farther out], in steps of .15 m from where one is set down. A camp that is moved, or a new one, is searched anew. (After a change of the rock, or of the rule: tests/fire-tests.js says what belongs here.)
 fireSeat.KNOWN={'315.00 -540.00':[11,1]/* his foot */,'296.00 -495.20':[-8,-3]/* the garden */,'335.00 -494.90':[7,-8]/* the bolts */,'300.50 -452.90':[13,-2]/* the high garden */,'315.00 -440.00':[15,6]/* the top */};
 
-// campFires(scene, q, world) -> {all: [{at: its middle on the floor, in the metres of his part, lit, grow ..}], view(camera, body, dt, lit: a Set), strike(i), kindle(i), out(i), warm(camera position) -> 0..1}. q: the wall (its camps: {u, v, side: metres aside of where one is set down}); world: level.world (full-room.js).
-// Each is two draws: what stands there (one mesh), and flames, sparks, smoke and its light seen from afar (another one, only while it burns). Farther than FAR: a point of light.
-const campFires=(scene,q,world)=>{
-  const V3=THREE.Vector3,V4=THREE.Vector4,{max,min,hypot,exp,sin,cos,abs,floor,PI,sqrt,atan2}=Math,S=journeyRock.at(q),[nx,nz]=q.n,[sx,sz]=q.s,ease=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);};
-  // FAR: farther away it is a point of light (m). TALL: how high it burns, RING: from the middle to the stones, SMOKE: how high one sees its smoke (m), RISE: how fast that goes up (m/s). LIGHT, WIDE: by night (night.js: his lamps): how strong, how far (his units).
-  const FAR=120,TALL=1.12,RING=.44,SMOKE=26,RISE=1.7,AGES=14,LIGHT=.22,WIDE=2.6,own=world.cubes.U;
-
-  // ---------- what stands there ----------
+// JERKS: what stands at a camp, as a mesh: some 10 ms each: made a little at a time before its part is hung in (campFires.before: a generator; veteran-frame-play.js), else at once. campStones(q) -> build(o: its seat, seed): a generator, a yield between two things.
+const campStones=q=>{
+  const V3=THREE.Vector3,{max,min,hypot,sin,cos,abs,floor,PI,sqrt}=Math,[nx,nz]=q.n,[sx,sz]=q.s,ease=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);},RING=.44;
   // All of it is told from the fire's middle on the floor, along the axes of his part. kind: what it is (0 stone, 1 wood, 3 ash, 4 iron, 5 wool, 6 cloth in the wind, 7 straw), then three numbers of its own.
   const ball=(()=>{const t=(1+sqrt(5))/2,P=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(p=>p.map(v=>v/hypot(1,t)));let I=[0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1];
     for(let n=0;n<2;n++){const m=new Map(),J=[],mid=(a,b)=>{const k=a<b?a*4096+b:b*4096+a;let i=m.get(k);if(i===undefined){const c=P[a].map((v,j)=>v+P[b][j]),l=hypot(...c);i=P.push(c.map(v=>v/l))-1;m.set(k,i);}return i;};for(let i=0;i<I.length;i+=3){const [a,b,c]=[I[i],I[i+1],I[i+2]],x=mid(a,b),y=mid(b,c),z=mid(c,a);J.push(a,x,z,b,y,x,c,z,y,x,y,z);}I=J;}return {P,I};})();
-  function build(o,seed){
+  return function* build(o,seed){
     let s=seed;const rnd=()=>((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296),R=(a,b)=>a+(b-a)*rnd(),P=[],C=[],K=[],I=[],L=(a,b)=>[sx*a+nx*b,sz*a+nz*b],on=(a,b,no=0)=>o.floor(a,b)??no;
     const add=(ps,is,c,kind)=>{const n=P.length/3,own=typeof kind==='function';for(let i=0;i<ps.length;i++){const p=ps[i],k=own?kind(i,p):kind;P.push(p[0],p[1],p[2]);C.push(c[0],c[1],c[2]);K.push(k[0],k[1],k[2],k[3]);}for(const i of is)I.push(n+i);};
     // Broken stone: a ball with lumps, and flat where planes have cut it. soot: black on the side to the fire.
@@ -97,34 +92,44 @@ const campFires=(scene,q,world)=>{
     const line=(a,b,r0,r1,n=6,bend=.02)=>{const j=[R(-bend,bend),R(-bend,bend),R(-bend,bend)];return Array.from({length:n},(_,i)=>{const k=i/(n-1),e=sin(k*PI);return [...a.map((v,m)=>v+(b[m]-v)*k+j[m]*e),r0+(r1-r0)*k];});};
 
     // THE RING: eleven stones, one beside the other, one has rolled a little out of it.
-    const N=11,lone=floor(R(0,N));for(let i=0;i<N;i++){const g=(i+R(-.16,.16))/N*2*PI,r=RING*R(.96,1.10)+(i===lone?.12:0),a=cos(g)*r,b=sin(g)*r,e=R(.105,.150),h=R(.075,.125);stone(a,b,on(a,b,-.03)+h*.55,e,h,e*R(.75,1),false,1);}
+    const N=11,lone=floor(R(0,N));for(let i=0;i<N;i++){const g=(i+R(-.16,.16))/N*2*PI,r=RING*R(.96,1.10)+(i===lone?.12:0),a=cos(g)*r,b=sin(g)*r,e=R(.105,.150),h=R(.075,.125);stone(a,b,on(a,b,-.03)+h*.55,e,h,e*R(.75,1),false,1);if(i%3===2)yield;}
     // Pale ones at the brink, where one sees them from below.
-    const E=o.brink,far=o.to;for(const [a,b] of [[-.72,-.10],[-.40,-.04],[.18,-.05],[.50,-.12],[.98,-.10],[1.22,-.22]]){const x=a*far+R(-.06,.06),w=min(E-.10,E+b),f=o.floor(x,w);if(f===null||hypot(x,w)<RING+.14)continue;const r=R(.085,.15);stone(x,w,f+r*.4,r*1.15,r*.8,r,true,0);}
+    const E=o.brink,far=o.to;for(const [a,b] of [[-.72,-.10],[-.40,-.04],[.18,-.05],[.50,-.12],[.98,-.10],[1.22,-.22]]){const x=a*far+R(-.06,.06),w=min(E-.10,E+b),f=o.floor(x,w);if(f===null||hypot(x,w)<RING+.14)continue;const r=R(.085,.15);stone(x,w,f+r*.4,r*1.15,r*.8,r,true,0);yield;}
     // ASH, cold, and the floor black round it.
-    {const ps=[],is=[],n=22,m=7;for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const r=j/m*.50,g=i/n*2*PI,a=cos(g)*r,b=sin(g)*r,f=o.floor(a,b),[X,Z]=L(a,b);ps.push([X,(f===null?-1:f)+.020+.035*(1-ease(.1,.44,r)),Z]);if(j&&i<n){const k=ps.length-1,w=n+1;is.push(k-w,k-w+1,k,k,k-w+1,k+1);}}add(ps,is,[.30,.285,.265],(i,p)=>[3,hypot(p[0],p[2]),p[1]<-.9?1:0,0]);}
+    {const ps=[],is=[],n=22,m=7;for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const r=j/m*.50,g=i/n*2*PI,a=cos(g)*r,b=sin(g)*r,f=o.floor(a,b),[X,Z]=L(a,b);ps.push([X,(f===null?-1:f)+.020+.035*(1-ease(.1,.44,r)),Z]);if(j&&i<n){const k=ps.length-1,w=n+1;is.push(k-w,k-w+1,k,k,k-w+1,k+1);}}add(ps,is,[.30,.285,.265],(i,p)=>[3,hypot(p[0],p[2]),p[1]<-.9?1:0,0]);}yield;
     // WOOD, laid ready: two below, two across them, three that lean together; split ones among them. Kindling in the middle, and dry grass.
     const bark=()=>{const t=R(0,1);return [.125+.075*t,.095+.058*t,.070+.045*t];},log=(a0,b0,y0,a1,b1,y1,r,cut)=>{const [x0,z0]=L(a0,b0),[x1,z1]=L(a1,b1);tube(line([x0,y0,z0],[x1,y1,z1],r*1.05,r*.92,6,.018),11,bark(),1,{cut:cut?R(0,6.28):null,rough:.09});},b0=.035;
     log(-.31,-.13,b0+.04,.30,-.10,b0+.05,.050,true);log(-.29,.12,b0+.05,.32,.15,b0+.04,.056,false);log(-.13,-.31,b0+.145,-.15,.29,b0+.14,.044,false);log(.15,-.30,b0+.14,.12,.31,b0+.15,.047,true);
-    log(-.33,.09,b0+.10,.07,-.05,b0+.40,.034,false);log(.29,.22,b0+.12,-.06,-.02,b0+.47,.041,true);log(.17,-.31,b0+.12,-.03,.06,b0+.36,.030,false);log(-.08,.35,b0+.14,.03,-.07,b0+.42,.026,false);log(-.27,-.19,b0+.13,.10,.06,b0+.33,.022,false);log(.33,-.04,b0+.13,-.07,.03,b0+.30,.019,false);
-    for(let i=0;i<17;i++){const g=R(0,2*PI),r=R(.10,.24),h=R(0,2*PI),e=R(0,.07),[x0,z0]=[cos(g)*r,sin(g)*r],[x1,z1]=[cos(h)*e,sin(h)*e];tube(line([x0,b0+R(.02,.12),z0],[x1,b0+R(.20,.36),z1],R(.0055,.009),.004,4,.02),5,[.21,.155,.10],1,{caps:false,rough:.05});}
+    log(-.33,.09,b0+.10,.07,-.05,b0+.40,.034,false);log(.29,.22,b0+.12,-.06,-.02,b0+.47,.041,true);log(.17,-.31,b0+.12,-.03,.06,b0+.36,.030,false);log(-.08,.35,b0+.14,.03,-.07,b0+.42,.026,false);log(-.27,-.19,b0+.13,.10,.06,b0+.33,.022,false);log(.33,-.04,b0+.13,-.07,.03,b0+.30,.019,false);yield;
+    for(let i=0;i<17;i++){const g=R(0,2*PI),r=R(.10,.24),h=R(0,2*PI),e=R(0,.07),[x0,z0]=[cos(g)*r,sin(g)*r],[x1,z1]=[cos(h)*e,sin(h)*e];tube(line([x0,b0+R(.02,.12),z0],[x1,b0+R(.20,.36),z1],R(.0055,.009),.004,4,.02),5,[.21,.155,.10],1,{caps:false,rough:.05});}yield;
     for(let i=0;i<46;i++){const g=R(0,2*PI),r=R(.02,.13),a=g+R(-1.2,1.2),l=R(.08,.19),x=cos(g)*r,z=sin(g)*r,y=b0+R(.02,.13),w=.0028,e=[x+cos(a)*l*.7,y+R(.01,.10),z+sin(a)*l*.7];add([[x-w,y,z+w],[x+w,y,z-w],e],[0,1,2],[.50,.42,.22],[7,0,0,0]);}
     // Two burnt ends that lie at its edge.
     for(const g of [R(.5,1.4)*far,R(3.4,4.2)*far]){const r=RING+.02,a=cos(g)*r,b=sin(g)*r,[X,Z]=L(a,b),[U,W]=L(cos(g+.5)*(r-.24),sin(g+.5)*(r-.24));tube(line([X,on(a,b)+.09,Z],[U,.05,W],.026,.020,4,.01),8,[.035,.032,.030],1,{rough:.16});}
+    yield;
     // THE POT, black, at the side of the wall; THE BLANKET, rolled, with two straps.
     const find=(l)=>l.find(([a,b])=>{const f=o.floor(a,b);return f!==null&&abs(f)<.3&&[[.16,0],[-.16,0],[0,.16],[0,-.16]].every(([x,y])=>{const g=o.floor(a+x,b+y);return g!==null&&abs(g-f)<.12;});});
     const pot=find([[.62*far,-.42],[.35*far,-.72],[-.35*far,-.72],[.75*far,-.05],[-.7*far,-.3]]);if(pot){const [a,b]=pot,[X,Z]=L(a,b),y=on(a,b)-.005,l=[[0,.012],[.075,.004],[.115,.020],[.142,.060],[.150,.105],[.142,.150],[.122,.180],[.118,.196],[.136,.206],[.138,.216],[.124,.216],[.110,.196],[.126,.150],[.130,.10],[.10,.045],[0,.034]],n=20,ps=[],is=[];
       l.forEach(([r,h],j)=>{for(let i=0;i<=n;i++){const g=i/n*2*PI;ps.push([X+cos(g)*r*1.02,y+h*1.05+cos(g+1)*r*.03,Z+sin(g)*r]);if(j&&i<n){const k=ps.length-1,w=n+1;is.push(k-w,k,k-w+1,k,k+1,k-w+1);}}});add(ps,is,[.052,.046,.041],i=>[4,l[floor(i/(n+1))][1],l[floor(i/(n+1))][0]<.13&&floor(i/(n+1))>9?1:0,0]);
       const h=[];for(let i=0;i<=10;i++){const g=i/10*PI,t=.55;h.push([X+cos(g)*.137,y+.20+sin(g)*.155*cos(t),Z+sin(g)*.155*sin(t),.0055]);}tube(h,6,[.06,.052,.046],4,{caps:false,rough:.02});}
-    const bed=[[-.15*far,-1.02],[-.55*far,-.86],[.75*far,-.80],[.2*far,-.95],[-.95*far,-.2],[1.05*far,-.3]].find(([a,b])=>[-.3,-.15,0,.15,.3].every(e=>{const f=o.floor(a+e,b),g=o.floor(a+e,b-.13);return f!==null&&g!==null&&abs(f)<.3&&abs(g-f)<.13;}));if(bed){
+    yield;const bed=[[-.15*far,-1.02],[-.55*far,-.86],[.75*far,-.80],[.2*far,-.95],[-.95*far,-.2],[1.05*far,-.3]].find(([a,b])=>[-.3,-.15,0,.15,.3].every(e=>{const f=o.floor(a+e,b),g=o.floor(a+e,b-.13);return f!==null&&g!==null&&abs(f)<.3&&abs(g-f)<.13;}));if(bed){
       const [a,b]=bed,w=.31,y0=on(a-w,b),y1=on(a+w,b),r=.128,[x0,z0]=L(a-w,b-.02),[x1,z1]=L(a+w,b+.03),l=Array.from({length:15},(_,i)=>{const k=i/14;return [x0+(x1-x0)*k,y0+(y1-y0)*k+r*.88+.008*sin(k*9),z0+(z1-z0)*k,r*(1-.10*(abs(k-.27)<.05||abs(k-.75)<.05)+.03*sin(k*23))];});tube(l,20,[.255,.215,.155],5,{rough:.06});
       for(const k of [.27,.75]){const i=[0,1,2].map(j=>[x0,y0+r*.88,z0][j]+([x1,y1+r*.88,z1][j]-[x0,y0+r*.88,z0][j])*k),d=[(x1-x0)*.028,0,(z1-z0)*.028];tube([[i[0]-d[0],i[1],i[2]-d[2],r*.96],[i[0]-d[0],i[1],i[2]-d[2],r*1.03],[i[0]+d[0],i[1],i[2]+d[2],r*1.03],[i[0]+d[0],i[1],i[2]+d[2],r*.96]],20,[.075,.048,.030],4,{caps:false,rough:.028});}}
+    yield;
     // A RAG ON A STICK, wedged in at the brink, leaning out over it: that one sees from far below, by day and by night.
     {const out=a=>{let b=0;while(b<4&&o.floor(a,b+.05)!==null)b+=.05;return b;},a=[.80*far,.4*far,0].find(a=>o.floor(a,0)!==null&&out(a)>.3)??0,e=out(a),b=e-(e>1.1?.42:.16),f=o.floor(a,b)??o.floor(a,b-.25)??0,b1=o.floor(a,b)===null?b-.25:b,[X,Z]=L(a,b1),[TX,TZ]=L(a+.16*far,e+.52),top=[TX,f+1.62,TZ];for(const [c,d] of [[-.13,-.05],[.12,-.09],[.02,.12]]){const g=o.floor(a+c,b1+d);if(g!==null)stone(a+c,b1+d,g+.05,R(.09,.12),R(.075,.10),R(.08,.11),true,0);}
       tube(line([X,f-.04,Z],top,.024,.014,8,.05),8,[.235,.190,.135],1,{rough:.12});const t0=[top[0]+(X-top[0])*.045,top[1]-.075,top[2]+(Z-top[2])*.045];
       add(ball.P.map(d=>[t0[0]+d[0]*.036,t0[1]+d[1]*.042,t0[2]+d[2]*.036]),ball.I,[.56,.50,.39],[6,0,0,-1]);
-      for(const [long,wide,ph,tone] of [[1.28,.135,0,1],[.80,.085,2.1,.86]]){const ps=[],ks=[],is=[],m=16,n=4;for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const l=j/m*long,x=(i/n*2-1);ps.push([t0[0],t0[1]-l,t0[2]]);ks.push([6,l,x*wide*min(1,.35+l*5),ph+long]);if(j&&i<n){const k=ps.length-1,w=n+1;is.push(k-w,k-w+1,k,k,k-w+1,k+1);}}add(ps,is,[.60*tone,.555*tone,.45*tone],i=>ks[i]);}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('tone',new THREE.BufferAttribute(new Float32Array(C),3));g.setAttribute('kind',new THREE.BufferAttribute(new Float32Array(K),4));g.setIndex(I);g.computeVertexNormals();g.boundingSphere=new THREE.Sphere(new V3(0,.8,0),max(3,E+2));return g;
+      for(const [long,wide,ph,tone] of [[1.28,.135,0,1],[.80,.085,2.1,.86]]){const ps=[],ks=[],is=[],m=16,n=4;for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const l=j/m*long,x=(i/n*2-1);ps.push([t0[0],t0[1]-l,t0[2]]);ks.push([6,l,x*wide*min(1,.35+l*5),ph+long]);if(j&&i<n){const k=ps.length-1,w=n+1;is.push(k-w,k-w+1,k,k,k-w+1,k+1);}}add(ps,is,[.60*tone,.555*tone,.45*tone],i=>ks[i]);}}yield;
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('tone',new THREE.BufferAttribute(new Float32Array(C),3));g.setAttribute('kind',new THREE.BufferAttribute(new Float32Array(K),4));g.setIndex(I);yield;g.computeVertexNormals();g.boundingSphere=new THREE.Sphere(new V3(0,.8,0),max(3,E+2));return g;
   }
+};
+// campFires(scene, q, world) -> {all: [{at: its middle on the floor, in the metres of his part, lit, grow ..}], view(camera, body, dt, lit: a Set), strike(i), kindle(i), out(i), warm(camera position) -> 0..1}. q: the wall (its camps: {u, v, side: metres aside of where one is set down}); world: level.world (full-room.js).
+// Each is two draws: what stands there (one mesh), and flames, sparks, smoke and its light seen from afar (another one, only while it burns). Farther than FAR: a point of light.
+const campFires=(scene,q,world)=>{
+  const told=!scene?[]/* JERKS: only its two shaders are wanted */:campFires.told.get(q)||[...campFires.each(q)].filter(Boolean);campFires.told.delete(q);/* JERKS: [its seat, its mesh] of each camp: made beforehand, or now */
+  const V3=THREE.Vector3,V4=THREE.Vector4,{max,min,hypot,exp,sin,cos,abs,floor,PI,sqrt,atan2}=Math,S=journeyRock.at(q),[nx,nz]=q.n,[sx,sz]=q.s,ease=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);};
+  // FAR: farther away it is a point of light (m). TALL: how high it burns, RING: from the middle to the stones, SMOKE: how high one sees its smoke (m), RISE: how fast that goes up (m/s). LIGHT, WIDE: by night (night.js: his lamps): how strong, how far (his units).
+  const FAR=120,TALL=1.12,RING=.44,SMOKE=26,RISE=1.7,AGES=14,LIGHT=.22,WIDE=2.6,own=world.cubes.U;
 
   // ---------- how it is drawn ----------
   const W=world.world,near=o=>{const m=W.shader(o);m.fragmentShader=giantCubes.eyes(m.fragmentShader);return m;},time={value:0},lean={value:new V4()},wind={value:new V3()},drift={value:Array.from({length:AGES},()=>new THREE.Vector2())},eyes={here:own.here,eyeW:own.eyeW,nearMap:own.nearMap,nearMat:own.nearMat,colorMap:own.colorMap};
@@ -208,9 +213,10 @@ const campFires=(scene,q,world)=>{
         else{float r=length(u);if(r>1.)discard;float e=exp(-r*r*2.6)-.07,w=vA.w;c=vec4(mix(vec3(.95,.16,.02),vec3(1.,.74,.32),smoothstep(.2,.8,w))*e*min(1.,w*2.2)*1.25,0.);c.a=e*.5*min(1.,w*2.);}
         if(max(c.a,max(c.r,c.g))<.003)discard;gl_FragColor=c;}`});
 
+  if(!scene)return [things(),burning()];
   // ---------- all of them ----------
   const lights=world.giant.tech&&world.giant.tech.lights,shine=l=>{if(lights&&!lights.includes(l))lights.unshift(l);},dull=l=>{const i=lights?lights.indexOf(l):-1;if(i>=0)lights.splice(i,1);};
-  const all=(q.fires===false?[]:q.camps).map((c,i)=>{const o=fireSeat(S,q,c),seed=(floor(c.u*37)+floor(c.v*91)+977*i)|0,m=new THREE.Mesh(build(o,seed),things()),f=new THREE.Mesh(quads(),burning()),s=((c.u*.37+c.v*.21)%7+7)%7+1;
+  const all=(q.fires===false?[]:q.camps).map((c,i)=>{const [o,stones]=told[i],m=new THREE.Mesh(stones,things()),f=new THREE.Mesh(quads(),burning()),s=((c.u*.37+c.v*.21)%7+7)%7+1;
     m.material.uniforms.seed.value=f.material.uniforms.seed.value=s;m.visible=f.visible=false;f.frustumCulled=false;f.renderOrder=29;scene.add(m,f);
     // lit: it burns; grow: how high it burns just now (1: as ever); burn: how far its wood has burnt; smoke, puff: s of smoke left after it was broken off; hit: s since the last strike.
     return {c,o,at:o.at,m,f,lit:false,t:0,grow:0,v:0,burn:0,smoke:0,puff:0,spark:[0,0,0],hit:9,n:0,glow:1,l:[q.part,[(o.at[0]+nx*.4)/10,(o.at[1]+.75)/10,(o.at[2]+nz*.4)/10],[1,.56,.24],0,WIDE]};});
@@ -248,6 +254,10 @@ const campFires=(scene,q,world)=>{
     // How much of their light falls on one who is there: 0..1.
     warm(c){let s=0;for(const a of all)if(a.grow>.01&&a.f.visible){const V=a.f.position,d2=(V.x-c.x)**2+(V.y+.5-c.y)**2+(V.z-c.z)**2;s+=1.9*min(1.2,a.grow)*a.glow/(1+d2*.55)*(1-ease(5,9,sqrt(d2)));}return min(1,s);}};
 };
+// JERKS: each: a part's camps one after another, a little at a time; before(q): the same, kept until campFires asks for it (once: what has been drawn is thrown away as one leaves).
+campFires.told=new WeakMap();
+campFires.each=function*(q){const {floor}=Math,S=journeyRock.at(q),build=campStones(q),l=q.fires===false?[]:q.camps;for(let i=0;i<l.length;i++){const c=l[i],o=fireSeat(S,q,c),seed=(floor(c.u*37)+floor(c.v*91)+977*i)|0;yield;yield [o,yield* build(o,seed)];}};
+campFires.before=function*(q){const l=[];for(const a of campFires.each(q)){if(a)l.push(a);yield;}campFires.told.set(q,l);};
 
 // ---------- lighting them ----------
 // campHearth(T, p, level, q, fires: campFires, {lit: a Set of those that burn, save(i): it has just been lit}) -> {S: the one being lit (fireRules), key(code) -> true: it was for a fire, step(dt), crouch(camera), burns(): how it is heard, halt(), off(): all taken back}. T: the play under it (journey.js).

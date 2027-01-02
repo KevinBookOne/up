@@ -6,7 +6,7 @@
 //   put: [[du, dv, W, H, roll, off, moss, sunk, lone] ..]: plates put by hand over the rows: these have slipped, or fell and stand at the foot of it, sunk; loose: [{u, v, w, h, off, turn, roll, slit}]: plates that stand off the rock: one gets behind them; hang: [{u, v, w, h, off, roll}]: the ones that swing with his steps: only for the eye, nobody comes near them; seed}.
 // All in the wall's numbers: u aside, v up, w out. No pick holds in any of it, nobody gets through: far() tells how far it is to it, for the climbing (near.js: more), beside his rock.
 function tornArmour(level,o){
-  const A=tornArmour.shape(o),q=o.wall,S=A.S,part=q.part,{hypot}=Math;let body=null,p=null,mine=-2,near=null,room=null;
+  const A=tornArmour.told.get(o.wall)||tornArmour.shape(o),q=o.wall,S=A.S,part=q.part,{hypot}=Math;let body=null,p=null,mine=-2,near=null,room=null;tornArmour.told.delete(q);A.o=o;// JERKS: made beforehand, or now
   const uvw=a=>{const s=body.S.at;return S.uv(a.x+s.x,a.y+s.y,a.z+s.z);};
   // Is it iron there, and not his rock?
   const iron=a=>{if(!body||body.S.here!==mine)return false;const [u,v,w]=uvw(a),d=A.far(u,v,w,.3);if(d>.14)return false;const n=near.parts.get(mine),s=body.S.at;return !(n&&near.own(n,a.x+s.x,a.y+s.y,a.z+s.z)<d-.03);};
@@ -49,27 +49,29 @@ Object.assign(tornArmour,(()=>{
       let far=true;for(let a=-1;a<=1&&far;a+=.25)for(let c=-1;c<=1;c+=.25)if(shut(u+a*(W+2),v+c*(H+2))<17){far=false;break;}if(far&&h(i,j,11)<.30)continue;
       L.push({u,v,W,H,roll:(h(i,j,4)-.5)*(h(i,j,8)<.3?.34:near?.22:.12),off:(i&1?.42:0)+(near?.5*h(i,j,9):0)+(h(i,j,8)<.3?.6:0)-(far&&v>cv-rv*.8?1+6*h(i,j,12)**1.6:0),moss:min(1,.30+.6*h(i,j,7)+(far?.3:0)),far});}
     for(const [du,dv,w,k,roll=0,off=0,moss=.7,sunk=0,lone=0] of put)L.push({u:mid[0]+du,v:mid[1]+dv,W:w,H:k,roll,off,moss,sunk,lone});return L;}};
-  function shape(o){
+  // JERKS: shape: at once; making: the same a little at a time (a generator, its last yield is it); before(o): that, kept for the wall until tornArmour asks for it.
+  const told=new WeakMap(),shape=o=>[...making(o)].pop();function* before(o){let A;for(A of making(o))yield;for(const l of A.clearing()){A.cleared=l;yield;}told.set(o.wall,A);}
+  function* making(o){
     const q=o.wall,S=journeyRock.at(q),R=o.rock,area=o.area,seed=o.seed||1,mid=o.mid||[area[0],area[1]],{u0,v0,g,nu,nv}=R,WIDE=S.WIDE;
     const cl=(i,n)=>i<0?0:i>=n?n-1:i;
     // ---------- the surface it lies on ----------
     // Soft, never under his rock; at the wound's edge near his smooth surface: there one climbs right beside it.
     const near=(h,r)=>{const Q=new Float64Array(nu*nv);for(let j=0;j<nv;j++)for(let i=0;i<nu;i++)Q[j*nu+i]=h(i,j,(a,b)=>r[cl(j+b,nv)*nu+cl(i+a,nu)]);return Q;},soft=A=>near((i,j,at)=>(at(-1,-1)+at(1,-1)+at(-1,1)+at(1,1)+2*(at(-1,0)+at(1,0)+at(0,-1)+at(0,1))+4*at(0,0))/16,A);
-    let E=near((i,j,at)=>{let m=-1e9;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)m=max(m,at(a,b));return m;},R.H);E=soft(soft(E));{const N=near((i,j,at)=>max(0,R.H[j*nu+i]+.6-E[j*nu+i]),E),M=soft(near((i,j,at)=>max(at(0,0),at(1,0),at(-1,0),at(0,1),at(0,-1)),N));E=E.map((v,i)=>v+M[i]);}
-    let B=near((i,j)=>S.shut(u0+i*g,v0+j*g),E);B=soft(soft(B));E=soft(E.map((v,k)=>{const u=u0+k%nu*g,y=v0+floor(k/nu)*g;return mix(min(v,S.base(u,y)+OFF),v,ease(0,17,B[k]));}));
-    const lie=(u,v)=>{const a=max(0,min(nu-1.001,(u-u0)/g)),b=max(0,min(nv-1.001,(v-v0)/g)),i=a|0,j=b|0,x=a-i,y=b-j,X=1-x,Y=1-y,A0=X*X*X/6,A1=(3*x*x*x-6*x*x+4)/6,A2=(3*X*X*X-6*X*X+4)/6,A3=x*x*x/6,i0=cl(i-1,nu),i2=cl(i+1,nu),i3=cl(i+2,nu),row=r=>{const R=cl(r,nv)*nu;return A0*E[R+i0]+A1*E[R+i]+A2*E[R+i2]+A3*E[R+i3];};return Y*Y*Y/6*row(j-1)+(3*y*y*y-6*y*y+4)/6*row(j)+(3*Y*Y*Y-6*Y*Y+4)/6*row(j+1)+y*y*y/6*row(j+2);};
+    let E=near((i,j,at)=>{let m=-1e9;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)m=max(m,at(a,b));return m;},R.H);yield;E=soft(E);yield;E=soft(E);{yield;const N=near((i,j,at)=>max(0,R.H[j*nu+i]+.6-E[j*nu+i]),E),M=soft(near((i,j,at)=>max(at(0,0),at(1,0),at(-1,0),at(0,1),at(0,-1)),N));E=E.map((v,i)=>v+M[i]);}
+    yield;let B=near((i,j)=>S.shut(u0+i*g,v0+j*g),E);yield;B=soft(soft(B));yield;E=soft(E.map((v,k)=>{const u=u0+k%nu*g,y=v0+floor(k/nu)*g;return mix(min(v,S.base(u,y)+OFF),v,ease(0,17,B[k]));}));
+    yield;const lie=(u,v)=>{const a=max(0,min(nu-1.001,(u-u0)/g)),b=max(0,min(nv-1.001,(v-v0)/g)),i=a|0,j=b|0,x=a-i,y=b-j,X=1-x,Y=1-y,A0=X*X*X/6,A1=(3*x*x*x-6*x*x+4)/6,A2=(3*X*X*X-6*X*X+4)/6,A3=x*x*x/6,i0=cl(i-1,nu),i2=cl(i+1,nu),i3=cl(i+2,nu),row=r=>{const R=cl(r,nv)*nu;return A0*E[R+i0]+A1*E[R+i]+A2*E[R+i2]+A3*E[R+i3];};return Y*Y*Y/6*row(j-1)+(3*y*y*y-6*y*y+4)/6*row(j)+(3*Y*Y*Y-6*Y*Y+4)/6*row(j+1)+y*y*y/6*row(j+2);};
     // His rock there (as coarse as it is told).
     const rock=(u,v)=>{const b=S.shut(u,v);if(b<WIDE-.8)return S.high(u,v);const x=max(0,min(nu-1.001,(u-u0)/g)),y=max(0,min(nv-1.001,(v-v0)/g)),i=x|0,j=y|0,a=x-i,c=y-j,k=j*nu+i,H=R.H;return (H[k]*(1-a)+H[k+1]*a)*(1-c)+(H[k+nu]*(1-a)+H[k+nu+1]*a)*c;};
     // At the border of all of it the plates go down into him: there his rock, earth and moss have closed over them, here sooner, there later. (Not below: under the edge of his foot they hang free.)
     const past=(u,v)=>{const a=atan(v-area[1],u-area[0]),n=.74+.34*noise(a*2.6+9,1.5,seed+40)+.20*noise(a*7+3,4.5,seed+41),e=hypot((u-area[0])/area[2],max(0,v-area[1])/area[3]);return e/n;},atan=Math.atan2,dip=(u,v)=>S.shut(u,v)<WIDE?0:-15*ease(.86,1.22,past(u,v))*ease(-575,-552,v-area[1]-492);
     // ---------- the plates ----------
     const L=LOOKS[o.look||'C']({mid,area,shut:S.shut,seed,put:o.put||[],q,S}),beside=p=>{for(let a=-1;a<=1;a+=.5)for(let b=-1;b<=1;b+=.5)if(S.shut(p.u+a*p.W,p.v+b*p.H)<WIDE+4)return true;return false;};// (beside: where one can come to it nothing is broken out: rock one sees there would look like a way)
-    L.forEach((p,n)=>{const c=cos(p.roll),s=sin(p.roll),t=p.torn=[hash(n,1,8)<.5?-1:1,.2+.7*hash(n,2,8),beside(p)?0:3+5*hash(n,3,8)];Object.assign(p,{n,id:hash(n,7,1),hangs:p.v<area[1]-area[3]*.8,/* (the lowest row: before nothing) */
+    yield;for(const [n,p] of L.entries()){if(n%12===11)yield;const c=cos(p.roll),s=sin(p.roll),t=p.torn=[hash(n,1,8)<.5?-1:1,.2+.7*hash(n,2,8),beside(p)?0:3+5*hash(n,3,8)];Object.assign(p,{n,id:hash(n,7,1),hangs:p.v<area[1]-area[3]*.8,/* (the lowest row: before nothing) */
       loc:(u,v)=>[(u-p.u)*c+(v-p.v)*s,-(u-p.u)*s+(v-p.v)*c],uv:(x,y)=>[p.u+x*c-y*s,p.v+x*s+y*c],low:x=>-p.H*(1-.30*Math.pow(min(1.2,abs(x)/p.W),2.6)),
       // Metres to its own edge, more than 0 on it: straight above, below round as a shield, a corner broken out.
       edge(x,y){const l=(y-p.low(x))*.93,b=hypot(x-t[0]*p.W,y-p.H*(t[1]*2-1))-t[2]+.7*(noise(x*.9,y*.9,n+11)-.5);return min(p.W-abs(x)-.35*noise(y/3,n,9),p.H-y-.4*noise(x/3,n,10),l,b);},
       // How far out its face stands there. (It hangs from above: its lower end stands off.)
-      out(x,y){const [u,v]=p.uv(x,y),b=S.shut(u,v),d=p.lone||p.hangs?0:dip(u,v);return max(lie(u,v),b<WIDE-.6?S.base(u,v)+.4:0)+.12+(p.off+.019*(p.H-y)-.0009*x*x+(noise(x/9,y/9,n+20)-.5)*.5+.3)*mix(.42,1,ease(1,15,b))+(p.sunk||0)*(1+.02*(p.H-y))+d+(b<4?LIP*exp(-max(0,b)*.95)*(1.5*noise(u*.38,v*.38,71)-.35):0);}});});
+      out(x,y){const [u,v]=p.uv(x,y),b=S.shut(u,v),d=p.lone||p.hangs?0:dip(u,v);return max(lie(u,v),b<WIDE-.6?S.base(u,v)+.4:0)+.12+(p.off+.019*(p.H-y)-.0009*x*x+(noise(x/9,y/9,n+20)-.5)*.5+.3)*mix(.42,1,ease(1,15,b))+(p.sunk||0)*(1+.02*(p.H-y))+d+(b<4?LIP*exp(-max(0,b)*.95)*(1.5*noise(u*.38,v*.38,71)-.35):0);}});}
     // The outermost there: [how far out, which plate], over all plates (but skip).
     const on=[0,null],most=(u,v,skip=null)=>{let w=-1e9,m=null;for(const p of L){if(p===skip||abs(u-p.u)>38||abs(v-p.v)>38)continue;const [x,y]=p.loc(u,v);if(abs(x)>p.W||abs(y)>p.H||p.edge(x,y)<0)continue;const o=p.out(x,y);if(o>w){w=o;m=p;}}on[0]=w;on[1]=m;return on;};
     // ---------- as a solid ----------
@@ -79,8 +81,8 @@ Object.assign(tornArmour,(()=>{
     const SQ=32,QX=ceil(NX/SQ),told=new Uint8Array(QX*ceil(NY/SQ)),F=new Float32Array(NX*NY).fill(NaN),M=new Float32Array(NX*NY).fill(NaN),
       one=(i,j)=>{const k=j*NX+i;let f=F[k];if(f!==f){const u=X0+i*G,v=Y0+j*G,b=S.shut(u,v);F[k]=f=b>-1.6&&b<RIM?most(u,v)[0]:NONE;f=F[k];}return f;},
       wide=(i,j)=>{const k=j*NX+i;let m=M[k];if(m!==m){m=one(i,j);if(j&&i&&j<NY-1&&i<NX-1){m=NONE;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)m=max(m,one(i+a,j+b));}M[k]=m;m=M[k];}return m;};
-    function square(q){told[q]=1;const x=q%QX*SQ,y=floor(q/QX)*SQ;for(let j=max(1,y);j<min(NY-1,y+SQ);j++)for(let i=max(1,x);i<min(NX-1,x+SQ);i++){let s=0,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const m=wide(i+a,j+b);if(m>NONE){s+=m;n++;}}const f=one(i,j);T[j*NX+i]=n?max(s/n-.12,f):NONE;}}
-    function* fill(){for(let q=0;q<told.length;q++)if(!told[q]){square(q);yield;}}
+    function square(q,from=0,to=SQ){if(to===SQ)told[q]=1;const x=q%QX*SQ,y=floor(q/QX)*SQ;for(let j=max(1,y+from);j<min(NY-1,y+to);j++)for(let i=max(1,x);i<min(NX-1,x+SQ);i++){let s=0,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const m=wide(i+a,j+b);if(m>NONE){s+=m;n++;}}const f=one(i,j);T[j*NX+i]=n?max(s/n-.12,f):NONE;}}
+    function* fill(){for(let q=0;q<told.length;q++)for(let j=0;j<SQ&&!told[q];j+=4){square(q,j,j+4);yield;}}/* (JERKS: four rows at a time; told once all of it is) */
     const top=(u,v)=>{const a=(u-X0)/G,b=(v-Y0)/G,i=a|0,j=b|0;if(a<0||b<0||i>=NX-1||j>=NY-1)return NONE;for(let c=0;c<4;c++){const q=((j+(c>>1))>>5)*QX+((i+(c&1))>>5);if(!told[q])square(q);}const x=a-i,y=b-j,k=j*NX+i,p=T[k],r=T[k+1],s=T[k+NX],t=T[k+NX+1];return p>NONE&&r>NONE&&s>NONE&&t>NONE?(p*(1-x)+r*x)*(1-y)+(s*(1-x)+t*x)*y:max(p,r,s,t);};
     // Plates that hang free: {at: its middle, x, y, z: its axes (aside, up, out of its face), W, H, T: half of each}, told in u, v, w.
     const slab1=(s,kind)=>{const [u,v]=[s.u,s.v],a=s.turn||0,r=s.roll||0,z=unit([sin(a),s.lean||0,cos(a)]),x0=unit(cross([0,1,0],z)),y0=cross(z,x0),x=[0,1,2].map(k=>x0[k]*cos(r)+y0[k]*sin(r));return {...s,kind,at:[u,v,S.base(u,v)+s.off],x,y:cross(z,x),z,W:s.w/2,H:s.h/2,T:THICK*.4,skin:.1};},slabs=(o.loose||[]).map(s=>slab1(s,'loose')),hangs=(o.hang||[]).map(s=>slab1(s,'hang'));
@@ -95,11 +97,11 @@ Object.assign(tornArmour,(()=>{
     // Is one of the plates over his rock there? (Then nothing of him is seen.)
     const over=(u,v,w)=>S.shut(u,v)>.4&&abs(u-area[0])<area[2]*1.5&&v>area[1]-area[3]*1.4&&most(u,v)[0]>(w===undefined?rock(u,v):w)+.1;
     // Where none of his trees may stand: all over it, each some metres. [u, v, w].
-    const clear=()=>{const l=[];for(let u=area[0]-area[2]*1.4;u<=area[0]+area[2]*1.4;u+=9)for(let v=area[1]-area[3]*1.25;v<=area[1]+area[3]*1.15;v+=9){if(S.shut(u,v)<-1||!(most(u,v)[0]>rock(u,v)-1))continue;const w=rock(u,v);for(const e of [-14,0,14])l.push([u,v,w+e]);}return l;};
+    function* clearing(){const l=[];for(let u=area[0]-area[2]*1.4;u<=area[0]+area[2]*1.4;u+=9){yield;for(let v=area[1]-area[3]*1.25;v<=area[1]+area[3]*1.15;v+=9){if(S.shut(u,v)<-1||!(most(u,v)[0]>rock(u,v)-1))continue;const w=rock(u,v);for(const e of [-14,0,14])l.push([u,v,w+e]);}}yield l;}const clear=()=>A.cleared||[...clearing()].pop();
     // Under the edge of his foot, at the sides, there is no rock it could go down into: there it ends with him.
     const ends=(u,v,far)=>v<-549+(area[1]+492)&&(far||abs(u-area[0])>area[2]*.9);
-    return {q,S,o,L,lie,rock,past,ends,most,top,far,slab,slabs,hangs,over,clear,fill/* FRAME */,THICK,WIDE,area,mid};
+    const A={q,S,o,L,lie,rock,past,ends,most,top,far,slab,slabs,hangs,over,clear,clearing,cleared:null,fill/* FRAME */,THICK,WIDE,area,mid};yield A;
   }
-  return {shape,LOOKS,maths:{mix,ease,hash,noise,dice,add,sub,dot,cross,unit}};
+  return {shape,before,told,LOOKS,maths:{mix,ease,hash,noise,dice,add,sub,dot,cross,unit}};
 })());
 if(typeof module!=='undefined')module.exports={tornArmour};

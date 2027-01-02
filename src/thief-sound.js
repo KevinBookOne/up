@@ -21,8 +21,16 @@ const thiefSound=(()=>{
   // [how many, how loud (rms), how it is made]
   const KINDS={
     far:[3,.046,(i)=>{const o=buf(1.25);caw(o,.01,.36,{f0:405,f1:318});caw(o,.52,.40,{f0:390,f1:296,v:.92});return near(o,.55);}],
-    sign:[2,.060,(i)=>{const o=buf(1.15);caw(o,.0,.25,{f0:520,f1:430,rasp:88,deep:.62});caw(o,.40,.44,{f0:560,f1:360,rasp:84,deep:.70,v:1.15});return near(o,.35,3800);}],
+    sign:[2,.060,(i)=>{const o=buf(1.0);caw(o,.0,.22,{f0:520,f1:430,rasp:88,deep:.62});caw(o,.30,.38,{f0:580,f1:370,rasp:86,deep:.70,v:1.15});return near(o,.35,3800);}],
     hurt:[2,.058,(i)=>{const o=buf(.65);caw(o,0,.30,{f0:760,f1:400,rasp:104,deep:.45,breath:.6,mouth:[[1250,360,1],[2100,460,.8],[3200,600,.35]]});return near(o,.4,4200);}],
+    // Hurt, and in a rage: long and torn, then twice short.
+    rage:[2,.064,(i)=>{const o=buf(1.15);caw(o,0,.34,{f0:700,f1:380,rasp:92,deep:.60,breath:.75,mouth:[[1150,380,1],[1950,480,.85],[3100,640,.40]]});caw(o,.40,.16,{f0:620,f1:500,rasp:100,deep:.60,breath:.6});caw(o,.60,.32,{f0:660,f1:340,rasp:80,deep:.72,breath:.7,v:1.1});return near(o,.4,4200);}],
+    // Its last: it breaks off.
+    last:[1,.060,(i)=>{const o=buf(.85);caw(o,0,.20,{f0:800,f1:560,rasp:110,deep:.40,breath:.7,mouth:[[1250,360,1],[2100,460,.8],[3200,600,.35]]});caw(o,.18,.40,{f0:470,f1:190,rasp:58,deep:.85,breath:.9,v:.8});return near(o,.5,3600);}],
+    // A dead bird on stone: soft, heavy, feathers.
+    thud:[2,.050,()=>{const o=buf(.42);rush(o,0,.16,t=>190-620*t,.9,t=>2.2*bell(t,.006,.15));rush(o,.004,.07,()=>620,.7,t=>.8*bell(t,.005,.06));flap(o,.01,.72,.8);rush(o,.05,.25,()=>1900,.7,t=>.20*bell(t,.03,.22));return near(o,.3);}],
+    // A bullet has passed it: it throws itself aside.
+    dodge:[2,.030,()=>{const o=buf(.40);flap(o,0,1.15,1.2);flap(o,.13,1.3,1);rush(o,0,.12,t=>1700+1200*t/.12,.7,t=>.5*bell(t,.03,.09));return o;}],
     scold:[2,.046,(i)=>{const o=buf(.95);for(const [t,d,p] of [[0,.15,1],[.25,.15,1.03],[.50,.20,.95]])caw(o,t,d,{f0:600*p,f1:470*p,rasp:96,deep:.55});return near(o,.4,3800);}],
     proud:[2,.040,(i)=>{const o=buf(1.4);for(const [t,d,p] of [[.05,.24,1],[.42,.24,.97],[.80,.32,.90]])caw(o,t,d,{f0:350*p,f1:270*p,rasp:62,deep:.80});return near(o,.55);}],
     // To itself: a knock, as if water fell into a hollow.
@@ -46,7 +54,7 @@ const thiefSound=(()=>{
   // One more of them is made, whenever there is time for it: true while some are left.
   const LIST=Object.keys(KINDS).flatMap(w=>Array.from({length:KINDS[w][0]},(_,i)=>[w,i]));let done=0;const warm=()=>{while(done<LIST.length){const [w,i]=LIST[done++];if(!made[w+i]){get(w,i);return true;}}return false;};
   // What each thing that happens sounds like: [which, how loud, so far off it is as loud (m)].
-  const WHEN={leaps:['leap',1,8],lands:['claws',1,7],hop:['rustle',.9,6],takes:['tug',1,6],feathers:['burst',1,12],clinks:['clink',1,10],caught:['caught',1,6],stows:['clink',.5,8],misses:['rustle',1,8]},CRY={far:22,sign:16,hurt:16,scold:14,proud:18,soft:6};
+  const WHEN={leaps:['leap',1,8],lands:['claws',1,7],swerves:['dodge',1,10],thuds:['thud',1,12],takes:['tug',1,6],feathers:['burst',1,12],clinks:['clink',1,10],caught:['caught',1,6],stows:['clink',.5,8],misses:['rustle',1,8]},CRY={far:22,sign:18,hurt:16,rage:22,last:24,scold:14,proud:18,soft:6};
   return {RATE,KINDS,WHEN,CRY,get,next,warm,loud,LIST};
 })();
 if(typeof module!=='undefined')module.exports={thiefSound};

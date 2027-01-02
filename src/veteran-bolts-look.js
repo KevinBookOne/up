@@ -160,11 +160,13 @@ const boltLook=(scene,level,all)=>{
 
   // ---------- once a picture ----------
   const A=new M4(),T=new M4(),B=new M4(),put=(o,s,m)=>{o.visible=true;o.matrix.copy(m);o.matrixWorldNeedsUpdate=true;if(s){s.visible=true;s.matrix.copy(m);s.matrixWorldNeedsUpdate=true;}},X=new V3(),Y=new V3(),Z=new V3(),meshes=[body,bodyShade,slabs,slabShade,cracks,cuts,...loose.flatMap(l=>[l.m,l.s])].filter(Boolean);
+  // (JERKS: by its own name: on the ride they are laid before one is there: veteran-frame-play.js.) -> all of them?
+  function lay(near,q){if(draped<all.length){for(const [i,b] of all.entries()){if(b.draped)continue;if(drape(b,i,near,q)){b.draped=true;draped++;for(const k in de)dg.attributes[k].needsUpdate=true;break;}}}return draped===all.length;}
   function view(who,n){
     const q=who.near.parts.get(n)||who.near.S.names&&who.near.S.names.get(n)/* HAND */,bare=who.S.here!==n||level.trip&&level.trip.bare;if(!q||!q.e||bare){for(const m of meshes)m.visible=false;return;}
-    A.copy(q.back).multiply(T.makeTranslation(O[0],O[1],O[2]));if(body)put(body,bodyShade,A);put(slabs,slabShade,A);put(cuts,null,A);if(draped<all.length){for(const [i,b] of all.entries()){if(b.draped)continue;if(drape(b,i,who.near,q)){b.draped=true;draped++;for(const k in de)dg.attributes[k].needsUpdate=true;break;}}}if(draped)put(cracks,null,A);
+    A.copy(q.back).multiply(T.makeTranslation(O[0],O[1],O[2]));if(body)put(body,bodyShade,A);put(slabs,slabShade,A);put(cuts,null,A);lay(who.near,q);if(draped)put(cracks,null,A);
     for(const {b,m,s} of loose){B.makeBasis(X.set(...b.x),Y.set(...b.y),Z.set(...b.z)).setPosition(...b.at);put(m,s,B.premultiply(q.back));}
   }
-  return level.bolts.look={view,cut,meshes,ms,wood,stone,dark,triangles:(fast.I.length+st.I.length+dI.length)/3+loose.reduce((s,l)=>s+l.m.geometry.index.count/3,0),get draped(){return draped;}};
+  return level.bolts.look={view,lay,cut,meshes,ms,wood,stone,dark,triangles:(fast.I.length+st.I.length+dI.length)/3+loose.reduce((s,l)=>s+l.m.geometry.index.count/3,0),get draped(){return draped;}};
 };
 if(typeof module!=='undefined')module.exports={boltForm};

@@ -62,7 +62,8 @@ const veteranRock=(()=>{const all=()=>{
     // ---------- roofs, hollows, ways inside ----------
     const brows=(q.brows||[]).map(l=>({...l,up:l.up||6,a:l.pts[0][0],b:l.pts[l.pts.length-1][0],lo:min(...l.pts.map(p=>p[1]))-5,hi:max(...l.pts.map(p=>p[1]))+(l.up||6)+4})),hollows=(q.hollows||[]).map(c=>({...c,box:[c.u-c.ru-4,c.u+c.ru+4,c.v-c.rv-4,c.v+c.rv+4]})),holes=(q.holes||[]).map(l=>({...l,box:box(l.pts,max(...l.pts.map(p=>p[3]))+4)})),steps=q.steps||[],stones=(q.stones||[]).map(s=>[...s,s[0]-s[3]-1,s[0]+s[3]+1,s[1]-s[4]-1,s[1]+s[4]+1]);
     // What does not change with w at a place (u, v) is kept: the cubes ask for the same ones again and again (each .25 m). NUM numbers: u, v, shut, how much of it is made here, how far out the face is, his smooth surface, what the ledges cut away, how many floors: [less, metres over it] each, which of the others are near.
-    const NUM=18,kept=new Float64Array(65536*NUM).fill(NaN),A=new Float64Array(24);
+    const NUM=18,kept=new Float64Array(65536*NUM)/* JERKS: all 0, not filled (5 ms): only the first place can be taken for (0, 0) */,A=new Float64Array(24);
+    kept[0]=NaN;
     function cell(u,v){
       const o=(((floor(u*4)&255)|(floor(v*4)&255)<<8))*NUM,K=kept;if(K[o]===u&&K[o+1]===v)return o;K[o]=u;K[o+1]=v;
       const b=K[o+2]=shut(u,v);K[o+3]=1-ease(WIDE-.5,WIDE+SOFT,b);const p=plain(u,v);K[o+4]=p+(b>-.1&&b<WIDE+.6?T*ease(-.05,.1,b)*(1-ease(WIDE-.2,WIDE+.6,b)):0);K[o+5]=base(u,v);
@@ -98,7 +99,7 @@ const veteranRock=(()=>{const all=()=>{
     const metal=(u,v,w)=>{const b=shut(u,v);return b>-.03&&b<WIDE+.4&&w>plain(u,v)-.55;};
     // Where it grows: thick in the garden (q.garden: its line: [u, v, how wide]), elsewhere here a patch and there one.
     const green=(u,v)=>{let k=0;if(q.garden){along(q.garden,u,v,3);k=1-ease(.5,1.5,L[0]/L[1]);}return lump(u/3.2,v/4.1,21)*.5+.5<.13+.75*k;};
-    return {q,made:{D,Z}/* FRAME */,at,green,shut,far:shut,side:shut,belted:()=>-9,rim,inward,metal,at0:()=>mid,LOW,TOP,LO,HI,WIDE,R,ends:{u:[mid,mid],v:[LOW,TOP]},base,plain,high:far,iron:far,place,belts:[],OVER:20,ribs:null,door:null,uv:(x,y,z)=>[x*sx+z*sz,y,x*nx+z*nz]};
+    return {q,made:{D,Z,W:had?had.W:undefined/* JERKS: veteran-hand-rock.js */}/* FRAME */,at,green,shut,far:shut,side:shut,belted:()=>-9,rim,inward,metal,at0:()=>mid,LOW,TOP,LO,HI,WIDE,R,ends:{u:[mid,mid],v:[LOW,TOP]},base,plain,high:far,iron:far,place,belts:[],OVER:20,ribs:null,door:null,uv:(x,y,z)=>[x*sx+z*sz,y,x*nx+z*nz]};
   }
   return {shape,WIDE,SOFT};
 };return {...all(),source:all.toString()};})();

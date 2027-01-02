@@ -1,7 +1,7 @@
 'use strict';
 // FLOWER ROOM (?level=flower): the man-eating flower (flower.js, flower-art.js) in a round cave as the worm's (worm-room.js: wormLevel), wider.
 // Before you its three looks side by side; in the east a passage behind a wall of rock, guarded by one of them: past it you must run, or lure a
-// creature to it and walk by while it rests; at the passage's end you climb to a ledge with another beside the wall.
+// creature to it and walk by while it rests; at the passage's end you climb to a ledge with another beside the wall. Behind the three one grows out of the wall, 5 m up (flower-wall.js).
 function flowerLevel(){
   const {hypot,abs,atan2,sin,cos,max,min,PI}=Math,{smin}=caveMath,K=['<kbd>LMB</kbd>','<kbd>RMB</kbd>'],deg=PI/180,noise=caveNoise(20261225);
   // The wall of rock before the passage: from bearing FROM on (0 north, 90 east) round the middle, MID m off it and THICK to each side; from
@@ -20,7 +20,9 @@ function flowerLevel(){
     remains:[['bones',6.4,.4,-6.4],['bones',7.2,.3,5.6],['jar',-3.4,.4,8.4],['pot',-3.9,.4,8],['jug',7.8,.4,-4.9],['shards',2.2,.4,3.2]]});
   const at=(f,r)=>({x:sin(f*deg)*r,z:-cos(f*deg)*r}),on=(f,y,out)=>{const w=level.wallAt(f,y,out);return {x:w.x,y:w.y,z:w.z,n:w.n,f,gone:false,guard:-1};},ground=(f,r)=>{const q=at(f,r);return {...q,y:level.floorAt(q.x,q.z,1),n:[0,1,0],f,gone:false,guard:-1};};
   flowerPlant(level,[{x:-5.5,z:-.9,look:'jug',turn:1.3},{x:-3.2,z:-4.3,look:'lashes',turn:.2,side:-1},{x:1.1,z:-5.6,look:'bloom',turn:-.7},
-    {...at(99,9.1),look:'lashes',turn:-2.4},{...at(164,8.9),look:'bloom',turn:2.2}]);
+    {...at(99,9.1),look:'lashes',turn:-2.4},{...at(164,8.9),look:'bloom',turn:2.2},
+    // FLOWERWALL: one out of the steep wall behind the three, 5 m up: who climbs there passes it; who walks below is safe.
+    (w=>({look:'bloom',turn:0,wall:{at:[w.x,w.y,w.z],F:level.rock}}))(level.wallAt(-15,5,0))]);
   return Object.assign(level,{name:'flower',title:'FLOWER ROOM',goal:'Do not get eaten',note:'Test room: flowers that eat you, and creatures. They wake as you come near. Eaten, you start over; it costs nothing here.',
     // Creatures (climbFoes): one over the first two flowers, one behind the one that guards the passage: it comes to you past it; one at the far wall.
     spots:[],clusters:[],sleepers:[ground(125,7),on(-52,4.8),on(47,4.2)],crawl:level.rock,barred:()=>false,

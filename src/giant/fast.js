@@ -79,10 +79,10 @@ const giantFast=(()=>{
       for(const [k,w] of PARTS){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,V*w*4,gl.STATIC_DRAW);q.buffers[k]=b;g.setAttribute(k,new THREE.GLBufferAttribute(b,gl.FLOAT,w,4,V));}
       gl.bindBuffer(gl.ARRAY_BUFFER,null);gl.bindVertexArray(null);const x=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,x);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I*4,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);q.x=x;g.setIndex(new THREE.GLBufferAttribute(x,gl.UNSIGNED_INT,1,4,I));
       pages.push(q);for(const f of kinds)q.meshes.push(f(g));return q;}
-    // r: {pos, nor, base, gap, info, idx}. -> the piece: {page, slot, at, count (corners), from, points}.
+    // r: {pos, nor, base, gap, info, idx}. -> the piece: {page, slot, at, count (corners), from, points}. (ROWS: no row free: null, and nothing is taken: near.js, middle.js: yields. It threw, in every picture from then on.)
     let big=new Uint32Array(1<<16),own=new Float32Array(1<<14);
-    function add(r){const n=r.pos.length/3,m=r.idx.length;let q=null,v=-1,i=-1;for(const e of pages){v=e.v.take(n);if(v<0)continue;i=e.i.take(m);if(i<0){e.v.give(v,n);v=-1;continue;}q=e;break;}
-      if(!q){q=page();v=q.v.take(n);i=q.i.take(m);}const slot=empty.pop();if(slot===undefined)throw new Error('giant: more cubes than rows');if(own.length<n)own=new Float32Array(n*2);if(big.length<m)big=new Uint32Array(m*2);q.n++;const c={page:q,slot,from:v,points:n,at:i,count:m};if(!n||!m)return c;/* (nothing to see in it; and to the card a length of 0 means: all) */own.fill(slot,0,n);for(let k=0;k<m;k++)big[k]=r.idx[k]+v;
+    function add(r){if(!empty.length)return null;const n=r.pos.length/3,m=r.idx.length;let q=null,v=-1,i=-1;for(const e of pages){v=e.v.take(n);if(v<0)continue;i=e.i.take(m);if(i<0){e.v.give(v,n);v=-1;continue;}q=e;break;}
+      if(!q){q=page();v=q.v.take(n);i=q.i.take(m);}const slot=empty.pop();if(own.length<n)own=new Float32Array(n*2);if(big.length<m)big=new Uint32Array(m*2);q.n++;const c={page:q,slot,from:v,points:n,at:i,count:m};if(!n||!m)return c;/* (nothing to see in it; and to the card a length of 0 means: all) */own.fill(slot,0,n);for(let k=0;k<m;k++)big[k]=r.idx[k]+v;
       for(const [k,w,from] of PARTS){gl.bindBuffer(gl.ARRAY_BUFFER,q.buffers[k]);const a=from?r[from]:own;gl.bufferSubData(gl.ARRAY_BUFFER,v*w*4,a,0,n*w);}gl.bindBuffer(gl.ARRAY_BUFFER,null);
       gl.bindBuffer(gl.COPY_WRITE_BUFFER,q.x);gl.bufferSubData(gl.COPY_WRITE_BUFFER,i*4,big,0,m);gl.bindBuffer(gl.COPY_WRITE_BUFFER,null);return c;}
     const remove=c=>{if(c.points)c.page.v.give(c.from,c.points);if(c.count)c.page.i.give(c.at,c.count);c.page.n--;empty.push(c.slot);};
@@ -90,7 +90,7 @@ const giantFast=(()=>{
     // m: 16 numbers, how the piece's part lies; x, y, z: its corner there.
     function row(slot,m,x,y,z,spot,bone,r0,r1,r2,r3,lie){const o=slot*ROW*4;for(let i=0;i<3;i++){put(o+i*4,m[i]);put(o+i*4+1,m[4+i]);put(o+i*4+2,m[8+i]);put(o+i*4+3,m[i]*x+m[4+i]*y+m[8+i]*z+m[12+i]);}put(o+12,spot.x);put(o+13,spot.y);put(o+14,spot.z);put(o+15,bone);put(o+16,r0);put(o+17,r1);put(o+18,r2);put(o+19,r3);put(o+20,lie);if(some){some=false;told=true;if(slot<lo)lo=slot;if(slot>=hi)hi=slot+1;}}
     const flush=()=>{if(told){told=false;rows(renderer,tex,lo,hi);lo=slots;hi=0;}};
-    return {pages,kinds,add,remove,row,flush,tex,uniform:{value:tex},ready(){if(!pages.length)page();}};
+    return {pages,kinds,add,remove,row,flush,tex,get free(){return empty.length;}/* rows */,uniform:{value:tex},ready(){if(!pages.length)page();}};
   }
   // His own vertex lines, told from the row instead of by uniforms.
   const told=(v,turn)=>v.replace('uniform vec3 spot,eyeAt;uniform float lie,bone;','uniform vec3 eyeAt;'+HEAD).replace('uniform vec4 ring;','').replace('void main(){','void main(){mat4 MM;vec3 spot;float bone,lie;piece(MM,spot,bone,lie);').replace('projectionMatrix*modelViewMatrix*vec4(p,1.)','projectionMatrix*'+turn+'*(MM*vec4(p,1.))').replace(/\bmodelMatrix\b/g,'MM'),flat=f=>f.replace('uniform vec4 ring;','flat varying vec4 ring;');
@@ -119,7 +119,7 @@ const giantFast=(()=>{
       g=>{const q=batch(g,depth,64);q.onBeforeRender=(r,s,lamp)=>{tell();look(lamp.projectionMatrix,lamp.matrixWorldInverse);lit.length=0;for(const c of all)if(c.on&&sees(c.mx,c.my,c.mz,c.mr))lit.push(c);fill(q,of(g),lit);};o.shades.add(q);return q;});
     G.ready();
     return {pool:G,all,mat,mask,depth,slots,
-      show(c,r){const h=o.world.giant.uniforms.home.value[c.part];c.fast=G.add(r);c.wide=o.wide(c.level);c.spot=new THREE.Vector3(h.x+c.x/10,h.y+c.y/10,h.z+c.z/10);c.on=false;all.push(c);const q=eye&&near.parts.get(c.part);if(!q||!q.e||v.copy(eye).applyMatrix4(q.at).distanceTo(v2.set(c.x+c.wide/2,c.y+c.wide/2,c.z+c.wide/2))<60+c.wide)S.stamp=(S.stamp||0)+1;},
+      show(c,r){const f=G.add(r);if(!f)return false;/* ROWS */const h=o.world.giant.uniforms.home.value[c.part];c.fast=f;c.wide=o.wide(c.level);c.spot=new THREE.Vector3(h.x+c.x/10,h.y+c.y/10,h.z+c.z/10);c.on=false;all.push(c);const q=eye&&near.parts.get(c.part);if(!q||!q.e||v.copy(eye).applyMatrix4(q.at).distanceTo(v2.set(c.x+c.wide/2,c.y+c.wide/2,c.z+c.wide/2))<60+c.wide)S.stamp=(S.stamp||0)+1;},
       hide(c){const i=all.indexOf(c);if(i>=0)all.splice(i,1);G.remove(c.fast);c.fast=null;drop(c);},
       // Before anything is drawn. camera: yours, in your frame.
       view(n,e,k){near=n;eye=e;camera=k;done=false;nearView.value.copy(k.matrixWorldInverse);},
@@ -139,7 +139,7 @@ const giantFast=(()=>{
         const d=hypot(mx-X,my-Y,mz-Z),off=C.x||C.y||C.z?hypot(mx-X-C.x,my-Y-C.y,mz-Z-C.z):d;if(off-w*.87-10>c.ring[1]||off+w*.87+10<c.ring[0]-c.ring[3])continue;sort[c.fast.slot]=d;seen.push(c);for(let i=0;i<12;i++)m[i]=a[i];m[12]=a[12]-X;m[13]=a[13]-Y;m[14]=a[14]-Z;m[15]=1;G.row(c.fast.slot,m,c.x,c.y,c.z,c.spot,c.part,c.ring[0],c.ring[1],c.ring[2],c.ring[3],c.lie);}
       own.here.value.makeTranslation(X,Y,Z);seen.sort((a,b)=>sort[a.fast.slot]-sort[b.fast.slot]);let n=0;room(q,seen.length);for(const c of seen){q._multiDrawStarts[n]=c.fast.at*4;q._multiDrawCounts[n++]=c.fast.count;}q._multiDrawCount=n;G.flush();};o.top.add(q);return q;});
     G.ready();
-    return {pool:G,mat,all,add(c,r){const h=o.world.giant.uniforms.home.value[c.part];c.fast=G.add(r);c.spot=new THREE.Vector3(h.x+c.x/10,h.y+c.y/10,h.z+c.z/10);c.ring=[0,0,0,0];c.lie=1;all.push(c);},remove(c){const i=all.indexOf(c);if(i>=0)all.splice(i,1);G.remove(c.fast);c.fast=null;}};
+    return {pool:G,mat,all,add(c,r){const f=G.add(r);if(!f)return false;/* ROWS */const h=o.world.giant.uniforms.home.value[c.part];c.fast=f;c.spot=new THREE.Vector3(h.x+c.x/10,h.y+c.y/10,h.z+c.z/10);c.ring=[0,0,0,0];c.lie=1;all.push(c);return true;},remove(c){const i=all.indexOf(c);if(i>=0)all.splice(i,1);G.remove(c.fast);c.fast=null;}};
   }
 
   // ==================== what grows on the finest cubes (look.js: giantTufts) ====================

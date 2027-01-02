@@ -365,7 +365,7 @@ const carryCourse=(()=>{
 function carryAside(p,K){
   const {hypot,min,max}=Math,AHEAD=6,EACH=.12,MOST=.34,HARD=110,FAST=9,H=1.8,m={x:0,z:0},S={x:0,z:0,t:-9,sees:0};
   return Object.assign((dt,thrown,t=0,up=AHEAD)=>{
-    if(t-S.t>.1)S.x=S.z=0;S.t=t;let ax=0,az=0,most=0;
+    if(t-S.t>.1||t<S.t)S.x=S.z=0;S.t=t;/* (t<S.t: his clock was set back, another climb: what was left of the last push drew the next one aside) */let ax=0,az=0,most=0;
     if(thrown&&p.vy>3){
       const v=max(p.vy,FAST),dx=p.vx*EACH/v,dz=p.vz*EACH/v;let x=p.x,z=p.z,X=0,Z=0;
       for(let h=EACH;h<=min(AHEAD,up);h+=EACH){

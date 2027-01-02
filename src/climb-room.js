@@ -18,6 +18,7 @@ function climbRoom(scene,p,fight,level){
     if(typeof giantNoise!=='undefined')giantNoise.climb(e,d,p);// NOISE: picks and gun are heard (noise.js)
     if(e!=='scratch'){events.push(e);if(events.length>400)events.shift();if(fx)fx.mark(e,d);}
     const q=d.tile>=0&&level.tiles[d.tile],out=q&&q.n||{x:0,z:1},mid=q&&spot(q,0);
+    if(level.secrets&&(e==='bounce'||e==='attack'&&d.ok)&&level.secrets.knock(d.at))return;// SECRET: a hollow behind it
     if(e==='bite'||e==='bounce'||e==='whiff')through(e==='whiff'?R.REACH:Infinity);
     if(e==='bite'){shake.k=max(shake.k,d.deep?1:.7);if(d.kind==='cloth'){level.banners.play.struck(d);return;}/* BANNER */if(d.kind==='wood'&&(level.bolts||level.ladders/* LADDERS */||level.tips/* TIP */||level.clocks/* CLOCK */||level.jams/* JAM */||level.chains/* CHAIN */))play('stickHit',d.deep?1:.7);else/* VET: the wood of a giant bolt */play('climbCrack',d.deep);fx&&(fx.chips(d.at,d.n,d.deep?16:10),fx.dust(d.at,d.n,4));}
     else if(e==='attack'){
@@ -79,7 +80,7 @@ function climbRoom(scene,p,fight,level){
     const h=fight.hitScan(ray);
     if(h.what==='target'){fight.state.hit=.18;const dead=targets.shoot(h.part,'gun');if(marker)marker.style.color=dead?'#ff7144':'#e6ffcc';}
     else if(h.what==='rock'){
-      ray.at(max(0,h.dist-.045),at);let iron=false;
+      ray.at(max(0,h.dist-.045),at);let iron=false;if(level.secrets)level.secrets.knock(at,'gun');// SECRET
       // (The revolver: chips and dust, or it rings off iron.)
       if(gun.strikes){const d=ray.direction,[x,y,z]=level.normal?level.normal(at.x,at.y,at.z):[-d.x,-d.y,-d.z],n={x,y,z};iron=!!level.surface&&(level.surface(at,n)||{}).kind==='bronze';gun.strikes(fx,{x:at.x,y:at.y,z:at.z},n,h.dist,iron);}
       fight.spark(at,'rock',iron?16:8);if(level.stabs)level.stabs.prod(at.x,at.y,at.z);}

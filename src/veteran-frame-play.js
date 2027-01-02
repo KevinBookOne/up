@@ -142,12 +142,14 @@ const veteranFrame=(()=>{
     function* open(id,quick=()=>hurry){
       const i=chain.indexOf(id),a=prepare(M.get(id)),q=a.q;let l=null;
       // Its rock: the long sums by a worker.
-      for(const q of a.walls){if(q.outline&&!q.made&&!q.form){let there=false;W.builders.shape(q,r=>{q.made=r.D?r:undefined;there=true;});while(!there)yield 'wait';}journeyRock.at(q);yield;}
+      /* JERKS: his hand's, too: both its walls are made from the sums of one (veteran-hand-rock.js: main) */for(const q of a.walls){const m=q.main||q;if(m.outline&&!m.made){let there=false;W.builders.shape(m,r=>{m.made=r.D?r:undefined;there=true;});while(!there)yield 'wait';}journeyRock.at(q);yield;}
       Object.assign(starts[i],pose(own,q,0),{wall:a.kind==='climb'?q:null});for(const q of a.walls){if(!level.walls.includes(q))level.walls.push(q);const n=level.body.part(q.part);if(q.hand!=='raised'){near.anew(n,touch(q));W.middle.anew(n,touch(q));}if(level.vines&&!q.flat&&!q.box&&!q.hand)level.vines.more(q);yield;}
       // Which of its cubes come first.
       const w=giantSkin.wide(0),cubes=[];if(q.outline)yield* wound(q,w,cubes);else cubes.push(...(q.box?veteranTrip.cubes(q,w):tripRules.cubes(q,w)));J.rock(i,cubes);yield;
       l=L.make(a);scene.add(l.group);l.group.visible=false;l.inner0=()=>inner(l);l.i=i;try{
-        // (Each of these is one long bit, a tenth of a second and more: 'still': done as one stands still.)
+        // JERKS: the long sums of what is hung in now, a little at a time; each is kept until it is asked for.
+        if(a.kind==='climb'&&!q.play){seats(q);if(typeof campFires!=='undefined')yield* campFires.before(q);yield* veteranGarden.before(q);}for(const q of a.walls){if(q.armour&&typeof tornArmour!=='undefined')yield* tornArmour.before({wall:q,...q.armour});if(typeof q.before==='function')yield* q.before(q);}
+        // (Each of these is one long bit: 'still': done as one stands still.)
         yield 'still';L.stage(l,lv=>{lv.demo=()=>l.inner0();});for(const f of things(a,l)){yield 'still';L.stage(l,f);}yield 'still';
         L.ready(l);
       }catch(e){console.error('frame: '+id+': '+(e.stack||e));if(!l.play)throw e;}
@@ -156,8 +158,33 @@ const veteranFrame=(()=>{
       {const n=W.world.night;for(const o of [l.group,...l.out])if(o.traverse)o.traverse(m=>{for(const t of [].concat(m.material||[]))if(n&&t.isShaderMaterial&&/ifdef DAYLIGHT/.test(t.fragmentShader+t.vertexShader)&&t.defines&&'DAYLIGHT' in t.defines)n.one(t,true);});}
       // Its armour, piece by piece, now: not as the bird comes in.
       for(const a=l.play&&l.play.armour;a&&a.look&&!a.look.S.done;){a.look.run(0);yield;}
-      l.lit=false;level.fresh.push((r,camera,sc)=>{const see=l.group.visible;l.group.visible=true;const p=r.compileAsync?r.compileAsync(l.group,camera,sc):(r.compile(l.group,camera,sc),Promise.resolve());l.group.visible=see;p.then(()=>{l.lit=true;},()=>{l.lit=true;});});yield;
+      // JERKS: its shapes and pictures go to the card beforehand, some each picture: else all at once in the first one that shows the part, as the bird comes in with you.
+      l.lit=false;send([l.group,...l.out],()=>!!l.play,l.marks&&l.marks.wMap.value);for(const o of l.group.children)card.push((r,camera,sc)=>{if(!l.play)return;const see=l.group.visible;l.group.visible=true;try{r.compile(o,camera,sc);}finally{l.group.visible=see;}});card.push(known);yield;
+      // (Is each of them ready? One that is not stops the picture for 0.2 to 0.4 s. three.js' own compileAsync asks only for the last one of each material, and a thing seen from both sides has two.)
+      let asks=0;function known(r){if(giantFast.settle(r,3)||++asks>900)wear(l);else card.unshift(known);}
       if(i&&bird)yield* route(i);return l;
+    }
+    const none=new THREE.ShaderMaterial({vertexShader:'void main(){gl_Position=vec4(0.,0.,2.,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.);}',depthTest:false,depthWrite:false,colorWrite:false});
+    // card: what goes to the card for the next part, one thing after the other (make); worn: the shaders that have been drawn with.
+    const card=[],worn=new Set();
+    // JERKS: what a part is drawn from, handed to the card (three.js does that as it draws a shape the first time: so each is drawn once where nobody sees it, and nothing of it: as giantFast.hand). A few each picture, up to some 400 KB; the large ones alone.
+    // roots: the things, may: are they still wanted? also: one picture more.
+    function send(roots,may=()=>true,also=null){
+      const forms=new Set(),maps=new Set();for(const o of roots)if(o.traverse)o.traverse(m=>{const g=m.geometry;if(m.isMesh&&g){const a=Object.values(g.attributes);if(a.length&&!a.some(b=>b.isGLBufferAttribute)&&!(g.index&&g.index.isGLBufferAttribute))forms.add(g);}for(const t of [].concat(m.material||[])){const own=v=>{if(v&&v.isTexture&&!v.isRenderTargetTexture&&!v.isDepthTexture)maps.add(v);};for(const k in t.uniforms||{})own(t.uniforms[k]&&t.uniforms[k].value);for(const k of ['map','normalMap','roughnessMap','bumpMap','alphaMap','emissiveMap'])own(t[k]);}});if(also)maps.add(also);
+      const size=g=>Object.values(g.attributes).reduce((s,a)=>s+(a.array||a.data.array).byteLength,g.index?g.index.array.byteLength:0),lots=[];let lot=[],n=0;for(const g of forms){const s=size(g);if(lot.length&&n+s>4e5){lots.push(lot);lot=[];n=0;}lot.push(g);n+=s;}if(lot.length)lots.push(lot);
+      const stage=new THREE.Scene(),eye=new THREE.Camera(),to=new THREE.WebGLRenderTarget(1,1);
+      for(const t of maps)card.push(r=>{if(t.image&&t.version>0&&t.image.complete!==false)r.initTexture(t);});
+      lots.forEach(lot=>card.push(r=>{if(!may())return;/* (gone again meanwhile) */for(const g of lot){const m=new THREE.Mesh(g,none);m.frustumCulled=m.matrixAutoUpdate=false;stage.add(m);}const was=r.getRenderTarget();r.setRenderTarget(to);r.render(stage,eye);r.setRenderTarget(was);stage.clear();}));card.push(()=>to.dispose());
+    }
+    // JERKS: and each of its shaders once, on three corners of one thing, into a picture of four dots: the card's driver finishes a shader only as it is used for the first time (all of them in one picture, as the bird comes in: 40-100 ms). One a picture; only then is the part ready to be shown.
+    function wear(l){
+      const kinds=new Map();l.group.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh)for(const m of [].concat(o.material))if(m&&m.isShaderMaterial&&!m.lights&&!m.fog&&!kinds.has(m))kinds.set(m,o);});let to=null;
+      for(const [m,o] of kinds){const f=(r,camera)=>{/* wear */
+        const was=r.getRenderTarget(),clear=r.autoClear,g=o.geometry,at=[g.drawRange.start,g.drawRange.count],own=['visible','frustumCulled','material','children','count','onBeforeRender','onAfterRender'].map(k=>[k,Object.prototype.hasOwnProperty.call(o,k),o[k]]),many=g.instanceCount;if(!l.play||!was)return;
+        if(!to)to=new THREE.WebGLRenderTarget(4,4,{samples:was.samples,type:was.texture.type,format:was.texture.format,depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)});
+        try{o.visible=true;o.frustumCulled=false;o.material=m;o.children=[];if(o.isInstancedMesh)o.count=1;o.onBeforeRender=o.onAfterRender=()=>{};g.setDrawRange(0,3);if(g.isInstancedBufferGeometry)g.instanceCount=1;r.autoClear=false;r.setRenderTarget(to);r.render(o,camera);}
+        finally{for(const [k,has,v] of own)if(has)o[k]=v;else delete o[k];g.setDrawRange(...at);if(g.isInstancedBufferGeometry)g.instanceCount=many;r.autoClear=clear;r.setRenderTarget(was);}};f.still=!worn.has(m.fragmentShader)&&m.vertexShader.length+m.fragmentShader.length>2e4;/* (one that was not made behind the bar: it may take the card .1 to .3 s: done as one stands still) */worn.add(m.fragmentShader);card.push(f);}
+      card.push(()=>{if(to){to.depthTexture.dispose();to.dispose();}l.lit=true;});
     }
     // (veteranTrip.cubes of a wound, a bit at a time.)
     function* wound(q,w,out){
@@ -173,8 +200,8 @@ const veteranFrame=(()=>{
       const id=chain[i],a=M.get(chain[i-1]),b=M.get(id),body=level.body,V4=THREE.Matrix4,known=new Map();if(a.last.outline&&!level.walls.includes(a.last))return;while(!T.clear.shape)yield 'wait';
       const mat=(n,u)=>{const k=n+u;let m=known.get(k);if(!m)known.set(k,m={to:n==='raisedR'?held(n,u):body.rigid(body.part(n),u).clone()});return m.to.elements;},/* (his hand as he holds it before his face) */held=(n,u)=>{const P=handPose.S,t=P.T;P.T=handTurn.SEEN;try{body.rigid(body.part(n),u+1e-4);return body.rigid(body.part(n),u).clone();}finally{P.T=t;body.rigid(body.part(n),u+1e-4);}},inv=(n,u)=>{mat(n,u);const m=known.get(n+u);return (m.back=m.back||new V4().copy(m.to).invert()).elements;},stands=new Map();
       const r=yield* R.flight(a,b,{at:journeyRock.at,F:fullRules,mat,inv,near(u,p,most){let o=stands.get(u);if(!o)stands.set(u,o=journeyClear.stand(T.clear.shape,W.walk,u,W.earth.sink));return journeyClear.near(T.clear.shape,o,...p,most);}});
-      bigBirdRules.POINTS['to '+id]=r;S.flights=S.flights||{};S.flights[id]=r;
-      if(!(S.ways=S.ways||new Set()).has(id)){S.ways.add(id);bird.opens({name:'to '+id,step:i-1,goal:starts[i],open:()=>J.step===i-1&&J.to===null&&S.done.has(chain[i-1])&&calm<=0&&(bird.S.st!=='away'||quietly())&&here()===i-1&&!!layers.get(i)&&pending===null});}
+      bigBirdRules.POINTS['to '+id]=r;S.flights=S.flights||{};S.flights[id]=r;yield;
+      if(!(S.ways=S.ways||new Set()).has(id)){S.ways.add(id);bird.opens({name:'to '+id,step:i-1,goal:starts[i],open:()=>J.step===i-1&&J.to===null&&S.done.has(chain[i-1])&&calm<=0&&(bird.S.st!=='away'||quietly())&&here()===i-1&&(layers.get(i)||{}).lit===true/* (all of it is there, also its shaders) */&&pending===null});}
     }
 
     // ---------- from one part to the next ----------
@@ -199,13 +226,17 @@ const veteranFrame=(()=>{
     // One stands on firm ground, does nothing and does not look round: a picture that takes longer is not seen then. (Waited for a minute at most.)
     let wall=0,looks=null,rests=0;const still=()=>rests>.25;
     function resting(dt){wall+=dt;const at=p.yaw*7+p.pitch*11,k=p.ground&&hypot(p.vx||0,p.vz||0)<.2&&looks!==null&&abs(at-looks)<.004&&!flying();looks=at;rests=k?rests+dt:0;}
+    // JERKS: all this is done at the end of a picture, and only of one that has not taken longer than most: so the usual picture stays as quick as it was, and a long one gets no longer. usual: ms of the middle one, without what is made here; passed: so many were too long, one after the other: each makes it a little less choosy.
+    let began=0,usual=5,passed=0,first=false,due=null,target=null;function easy(){if(!began)return true;const ms=performance.now()-began;began=0;const ok=ms<=usual*(1+passed*.04)&&(passed>3||W.builders.idle);usual*=ms>usual?1.01:.99;passed=ok?0:passed+1;return ok;}
     // Once a picture. (Nothing is made while one waits for rock, nor in the first seconds; quick: in the dark: as fast as it goes.)
-    function make(dt){
-      resting(dt);quiet=B.wait||J.to!==null||near.left?0:quiet+dt;const ms=hurry?26:B.wait?0:2.5;
+    function make(dt,renderer,camera){
+      resting(dt);quiet=B.wait||J.to!==null||near.left?0:quiet+dt;const ms=hurry?26:B.wait?0:still()?5/* (not seen) */:2,may=easy()||hurry||still();
       if(!flying()&&pending===null&&!wants)for(const [k,o] of layers)if(k!==here()&&k!==here()+1){layers.delete(k);old.push([k,o]);}
-      if(old.length&&!flying()&&(quiet>.6||hurry)){const f=old[0][1].play.leaves;/* (his hand sinks first) */if(!hurry&&f&&!f(dt))return;leave(old.shift());return;}
+      if(old.length&&!flying()&&(quiet>.6||hurry)){const f=old[0][1].play.leaves;/* (his hand sinks first) */if(!hurry&&f&&!f(dt)||!may)return;leave(old.shift());return;}
+      // (To the card: every second time, one thing; never with a bit of the part in the same picture.)
+      if(card.length&&ms&&may&&target&&(hurry||!job||(first=!first))){const f=card[0];if(f.still&&!hurry&&!still()&&wall-(f.since=f.since||wall)<60)first=false;else{card.shift();const was=renderer.getRenderTarget();renderer.setRenderTarget(target);try{f(renderer,camera,scene);}finally{renderer.setRenderTarget(was);}if(!hurry)return;}}
       if(!job){const i=here()+1;if(i<chain.length&&!layers.get(i)&&quiet>1.5&&!S.riding&&S.hold!==true)job={i,g:open(chain[i])};if(!job)return;}
-      if(!ms)return;if(job.still&&!hurry&&!still()&&wall-job.since<60)return;job.still=false;const end=performance.now()+ms;S.bits=S.bits||{n:0,ms:0,most:0,over:0};
+      if(!ms||!may)return;if(job.still&&!hurry&&!still()&&wall-job.since<60)return;job.still=false;const end=performance.now()+ms;S.bits=S.bits||{n:0,ms:0,most:0,over:0};
       for(;;){const t=performance.now();let r;try{r=job.g.next();}catch(e){console.error('frame: '+chain[job.i]+' cannot be made: '+(e.stack||e));S.hold=true;job=null;break;}const d=performance.now()-t;S.bits.n++;S.bits.ms+=d;if(d>S.bits.most)S.bits.most=d;job.n=(job.n||0)+1;if(d>8){S.bits.over++;(S.bits.long=S.bits.long||[]).push([chain[job.i],job.n,Math.round(d)]);if(S.bits.long.length>40)S.bits.long.shift();}if(r.done){job=null;break;}if(r.value==='still'){job.still=true;job.since=job.since||wall;break;}if(r.value==='wait'||performance.now()>=end)break;}
     }
 
@@ -218,7 +249,7 @@ const veteranFrame=(()=>{
     // (What one has mined goes along from part to part: giant-crystals.js begins with none.)
     function run(l,dt){const c=!l.hooked&&l!==l0&&typeof game!=='undefined'&&game?game.crystal:null,n=c?c.state.stock:0;l.play.update(dt);if(c){c.state.stock=n;l.hooked=true;}}
     function update(dt){
-      const c=cur,n=ahead();run(c,dt);
+      if(!began)began=performance.now();const c=cur,n=ahead();run(c,dt);
       // (What stands on the next part wakes as the bird comes near it.)
       if(n&&n.play&&n.group.visible)run(n,dt);
       if(pending!==null){const i=pending,l=layers.get(i);if(l){change(i);if(wants&&wants.i===i)stand(l,wants.camp);wants=null;}else pending=null;}
@@ -256,12 +287,25 @@ const veteranFrame=(()=>{
       blaze.step(dt,camera);if(n){n.group.visible=soon;if(soon)n.play.view(camera);}cur.play.view(camera);
       // What the armour has left on his rock: of the part one is on; on the way over, of the one one comes to.
       const m=(soon&&dawn()>.75?n:cur).marks;if(m!==S.told||m){S.told=m;if(m){for(const k of ['wMap'])U[k].value=m[k].value;U.wBox.value.copy(m.wBox.value);U.wHome.value.copy(m.wHome.value);U.wOut.value.copy(m.wOut.value);}else if(U.wHome)U.wHome.value.w=-1;}
-      make(dt);
+      if(due!==null)make(due,W.world.renderer,camera);due=dt;/* (made as the picture is done: render; if that did not come: now) */
     }
     // ---------- it begins ----------
-    L.begin({base:T,scene,p,fight});scene.add(l0.group);l0.i=here();l0.group.userData.bubble=scene.userData.bubble;L.within(l0,()=>{l0.play=l0.demo(l0.group,p,fight);});L.ready(l0);if(level.warm)level.warm.push(...l0.warm);/* (its shaders, the bubble's too, with all the others: giant-crystals.js) */l0.lit=true;l0.camp=S.begin.camp;L.use(l0);
-    S.play={T,blaze,go,done,arrived,ready,light,dawn,flying,layers,get cur(){return cur;},get job(){return job;},open,finish,show,make,count,bird,chain,change};
-    face=Object.create(l0.play);Object.assign(face,{update,view,frame:level.frame,render(renderer,camera){const o=cur.play;if(o.render)o.render(renderer,camera);blaze.draw(renderer,camera);}});
+    // JERKS: shaders that are wanted later are made with all the others, behind the bar: those of the worn edges of the parts still to come (drawn with for the first time each takes the card 80 to 260 ms), the plain one of send, and what glows at a ledge in reach (climb-room.js: its blocks have colours of their own, which giantFast.warm does not see: 20 to 100 ms at the first ledge).
+    level.fresh.push(r=>{target=r.getRenderTarget();});/* (what the picture is painted on: the shaders are made for that) */
+    if(level.warm){const w=new THREE.Scene(),g=new THREE.BufferGeometry(),next=S.riding?[]/* (not before the ride: who clicks at once would wait for them, .3 to .7 s) */:chain.slice(here()+1);g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));const show=m=>{const o=new THREE.Mesh(g,m);o.frustumCulled=false;w.add(o);};show(none);
+      for(const [id,X] of [['shin',typeof shinEdges!=='undefined'&&shinEdges],['knee',typeof kneeEdges!=='undefined'&&kneeEdges],['hip',typeof hipEdges!=='undefined'&&hipEdges]])if(X&&X.stuff&&next.includes(id))show(X.stuff(level));
+      // (Begun where neither armour nor a fire is, before his hand: 140 and 350 ms, when the next part has them.)
+      const q=l0.part.q,later=f=>next.some(id=>M.get(id).walls.some(f));if(q.n&&q.fires===false&&later(q=>q.fires!==false&&q.camps))campFires(null,q,level.world).concat(veteranGarden.bark(level.world.world.U)).forEach(show);if(q.n&&!l0.walls.some(q=>q.armour)&&later(q=>q.armour)&&typeof tornArmour!=='undefined')show(tornArmour.look(null,level,{q}));
+      level.warm.push([w,fight.camera]);for(const o of w.children)worn.add(o.material.fragmentShader);
+      if(!S.riding)level.fresh.push((r,camera,sc)=>{const had=new Set();sc.traverse(o=>{if(o.isInstancedMesh&&o.instanceColor&&!had.has(o.material)){had.add(o.material);r.compile(o,camera,sc);}});for(const o of [level.world.cubes.shades])r.compile(o,camera);/* (the near rock's shadow: after the ride it is drawn for the first time as one lands) */});
+      // (After the ride one sees the hands for the first time as one lands on him: their pictures took 25 to 40 ms each. They and their shapes hang in the scene, never seen, so that giantFast.hand gives them to the card with all the rest, behind the bar.)
+      const hid=new THREE.Group(),maps={};let n=0;hid.visible=false;fight.layer.traverse(o=>{if(!o.isMesh)return;hid.add(new THREE.Mesh(o.geometry,none));for(const m of [].concat(o.material))for(const t of [...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u&&u.value)])if(t&&t.isTexture&&!t.isRenderTargetTexture&&!t.isDepthTexture&&!Object.values(maps).some(q=>q.value===t))maps['m'+n++]={value:t};});
+      const all=none.clone();all.uniforms=maps;hid.add(new THREE.Mesh(g,all));scene.add(hid);
+      // (On the ride, while he is still far, a piece a picture, not as one lands on him: his coarse shape, journey-clear.js, and the cracks round his bolts.)
+      if(S.riding){let n=900;const B=level.body,some=()=>{const k=level.bolts&&level.bolts.look,q=B.near.parts.get(B.part(l0.part.q.part)),c=T.clear;let more=false;if(c&&c.make&&!c.shape){c.make(false);more=true;}else if(k&&k.lay&&q&&!k.lay(B.near,q))more=true;if(more&&S.riding&&--n>0)level.fresh.push(some);};level.fresh.push(some);}}
+    L.begin({base:T,scene,p,fight});scene.add(l0.group);l0.i=here();l0.group.userData.bubble=scene.userData.bubble;L.within(l0,()=>{l0.play=l0.demo(l0.group,p,fight);});L.ready(l0);if(level.warm)level.warm.push(...l0.warm);/* (its shaders, the bubble's too, with all the others: giant-crystals.js) */l0.lit=true;l0.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.fragmentShader)worn.add(m.fragmentShader);});l0.camp=S.begin.camp;L.use(l0);
+    S.play={T,blaze,go,done,arrived,ready,light,dawn,flying,layers,get cur(){return cur;},get job(){return job;},open,finish,show,make,card,count,bird,chain,change};
+    face=Object.create(l0.play);Object.assign(face,{update,view,frame:level.frame,render(renderer,camera){const o=cur.play;if(o.render)o.render(renderer,camera);blaze.draw(renderer,camera);if(due!==null){const dt=due;due=null;make(dt,renderer,camera);}}});
     // Where one begins: at the camp the address says, or the last fire; or just there.
     if(S.begin.at)just(S.begin.at);if(S.begin.camp||S.begin.at)J.go(here());
     // &at=u,v: on the floor there, or the nearest one under it; if there is none, at the nearest camp.

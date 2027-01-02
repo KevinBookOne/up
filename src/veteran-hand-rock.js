@@ -18,7 +18,7 @@ const handRock=(()=>{const all=()=>{
     // The shelves of the hanging hand. f: the rock without them, x, y, z: in the axes of handR (u: z, v: y).
     function shelves(f,x,y,z){let g=f;for(const l of old){const h=y-l.v;if(l.w0===undefined||h<-1||h>HEAD||abs(z-l.u)>l.w+1.2)continue;
       const into=-f/.94,deep=l.d*(1-ease(l.keep,l.keep+l.run,h)),e=max(LIP*ease(.1,.9,into)-LIP-h+.05*Math.sin(z*1.9+l.no),abs(z-l.u)-l.w*(1-.3*ease(0,l.keep+l.run,h)),min(h>l.keep+l.run?9:into-deep,l.w0+x-l.d+over(h)),h-HEAD);if(e<.4)g=smax(g,-e,.22);}return g;}
-    for(const l of [...old].sort((a,b)=>a.v-b.v)){let w=130;while(w>40&&shelves(R.at(...toUp(-w,l.v-.2,l.u),none0),-w,l.v-.2,l.u)>0)w-=.1;l.w0=w;}// (from below upwards: the room over one may take something off the next)
+    const W=R.made.W;if(W)old.forEach((l,i)=>{l.w0=W[i];});/* JERKS: found once, by a worker (near.js: shape), and handed on, as D and Z */else{for(const l of [...old].sort((a,b)=>a.v-b.v)){let w=130;while(w>40&&shelves(R.at(...toUp(-w,l.v-.2,l.u),none0),-w,l.v-.2,l.u)>0)w-=.1;l.w0=w;}R.made.W=old.map(l=>l.w0);}// (from below upwards: the room over one may take something off the next)
     const at=raised?(x,y,z,own)=>shelves(R.at(x,y,z,own),...toHand(x,y,z)):(x,y,z,own)=>shelves(R.at(...toUp(x,y,z),own),x,y,z);
     const uv=(x,y,z)=>[x*sx+z*sz,y,x*nx+z*nz],xyz=(u,v,w)=>[nx*w+sx*u,v,nz*w+sz*u],none=()=>9;
     // How far out the rock is, seen from outside.

@@ -185,7 +185,7 @@ const climbRules = (() => {
     return null;
   }
   // What a strike on a surface does: 'stick', 'bounce' (bronze, spikes that are out) or 'none' (a hole where crumbling stone was).
-  const strikes=kind=>kind==='bronze'||kind==='spikes'?'bounce':kind==='gone'||!kind?'none':'stick';
+  const strikes=kind=>kind==='bronze'||kind==='spikes'||kind==='hollow'||kind==='thin'/* SECRET: a door that only a bomb opens; the thin rock at the way's end, from inside */?'bounce':kind==='gone'||!kind?'none':'stick';
   const target=h=>!!h&&h.dist<=REACH+1e-9&&Math.abs(h.ny)<FLAT;
   return {REACH,FLAT,WINDUP,CHARGE,SNAP,RECOVER,BOUNCE_REST,STOP,SWIPE,SWIPE_REST,OFF,ARM,PARK,EYE,UP,DOWN,ACROSS,ACC,BRAKE,JUMP,JUMP_UP,JUMP_SIDE,JUMP_COST,JUMP_ONE,HOP_UP,HOP_SIDE,TIRED_UP,TIRED_SIDE,FULL,TWO,ONE,SHALLOW,LEAN,REFILL,WARN,
     SLIP,FREE,COST,SAVE_V,SAVE_SLIDE,SCRAPE1,SCRAPE2,SETTLE,STEER,BREAK,CRACK_WARN,REGROW,KNOCK,MANTLE,GRAVITY,
@@ -743,7 +743,7 @@ function climbMark(scene){
       }`}));
   // (Over the rock: where that is curved, half of it would lie inside.)
   m.visible=false;m.frustumCulled=false;m.renderOrder=9;scene.add(m);
-  const KIND={stone:0,bronze:1,spikes:1,crumble:2};
+  const KIND={stone:0,bronze:1,spikes:1,hollow:1/* SECRET */,crumble:2};
   return {mesh:m,show(a){
     m.visible=!!(a&&a.ok);
     if(!m.visible)return;

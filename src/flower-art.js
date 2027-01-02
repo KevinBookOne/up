@@ -226,9 +226,12 @@ const flowerFrame=(()=>{
     const c=flowerRules.place(q),E=q.aim?v3(...q.aim):v3(q.x+sin(q.turn)*4,q.y+1.7,q.z+Math.cos(q.turn)*4),far=E.distanceTo(v3(...c)),most=flowerRules.REACH+.5;if(far>most)E.sub(v3(...c)).multiplyScalar(most/far).add(v3(...c));
     const w=world(B,q.turn,E,q.over),K=L.f(w),b=l=>{const o=l[0].clone().lerp(l[1],q.a);return q.b?o.lerp(l[2],q.b):o;};
     const o=b(K.o).addScaledVector(w.P,m.shift[0]).addScaledVector(flowerParts.Y,m.shift[1]).addScaledVector(w.T,m.shift[2]),f=b(K.f.map(N)).addScaledVector(w.P,(K.side||0)*sin(PI*max(0,min(1,q.a)))).addScaledVector(flowerParts.Y,m.nod),H=frame(o,f,b(K.up.map(N)).addScaledVector(w.P,m.roll));
+    if(q.wall)flowerWall.head(q,H,w.E);// FLOWERWALL: out of a wall (flower-wall.js)
     const way=L.way(w,H,q.side,max(0,min(1,q.o))),pts=way[0].map((_,i)=>b(way.map(l=>l[i]))),curve=new THREE.CatmullRomCurve3(pts,false,'centripetal');
+    if(q.wall)flowerWall.stem(q,pts);// FLOWERWALL
     line=Array.from({length:RINGS+1},(_,i)=>curve.getPoint(i/RINGS));across=[];
     let x=null;for(let i=0;i<=RINGS;i++){const d=line[min(RINGS,i+1)].clone().sub(line[max(0,i-1)]).normalize();if(!x)x=d.clone().cross(Math.abs(d.y)<.9?flowerParts.Y:v3(1,0,0)).normalize();x=x.clone().addScaledVector(d,-x.dot(d)).normalize();across.push(x);}
+    if(q.wall)flowerWall.put(q,H,line,across);// FLOWERWALL
     return {H,line,across,bud:m.bud,lump:m.lump};
   };
 })();
@@ -283,7 +286,7 @@ function flowerArt(scene,level,list){
   }
   // Head, stem, foot. (Before the first frame: about there.)
   function balls(q){
-    const F=at.get(q),c=flowerRules.place(q);if(!F)return [[...c,.6]];
+    const F=at.get(q),c=q.wall?flowerWall.back(q,flowerRules.place(q))/* FLOWERWALL */:flowerRules.place(q);if(!F)return [[...c,.6]];
     const o=F.H.o.clone().addScaledVector(F.H.f,q.look==='jug'?.75:.35*(1-min(1,q.o))+.05);return [[o.x,o.y,o.z,q.o>.5?.72:.52],...[4,9,14,19,23].map(i=>[F.line[i].x,F.line[i].y,F.line[i].z,.17]),[q.x,q.y+.2,q.z,.35]];
   }
   return {draw,mouth,balls,group,mouths,body,corners:list.reduce((n,q)=>n+flowerShape(q.look).open.length/3,0)};

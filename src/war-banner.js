@@ -2,6 +2,7 @@
 // THE WAR BANNER: high on him, on a yard of old timber, hangs a great banner of his own side, rolled up since the war and tied by one cord. A shot at the cord's knot: it slips, sticks a moment (it has not been opened for so long), tears loose, and fourteen metres of heavy cloth roll down and stop with a jerk. Picks hold in it, from both sides; they tear it slowly, down to the next seam: that holds. It swings with him.
 // bannerRules: the numbers, how thick the roll is, how it falls; bannerCloth(o): one banner: its cloth, its roll, its yard: how all of it moves, where a ray meets it, what a pick does to it (pure, Node-tested: tests/war-banner-tests.js).
 // warBanner(level, list, o): hangs any number of them into a level: after its bolts and armour, before its demo is made. How they look: war-banner-look.js, how they sound: war-banner-sound.js, the test room: war-banner-room.js.
+// On his armour (BANNERPLATE): its iron, its belts, its rivets: war-banner-iron.js; on bare rock nothing of that is asked.
 // list: {u, v: where the yard's root is (the wall's own metres), turn: how it stands off the wall (degrees; 0: along it, 90: straight out), wide, long: the cloth (m), out: how far before the wall it hangs (m), wear: how torn it is (0..1), seed, wall: its id}. o: {place(q, u, v, out), out(q, u, v), again: s until it is rolled up again by itself once nobody is near (0: never), key}.
 const bannerRules=(()=>{
   const {min,max,sqrt,PI,hypot}=Math;
@@ -125,7 +126,7 @@ function bannerCloth(o){
     turn++;
     // His rock: each place knows the piece of rock nearest to it, and looks anew now and then.
     if(rock)for(let j=1;j<rows;j++)for(let i=0;i<NX;i++){const n=j*NX+i;if(!free[n])continue;const b=n*3,x=P[b],y=P[b+1],z=P[b+2];
-      if(D[n]<0||(n*7+turn)%16===0||D[n]<.5&&(n+turn)%4===0){const d=rock(x,y,z);if(d>3)D[n]=3;else{const g=slope(x,y,z);C[n*4]=g[0];C[n*4+1]=g[1];C[n*4+2]=g[2];C[n*4+3]=g[0]*x+g[1]*y+g[2]*z-d;D[n]=max(0,d);}}
+      if(D[n]<0||(n*7+turn)%16===0||D[n]<.5&&(n+turn)%4===0){const d=rock(x,y,z);if(d>(rock.far||3))D[n]=3;else{const g=slope(x,y,z);C[n*4]=g[0];C[n*4+1]=g[1];C[n*4+2]=g[2];C[n*4+3]=g[0]*x+g[1]*y+g[2]*z-d;D[n]=max(0,d);}}
       if(D[n]>=3)continue;const c=n*4,pad=.055+(w.pad?w.pad(j*DY,(i/(NX-1)-.5)*W):0),d=C[c]*x+C[c+1]*y+C[c+2]*z-C[c+3];if(d<pad&&d>-1.5){const k=pad-d;P[b]+=C[c]*k;P[b+1]+=C[c+1]*k;P[b+2]+=C[c+2]*k;
         // (It rubs on it.)
         const vx=P[b]-Q[b],vy=P[b+1]-Q[b+1],vz=P[b+2]-Q[b+2],s=vx*C[c]+vy*C[c+1]+vz*C[c+2],f=.25;P[b]-=(vx-s*C[c])*f;P[b+1]-=(vy-s*C[c+1])*f;P[b+2]-=(vz-s*C[c+2])*f;}}
@@ -133,7 +134,7 @@ function bannerCloth(o){
     for(const m of w.men||[]){const r=.40,lo=m.p[1]+.3,hi=m.p[1]+(m.h||1.8)-.25;for(let j=1;j<rows;j++)for(let i=0;i<NX;i++){const n=j*NX+i;if(!free[n])continue;const b=n*3,y=P[b+1];if(y<lo-r||y>hi+r)continue;const cy=max(lo,min(hi,y)),x=P[b]-m.p[0],z=P[b+2]-m.p[2],e=y-cy,d=hypot(x,e,z);if(d<r&&d>1e-4){const k=min(.02,r-d)/d;P[b]+=x*k;P[b+1]+=e*k;P[b+2]+=z*k;}}}
     for(let j=0;j<rows;j++)for(let i=0;i<NX;i++){const n=j*NX+i;if(!free[n])continue;const b=n*3;V[b]=(P[b]-Q[b])/h;V[b+1]=(P[b+1]-Q[b+1])/h;V[b+2]=(P[b+2]-Q[b+2])/h;}
   }
-  function slope(x,y,z,e=.12){const a=rock(x+e,y,z)-rock(x-e,y,z),b=rock(x,y+e,z)-rock(x,y-e,z),c=rock(x,y,z+e)-rock(x,y,z-e),l=hypot(a,b,c)||1;near[0]=a/l;near[1]=b/l;near[2]=c/l;return near;}
+  function slope(x,y,z,e=.12){if(rock.slope){const g=rock.slope(x,y,z,near);if(g)return g;}/* BANNERPLATE: (asked there just before) */const a=rock(x+e,y,z)-rock(x-e,y,z),b=rock(x,y+e,z)-rock(x,y-e,z),c=rock(x,y,z+e)-rock(x,y,z-e),l=hypot(a,b,c)||1;near[0]=a/l;near[1]=b/l;near[2]=c/l;return near;}
   // ---------- what happens to it ----------
   function run(h,w){
     S.t+=h;const st=S.st;
@@ -236,16 +237,33 @@ function bannerPlay(scene,p,fight,level,o,room){
     const out=arm?[0,1,2].map(k=>X[k]*(n.out+n.wide/2)):N.map(v=>v*n.out),O=[root[0]+out[0],root[1],root[2]+out[2]];
     const part=(x,y,z)=>[O[0]+X[0]*x+Z[0]*z,O[1]+y,O[2]+X[2]*x+Z[2]*z],b={e,n,H,arm,O,X,Z,N,root:root.slice(),part,wear:null,look:null,grips:[],idle:0,ready:false,seen:0};
     b.own=v=>{const x=v[0]-O[0],y=v[1]-O[1],z=v[2]-O[2];return [x*X[0]+z*X[2],y,x*Z[0]+z*Z[2]];};b.way=v=>[v[0]*X[0]+v[2]*X[2],v[1],v[0]*Z[0]+v[2]*Z[2]];b.back=v=>[v[0]*X[0]+v[2]*Z[0],v[1],v[0]*X[2]+v[2]*Z[2]];
-    b.F=(x,y,z)=>H.F(O[0]+X[0]*x+Z[0]*z,O[1]+y,O[2]+X[2]*x+Z[2]*z);
+    b.at=(x,y,z)=>{const d=H.F(x,y,z);if(!b.I)return d;const f=b.I.F(q.s[0]*x+q.s[1]*z,y,q.n[0]*x+q.n[1]*z);b.iron=f<d;return b.iron?f:d;};b.q=q;/* BANNERPLATE: his rock, and the iron that lies on it there */
+    b.F=(x,y,z)=>b.at(O[0]+X[0]*x+Z[0]*z,O[1]+y,O[2]+X[2]*x+Z[2]*z);
     b.C=bannerCloth({wide:n.wide,long:n.long,arm,seed:n.seed,rock:b.F});b.wear=typeof bannerWear!=='undefined'?bannerWear(b.C,n.wear,n.seed):{gone:()=>false,firm:(a,b)=>[a,b],rip(){},hole(){},begin(){},rips:[]};
     b.to=v=>b.own(frameAt(H.to,v));b.from=v=>frameAt(H.fro,part(...v));b.turnTo=v=>b.way(frameWay(H.to,v));b.turnFrom=v=>frameWay(H.fro,b.back(v));return b;
   }
+  // ---------- on his armour ---------- BANNERPLATE
+  // What iron there is where it hangs, swings and is stayed; told once his rock is there. null: none: then all is as on bare rock.
+  const WIDER=4,his=b=>!o.place&&typeof bannerIron!=='undefined'&&!!b.q;
+  function iron(b){
+    if(b.I!==undefined)return b.I;b.I=null;if(!his(b))return null;const K=journeyRock.at(b.q),{n,arm,X,root}=b,at=K.uv(...root),l=arm?[0,n.out+n.wide]:[-n.wide/2,n.wide/2],u=l.map(k=>K.uv(root[0]+X[0]*k,root[1],root[2]+X[2]*k)[0]);
+    b.uv=K.uv;b.box=[min(at[0],...u)-WIDER,max(at[0],...u)+WIDER,at[1]-n.long-1.5,at[1]+(arm?4.6:1)];b.told=bannerIron.mark(b.q,b.box);b.I=bannerIron.near(b.q,b.box);if(b.I){b.F.far=bannerIron.REACH-.01;/* (farther than that it is not told) */const g=[0,0,0];
+      // (Which way the iron looks, all at once: six questions less. near: where that place was asked last; on rock: null, as ever.)
+      b.F.slope=(x,y,z,near)=>{if(!b.iron||!b.I)return null;const {O,X,Z,q,N}=b,wx=O[0]+X[0]*x+Z[0]*z,wz=O[2]+X[2]*x+Z[2]*z;b.I.slope(q.s[0]*wx+q.s[1]*wz,O[1]+y,q.n[0]*wx+q.n[1]*wz,g);const a=q.s[0]*g[0]+q.n[0]*g[2],c=q.s[1]*g[0]+q.n[1]*g[2];near[0]=a*X[0]+c*X[2];near[1]=g[1];near[2]=a*Z[0]+c*Z[2];return near;};}return b.I;
+  }
+  // A foot of iron on the plate, at a place of its own metres: {p, n: which way the plate looks, r, lo, hi}; null: bare rock there.
+  function foot(b,at,r){
+    if(!b.I)return null;const [u,v]=b.uv(...b.part(...at)),f=b.I.foot(u,v,r);if(!f)return null;const {n:N,s:A}=b.q,k=(u,v,w)=>[N[0]*w+A[0]*u,v,N[1]*w+A[1]*u];return {p:b.own(k(u,v,f.w)),n:b.way(k(...f.n)),r,lo:f.lo,hi:f.hi};
+  }
+  // His armour has come off there, or lies there again, or is told only now (the level editor): those hang themselves up anew. -> is there one?
+  const moved=()=>all.some(b=>his(b)&&b.told!==undefined&&bannerIron.mark(b.q,b.box)!==b.told);
   let old=[],shown=0;
   function make(){for(const b of all)if(b.look){b.look.gone();old.push(b.look);}all=B.list.map(hang);if(shine){const m=shine.mesh;scene.remove(m);old.push({free(){m.geometry.dispose();m.material.dispose();}});}shown=0;shine=typeof shotShine!=='undefined'&&all.length?shotShine(scene,all.length):null;}
   // Where the rock really is there: the wall's own numbers know it only roughly. (Along the wall: from where it stands out most behind the yard.)
   function seat(b){
     const {H,N,X,O,root,arm,n}=b;if(!H.made(root,4))return false;const at=x=>{for(let k=6;k>-5;k-=.05){const v=H.F(root[0]+X[0]*x+N[0]*k,root[1],root[2]+X[2]*x+N[2]*k);if(v>=H.FAR-.01)continue;if(v<.03)return k;}return null;};
-    let k=null;for(const x of arm?[0]:[-.5,-.25,0,.25,.5].map(e=>e*(n.wide+1))){const q=at(x);if(q!==null&&(k===null||q>k))k=q;}if(k===null)return false;for(let i=0;i<3;i+=2){O[i]+=N[i]*k;root[i]+=N[i]*k;}return true;
+    iron(b);const w=b.I?bannerIron.stand(b.q,b.e.u,b.e.v,n.wide,arm,bannerIron.lean(b.q,X)):null;/* BANNERPLATE: from the plate, if one lies there: that is farther out than his rock */
+    let k=null;for(const x of arm?[0]:[-.5,-.25,0,.25,.5].map(e=>e*(n.wide+1))){const q=at(x);if(q!==null&&(k===null||q>k))k=q;}if(w!==null&&k!==null)k=max(k,w-b.uv(...root)[2]);/* BANNERPLATE */if(k===null)return false;for(let i=0;i<3;i+=2){O[i]+=N[i]*k;root[i]+=N[i]*k;}return true;
   }
   // May one hang there? '' yes; 'rock': there is none to hold its yard; 'room': the cloth would hang into rock; 'far': his rock is not made there yet.
   function fits(e){
@@ -254,11 +272,13 @@ function bannerPlay(scene,p,fight,level,o,room){
   }
   // His rock is there: what holds the yard is made to fit it.
   function fit(b){
-    const {C,arm,F}=b,W=C.W,FAR=b.H.FAR-.01;if(!o.place&&!b.seated&&!(b.seated=seat(b)))return false;if(!b.H.made(b.O,3))return false;const f={};
+    const {C,arm,F,n}=b,W=C.W,FAR=b.H.FAR-.01;if(!o.place&&!b.seated&&!(b.seated=seat(b)))return false;if(!b.H.made(b.O,3))return false;const f={};
     if(arm){let x=-W/2;while(x>-W/2-5&&F(x,0,0)>.02)x-=.05;f.face=-W/2-x;f.root=f.face+.9;
       // Its stay: up to his rock over the root.
-      let best=null;for(const y of [3.4,2.8,4,2.2]){let k=0;while(k<7&&F(-W/2+2-k,y,0)>.05)k+=.05;if(k<6.9&&F(-W/2+2-k,y,0)<.3){best=[-W/2+2-k,y,0];break;}}f.stay=best;}
-    else{f.irons=[];for(const x of [-W*.38,W*.38]){let z=0;while(z>-4&&F(x,-.1,z)>.02)z-=.04;f.irons.push([x,min(4,-z)]);}}
+      let best=null;for(const y of [3.4,2.8,4,2.2]){let k=0;while(k<7&&F(-W/2+2-k,y,0)>.05)k+=.05;if(k<6.9&&F(-W/2+2-k,y,0)<.3){best=[-W/2+2-k,y,0];break;}}f.stay=best;
+      const g=foot(b,[-W/2-n.out,0,0],.62);if(g){f.foot=g;f.face=n.out;f.root=n.out+.3;}if(best){const g=foot(b,best,.26);if(g){f.stay=[0,1,2].map(k=>g.p[k]+g.n[k]*(g.hi+.02));f.held=g;}}/* BANNERPLATE: into a plate: bolted */}
+    else{f.irons=[];for(const x of [-W*.38,W*.38]){let z=0;while(z>-4&&F(x,-.1,z)>.02)z-=.04;f.irons.push([x,min(4,-z)]);}
+      if(b.I)f.feet=f.irons.map(([x])=>[-.19,-1.11].map(y=>foot(b,[x,y,0],.27)));/* BANNERPLATE */}
     b.form=f;b.base=typeof THREE!=='undefined'?new THREE.Matrix4().set(b.X[0],0,b.Z[0],b.O[0],0,1,0,b.O[1],b.X[2],0,b.Z[2],b.O[2],0,0,0,1):null;if(typeof bannerLook!=='undefined'&&typeof document!=='undefined')b.look=bannerLook(scene,level,b);b.ready=true;return true;
   }
   // ---------- where a ray meets a cloth ----------
@@ -371,7 +391,9 @@ function bannerPlay(scene,p,fight,level,o,room){
   // ---------- each picture ----------
   let then=performance.now();const A=typeof THREE!=='undefined'?new THREE.Matrix4():null,F4=A&&new THREE.Matrix4();
   function view(camera){room.view(camera);const t=performance.now(),dt=min(.1,max(0,t-then)/1000);then=t;const l=C_().hands;
-    all.forEach((b,i)=>{const on=b.ready&&b.H.turn()&&b.look&&b.away<400;if(!b.look){if(shine)shine.set(i,[0,-1e4,0],.3,0);return;}if(!on){b.look.view(dt,null);if(shine)shine.set(i,[0,-1e4,0],.3,0);return;}
+    // BANNERPLATE: while one builds (edit/play.js) no step goes: there each hangs itself up as it is looked at, one a picture, and stays rolled up. (It was not seen there at all before.)
+    const builds=!!(level.calm||level.stirs);if(builds)for(const b of all)if(!b.ready&&b.H.turn()&&b.H.on()&&fit(b))break;
+    all.forEach((b,i)=>{const on=b.ready&&b.H.turn()&&b.look&&(builds||b.away<400);if(!b.look){if(shine)shine.set(i,[0,-1e4,0],.3,0);return;}if(!on){b.look.view(dt,null);if(shine)shine.set(i,[0,-1e4,0],.3,0);return;}
       A.copy(b.base).premultiply(F4.fromArray(b.H.fro));const mine=l.map(h=>h.st==='stuck'&&h.cloth&&h.cloth.b===b?h.cloth:null);b.look.view(dt,A,{pull:b.pull,live:mine.map(g=>g&&!g.wood&&g.s-g.from>.02?[g.a,g.from,g.s+.02]:null),picks:mine.map(g=>g&&!g.wood?{a:g.a,b:g.s,k:(g.k||0)*(g.front?1:-1)}:null)});
       if(shine){const c=b.from(b.C.knot());shine.set(i,c,.24,b.C.st==='rolled'?1:0);}});
     if(shine)shine.view(camera,clock);
@@ -380,7 +402,7 @@ function bannerPlay(scene,p,fight,level,o,room){
     if(typeof bannerSound!=='undefined'&&(warmed-=dt)<0&&all.some(b=>b.ready&&b.away<90&&(b.C.st==='rolled'||b.C.st==='open'&&!b.grips.length)))warmed=bannerSound.warm()?.3:1e9;
     if(typeof bannerSound!=='undefined')bannerSound.hum(all.filter(b=>b.ready&&b.H.on()).map(b=>({v:min(1,(b.flap||0)*.16+(b.C.st==='open'?.05:0)),q:(c=>({x:c[0],y:c[1],z:c[2]}))(b.from([0,-min(b.C.s,max(1,-b.to([p.x,p.y,p.z])[1])),0]))})),p);}
   make();
-  const api={make,fits,open,up,anew,meets,whose,struck,shot,fit,get rides(){return rides;},held:()=>hands().some(h=>h.deep&&h.cloth)&&!C_().footed};
+  const api={make,moved/* BANNERPLATE */,fits,open,up,anew,meets,whose,struck,shot,fit,get rides(){return rides;},held:()=>hands().some(h=>h.deep&&h.cloth)&&!C_().footed};
   Object.defineProperty(api,'list',{get:()=>all});api.all=()=>{const l=hands();return l.length>0&&l.every(h=>h.cloth);};B.play=api;
   return Object.assign(Object.create(room),{banners:api,body(dt){step(dt);reach();const r=room.body(dt);reach();return r;},key(code){if(code==='Minus'){anew();p.fresh=FRESH;/* (put down anew: he has just arrived, too) */}if(o.key&&code===o.key){for(const b of all)if(b.C.st==='open'&&!b.grips.length)up(b);return 'eat';}return room.key(code);},view,halt(){room.halt();if(typeof bannerSound!=='undefined')bannerSound.halt();}});
 }

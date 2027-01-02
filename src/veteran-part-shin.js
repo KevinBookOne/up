@@ -118,7 +118,7 @@ const list=[{id:'shin',name:'His shin',...shinBase,mid:X,half:42,rim:1.3,over:[.
   sleepers:[],crystals:[],bolts:[],roots:roots.map(U),saplings:U(saplings),oldRopes:[],garden:U(garden),camps:camps.map(c=>({...c,u:X+c.x,v:Y+c.y})),door:{u:X,v:Y+112},spots:spots.map(([name,x,y,why,o])=>({name,u:X+x,v:Y+y,why,...o})),
   light:{k:0,sun:[-.56,.71,.42]},armour:{rock:shinWide,look:'C',area:[X-6,Y+56,76,98],put:plates.map(([x,y,...r])=>[x+6,y-56,...r]),loose:[/* one great plate is still stuck on the front of the keel, over the banner's place: the landmark in the middle */{u:X-4.2,v:Y+84.6,w:7.2,h:10,off:1.1,turn:0,roll:.22,lean:-.3}],hang:[],roots:creepers.map(([l,r])=>[U(l),r])}}];
 // (Its worn edges: veteran-part-shin-look.js. Not enumerable: a wall goes to the workers, a function cannot.)
-Object.defineProperty(list[0],'hang',{value:(level,q)=>{if(typeof shinEdges!=='undefined')shinEdges(level,q);}});
+Object.defineProperty(list[0],'hang',{value:(level,q)=>{if(typeof shinEdges!=='undefined')shinEdges(level,q);}});Object.defineProperty(list[0],'before',{value:q=>shinEdges.before(q)});// JERKS: veteran-frame-play.js: open
 return list;
 })();
 if(typeof module!=='undefined')module.exports={veteranPart};

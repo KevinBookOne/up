@@ -5,12 +5,13 @@
 const towerRims=(()=>{
   // STEP: from one place along a brink to the next, D: up and down (m); FLOOR: so far onto the floor; ROWS: places under the brink, in D. BULGE: seen from so far below, so far before the wall (m); BACK: rows round the last stone one sees from there.
   const {min,max,ceil}=Math,STEP=.4,D=.125,FLOOR=.6,ROWS=[0,1,2,4,8],BULGE=[8.5,1.1],BACK=[.45,0,-.45,-.9,-1.5];
-  function strips(S,ledges){
+  // JERKS: a generator: strips gives its end at once; towerLight.before goes through it a little at a time.
+  function* bits(S,ledges){
     const P=[],E=[],I=[],list=[],place=(u,v,w)=>[S.q.n[0]*w+S.q.s[0]*u,v,S.q.n[1]*w+S.q.s[1]*u];let o=null,run=0;
     for(const l of ledges){
       const L=l.pts&&l.pts.length>1?l.pts:[[l.u-l.w-.3,l.v],[l.u+l.w+.3,l.v]],a=L[0][0],b=L[L.length-1][0],n=ceil((b-a)/STEP),got=[];let was=-1,last=-1;
       for(let i=0;i<=n;i++){
-        const u=a+(b-a)*i/n;let k=0;while(k<L.length-2&&u>L[k+1][0])k++;const v=L[k][1]+(L[k+1][1]-L[k][1])*(u-L[k][0])/(L[k+1][0]-L[k][0])+.5,much=min(1,.25+(u-a)*1.2,.25+(b-u)*1.2),W=[],w=j=>W[j]===undefined?W[j]=S.high(u,v-D*j):W[j];
+        if(i%6===5)yield;const u=a+(b-a)*i/n;let k=0;while(k<L.length-2&&u>L[k+1][0])k++;const v=L[k][1]+(L[k+1][1]-L[k][1])*(u-L[k][0])/(L[k+1][0]-L[k][0])+.5,much=min(1,.25+(u-a)*1.2,.25+(b-u)*1.2),W=[],w=j=>W[j]===undefined?W[j]=S.high(u,v-D*j):W[j];
         // Its brink: going down from over the floor the stone comes forward: to the end of that. (First where it was beside this place.)
         let e=-1;if(S.shut(u,v-.5)<-.4)for(const [from,to] of last>=0?[[max(0,last-2),last+2],[0,10]]:[[0,10]]){let m=from;for(let j=from;j<to;j++)if(w(j+1)-w(j)>w(m+1)-w(m))m=j;if(w(m+1)-w(m)<.22)continue;e=m+1;while(e<12&&w(e+1)-w(e)>.09)e++;if(w(e)-w(max(0,m-1))>.3)break;e=-1;}
         last=e;if(e<0){was=-1;continue;}
@@ -18,20 +19,20 @@ const towerRims=(()=>{
         for(const [h,far,y] of [[S.high(u,up),min(FLOOR,deep),up],...ROWS.map(r=>[w(e+r),-r*D,v-D*(e+r)])]){const p=place(u,y,h+.04);if(!o)o=p;P.push(p[0]-o[0],p[1]-o[1],p[2]-o[2]);E.push(far,much,run+u-a);}
         if(was>=0&&Math.abs(w(e)-got[got.length-1][2])<1/* (not straight across the cleft) */)for(let r=0;r<ROWS.length;r++)I.push(was+r,at+r,at+r+1,was+r,at+r+1,was+r+1);was=at;got.push([u,v-D*e,w(e)]);}
       // The bulge under it: from below, which is the last stone before the sky?
-      was=-1;let past=0;for(let i=0;i<got.length;i+=2){const [u,v]=got[i],y0=v-BULGE[0],w0=S.high(u,y0)+BULGE[1];let k=(got[i][2]-w0)/BULGE[0],d=0;for(let e=.75;e<=6;e+=.5){const j=(S.high(u,v-e)-w0)/(BULGE[0]-e);if(j>k+.012){k=j;d=e;}}
+      was=-1;let past=0;for(let i=0;i<got.length;i+=2){if(i%12===10)yield;const [u,v]=got[i],y0=v-BULGE[0],w0=S.high(u,y0)+BULGE[1];let k=(got[i][2]-w0)/BULGE[0],d=0;for(let e=.75;e<=6;e+=.5){const j=(S.high(u,v-e)-w0)/(BULGE[0]-e);if(j>k+.012){k=j;d=e;}}
         if(!d||was>=0&&Math.abs(d-past)>1.3){was=-1;past=d;if(!d)continue;}past=d;const at=P.length/3,much=min(1,(u-a)*.8+.2,(b-u)*.8+.2);for(const r of BACK){const p=place(u,v-d+r,S.high(u,v-d+r)+.05);P.push(p[0]-o[0],p[1]-o[1],p[2]-o[2]);E.push(20+r,much,run+u-a);}
         if(was>=0)for(let r=0;r<BACK.length-1;r++)I.push(was+r,at+r,at+r+1,was+r,at+r+1,was+r+1);was=at;}
       run+=b-a+7;const m=got[got.length>>1];list.push(m?{u:m[0],v:m[1],out:m[2],long:got.length*STEP,of:b-a}:{long:0,of:b-a});
     }
-    return {P,E,I,o,list};
+    yield {P,E,I,o,list};
   }
-  return {strips};
+  return {bits,strips:(S,ledges)=>[...bits(S,ledges)].pop()};
 })();
 function towerLight(level,q){
   const {max,min,exp,atan2}=Math,demo=level.demo;
   level.demo=(scene,p,fight)=>{
     const base=demo(scene,p,fight);if(!level.world)return base;
-    const world=level.world.world,night=world.night,S=journeyRock.at(q),body=level.body,part=body.part(q.part),{P,E,I,o}=towerRims.strips(S,q.ledges.concat(q.below||[])),time={value:0},late={value:0};
+    const world=level.world.world,night=world.night,S=journeyRock.at(q),body=level.body,part=body.part(q.part),{P,E,I,o}=towerLight.told.get(q)||towerRims.strips(S,q.ledges.concat(q.below||[]))/* JERKS: made beforehand, or now */,time={value:0},late={value:0};
     if(night&&!level.frame){night.at=()=>q.light.k;night.follow=()=>night.set(q.light.k);}
     // ---------- the wet brinks ----------
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('rim',new THREE.BufferAttribute(new Float32Array(E),3));g.setIndex(I);g.computeVertexNormals();
@@ -65,4 +66,6 @@ function towerLight(level,q){
       if(here)rims.position.set(o[0]-a.x,o[1]-a.y,o[2]-a.z);for(const b of lamps){b.m.visible=here;if(!here)continue;b.m.position.set(b.at[0]-a.x,b.at[1]-a.y,b.at[2]-a.z);b.m.updateMatrixWorld(true);b.star.material.uniforms.size.value=.8+eye.distanceTo(c.setFromMatrixPosition(b.m.matrixWorld))*.05;}}});
   };
 }
+// JERKS: its strips, some 50 ms: made a little at a time before the part is hung in, else at once.
+towerLight.told=new WeakMap();towerLight.before=function*(q){let r;for(r of towerRims.bits(journeyRock.at(q),q.ledges.concat(q.below||[])))yield;towerLight.told.set(q,r);};
 if(typeof module!=='undefined')module.exports={towerRims};

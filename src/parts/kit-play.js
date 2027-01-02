@@ -6,7 +6,7 @@
 function partPlay(p,o){
   const {min,max,abs,hypot,cos,sin,sqrt}=Math,L=o.level,X=o.X,room=o.room,K=L.space,MX=X.M,STILL=[0,0,0],tell=o.tell||(()=>{});
   // MOST: nothing throws you faster (m/s); DEEP: a fall this deep is over (m); DARK, LIGHT: it gets dark and light again (s); TIGHT: so long without room before it lets you go (s); LIFTED: the floor lifts you so far over your pick before that comes out (m); STEEP: a floor that moves and leans more than this (its normal's y) you slip off; SHAKEN: how fast a light pick slides when all shakes (m/s); SOFT: so fast he is moved out of the way of what is suddenly there (m/s), besides its own speed.
-  const MOST=26,DEEP=room.deep||7.5,DARK=.16,LIGHT=.3,TIGHT=.12,LIFTED=.9,STEEP=.88,SHAKEN=.9,SOFT=6.5,H=1.8,C=typeof carryRules!=='undefined'?carryRules:null;
+  const MOST=room.most||26/* ONETENDON */,DEEP=room.deep||7.5,DARK=.16,LIGHT=.3,TIGHT=.12,LIFTED=.9,STEEP=.88,SHAKEN=.9,SOFT=6.5,H=1.8,C=typeof carryRules!=='undefined'?carryRules:null;
   const M=room.walks&&C?carryMotion():null,rests=room.rests||[{x:0,y:0,z:1}],end=room.end;MX.walk=M;
   // LOW: whoever falls below this has fallen, however deep it was (m).
   const LOW=room.low??Math.min(...[...rests,...(room.ledges||[])].filter(q=>!q.on).map(q=>q.y),1e3)-8;

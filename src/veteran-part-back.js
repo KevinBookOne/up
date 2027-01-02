@@ -75,6 +75,6 @@ veteranPart.back=(()=>{
   return [{id:'back',...B.wall,name:'His back',mid:X+0,half:42,rim:1.3,over:[.52,.52,X-2,X+12],tiers:TERRACES.map((l,i)=>({pts:U(l),...(i<2?{back:17}:{})})),seed:9,outline:U(outline),lines:lines.map(l=>({...l,pts:U(l.pts),...(l.top!==undefined?{top:Y+l.top}:{})})),bumps:U(bumps),faces:[{size:6,out:.5,tilt:.10,soft:1.4,seed:15},{size:15,out:1.2,tilt:.06,soft:2.2,seed:19}],ledges,below,
     brows:brows.map(l=>({...l,pts:U(l.pts),...(l.top!==undefined?{top:Y+l.top}:{})})),hollows:hollows.map(c=>({...c,u:X+c.u,v:Y+c.v,floor:Y+c.floor})),holes:holes.map(l=>({...l,pts:U(l.pts)})),stones:U(stones),camps:camps.map(c=>({...c,u:X+c.x,v:Y+c.y})),
     sleepers:[],crystals:[],bolts:[],spots:spots.map(s=>({name:s[2],u:X+s[0],v:Y+s[1],why:s[3]})),light:{k:.85},door:{u:X,v:Y+107},fire:{u:X+3,v:Y+74.5,wide:15,high:19,bare:[[X+9.4,Y+19.2,6]],lights:[[X+3,Y+73,-2.2,.20,15],[X+3.4,Y+84,-.8,.12,10],[X-7,Y+59,-.2,.09,9]]},smoke:U([[2,70.5,-3.4],[3.2,78,-2],[3.6,86,-.9],[2.4,95,.4],[.5,106,2.4],[-3,119,5]]),
-    armour:B.armour?{rock:B.armour,...ARMOUR}:undefined,hang:(level,q)=>{if(typeof backEmbers!=='undefined')backEmbers(level,q);}}];
+    armour:B.armour?{rock:B.armour,...ARMOUR}:undefined,hang:(level,q)=>{if(typeof backEmbers!=='undefined')backEmbers(level,q);},before:q=>backEmbers.before(q)/* JERKS: veteran-frame-play.js: open */}];
 })();
 if(typeof module!=='undefined')module.exports={veteranPart};

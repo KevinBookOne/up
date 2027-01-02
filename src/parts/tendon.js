@@ -3,7 +3,9 @@
 // Climb out to the middle while it hangs low (there it is frayed), feel it hum and tremble, let go as it snaps. Near its ends hardly anything happens. Who misses falls onto a net of old ropes, or grabs the cable below.
 // Pure (Node-tested: tests/parts/tendon.js). x to the right, y up, z out of the rock; its face is z=0. (Its picture: tendon-look.js.)
 var partRooms=typeof partRooms==='undefined'?{}:partRooms;
-partRooms.tendon=(()=>{
+// EDIT: made anew with fewer of them, and with other nets, when they hang outside on him (big-iron-on-him.js): partRooms.tendon.of({count, net: what is other at the lowest net}).
+// ONETENDON: of({one: {long, turn, up, aside, z: [how far out it runs, from end to end]}}): a single cable, its middle at 0, 0, and nothing else: no net, no grease, no ledge; it throws you `up` metres over its middle, to where `aside` degrees from straight up point (one-tendon.js). The room itself knows nothing of it.
+{const tendonRoom=({count=5,net={},one=null}={})=>{
   const {min,max,abs,sin,cos,exp,sqrt,hypot,atan2,ceil,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v)),ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k);};
 
   // ---------- when ----------
@@ -16,27 +18,29 @@ partRooms.tendon=(()=>{
   // ---------- where ----------
   // SAG: how deep it hangs (m), DENT: and so much more under you, R: half as thick as it is. V: how fast it throws you (m/s), LAST: the last one. WIDE: all of its force so far from its middle (share of its length), and none any more from NONE on.
   // Z: so far out of the rock they run: nobody fits in behind them. OUT: so far out you fly by, MOST: no throw is faster.
-  const R=.45,Z=.78,SAG=3.2,DENT=.95,V=20.6,LAST=23.4,MOST=25.6,WIDE=.17,NONE=.42,OUT=1.75,G=20.5;
+  const R=.45,Z=.78,SAG=one?clamp(one.long*.2,1.8,4.4):3.2/* ONETENDON */,DENT=.95,V=20.6,LAST=23.4,MOST=25.6,WIDE=.17,NONE=.42,OUT=1.75,G=20.5;
   // From a to b, a on the left. They lean in turns: each throws you square to itself, to the middle of the next one. slick: greased from, to (share of its length): there no pick holds.
   const lean=(n,x,y,side,slick,v=V)=>{const a=[x-8,y+2.05*side,Z],b=[x+8,y-2.05*side,Z],l=hypot(b[0]-a[0],b[1]-a[1]);return {id:'c'+n,n,a,b,l,v,mid:[x,y],up:[(a[1]-b[1])/l,(b[0]-a[0])/l],slick,phase:n*1.7};};
-  const C=[
+  const alone=o=>{const t=(o.turn||0)*PI/180,x=o.long/2*cos(t),y=o.long/2*sin(t);return Object.assign(lean(1,0,0,1,[]),{a:[-x,-y,Z],b:[x,y,Z],l:o.long,up:[-sin(t),cos(t)]});};// ONETENDON
+  const deep=one&&one.z?s=>{const l=one.z,k=clamp(s,0,1)*(l.length-1),i=min(l.length-2,Math.floor(k));return l[i]+(l[i+1]-l[i])*(k-i);}:()=>Z;// ONETENDON
+  const C=one?[alone(one)]:[
     lean(1,-3,9,1,[[.74,.88]]),
     lean(2,3,20.8,-1,[[.22,.29],[.71,.78]]),
     lean(3,-3,32.6,1,[[.24,.30],[.72,.84]]),
     lean(4,3,44.4,-1,[[.14,.26],[.70,.76]]),
-    lean(5,-3,56.2,1,[[.22,.28],[.74,.90]],LAST)];
+    lean(5,-3,56.2,1,[[.22,.28],[.74,.90]])].slice(0,count);C[C.length-1].v=LAST;
   // Where each of them throws you: the middle of the next one, or the ledge at the top; GOAL: x, s until you are there, and how high your eyes come (m): just over the next one as it hangs again, so that you float beside it for a moment.
-  const GOAL=C.map((c,i)=>C[i+1]?[C[i+1].mid[0],1.05,C[i+1].mid[1]-SAG+.75]:[8.2,1.5,64+1.68+2.6]);
+  const GOAL=C.map((c,i)=>C[i+1]?[C[i+1].mid[0],1.05,C[i+1].mid[1]-SAG+.75]:[c.mid[0]+(c.n%2?11.2:-11.2),1.5,c.mid[1]+7.8+1.68+2.6]);
   // Each is cut into pieces where the grease begins and ends: {name, from, to, slick, n: how many points}.
   for(const c of C){
-    const cuts=[0,...c.slick.flat(),1];c.pieces=[];for(let i=0;i+1<cuts.length;i++)c.pieces.push({name:c.id+'_'+i,from:cuts[i],to:cuts[i+1],slick:i%2===1,n:ceil((cuts[i+1]-cuts[i])*c.l/.7)+1});
+    const cuts=[0,...c.slick.flat(),1];c.pieces=[];for(let i=0;i+1<cuts.length;i++)c.pieces.push({name:c.id+'_'+i,from:cuts[i],to:cuts[i+1],slick:i%2===1,n:ceil((cuts[i+1]-cuts[i])*c.l/(one?.45:.7))+1});
     // Broken strands: at: where, long (m), way: how they stand out [x,y,z]. All where it is worn: in its middle.
     const S=[[.36,1.1,[-.5,.7,.35]],[.42,1.4,[-.35,-.8,.4]],[.47,1.0,[.2,.85,.45]],[.53,1.5,[.15,-.85,.4]],[.58,1.1,[.5,.7,.4]],[.65,1.2,[.4,-.75,.3]]];
     c.frays=S.map(([at,long,w],i)=>{const l=hypot(...w),q=.02*sin(c.phase*3+i*2.1);return {name:c.id+'_f'+i,at:at+q,long:long*(1+.15*sin(c.phase+i)),way:w.map(v=>v/l)};});
   }
   // Nets of old ropes, each under a cable: middle, how wide, how deep. They give under you; and they hang on his tendons too: as he moves they toss who stands on them (not at the rough rock beside it), up to the cable he has missed (TOSS: when, s after the snap: it has come down again as he gets there).
   const TOSS=[.5,.85];
-  const NETS=[{id:'net1',x:0,y:1.2,z:4.9,w:38,d:9.4},...C.slice(1).map((c,i)=>({id:'net'+(i+2),x:c.n%2?-9.3:9.3,y:c.mid[1]-9.2,z:2.2,w:13.6,d:3.8}))];
+  const NETS=one?[]/* ONETENDON */:[{id:'net1',x:0,y:1.2,z:4.9,w:38,d:9.4,...net},...C.slice(1).map((c,i)=>({id:'net'+(i+2),x:c.n%2?-9.3:9.3,y:c.mid[1]-9.2,z:2.2,w:13.6,d:3.8}))];
   // A ledge under the upper end of each cable: there it runs by at the height of your chest, and down over the edge. Outside of it the rock is rough, from the net up, and over it: up there, across, and down onto it. All the rest of the wall is worn smooth by the cables. The last ledge: the top.
   const ledge=(x,y,w=2.8,d=3,h=1.1)=>({x,y,z:d/2,w,d,h}),strip=(x0,x1,y0,y1)=>({x0,x1,y0,y1});
   const LEDGES=[...C.map(c=>ledge(c.n%2?-11.95:11.95,c.mid[1]+.4,3.9,2.8,1)),ledge(9.2,64,7.6,4.2,1.4)];
@@ -52,7 +56,7 @@ partRooms.tendon=(()=>{
   const hangs=(q,s)=>q.k*SAG*4*s*(1-s)+q.dent[0]*max(q.k,.1)*tent(s,q.at);
   function place(c,q,s,t,o=[0,0,0]){
     const u=sin(PI*s),down=hangs(q,s),shiver=q.near*q.near*(.030*sin(3*PI*s)*sin(t*97+c.phase)+.022*sin(5*PI*s)*sin(t*131)),up=q.q1[0]*u+q.q2[0]*sin(2*PI*s)+shiver;
-    o[0]=c.a[0]+(c.b[0]-c.a[0])*s+c.up[0]*up;o[1]=c.a[1]+(c.b[1]-c.a[1])*s-down+c.up[1]*up;o[2]=Z+q.o1[0]*u+shiver*.6;return o;
+    o[0]=c.a[0]+(c.b[0]-c.a[0])*s+c.up[0]*up;o[1]=c.a[1]+(c.b[1]-c.a[1])*s-down+c.up[1]*up;o[2]=deep(s)+q.o1[0]*u+shiver*.6;return o;
   }
   // t: s since his last move began, at the end of this step dt. s: where you hang on it, or -1; w: how heavy you are, hit: how fast you came down on it, in this step only; his: what his move does to it, in or out of the wall (m/s2): slack, it swings with him.
   function pull(q,t,dt,s,w=1,hit=0,his=0){
@@ -72,7 +76,10 @@ partRooms.tendon=(()=>{
   const where01=s=>1-ease((abs(s-.5)-WIDE)/(NONE-WIDE)),when01=t=>t<OPEN||t>LATE?0:t<=SHUT?1:1-.65*ease((t-SHUT)/(LATE-SHUT));
   const share=(c,x)=>clamp((x-c.a[0])/(c.b[0]-c.a[0]),0,1);
   // Letting go of cable c at s, t: {v: the speed you fly with, free: so long his moves leave you alone, best} or null: it does nothing for you. x, z: where your body is, eye: how high your eyes are; low: so far it still hangs under its straight line (m): it takes you along up there first.
+  // ONETENDON: the middle of your body comes `up` metres over the middle of the cable, wherever it is as you let go (top: how high that is); less near its ends and late; aside: its highest place lies there.
+  function alone1(c,s,t,eye){const f=where01(s)*when01(t),h=one.up*f*f,T=sqrt(2*max(1,c.mid[1]+h-eye+.78)/G);return f<.3||h<1.5?null:{v:[h*Math.tan((one.aside||0)*PI/180)/T,G*T,0],free:T,best:t>=BEST[0]&&t<=BEST[1]&&abs(s-.5)<.12,top:c.mid[1]+h};}
   function shot(c,s,t,x,z=OUT,low=0,eye=0){
+    if(one)return alone1(c,s,t,eye);// ONETENDON
     const best=t>=BEST[0]&&t<=BEST[1]&&abs(s-.5)<.12,full=where01(s)*when01(t),[goal,T,top]=GOAL[c.n-1],need=top&&eye?sqrt(2*G*clamp(top-eye+(best&&c.n===C.length?1.2:0),8,16))/c.up[1]:sqrt((c.v*(best&&c.n===C.length?BONUS:1))**2+2*G*max(0,low)),v=min(MOST,need*full);if(v<3)return null;
     // (It helps a little: so that you come by the middle of the next one, and at arm's length from it. A weak one takes you nowhere: rather up and back down onto your own net.)
     const vy=c.up[1]*v,vx=c.up[0]*v,back=2*vy/G+.6;
@@ -111,12 +118,12 @@ partRooms.tendon=(()=>{
     A.t+=dt;if(m&&m.on&&m.q!==A.move){A.move=m.q;A.t=m.t;A.loose=false;say(M,'clack',1,{at:ear,pitch:.6});}
     // Told before: a groan, and three ticks, faster and faster.
     const near=m&&!m.on?m.near:0;if(near>0){if(!A.near){A.ticks=0;say(M,'groan',.7,ear);}[.02,.5,.8].forEach((at,k)=>{if(A.ticks===k&&near>=at){A.ticks++;say(M,'tick',.4+.25*k,ear);}});}A.near=near;
-    A.cable=-1;{const a=drawn(you),b=off(M,you);M.push=a&&b?[a[0],a[1],b[2]]:a||b;}
+    A.cable=-1;{const a=one?null/* ONETENDON */:drawn(you),b=off(M,you);M.push=a&&b?[a[0],a[1],b[2]]:a||b;}
     C.forEach((c,i)=>{
       const q=A.c[i],mine=on.filter(h=>h.body===c.id),stood=you.stands===c.id,rides=mine.length>0||stood,s=mine.length?mine.reduce((a,h)=>a+share(c,h.x),0)/mine.length:stood?share(c,you.x):-1;
       q.near=near;pull(q,A.t,dt,s,w,hit[c.id]?hit[c.id][1]:0,M.walk?M.walk.S.drag[2]:0);if(!rides)return;A.cable=i;
       // A light grip does not hold what comes now, nor do your feet: you fly, like it or not.
-      if(!A.loose&&A.t>=SLIPS&&A.t<SHUT&&where01(s)>.3&&!mine.some(h=>h.firm)){A.loose=true;if(mine.length){if(M.loose)M.loose(c.id);}else{const r=shot(c,s,A.t,you.x,you.z,hangs(q,s),you.y+1.68);if(r&&M.toss)M.toss(r.v,c.id);}}
+      if(!A.loose&&A.t>=SLIPS&&A.t<SHUT&&where01(s)>.3&&!mine.some(h=>h.firm)){A.loose=true;if(mine.length){if(M.loose)M.loose(c.id);}else{const r=shot(c,s,A.t,you.x,you.z,hangs(q,s),you.y+1.68);if(r&&M.toss){A.flies=r;/* ONETENDON */M.toss(r.v,c.id);}}}
     });
     // The nets give, and swing you up again.
     NETS.forEach((n,i)=>{const q=A.nets[i],s=you.stands===n.id||on.some(h=>h.body===n.id);if(s&&!q.on)q.y[1]-=clamp(hit[n.id]?-hit[n.id][1]*.45:.6,.6,6.5);q.on=s;if(A.t<dt){q.done=false;q.y[1]-=2.4;}if(!q.done&&A.t>=TOSS[0]){if(A.t<TOSS[1]&&you.stands===n.id&&!on.length&&abs(you.x-C[i].mid[0])<8){q.done=true;q.y[1]=7;say(M,'groan',.5,n.id);if(M.toss){const left=m&&m.on?max(.3,m.q.m.end-m.t):0,V=M.walk?M.walk.S.v:null;M.toss(toss(i,you,left?V.map(v=>.6*v/left):undefined),n.id);};}else if(A.t>=TOSS[1])q.done=true;}wave(q.y,s?-.35*w:0,6.6,.2,dt);q.y[0]=clamp(q.y[0],-1.1,.6);M.b[n.id].y=n.y+q.y[0];});
@@ -127,7 +134,7 @@ partRooms.tendon=(()=>{
   // You let go (the kit asks): {body, x,y,z: where the pick was, v, jumped}.
   function fling(M,q){
     const c=C.find(c=>c.id===q.body);if(!c)return null;const A=M.any,m=his(M),t=m&&!m.on&&A.t>LATE?-(1-m.near)*carryRules.WARN:A.t,s=share(c,q.x),r=shot(c,s,t,A.me[0],A.me[2],hangs(A.c[c.n-1],s),A.me[1]+1.68);
-    if(!r)return null;A.shots++;if(r.best){A.best++;say(M,'bell',.8,c.id);}return r;
+    if(!r)return null;A.flies=r;/* ONETENDON */A.shots++;if(r.best){A.best++;say(M,'bell',.8,c.id);}return r;
   }
 
   // Who falls past is drawn to the first net under him that he can still reach, so much (m/s2; at most DRAWN): the holes between them are for flying up through, not for falling down. null: he falls onto one, or there is none.
@@ -140,7 +147,7 @@ partRooms.tendon=(()=>{
   }
   // The cables are round: whoever comes down on one, or beside it at the wall, slides off to the front. (Nobody gets in behind them.)
   function off(M,you){
-    if(you.hangs||you.z>OUT-.1)return null;for(let i=0;i<C.length;i++){const c=C[i],s=(you.x-c.a[0])/(c.b[0]-c.a[0]);if(s<.08||s>.92)continue;const y=place(c,M.any.c[i],s,M.t,P)[1]-you.y;if(y>-1&&y<2.4)return [0,0,16+30*(OUT-you.z)];}return null;
+    if(you.hangs||!one&&you.z>OUT-.1)return null;for(let i=0;i<C.length;i++){const c=C[i],s=(you.x-c.a[0])/(c.b[0]-c.a[0]);if(s<.08||s>.92)continue;const far=OUT-Z+deep(s);if(you.z>far-.1)continue;const y=place(c,M.any.c[i],s,M.t,P)[1]-you.y;if(y>(one?-.15:-1)/* ONETENDON: whoever comes down on top of it stands there */&&y<2.4)return [0,0,16+30*(far-you.z)];}return null;
   }
   // Off net i, from where you stand: the speed that brings your eyes beside cable i, a little nearer to its middle.
   // (his [x,y,z]: what his move does to you on the way, m/s2: it is counted in.)
@@ -225,4 +232,6 @@ partRooms.tendon=(()=>{
     end:{x:9.2,y:64,z:2.1,r:3.6},bodies,start,step,fling,share:cost,look,
     // For its tests, its bots and its picture.
     C,NETS,SNAP,TIGHT,SLACK,OPEN,SHUT,LATE,BEST,SAG,OUT,R,shot,toss,drawn,place,at01:share,where01,when01,cable,pull,hangs};
-})();
+};
+partRooms.tendon=Object.assign(tendonRoom(),{of:tendonRoom});}
+if(typeof module!=='undefined')module.exports=partRooms.tendon;
